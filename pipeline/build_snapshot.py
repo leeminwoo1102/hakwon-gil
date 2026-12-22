@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""raw/q/*.json (GenRank.com API responses) -> work/snapshot.json
+"""raw/q/*.json (GenRank.com API 응답) -> work/snapshot.json
 
-Keeps only what the site needs: which AI services named which academy this week, the four-week
-mention counts, and the neighbourhood words the answers put next to each name (used to locate it).
+화면에 필요한 것만 추린다: 이번 주 어느 AI가 어느 학원을 불렀는지(responses[].entities), 최근 4주 동안 AI마다 몇 주 불렀는지
+(cells_4w 의 mentions / trials), 답이 그 이름 옆에 쓴 동네 낱말(위치를 가리는 단서), 측정 주(week_start).
 """
 import json, re, glob, os, pathlib, collections
 
@@ -97,6 +97,8 @@ def main():
             if x is None:
                 continue
             x["m4"] += c["mentions"] or 0
+            if c["mentions"]:
+                x.setdefault("w4", {})[c["model_id"]] = [c["mentions"], c["trials"] or 0]   # 이 AI가 최근 4주 중 몇 주 불렀나
             trials[c["model_id"]] = max(trials[c["model_id"]], c["trials"] or 0)
         t4 = sum(trials.values())
         ents = []

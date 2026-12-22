@@ -9,15 +9,17 @@
 
 ## 이번 주(2026-12-20 주 측정) 데이터에서 나온 것
 
-- **AI 여러 곳이 함께 추천한 학원일수록 문 앞이 위험합니다.** 문 앞 75m 안에 사고 위험 상위 3% 격자가 있는 비율: AI 1곳만 부른 학원 42.2%(1,793곳) → 2곳 48.8% → 3곳 51.4% → 4곳 이상 **61.5%**(52곳). 같은 지역·종목 전체 학원 129,176곳은 40.6%(추세 검정 z = 3.77).
-- 정문에서 AI가 부른 학원까지 걷는 길 4,782개 중 **56.1%**는 가장 짧은 길이 위험 상위 3% 구간을 지나고, 덜 위험한 길이 있는 2,549개 길은 **29m**(중앙값)만 돌면 그 구간이 67m 줄어듭니다.
+- **AI 여러 곳이 함께 추천한 학원일수록 문 앞이 위험합니다.** 문 앞 75m 안에 사고 위험 상위 3% 격자가 있는 비율: AI 1곳만 부른 학원 42.1%(1,794곳) → 2곳 48.8% → 3곳 51.4% → 4곳 이상 **61.5%**(52곳). 같은 지역·종목 전체 학원 129,176곳은 40.6%(추세 검정 z = 3.78).
+- 정문에서 AI가 부른 학원까지 걷는 길 4,783개 중 **56.1%**는 가장 짧은 길이 위험 상위 3% 구간을 지나고, 덜 위험한 길이 있는 2,549개 길은 **29m**(중앙값)만 돌면 그 구간이 67m 줄어듭니다.
+
+- AI 답은 주마다 바뀝니다. 이번 주 AI가 부른 이름의 36.5%는 그 AI가 지난 3주 동안 부르지 않던 곳이고, 4주 내내 부른 곳은 24.4%입니다. 학원 페이지에 AI마다 ‘4주 중 몇 주 불렀는지’가 나오고, 학교를 저장하면 다음 주 새로 불린 학원만 첫 화면에서 알려 줍니다.
 
 ## 쓰는 GenRank.com API 경로
 
 | 경로 | 쓰임 |
 |---|---|
 | `GET /api/v2/regions?language=ko` | 측정 지역과, 지역마다 공개된 업종(leaf) 목록 |
-| `GET /api/v2/questions/{leaf}--{region}/results?language=ko` | 지역 질문 하나에 대한 AI 6곳의 답 원문, 답에 나온 업체, 4주 언급 수, 측정 주(`week_start`) |
+| `GET /api/v2/questions/{leaf}--{region}/results?language=ko` | 지역 질문 하나에 대한 AI 6곳의 답 원문, 답에 나온 업체, AI별 최근 4주 언급 수(`cells_4w`), 측정 주(`week_start`) |
 
 업종 5개(영어·수학·미술·음악학원, 태권도장) × 공개 지역 = 질문 175개. 키는 `GENRANK_API_KEY` 환경 변수에서만 읽고(`pipeline/fetch_genrank.py`), 저장소·화면·브라우저에는 없습니다.
 
@@ -73,10 +75,10 @@ mkdir -p /tmp/srv && ln -sfn "$PWD/dist" /tmp/srv/hakwon-gil && python -m http.s
 
 ## 코드에서 확인할 곳 (아래는 모두 발췌)
 
-**데이터 옆의 GenRank.com 원본 링크와 측정 주** — 배포된 첫 화면의 HTML(브랜드 주소의 한글 부분만 줄임). 학원 `/e/`, 질문 `/q/`, 종목 `/c/`, 지역 `/r/` 페이지로 잇습니다(`site/templates/_m.html`).
+**데이터 옆의 GenRank.com 원본 링크와 측정 주** — 배포된 첫 화면의 HTML 그대로. 학원 `/e/`, 질문 `/q/`, 종목 `/c/`, 지역 `/r/` 페이지로 잇습니다(`site/templates/_m.html`).
 
 ```html
-<p class="src">출처: <a href="https://www.genrank.com/ko-kr" rel="noopener">GenRank.com</a> · 2026년 12월 20일 주 측정 · 브랜드 페이지 <a href="https://www.genrank.com/ko-kr/e/…-gg-dongtan" rel="noopener">genrank.com/ko-kr/e/경희대안화태권도장-gg-dongtan</a> · 질문 페이지 <a href="https://www.genrank.com/ko-kr/q/services-fitness-martial-arts--gg-dongtan" rel="noopener">genrank.com/ko-kr/q/services-fitness-martial-arts--gg-dongtan</a></p>
+<p class="src">출처: <a href="https://www.genrank.com/ko-kr" rel="noopener">GenRank.com</a> · 2026년 12월 20일 주 측정 · 브랜드 페이지 <a href="https://www.genrank.com/ko-kr/e/%EA%B2%BD%ED%9D%AC%EB%8C%80%EC%95%88%ED%99%94%ED%83%9C%EA%B6%8C%EB%8F%84%EC%9E%A5-gg-dongtan" rel="noopener">genrank.com/ko-kr/e/경희대안화태권도장-gg-dongtan</a> · 질문 페이지 <a href="https://www.genrank.com/ko-kr/q/services-fitness-martial-arts--gg-dongtan" rel="noopener">genrank.com/ko-kr/q/services-fitness-martial-arts--gg-dongtan</a></p>
 ```
 
 **빈 결과 · 느린 응답 · 오류를 화면에 알림** — `site/assets/app.js` 앞부분, API를 다 못 읽었을 때는 `site/templates/base.html`.
@@ -90,7 +92,7 @@ if (!m.length) { hits.innerHTML = ''; say('“' + q.value + '”와 맞는 초�
 {% if not status.ok %}<p class="notice" role="status">{{ status.tried.at[:10] }}에 GenRank.com API를 다시 읽지 못했습니다(물은 {{ status.tried.asked }}건 중 {{ status.tried.received }}건 받음, 마지막 응답 HTTP {{ status.tried.http }}). 지난번에 저장한 {{ weekLabel }} 측정분을 그대로 보여 드립니다.</p>{% endif %}
 ```
 
-**페이지마다 다른 제목 · 설명 · 공유 그림** — `site/page_meta.py`. 3,792쪽에 겹치는 제목·설명 0건(`site/pages-report.md`). 따로 열리는 주소: 학원(브랜드) `/e/…/` · [질문](https://leeminwoo1102.github.io/hakwon-gil/q/services-fitness-martial-arts--gg-dongtan/) · [종목](https://leeminwoo1102.github.io/hakwon-gil/c/services-fitness-martial-arts/) · [지역](https://leeminwoo1102.github.io/hakwon-gil/r/gg-dongtan/) · 학교 `/s/…/`
+**페이지마다 다른 제목 · 설명 · 공유 그림** — `site/page_meta.py`. 3,793쪽에 겹치는 제목·설명 0건(`site/pages-report.md`). 따로 열리는 주소: 학원(브랜드) `/e/…/` · [질문](https://leeminwoo1102.github.io/hakwon-gil/q/services-fitness-martial-arts--gg-dongtan/) · [종목](https://leeminwoo1102.github.io/hakwon-gil/c/services-fitness-martial-arts/) · [지역](https://leeminwoo1102.github.io/hakwon-gil/r/gg-dongtan/) · 학교 `/s/…/`
 
 ```python
     title = _t(f"{p['name']} 가는 길 - {where} {kind}")
@@ -134,7 +136,7 @@ if (!m.length) { hits.innerHTML = ''; say('“' + q.value + '”와 맞는 초�
 ## 한계
 
 - 위험 등급은 모델 추정이고 실제 사고 건수가 아닙니다(검증: PAI@1% 24.58 ± 3.64, 공간 5겹 교차검증). AI가 이름을 부른 횟수는 품질 순위가 아니며, GenRank.com은 여기 나온 어떤 학원도 추천하거나 보증하지 않습니다.
-- AI가 부른 이름 5,636개 중 위치를 찾은 것은 2,450개(43.5%)입니다. 질문의 지역 밖에서만 같은 이름이 나온 292개는 다른 학원일 수 있어 뺐습니다. ‘성인 대상으로 보이는 곳’ 표시는 답의 문맥 낱말로 한 것이라 틀릴 수 있습니다. AI마다 다릅니다: Google AI Overviews가 부른 학원은 문 앞 상위 3% 비율이 52.3%, Naver AI Briefing은 42.1%.
+- AI가 부른 이름 5,636개 중 위치를 찾은 것은 2,451개(43.5%)입니다. 질문의 지역 밖에서만 같은 이름이 나온 291개는 다른 학원일 수 있어 뺐습니다. ‘성인 대상으로 보이는 곳’ 표시는 답의 문맥 낱말로 한 것이라 틀릴 수 있습니다. AI마다 다릅니다: Google AI Overviews가 부른 학원은 문 앞 상위 3% 비율이 52.3%, Naver AI Briefing은 42.1%.
 - 걷는 시간은 초당 1m, 신호 대기 제외. 시간대·날씨·공사는 반영하지 않습니다.
 
 ## 만든 사람과 도구

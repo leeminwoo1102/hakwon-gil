@@ -93,6 +93,7 @@ footer{border-top:3px solid var(--ink);padding-top:18px;padding-bottom:40px;font
 .tbl thead th{border-bottom:2px solid var(--ink);font-size:13.5px;color:var(--mute);font-weight:600}
 .tbl tbody th{font-weight:600}
 .tbl small{color:var(--mute)}.tbl small a{white-space:nowrap}
+.tbl.w4{max-width:30em}.tbl.w4 th{font-weight:500}
 .vs b{font-weight:800}
 .bad{color:var(--hot)}
 .lv{display:inline-block;padding:1px var(--s2);border:2px solid var(--ink);font-weight:700;font-size:15px;margin-right:6px;white-space:nowrap}

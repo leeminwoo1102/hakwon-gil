@@ -93,7 +93,7 @@ def main():
         sido = reg["parentName"] or reg["name"]
         sigungu = reg["name"] if reg["parentName"] else ""
         short = SIDO_SHORT.get(sido, "")
-        drop = tuple(sorted({short, full(sido)} | {full(a) for a in reg["aliases"]}, key=len, reverse=True))
+        drop = tuple(sorted({short, full(sido)} | {full(a) for a in reg["aliases"]}, key=lambda a: (-len(a), a)))   # 긴 것부터, 길이가 같으면 가나다순 (실행마다 같은 결과)
         for e in q["entities"]:
             if not e["models"]:
                 continue
@@ -149,7 +149,7 @@ def main():
             stats["q_" + ("exact" if sc >= 1.0 else "core" if sc >= 0.9 else "partial")] += 1
             venues.append({"eid": e["id"], "slug": e["slug"], "name": e["name"], "question": q["slug"], "leaf": q["leaf"],
                            "leafKo": q["leafKo"], "region": q["region"], "models": e["models"], "m4": e["m4"],
-                           "t4": e["t4"], "adult": e["adult"], "new": e["new"], "rank": e["rank"],
+                           "t4": e["t4"], "w4": e.get("w4", {}), "adult": e["adult"], "new": e["new"], "rank": e["rank"],
                            "store": s["name"] + (" " + s["branch"] if s["branch"] else ""), "sub": s["sub"],
                            "addr": s["addr"], "dong": s["dong"], "sigungu": s["sigungu"], "sido": s["sido"],
                            "lat": round(s["lat"], 6), "lon": round(s["lon"], 6),

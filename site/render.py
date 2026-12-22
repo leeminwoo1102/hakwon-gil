@@ -125,7 +125,11 @@ def main():
         toks = (v0["addr"] or "").split()
         p["dong"] = next((t for t in toks[2:5] if t[-1:] in "동읍면가리"), "")
         p["qs"] = [{"slug": v["question"], "text": q_text[v["question"]], "leafKo": v["leafKo"], "models": v["models"],
-                    "m4": v["m4"], "t4": v["t4"], "eslug": v["slug"]} for v in p["venues"]]
+                    "m4": v["m4"], "t4": v["t4"], "eslug": v["slug"],
+                    # 최근 4주 동안 AI마다 이 학원을 부른 주 수 (GenRank.com API 의 cells_4w): [AI 이름, 부른 주, 잰 주, 이번 주에 불렀나]
+                    "w4": sorted(([models[m], k[0], k[1], m in v["models"]] for m, k in v.get("w4", {}).items() if m in models),
+                                 key=lambda t: (-t[1], t[0]))} for v in p["venues"]]
+        p["steady"] = len({m for v in p["venues"] for m, k in v.get("w4", {}).items() if k[1] == 4 and k[0] == 4 and m in v["models"]})
         for r in p["routes"]:
             r["svg"] = sketch(p, r); r["tips"] = advice(r)
             r["schoolUrl"] = f"{BASE}/s/{r['school']}/"
@@ -227,7 +231,7 @@ def main():
              M.school(meta["name"], school_where(meta["address"]), len(lst), hot,
                       f"{near_p['name']}({near_r['short']['min']}분)"),
              [("학원 가는 길", "/"), (regions[reg]["label"], f"/r/{reg}/"), (meta["name"], f"/s/{sid}/")],
-             s=meta, rows=lst, hot=hot, region=regions[reg],
+             s=meta, rows=lst, hot=hot, region=regions[reg], nNew=sum(1 for p, _ in lst if p["new"]), nSteady=sum(1 for p, _ in lst if p["steady"]),
              leafs=sorted({l for p, _ in lst for l in p["leaves"]}))
     json.dump({"week": week, "schools": index}, open(DIST / "data/schools.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 
@@ -290,7 +294,8 @@ def main():
     emit("/", "home.html", M.home(head, len(models)),
          [("학원 가는 길", "/")], ex=ex, exr=exr, exq=ex["qs"][0], exn=len(schools.get(exr["school"], [])) if exr else 0, regs=reg_rows, quick=quick, newCount=sum(1 for p in places if p["new"]),
          nextUpdate=f"{nxt.month}월 {nxt.day}일", z=F.get("z"), gaps=gaps,
-         byCount=F["byCount"], byModel=F["byModel"], trendZ=F["countTrendZ"], top=F["byCount"][-1], one=F["byCount"][0])
+         byCount=F["byCount"], byModel=F["byModel"], trendZ=F["countTrendZ"], top=F["byCount"][-1], one=F["byCount"][0],
+         churn=F["churn"])
     emit("/about/", "about.html", M.about(),
          [("학원 가는 길", "/"), ("계산 방법", "/about/")], stats=json.load(open(ROOT / "work/venues.json", encoding="utf-8"))["stats"])
 

@@ -188,7 +188,7 @@
 
 /* ===== 4. 목록 고르기 (학교 페이지) ===== */
 /* 학교 페이지: 고른 조건에 따라 학원 목록이 바뀐다.
-   종목(칩) · 순서(가까운 순 / 위험 구간 짧은 순 / AI가 많이 부른 순) · 성인 대상 빼기 · 4주 만에 처음 불린 곳만.
+   종목(칩) · 순서(가까운 순 / 위험 구간 짧은 순 / AI가 많이 부른 순) · 성인 대상 빼기 · 4주 만에 처음 불린 곳만 · 4주 내내 불린 곳만.
    조건에 맞는 곳이 없으면 그렇게 알린다. ‘이 학교 저장’은 이번 주 목록을 기기에 기억해 다음 주에 새 학원만 알려 준다. */
 (function () {
   'use strict';
@@ -200,7 +200,7 @@
     var key = $('#sort').value, hide = $('#adult').checked, n = 0;
     items.sort(function (a, b) { return key === 'ai' ? b.dataset.ai - a.dataset.ai || a.dataset.len - b.dataset.len : a.dataset[key] - b.dataset[key] || a.dataset.len - b.dataset.len; });
     items.forEach(function (li) {
-      var ok = (!leaf || (leaf === '@new' ? li.dataset.new === '1' : li.dataset.leaf.split(' ').indexOf(leaf) >= 0)) && !(hide && li.dataset.adult === '1');
+      var ok = (!leaf || (leaf === '@new' ? li.dataset.new === '1' : leaf === '@steady' ? li.dataset.steady === '1' : li.dataset.leaf.split(' ').indexOf(leaf) >= 0)) && !(hide && li.dataset.adult === '1');
       li.hidden = !ok; if (ok) n++; rows.appendChild(li);
     });
     count.className = 'state';

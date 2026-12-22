@@ -15,7 +15,7 @@
   </form>
   <div id="saved" class="saved" hidden></div>
   <p class="hook"><b>이번 주 발견</b> AI {{ top.ais }}곳 이상이 함께 추천한 학원 {{ top.n }}곳 중 <b>{{ top.share }}%</b>는 문 앞이 보행사고 위험 상위 3%입니다. 한 곳만 추천한 학원은 {{ one.share }}%, 같은 지역 전체 학원은 {{ head.baseTop3 }}%. <a href="#facts">숫자 보기</a></p>
-  <p class="fine">AI 답은 매주 바뀝니다. 이번 주에는 최근 4주 동안 한 번도 안 불리다가 처음 불린 학원이 <b>{{ '{:,}'.format(newCount) }}곳</b> 있습니다. 학교를 저장해 두면 다음 측정({{ nextUpdate }} 무렵) 뒤 이 자리에서 새로 불린 곳만 알려 드립니다.</p>
+  <p class="fine">AI 답은 매주 바뀝니다. 이번 주 AI가 부른 이름 가운데 {{ '%.1f'|format(100 * churn.onlyNow / churn.pairs) }}%는 그 AI가 지난 3주 동안 한 번도 부르지 않던 곳이고, 4주 내내 부른 곳은 {{ '%.1f'|format(100 * churn.every / churn.pairs) }}%뿐입니다({{ '{:,}'.format(churn.pairs) }}쌍 기준). 최근 4주 만에 처음 불린 학원은 <b>{{ '{:,}'.format(newCount) }}곳</b>입니다. 학교를 저장해 두면 다음 측정({{ nextUpdate }} 무렵) 뒤 이 자리에서 새로 불린 곳만 알려 드립니다.</p>
 </section>
 
 {% if exr %}

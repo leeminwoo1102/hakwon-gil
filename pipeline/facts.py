@@ -105,7 +105,11 @@ def main():
     N = sum(c["n"] for c in by_count); X = sum(c["top3"] for c in by_count); pb = X / max(1, N)   # Cochran-Armitage 추세 검정
     num = sum(c["ais"] * (c["top3"] - c["n"] * pb) for c in by_count)
     den = (pb * (1 - pb) * (sum(c["n"] * c["ais"] ** 2 for c in by_count) - sum(c["n"] * c["ais"] for c in by_count) ** 2 / max(1, N))) ** 0.5
-    out = {"week": snap["week"], "z": round(z, 2), "gaps": gaps, "byCount": by_count, "byModel": by_model, "countTrendZ": round(num / max(1e-9, den), 2), "perQuestion": per_q, "groups": {k: dict(v) for k, v in agg.items()}, "walks": w,
+    # AI 답은 주마다 얼마나 바뀌나: 이번 주 (학원, AI) 쌍 가운데 4주 내내 불린 쌍과 이번 주에만 불린 쌍 (4주를 다 잰 AI만)
+    pairs = [e["w4"][m][0] for q in snap["questions"] for e in q["entities"] for m in e["models"]
+             if m in e.get("w4", {}) and e["w4"][m][1] == 4]
+    churn = {"pairs": len(pairs), "every": sum(1 for k in pairs if k == 4), "onlyNow": sum(1 for k in pairs if k == 1)}
+    out = {"week": snap["week"], "z": round(z, 2), "gaps": gaps, "byCount": by_count, "byModel": by_model, "countTrendZ": round(num / max(1e-9, den), 2), "churn": churn, "perQuestion": per_q, "groups": {k: dict(v) for k, v in agg.items()}, "walks": w,
            "places": len(R["places"]), "placesWithSchool": sum(1 for p in R["places"] if p["routes"])}
     json.dump(out, open(ROOT / "work/facts.json", "w", encoding="utf-8"), ensure_ascii=False)
     a = agg["all"]
