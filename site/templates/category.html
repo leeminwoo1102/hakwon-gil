@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block main %}
+{{ m.crumbsNav(crumbs) }}
+<h1>AI가 부른 {{ lr.ko }} {{ '{:,}'.format(lr.located) }}곳의 문 앞</h1>
+<ol class="facts"><li><b class="num">{{ lr.top3 }}% 대 {{ lr.baseTop3 }}%</b><span>문 앞 75m 안에 사고 위험 상위 3% 격자가 있는 비율: AI가 부른 {{ lr.ko }} 대 같은 지역 전체 {{ lr.ko }} {{ '{:,}'.format(lr.base) }}곳. AI가 부른 {{ '{:,}'.format(lr.named) }}곳 중 위치를 찾은 곳만 셌습니다.</span></li></ol>
+<table class="tbl">
+  <thead><tr><th scope="col">AI에게 물은 말</th><th scope="col">위치 찾은 곳</th><th scope="col">AI가 부른 곳 대 전체</th></tr></thead>
+  <tbody>{% for x in qs %}<tr><th scope="row"><a href="{{ x.url }}">{{ x.q.text }}</a></th><td>{{ x.f.located }}</td><td>{{ m.vs(x.top3, x.baseTop3) }}</td></tr>{% endfor %}</tbody>
+</table>
+{{ m.src(GR ~ '/c/' ~ lr.leaf, 'GenRank.com ' ~ lr.ko ~ ' 카테고리') }}
+{% endblock %}

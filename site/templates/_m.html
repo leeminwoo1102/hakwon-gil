@@ -1,0 +1,12 @@
+{% macro src(url, what) -%}
+<p class="src">출처: <a href="https://www.genrank.com/ko-kr" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · <a href="{{ url }}" rel="noopener">{{ what }}</a></p>
+{%- endmacro %}
+{% macro ai(ms) -%}
+{% for m in ms %}{{ models[m] }}{% if not loop.last %}, {% endif %}{% endfor %}
+{%- endmacro %}
+{% macro crumbsNav(crumbs) -%}
+{% if crumbs|length > 1 %}<nav class="crumbs" aria-label="위치">{% for n, u in crumbs %}{% if not loop.last %}<a href="{{ base }}{{ u }}">{{ n }}</a> › {% else %}<span>{{ n }}</span>{% endif %}{% endfor %}</nav>{% endif %}
+{%- endmacro %}
+{% macro vs(a, b) -%}
+<span class="vs"><b>{{ a if a is not none else '–' }}%</b> 대 {{ b if b is not none else '–' }}%</span>
+{%- endmacro %}
