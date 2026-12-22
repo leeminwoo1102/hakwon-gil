@@ -13,7 +13,7 @@
  6. 다 못 받으면 work/status.json 에만 적고 지난 주 데이터는 그대로 둔다 (종료 코드 2) → 모든 화면 위에 알림
     다음 실행에서 API가 다시 답하면 그 알림을 지운다 (종료 코드 5)
 
-화면 쪽에서도 측정 주가 9일 넘게 묵으면 알린다 (site/assets/core.js).
+화면 쪽에서도 측정 주가 9일 넘게 묵으면 알린다 (site/assets/app.js).
 """
 import datetime, json, os, pathlib, subprocess, sys
 

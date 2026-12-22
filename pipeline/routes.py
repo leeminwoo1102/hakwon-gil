@@ -5,11 +5,9 @@ For every located academy: the 50 m risk cells around its door, and the walk fro
 gate within reach - once as the shortest walk, once as the walk that avoids high-risk cells and
 unsignalised crossings. Risk = GROV model grade of the cell (1: top 3 %, 2: top 7 %, 3: top 20 %).
 """
-import json, heapq, math, pathlib, gzip, collections, sys, os
+import json, heapq, math, pathlib, gzip, collections, struct, sys, os
 import numpy as np
 from pyproj import Transformer
-sys.path.insert(0, os.path.dirname(__file__))
-import g3d
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SIDO_CODE = {"서울특별시": 11, "부산광역시": 26, "대구광역시": 27, "인천광역시": 28, "광주광역시": 29, "대전광역시": 30,
@@ -21,6 +19,20 @@ SPEED = 1.0           # m/s, a child's walking pace
 LEVEL_W = (0.0, 0.3, 1.0, 2.0)   # extra cost per metre by risk level 0..3
 TO5179 = Transformer.from_crs(4326, 5179, always_xy=True)
 TO4326 = Transformer.from_crs(5179, 4326, always_xy=True)
+
+
+DT = {"u8": "<u1", "u16": "<u2", "u32": "<u4", "i16": "<i2", "i32": "<i4", "f32": "<f4", "f64": "<f8"}
+
+
+def read_pack(path, columns):
+    """보행 그래프 묶음(inputs/ped/*.bin) 읽기: 머리 16B, 열마다 (위치, 길이) 8B, 그다음 열 자료."""
+    buf = open(path, "rb").read()
+    out = {}
+    for i, col in enumerate(columns):
+        off, ln = struct.unpack_from("<II", buf, 16 + 8 * i)
+        a = np.frombuffer(buf, dtype=DT[col["dtype"]], count=ln // np.dtype(DT[col["dtype"]]).itemsize, offset=off)
+        out[col["key"]] = a.reshape(-1, col["components"]) if col.get("components", 1) > 1 else a
+    return out
 
 
 class Cells:
@@ -55,7 +67,7 @@ class Cells:
 class Graph:
     def __init__(self, code, cells):
         cols = json.load(open(ROOT / "inputs/ped/columns.json"))["columns"]
-        g = g3d.read(ROOT / f"inputs/ped/{code}.bin", cols)
+        g = read_pack(ROOT / f"inputs/ped/{code}.bin", cols)
         self.x = g["x"].astype(np.float64) * 0.01
         self.y = g["y"].astype(np.float64) * 0.01
         self.row = g["rowPtr"].tolist(); self.col = g["col"].tolist(); self.len = g["len"].tolist()

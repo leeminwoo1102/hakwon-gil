@@ -1,6 +1,6 @@
 {# 길 하나를 보여 주는 조각 — 학원 페이지의 길마다, 그리고 첫 화면의 ‘이번 주 실제 길 하나’에 쓴다.
    정보 순서: 약도 → 숫자 비교(가장 짧은 길 대 돌아가는 길) → 이 길이라면 물어볼 것 → 이제 할 일(버튼 4단계) → 해 본 것 체크.
-   버튼 동작은 site/assets/actions.js 와 map3d.js. #}
+   버튼 동작은 site/assets/app.js 의 3(이제 할 일), 5(3D 지도). #}
 {% macro walk(p, r) -%}
 <article class="walk" id="s-{{ r.school }}" data-url="{{ p.url }}#s-{{ r.school }}">
   <h3><a href="{{ r.schoolUrl }}">{{ r.schoolName }}</a> 정문에서 {{ r.short.min }}분</h3>

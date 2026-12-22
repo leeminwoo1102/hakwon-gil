@@ -22,4 +22,3 @@
 {{ m.src(m.region(region.slug, region.label)) }}
 <p class="fine">{{ region.label }} 질문에 AI가 이름 부른 학원 가운데 상호명으로 위치를 찾은 곳만 있습니다. <a href="{{ base }}/r/{{ region.slug }}/">{{ region.label }} 전체 보기</a></p>
 {% endblock %}
-{% block scripts %}<script src="{{ base }}/assets/list.js" defer></script><script src="{{ base }}/assets/actions.js" defer></script>{% endblock %}

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""work/*.json -> dist/ : 정적 사이트 만들기  (python site/build.py). 화면 내용이 전부 첫 HTML에 들어가도록 미리 만든다 (API 키는 여기서 읽지 않는다).
+"""work/*.json -> dist/ : 정적 사이트 만들기  (python site/render.py). 화면 내용이 전부 첫 HTML에 들어가도록 미리 만든다 (API 키는 여기서 읽지 않는다).
 
 따로 열리는 주소:  /e/{학원}/ 학원(브랜드)   /q/{질문}/ 질문   /c/{종목}/ 종목(카테고리)   /r/{지역}/ 지역   /s/{학교}/ 학교
 페이지마다 다른 제목 · 설명 · 공유 그림 글귀는 page_meta.py 가 만든다 (emit() 의 meta 인자).
-그 밖에: 지도용 JSON(data/), sitemap.xml, robots.txt(전부 허용), 404, docs/pages-report.md(제목·설명 겹침 검사)."""
+그 밖에: 지도용 JSON(data/), sitemap.xml, robots.txt(전부 허용), 404, site/pages-report.md(제목·설명 겹침 검사)."""
 import json, os, re, math, gzip, hashlib, pathlib, shutil, collections, datetime, sys
 from urllib.parse import quote
 import numpy as np
@@ -61,16 +61,16 @@ def week_label(w):
 
 
 def report_meta(metas, week):
-    """제목·설명이 페이지마다 다른지 세어 docs/pages-report.md 에 적는다 (겹치면 빌드 로그에도 찍는다)."""
+    """제목·설명이 페이지마다 다른지 세어 site/pages-report.md 에 적는다 (겹치면 빌드 로그에도 찍는다)."""
     kinds = [("/e/", "학원(브랜드)"), ("/s/", "학교"), ("/q/", "질문"), ("/r/", "지역"), ("/c/", "종목(카테고리)")]
     titles = collections.Counter(t for _, t, _ in metas); descs = collections.Counter(d for _, _, d in metas)
     dup_t = sum(c for c in titles.values() if c > 1); dup_d = sum(c for c in descs.values() if c > 1)
     out = ["# 페이지별 제목 · 설명 점검", "",
-           "`site/build.py` 가 빌드할 때마다 다시 쓰는 파일입니다. 글귀는 `site/page_meta.py` 가 페이지의 데이터로 만듭니다.", "",
+           "`site/render.py` 가 빌드할 때마다 다시 쓰는 파일입니다. 글귀는 `site/page_meta.py` 가 페이지의 데이터로 만듭니다.", "",
            f"- 측정 주: {week}", f"- 페이지: {len(metas):,}쪽 (404 제외), 전부 `sitemap.xml` 에 있음",
            f"- 서로 다른 제목: {len(titles):,}개 · 제목이 겹치는 페이지: {dup_t}쪽",
            f"- 서로 다른 설명: {len(descs):,}개 · 설명이 겹치는 페이지: {dup_d}쪽",
-           "- 공유 그림(og:image): 페이지마다 한 장, `site/og.py` 가 같은 숫자로 그림", "",
+           "- 공유 그림(og:image): 페이지마다 한 장, `site/share_image.py` 가 같은 숫자로 그림", "",
            "| 종류 | 쪽 수 | 예 | 제목 | 설명 |", "|---|---|---|---|---|"]
     for pre, ko in kinds:
         rows = [m for m in metas if m[0].startswith(pre) and len(m[0]) > len(pre)]
@@ -79,8 +79,7 @@ def report_meta(metas, week):
             out.append(f"| {ko} | {len(rows):,} | `{p}` | {t.replace('|', '·')} | {d} |")
     p, t, d = next(m for m in metas if m[0] == "/")
     out.append(f"| 첫 화면 | 1 | `/` | {t} | {d} |")
-    (ROOT / "docs").mkdir(exist_ok=True)
-    (ROOT / "docs/pages-report.md").write_text("\n".join(out) + "\n", encoding="utf-8")
+    (ROOT / "site/pages-report.md").write_text("\n".join(out) + "\n", encoding="utf-8")
     if dup_t or dup_d:
         print("duplicate titles:", [t for t, c in titles.items() if c > 1][:5], "duplicate descriptions:", [d for d, c in descs.items() if c > 1][:5])
     print(f"meta: pages={len(metas)} titles={len(titles)} descriptions={len(descs)}")

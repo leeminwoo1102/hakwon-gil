@@ -21,7 +21,7 @@
 {% if exr %}
 <section id="example">
   <h2>이번 주 실제 길 하나</h2>
-  <p>“{{ exq.text }}”에 이번 주 AI {{ nModels }}곳 중 <b>{{ exq.models|length }}곳</b>({{ m.ai(exq.models) }})이 <a href="{{ ex.url }}">{{ ex.name }}</a>{{ (ex.name|eul)[ex.name|length:] }} 답에 넣었습니다. <a href="{{ exr.schoolUrl }}">{{ exr.schoolName }}</a> 아이가 정문에서 걸어가면 이렇습니다.</p>
+  <p><a href="{{ base }}/q/{{ exq.slug }}/">“{{ exq.text }}”</a>에 이번 주 AI {{ nModels }}곳 중 <b>{{ exq.models|length }}곳</b>({{ m.ai(exq.models) }})이 <a href="{{ ex.url }}">{{ ex.name }}</a>{{ (ex.name|eul)[ex.name|length:] }} 답에 넣었습니다. <a href="{{ exr.schoolUrl }}">{{ exr.schoolName }}</a> 아이가 정문에서 걸어가면 이렇습니다.</p>
   {{ m.src(m.u('/e/' ~ uq(exq.eslug), '브랜드 페이지') ~ ' · ' ~ m.u('/q/' ~ exq.slug, '질문 페이지')) }}
   {{ w.legend() }}
   {{ w.walk(ex, exr) }}
@@ -69,4 +69,3 @@
   <p class="regs">{% for r in regs %}<a href="{{ base }}/r/{{ r.slug }}/">{{ r.label }}</a>{% endfor %}</p>
 </section>
 {% endblock %}
-{% block scripts %}<script src="{{ base }}/assets/find.js" defer></script><script src="{{ base }}/assets/actions.js" defer></script><script src="{{ base }}/assets/map3d.js" defer></script>{% endblock %}
