@@ -3,8 +3,6 @@
 !.env.example
 raw/
 dist/
-inputs/ped/
-inputs/stores_edu.csv.gz
 inputs/cells.npz
 work/og.json
 work/_og_keep/

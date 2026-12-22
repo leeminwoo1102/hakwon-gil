@@ -48,8 +48,7 @@ AI가 부른 이름 5,636개 중 위치를 찾은 것은 2,741개(48.6%)입니�
 pip install -r requirements.txt
 cp .env.example .env            # GENRANK_API_KEY= 뒤에 키를 넣습니다
 
-# 입력 자료(보행 그래프, 위험 격자, 상가 정보)는 릴리스 inputs-v1 에서 받습니다
-gh release download inputs-v1 --dir inputs && mkdir -p inputs/ped && mv inputs/*.bin inputs/columns.json inputs/ped/
+# 입력 자료(보행 그래프, 상가 정보, 학교 정문)는 inputs/ 에 들어 있습니다
 
 python pipeline/fetch_genrank.py     # GenRank.com API → raw/        (키 필요, 약 7분)
 python pipeline/build_snapshot.py    # raw/ → work/snapshot.json     이름, 부른 AI, 동네 단서
@@ -85,7 +84,7 @@ work/                       저장한 주간 데이터
 |---|---|---|
 | AI 답변 | GenRank.com API v2 (키 발급 계정으로 호출) | 출처: GenRank.com 표기, 원본 링크. 약관 3조 |
 | 보행 위험 격자 | GROV 모델(이민우). 전국 50m 격자의 보행사고 다발 가능성 추정, 상위 20% 격자 619,675개의 등급만 사용 | 만든 사람의 연구 결과물 |
-| 보행망 | OpenStreetMap 한국 추출본(Geofabrik `south-korea-latest.osm.pbf`)을 내려받아 보행 그래프로 가공 | © OpenStreetMap contributors, ODbL 1.0. 가공 그래프는 릴리스 `inputs-v1`에 ODbL로 공개 |
+| 보행망 | OpenStreetMap 한국 추출본(Geofabrik `south-korea-latest.osm.pbf`)을 내려받아 보행 그래프로 가공 | © OpenStreetMap contributors, ODbL 1.0. 가공 그래프(`inputs/ped/*.bin`)는 이 저장소에 ODbL로 공개 |
 | 학원 위치 | 공공데이터포털 ‘소상공인시장진흥공단_상가(상권)정보’ 파일의 교육 업종 187,341곳 | 이용허락범위 제한 없음 |
 | 초등학교 정문 | 행정안전부 주소기반산업지원서비스 ‘위치정보요약DB’의 건물 출입구 중 학교 부지에 걸친 것(2024-12), 5,542개 | 공개 제공 자료. 좌표만 사용 |
 | 지도 타일 | OpenFreeMap (positron), MapLibre GL JS | © OpenStreetMap contributors |
