@@ -3,7 +3,6 @@
 !.env.example
 raw/
 dist/
-inputs/cells.npz
 work/og.json
 work/_og_keep/
 __pycache__/

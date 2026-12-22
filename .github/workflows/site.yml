@@ -30,6 +30,10 @@ jobs:
         env:
           GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
         run: |
+          if [ -z "$GENRANK_API_KEY" ]; then
+            echo "::notice::GENRANK_API_KEY is not set - keeping the stored week"
+            exit 0
+          fi
           python pipeline/fetch_genrank.py
           python pipeline/build_snapshot.py
           python pipeline/geocode.py
