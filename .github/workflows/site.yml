@@ -34,14 +34,18 @@ jobs:
             echo "::notice::GENRANK_API_KEY is not set - keeping the stored week"
             exit 0
           fi
-          python pipeline/fetch_genrank.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! python pipeline/fetch_genrank.py; then
+            # the API did not answer in full: keep last week's data, record the failure, the pages show it
+            git add work/status.json && git commit -m "data: GenRank.com API read failed, keeping the stored week" && git push
+            exit 0
+          fi
           python pipeline/build_snapshot.py
           python pipeline/geocode.py
           python pipeline/routes.py
           python pipeline/facts.py
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add work/snapshot.json work/venues.json work/routes.json work/facts.json
+          git add work/status.json work/snapshot.json work/venues.json work/routes.json work/facts.json
           git commit -m "data: GenRank.com week $(python -c "import json;print(json.load(open('work/facts.json'))['week'])")" || echo "no change"
           git push
       - name: Build pages

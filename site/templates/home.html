@@ -9,9 +9,11 @@
     <button type="button" class="btn" id="near">내 위치에서 가까운 학교</button></div>
     <p id="findState" class="state" role="status">학교 이름을 두 글자 이상 넣으면 바로 찾습니다.</p>
     <ul id="hits" class="hits"></ul>
+    <p class="quick"><b>글자를 치지 않고 바로 보기</b><span class="regs">{% for q in quick %}<a href="{{ base }}/s/{{ q.id }}/">{{ q.name }} <small>{{ q.where }} · {{ q.n }}곳</small></a>{% endfor %}</span></p>
     <noscript><p class="state">이 검색은 스크립트가 필요합니다. 아래 <a href="{{ base }}/r/">지역 목록</a>에서 학교를 고를 수 있습니다.</p></noscript>
   </form>
   <div id="saved" class="saved" hidden></div>
+  <p class="fine">매주 월요일에 AI 답이 바뀝니다. 이번 주에는 최근 4주 동안 한 번도 안 불리다가 처음 불린 학원이 <b>{{ '{:,}'.format(newCount) }}곳</b> 있습니다. 학교를 저장해 두면 다음 갱신({{ nextUpdate }}) 뒤 이 자리에서 새로 불린 곳만 알려 드립니다.</p>
 </section>
 
 <section>
@@ -24,8 +26,9 @@
   <table class="tbl">
     <caption>문 앞 75m 안에 사고 위험 상위 3% 격자가 있는 학원 비율</caption>
     <thead><tr><th scope="col">종목</th><th scope="col">AI가 부른 곳</th><th scope="col">같은 지역 전체</th></tr></thead>
-    <tbody>{% for r in leafRows %}<tr><th scope="row"><a href="{{ base }}/c/{{ r.leaf }}/">{{ r.ko }}</a></th><td><b>{{ r.top3 }}%</b> <small>{{ r.located }}곳</small></td><td>{{ r.baseTop3 }}% <small>{{ '{:,}'.format(r.base) }}곳</small></td></tr>{% endfor %}</tbody>
+    <tbody>{% for r in leafRows %}<tr><th scope="row"><a href="{{ base }}/c/{{ r.leaf }}/">{{ r.ko }}</a> <small><a href="{{ GR }}/c/{{ r.leaf }}" rel="noopener">GenRank.com 원본</a></small></th><td><b>{{ r.top3 }}%</b> <small>{{ r.located }}곳</small></td><td>{{ r.baseTop3 }}% <small>{{ '{:,}'.format(r.base) }}곳</small></td></tr>{% endfor %}</tbody>
   </table>
+  <p>전체 차이 3%p는 표본이 커서 우연으로 보기 어렵습니다(두 비율 검정 z = {{ z }}). 지역으로 가면 훨씬 벌어집니다: {% for g in gaps[:3] %}<a href="{{ base }}/r/{{ g.region }}/">{{ g.label }}</a> {{ g.ai }}% 대 {{ g.base }}%{% if not loop.last %}, {% endif %}{% endfor %}. 거꾸로인 곳도 있습니다: {% for g in gaps[-2:] %}<a href="{{ base }}/r/{{ g.region }}/">{{ g.label }}</a> {{ g.ai }}% 대 {{ g.base }}%{% if not loop.last %}, {% endif %}{% endfor %}.</p>
   {{ m.src(GR ~ '/r', 'GenRank.com 지역 지수 보기') }}
   <p class="fine">AI가 부른 학원 {{ '{:,}'.format(head.named) }}곳 중 상호명으로 위치를 찾은 곳은 {{ '{:,}'.format(head.located) }}곳({{ head.locatedPct }}%)입니다. 이름이 두 곳과 맞아 가릴 수 없으면 넣지 않았습니다.</p>
 </section>

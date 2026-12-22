@@ -103,7 +103,7 @@
       var key = $('#sort').value, hide = $('#adult').checked, n = 0;
       items.sort(function (a, b) { return key === 'ai' ? b.dataset.ai - a.dataset.ai || a.dataset.len - b.dataset.len : a.dataset[key] - b.dataset[key] || a.dataset.len - b.dataset.len; });
       items.forEach(function (li) {
-        var ok = (!leaf || li.dataset.leaf.split(' ').indexOf(leaf) >= 0) && !(hide && li.dataset.adult === '1');
+        var ok = (!leaf || (leaf === '@new' ? li.dataset.new === '1' : li.dataset.leaf.split(' ').indexOf(leaf) >= 0)) && !(hide && li.dataset.adult === '1');
         li.hidden = !ok; if (ok) n++; rows.appendChild(li);
       });
       count.className = 'state';
@@ -124,6 +124,31 @@
       });
     }
   }
+
+  /* ---------- what the family has already done for a walk (kept on this device) ---------- */
+  var TODO = store('hg.todo') || {};
+  $$('.todo[data-todo]').forEach(function (box) {
+    box.hidden = false;
+    var key = box.dataset.todo, have = TODO[key] || [];
+    $$('input', box).forEach(function (c) {
+      c.checked = have.indexOf(c.value) >= 0;
+      c.addEventListener('change', function () {
+        TODO[key] = $$('input', box).filter(function (x) { return x.checked; }).map(function (x) { return x.value; });
+        store('hg.todo', TODO);
+      });
+    });
+  });
+  $$('li[data-key]').forEach(function (li) {
+    var n = (TODO[li.dataset.key] || []).length; if (!n) return;
+    var t = document.createElement('span'); t.className = 'done'; t.textContent = n >= 3 ? '확인 끝' : '확인 ' + n + '/3';
+    $('.nm', li).after(t);
+  });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-print]'); if (!b) return;
+    var art = b.closest('.walk'); document.body.classList.add('printing'); art.classList.add('print-me');
+    window.print();
+    setTimeout(function () { document.body.classList.remove('printing'); art.classList.remove('print-me'); }, 500);
+  });
 
   /* ---------- copy / share ---------- */
   document.addEventListener('click', function (e) {

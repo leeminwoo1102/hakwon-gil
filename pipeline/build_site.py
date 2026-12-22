@@ -112,6 +112,8 @@ def main():
     R = json.load(open(ROOT / "work/routes.json", encoding="utf-8"))
     F = json.load(open(ROOT / "work/facts.json", encoding="utf-8"))
     week = snap["week"]; regions = snap["regions"]
+    sp = ROOT / "work/status.json"
+    status = json.load(open(sp)) if sp.exists() else {"at": week, "asked": 0, "received": 0, "notFound": 0, "ok": True, "lastHttp": 200}
     for slug, r in regions.items():
         r["label"] = region_label(slug, r); r["slug"] = slug
     models = snap["models"]
@@ -200,7 +202,7 @@ def main():
             ko = next(q["leafKo"] for q in snap["questions"] if q["leaf"] == lf)
             leaf_rows.append({"leaf": lf, "ko": ko, "located": g["located"], "named": g["named"], "top3": pct(g["top3"], g["located"]),
                               "base": g["base"], "baseTop3": pct(g["baseTop3"], g["base"])})
-    env.globals.update(head=head, leafRows=leaf_rows)
+    env.globals.update(head=head, leafRows=leaf_rows, status=status)
 
     # ---- place pages + map data
     for p in places:
@@ -295,10 +297,20 @@ def main():
     ex = max((p for p in places if p["routes"] and any("safe" in r and r["short"]["l3"] >= 150 for r in p["routes"]) and p["region"] == "daejeon"),
              key=lambda p: len(p["models"]), default=places[0])
     exr = next((r for r in ex["routes"] if "safe" in r and r["short"]["l3"] >= 150), ex["routes"][0] if ex["routes"] else None)
+    best_by_sido = {}
+    for sid, lst in schools.items():
+        lab = regions[lst[0][0]["region"]]["label"]
+        k = lab.split()[0]
+        if k not in best_by_sido or len(lst) > best_by_sido[k]["n"]:
+            best_by_sido[k] = {"id": sid, "name": sch_meta[sid]["name"], "where": lab, "n": len(lst)}
+    quick = sorted(best_by_sido.values(), key=lambda q: -q["n"])[:6]
+    nxt = datetime.date.fromisoformat(week) + datetime.timedelta(days=8)
+    gaps = [dict(g, label=regions[g["region"]]["label"]) for g in F.get("gaps", []) if g["region"] in regions]
     emit("/", "home.html", "학원 가는 길 - AI가 추천한 학원까지 아이가 걷는 길의 위험 구간",
          f"아이 학교를 고르면 이번 주 AI 6곳이 이름 부른 학원까지 걷는 길을 50m 단위로 보여 줍니다. 길 {head['walks']}개 중 {head['through']}%가 사고 위험 상위 3% 구간을 지납니다.",
          ["학원 가는 길", "AI가 추천한 학원까지, 아이가 걷는 길", f"길 {head['walks']}개 중 {head['through']}%가 위험 상위 3% 구간을 지납니다"],
-         [("학원 가는 길", "/")], ex=ex, exr=exr, regs=reg_rows)
+         [("학원 가는 길", "/")], ex=ex, exr=exr, regs=reg_rows, quick=quick, newCount=sum(1 for p in places if p["new"]),
+         nextUpdate=f"{nxt.month}월 {nxt.day}일 월요일", z=F.get("z"), gaps=gaps)
     emit("/about/", "about.html", "계산 방법과 데이터 출처 | 학원 가는 길",
          "GenRank.com API의 AI 답변, GROV 보행 위험 격자, OpenStreetMap 보행망, 공공 상가 정보로 학원 가는 길을 계산한 방법과 한계.",
          ["계산 방법과 데이터 출처", "GenRank.com API × GROV 보행 위험 격자", "무엇을 재고, 무엇을 못 쟀는지"],

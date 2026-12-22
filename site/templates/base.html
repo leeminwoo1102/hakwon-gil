@@ -30,11 +30,12 @@
   <nav aria-label="주 메뉴"><a href="{{ base }}/#find">학교로 찾기</a><a href="{{ base }}/r/">지역</a><a href="{{ base }}/c/">종목</a><a href="{{ base }}/about/">계산 방법</a></nav>
 </header>
 <p id="stale" class="notice" hidden></p>
+{% if not status.ok %}<p class="notice" role="status">이번 주 GenRank.com API 응답을 다 받지 못했습니다(175개 중 {{ status.received }}개, 마지막 응답 HTTP {{ status.lastHttp }}). 지난번에 저장한 {{ weekLabel }} 측정분을 그대로 보여 드립니다.</p>{% endif %}
 <main id="main">
 {% block main %}{% endblock %}
 </main>
 <footer>
-  <p>AI 답변: <a href="https://www.genrank.com/ko-kr" rel="noopener">출처: GenRank.com</a> · {{ weekLabel }} 측정분을 저장해 씁니다. 새 주 측정이 나오면 월요일에 다시 받습니다.</p>
+  <p>AI 답변: <a href="https://www.genrank.com/ko-kr" rel="noopener">출처: GenRank.com</a> · {{ weekLabel }} 측정분을 저장해 씁니다. 새 주 측정이 나오면 월요일에 다시 받습니다. 마지막으로 API를 읽은 때 {{ status.at[:10] }}, 질문 {{ status.asked }}개 중 {{ status.received }}개 응답{% if status.ok %} 정상{% else %} — 실패{% endif %}.</p>
   <p>보행 위험: GROV 50m 격자(이민우) · 길: © OpenStreetMap contributors (ODbL) · 학원 위치: 소상공인시장진흥공단 상가(상권)정보 · 학교 정문: 행정안전부 위치정보요약DB</p>
   <p>위험 등급은 모델이 추정한 값이고 실제 사고 건수가 아닙니다. AI가 이름을 부른 횟수는 품질이나 인기 순위가 아닙니다. GenRank.com은 여기 나온 어떤 학원도 추천하거나 보증하지 않습니다. <a href="{{ base }}/about/">계산 방법과 한계</a></p>
 </footer>

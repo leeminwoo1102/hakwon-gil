@@ -1,68 +1,118 @@
-:root{--paper:#faf7f0;--ink:#15140f;--mute:#6a655a;--line:#15140f;--soft:#e4dfd2;--sign:#ffd400;--hot:#e5341f;--warm:#f3a712}
+/* 학원 가는 길 — one stylesheet, written phone-first.
+   Look: a road sign. Paper, ink, school-zone yellow, and one red kept for risk only.
+   No gradients, shadows, rounded cards, glass or emoji: lines and type do the work.
+
+   1. Tokens          2. Base type         3. Header band and footer
+   4. Search (first screen)                5. Facts and tables
+   6. Lists of academies                   7. A walk: sketch, comparison, next steps
+   8. Map              9. Phone-only rules (<= 520px)   10. Wide screens (>= 760px)   11. Print */
+
+/* 1. Tokens ------------------------------------------------------------------------------- */
+:root{
+  --paper:#faf7f0; --ink:#15140f; --mute:#6a655a; --soft:#e4dfd2;
+  --sign:#ffd400;            /* school-zone yellow: brand band, highlights, the school gate */
+  --hot:#e5341f;             /* top 3 % risk — used for nothing else */
+  --warm:#f3a712;            /* top 7 % risk */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:44px;   /* spacing scale */
+  --tap:44px;                /* smallest thing a thumb has to hit */
+  --col:744px;               /* reading column */
+}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.65 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+
+/* 2. Base type: 17px body, 1.65 leading, Korean words never split mid-word ---------------- */
+body{margin:0;background:var(--paper);color:var(--ink);
+  font:17px/1.65 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+  word-break:keep-all;overflow-wrap:anywhere;padding-bottom:env(safe-area-inset-bottom)}
 a{color:inherit;text-decoration-thickness:1px;text-underline-offset:3px}
 a:hover{text-decoration-thickness:2px}
 :focus-visible{outline:3px solid var(--hot);outline-offset:2px}
-.skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;background:#fff;padding:6px 10px;z-index:9}
-.band{background:var(--sign);border-bottom:3px solid var(--ink);display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 20px;padding:12px max(16px,calc(50vw - 372px))}
-.logo{font-weight:800;font-size:21px;letter-spacing:-.02em;text-decoration:none}
-.band nav{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:15px}
-.band nav a{text-decoration:none;border-bottom:2px solid transparent;padding:4px 0}
-.band nav a:hover{border-color:var(--ink)}
-main,footer{max-width:744px;margin:0 auto;padding:0 16px}
-main{padding-top:28px;padding-bottom:56px}
-h1{font-size:clamp(26px,6.2vw,40px);line-height:1.22;letter-spacing:-.03em;margin:8px 0 14px;font-weight:800}
-h2{font-size:21px;letter-spacing:-.02em;margin:44px 0 12px;padding-top:12px;border-top:3px solid var(--ink)}
-h3{font-size:18px;margin:0 0 8px}
-h4{font-size:15px;margin:18px 0 4px;color:var(--mute);font-weight:600}
-p{margin:0 0 12px}
+h1{font-size:clamp(26px,6.2vw,40px);line-height:1.22;letter-spacing:-.03em;margin:var(--s2) 0 14px;font-weight:800}
+h2{font-size:21px;letter-spacing:-.02em;margin:var(--s6) 0 var(--s3);padding-top:var(--s3);border-top:3px solid var(--ink)}
+h3{font-size:18px;margin:0 0 var(--s2)}
+h4{font-size:15px;margin:18px 0 var(--s1);color:var(--mute);font-weight:600}
+p{margin:0 0 var(--s3)}
 .lede{font-size:19px;color:#2b2922;max-width:34em}
 .crumbs{font-size:14px;color:var(--mute)}.crumbs a{color:var(--mute)}
-.src{font-size:13.5px;color:var(--mute);border-left:4px solid var(--sign);padding-left:10px;margin:10px 0 14px}
 .fine{font-size:14px;color:var(--mute)}
-.notice{margin:0;padding:10px max(16px,calc(50vw - 372px));background:var(--ink);color:var(--paper);font-size:15px}
+.src{font-size:13.5px;color:var(--mute);border-left:4px solid var(--sign);padding-left:10px;margin:10px 0 14px}
 .state{font-size:15px;color:var(--mute);min-height:1.6em}
 .state.err{color:var(--hot);font-weight:600}
-.find{margin:26px 0 8px;padding:18px 16px;border:3px solid var(--ink);background:#fff}
-.find label{display:block;font-weight:700;margin-bottom:6px}
-.find .row{display:flex;flex-wrap:wrap;gap:8px}
-.find input{flex:1 1 220px;font:inherit;font-size:19px;padding:12px;border:2px solid var(--ink);border-radius:0;background:var(--paper);min-width:0}
-.hits{list-style:none;margin:0;padding:0}
-.hits li{border-top:1px solid var(--soft)}
-.hits a{display:flex;justify-content:space-between;gap:12px;padding:12px 2px;text-decoration:none}
-.hits a:hover,.hits a:focus{background:var(--sign)}
-.hits small{color:var(--mute);white-space:nowrap}
-.saved{border:2px solid var(--ink);border-left-width:10px;padding:12px 14px;margin:14px 0;background:#fff}
-.btn,button.chip{font:inherit;font-size:15px;font-weight:600;padding:10px 14px;border:2px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block;border-radius:0;line-height:1.3}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em;background:#fff;border:1px solid var(--soft);padding:0 4px}
+.skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;background:#fff;padding:6px 10px;z-index:9}
+
+/* 3. Header band and footer --------------------------------------------------------------- */
+.band{background:var(--sign);border-bottom:3px solid var(--ink);display:flex;flex-wrap:wrap;align-items:center;gap:0 20px;
+  padding:6px max(var(--s4),calc(50vw - 372px))}
+.logo{font-weight:800;font-size:21px;letter-spacing:-.02em;text-decoration:none;min-height:var(--tap);display:inline-flex;align-items:center}
+.band nav{display:flex;flex-wrap:wrap;gap:0 var(--s4);font-size:15px}
+.band nav a{text-decoration:none;min-height:var(--tap);display:inline-flex;align-items:center;border-bottom:2px solid transparent}
+.band nav a:hover{border-color:var(--ink)}
+.notice{margin:0;padding:10px max(var(--s4),calc(50vw - 372px));background:var(--ink);color:var(--paper);font-size:15px}
+main,footer{max-width:var(--col);margin:0 auto;padding:0 var(--s4)}
+main{padding-top:28px;padding-bottom:56px}
+footer{border-top:3px solid var(--ink);padding-top:18px;padding-bottom:40px;font-size:13.5px;color:var(--mute)}
+
+/* buttons: square, 2px ink line, at least 44px tall */
+.btn,button.chip{font:inherit;font-size:15px;font-weight:600;padding:10px 14px;border:2px solid var(--ink);background:#fff;color:var(--ink);
+  cursor:pointer;text-decoration:none;border-radius:0;line-height:1.3;min-height:var(--tap);display:inline-flex;align-items:center;justify-content:center}
 .btn:hover{background:var(--sign)}
 .btn.pri{background:var(--ink);color:var(--paper)}.btn.pri:hover{background:#000}
-.btn[disabled]{opacity:.5;cursor:default}
-.act{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
-.facts{list-style:none;margin:0 0 18px;padding:0;counter-reset:f}
+.act{display:flex;flex-wrap:wrap;gap:var(--s2);margin:14px 0}
+
+/* 4. Search: the first thing on the first screen ------------------------------------------ */
+.find{margin:var(--s5) 0 var(--s2);padding:18px var(--s4);border:3px solid var(--ink);background:#fff}
+.find label{display:block;font-weight:700;margin-bottom:6px}
+.find .row{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.find input{flex:1 1 220px;font:inherit;font-size:19px;padding:var(--s3);border:2px solid var(--ink);border-radius:0;background:var(--paper);min-width:0;min-height:52px}
+.hits{list-style:none;margin:0;padding:0}
+.hits li{border-top:1px solid var(--soft)}
+.hits a{display:flex;justify-content:space-between;gap:var(--s3);padding:var(--s3) 2px;text-decoration:none;min-height:var(--tap)}
+.hits a:hover,.hits a:focus{background:var(--sign)}
+.hits small{color:var(--mute);white-space:nowrap}
+.quick{margin:var(--s3) 0 0;font-size:15px}
+.quick b{display:block;font-size:13.5px;color:var(--mute);font-weight:600;margin-bottom:6px}
+.saved{border:2px solid var(--ink);border-left-width:10px;padding:var(--s3) 14px;margin:14px 0;background:#fff}
+.regs{display:flex;flex-wrap:wrap;gap:6px}
+.regs a{border:1px solid var(--ink);padding:5px 10px;text-decoration:none;background:#fff;font-size:15px;min-height:var(--tap);display:inline-flex;align-items:center;gap:6px}
+.regs a:hover{background:var(--sign)}.regs small{color:var(--mute)}
+
+/* 5. Facts and tables: one big number, then its denominator in words ---------------------- */
+.facts{list-style:none;margin:0 0 18px;padding:0}
 .facts li{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;padding:14px 0;border-bottom:1px solid var(--soft)}
 .num{font-size:clamp(30px,8vw,46px);font-weight:800;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
 .facts em{font-style:normal;background:linear-gradient(transparent 62%,var(--sign) 62%)}
-.tbl{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0 12px;font-variant-numeric:tabular-nums}
+.tbl{width:100%;border-collapse:collapse;font-size:15px;margin:var(--s2) 0 var(--s3);font-variant-numeric:tabular-nums}
 .tbl caption{text-align:left;font-size:14px;color:var(--mute);padding-bottom:6px}
-.tbl th,.tbl td{text-align:left;padding:9px 8px 9px 0;border-bottom:1px solid var(--soft);vertical-align:top}
+.tbl th,.tbl td{text-align:left;padding:9px var(--s2) 9px 0;border-bottom:1px solid var(--soft);vertical-align:top}
 .tbl thead th{border-bottom:2px solid var(--ink);font-size:13.5px;color:var(--mute);font-weight:600}
 .tbl tbody th{font-weight:600}
-.tbl small{color:var(--mute)}
+.tbl small{color:var(--mute)}.tbl small a{white-space:nowrap}
 .vs b{font-weight:800}
-.rows{list-style:none;margin:10px 0 16px;padding:0;border-top:2px solid var(--ink)}
+.bad{color:var(--hot)}
+.lv{display:inline-block;padding:1px var(--s2);border:2px solid var(--ink);font-weight:700;font-size:15px;margin-right:6px;white-space:nowrap}
+.lv3{background:var(--hot);color:#fff;border-color:var(--hot)}.lv2{background:var(--warm)}.lv1{background:#fff3b8}.lv0{background:#fff}
+
+/* 6. Lists of academies: name, who named it, then the walk in one line -------------------- */
+.filters{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:14px 0 6px;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+button.chip{font-weight:500}button.chip.on{background:var(--ink);color:var(--paper)}
+select{font:inherit;padding:6px;border:2px solid var(--ink);border-radius:0;background:#fff;min-height:var(--tap)}
+.filters label{display:inline-flex;align-items:center;gap:6px;min-height:var(--tap)}
+.filters input[type=checkbox],.todo input{width:22px;height:22px;accent-color:var(--ink)}
+.rows{list-style:none;margin:10px 0 var(--s4);padding:0;border-top:2px solid var(--ink)}
 .rows li{padding:13px 0;border-bottom:1px solid var(--soft);display:grid;gap:2px}
 .rows .nm{font-weight:700;font-size:18px}
-.rows .meta{font-size:14px;color:var(--mute)}
+.rows .meta{font-size:14px;color:var(--mute)}.rows .meta a{white-space:nowrap}
 .rows .st{font-size:15px}
 .rows .st em{font-style:normal;border-bottom:3px dotted var(--ink)}
-.bad{color:var(--hot)}
-.lv{display:inline-block;padding:1px 8px;border:2px solid var(--ink);font-weight:700;font-size:15px;margin-right:6px;white-space:nowrap}
-.lv3{background:var(--hot);color:#fff;border-color:var(--hot)}.lv2{background:var(--warm)}.lv1{background:#fff3b8}.lv0{background:#fff}
-.walk{border:2px solid var(--ink);background:#fff;padding:16px 14px;margin:0 0 18px}
-.sk{background:var(--paper);border:1px solid var(--soft);margin:8px 0 10px}
+.done{font-size:13px;font-weight:700;border:2px solid var(--ink);padding:0 6px;margin-left:6px;background:var(--sign)}
+.names{font-size:14.5px;color:#3a372f;line-height:1.9}
+
+/* 7. A walk: sketch on top, numbers under it, then what to do next ------------------------ */
+.walk{border:2px solid var(--ink);background:#fff;padding:var(--s4) 14px;margin:0 0 18px}
+.sk{background:var(--paper);border:1px solid var(--soft);margin:var(--s2) 0 10px}
 .sketch{display:block;width:100%;height:auto;max-height:340px}
 .sketch .c3{fill:var(--hot);opacity:.26}.sketch .c2{fill:var(--warm);opacity:.22}
 .sketch .short{fill:none;stroke:var(--ink);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
@@ -71,30 +121,47 @@ p{margin:0 0 12px}
 .sketch .gate{fill:var(--sign);stroke:var(--ink);stroke-width:2}.sketch .door{fill:#fff;stroke:var(--ink);stroke-width:3}
 .sketch text{font-size:11px;font-weight:700;fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:3px}
 .sketch .scale{stroke:var(--mute);stroke-width:2}.sketch .sc{font-weight:500;fill:var(--mute);font-size:9px}
-.legend{font-size:13.5px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+.legend{font-size:13.5px;color:var(--mute);display:flex;flex-wrap:wrap;gap:var(--s1) 14px;align-items:center}
 .k{display:inline-block;width:22px;height:0;border-top:3px solid var(--ink);vertical-align:middle;margin-right:4px}
 .k.hot{border-top:6px solid var(--hot)}.k.safe{border-top:3px dotted var(--ink)}
 .k.c3,.k.c2{width:12px;height:12px;border:0;background:var(--hot);opacity:.4}.k.c2{background:var(--warm)}
-.tips{margin:4px 0 10px;padding-left:20px}.tips li{margin-bottom:6px}
+.tips{margin:var(--s1) 0 10px;padding-left:20px}.tips li{margin-bottom:6px}
 .steps{padding-left:22px}.steps li{margin-bottom:10px}
-.filters{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:14px 0 6px;font-size:15px}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-button.chip{padding:7px 12px;font-weight:500}button.chip.on{background:var(--ink);color:var(--paper)}
-select{font:inherit;padding:6px;border:2px solid var(--ink);border-radius:0;background:#fff}
-.regs{display:flex;flex-wrap:wrap;gap:6px}
-.regs a{border:1px solid var(--ink);padding:5px 10px;text-decoration:none;background:#fff;font-size:15px}
-.regs a:hover{background:var(--sign)}.regs small{color:var(--mute)}
-.names{font-size:14.5px;color:#3a372f;line-height:1.9}
+.next{list-style:none;margin:6px 0 0;padding:0;counter-reset:n;border-top:2px solid var(--ink)}
+.next li{counter-increment:n;display:grid;grid-template-columns:28px minmax(0,1fr);gap:2px var(--s2);padding:10px 0;border-bottom:1px solid var(--soft);align-items:center}
+.next li::before{content:counter(n);font-weight:800;font-size:18px}
+.next .btn{grid-column:2;justify-self:start}
+.next span{grid-column:2;font-size:15px}
+.todo{margin:10px 0 0;padding:10px var(--s3);background:var(--paper);border:1px solid var(--soft)}
+.todo b{display:block;font-size:14px;margin-bottom:var(--s1)}
+.todo label{display:flex;align-items:center;gap:var(--s2);min-height:var(--tap);font-size:15px}
+
+/* 8. Map ---------------------------------------------------------------------------------- */
 .mapbox{border:3px solid var(--ink);background:#fff;padding:10px;margin:0 0 18px}
 #map{height:min(68vh,520px);background:var(--soft)}
-code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em;background:#fff;border:1px solid var(--soft);padding:0 4px}
-footer{border-top:3px solid var(--ink);padding-top:18px;padding-bottom:40px;font-size:13.5px;color:var(--mute)}
-@media (min-width:620px){.facts li{grid-template-columns:230px minmax(0,1fr);gap:18px;align-items:center}.walk{padding:20px}}
+
+/* 9. Phone-only rules: thumbs, one column, nothing sideways ------------------------------- */
+@media (max-width:520px){
+  body{font-size:16.5px}
+  .band{gap:0 14px}.band nav{gap:0 14px}
+  .find .row .btn,.act .btn{flex:1 1 100%}          /* full-width actions, stacked */
+  .next .btn{justify-self:stretch}
+  .tbl.cmp th[scope=row]{width:34%}                 /* the comparison keeps its 3 columns, labels wrap */
+  .tbl th,.tbl td{padding-right:6px}
+  .walk{margin-left:-6px;margin-right:-6px;padding:14px 12px}   /* cards use the full width of the phone */
+  .sketch{max-height:260px}
+  #map{height:62vh}
+  .rows .st{line-height:1.55}
+}
+
+/* 10. Wide screens: numbers get a column beside their sentence; sketch and table side by side */
+@media (min-width:620px){.facts li{grid-template-columns:230px minmax(0,1fr);gap:18px;align-items:center}}
+@media (min-width:760px){
+  .walk{padding:20px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 var(--s5)}
+  .walk>h3,.walk>.act,.walk>.next,.walk>.todo,.walk>h4,.walk>.tips{grid-column:1/-1}
+  .walk>.sk{margin:0;align-self:start}
+}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
-@media print{.band nav,.act,.find,.filters{display:none}}
-.btn,button.chip,.regs a,.band nav a{min-height:44px;display:inline-flex;align-items:center}
-.band nav a{padding:0}
-select{min-height:44px}
-.filters label{display:inline-flex;align-items:center;gap:6px;min-height:44px}
-.filters input[type=checkbox]{width:22px;height:22px}
-.rows .meta a,.tbl small a{white-space:nowrap}
+
+/* 11. Print: one walk per sheet to take to the consultation -------------------------------- */
+@media print{.printing .walk:not(.print-me),.printing main>section:not(#walks),.printing h1~p,.printing .legend{display:none}.band nav,.act,.find,.filters,.mapbox,.next .btn,footer{display:none}.walk{break-inside:avoid;border:1px solid #000}body{background:#fff}}

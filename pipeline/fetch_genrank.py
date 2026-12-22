@@ -64,6 +64,9 @@ def main():
     (RAW / "q").mkdir(parents=True, exist_ok=True)
     st, body, _ = get("/regions?language=ko", k)
     if st != 200:
+        (ROOT / "work").mkdir(exist_ok=True)
+        (ROOT / "work/status.json").write_text(json.dumps({"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                                                            "asked": 0, "received": 0, "notFound": 0, "ok": False, "lastHttp": st}))
         sys.exit(f"regions: HTTP {st}")
     (RAW / "regions.json").write_bytes(body)
     regions = json.loads(body)["regions"]
@@ -98,6 +101,10 @@ def main():
             miss += 1
         lp.write_text(json.dumps(log))
     print(f"todo={len(todo)} done={done} miss={miss} elapsed={time.time()-t0:.0f}s")
+    status = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "asked": len(todo), "received": done,
+              "notFound": miss, "ok": done + miss >= len(todo), "lastHttp": st}
+    (ROOT / "work").mkdir(exist_ok=True)
+    (ROOT / "work/status.json").write_text(json.dumps(status))
     if done + miss < len(todo):
         sys.exit(2)   # incomplete week: do not build from it
 

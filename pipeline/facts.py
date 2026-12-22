@@ -80,7 +80,18 @@ def main():
          "medianLen": int(np.median([r["short"]["len"] for r in walks])) if walks else 0,
          "saferExtraMedian": int(np.median([r["safe"]["len"] - r["short"]["len"] for r in walks if "safe" in r])) if walks else 0,
          "saferCutsL3Median": int(np.median([r["short"]["l3"] - r["safe"]["l3"] for r in walks if "safe" in r])) if walks else 0}
-    out = {"week": snap["week"], "perQuestion": per_q, "groups": {k: dict(v) for k, v in agg.items()}, "walks": w,
+    a = agg["all"]
+    p1, n1, p2, n2 = a["top3"] / max(1, a["located"]), a["located"], a["baseTop3"] / max(1, a["base"]), a["base"]
+    pp = (a["top3"] + a["baseTop3"]) / max(1, n1 + n2)
+    z = (p1 - p2) / max(1e-9, (pp * (1 - pp) * (1 / max(1, n1) + 1 / max(1, n2))) ** 0.5)
+    gaps = []
+    for k, v in agg.items():
+        if k.startswith("region:") and v["located"] >= 25 and v["base"] >= 100:
+            gaps.append({"region": k[7:], "located": v["located"], "ai": share(v["top3"], v["located"]),
+                         "base": share(v["baseTop3"], v["base"]), "baseN": v["base"],
+                         "gap": round(share(v["top3"], v["located"]) - share(v["baseTop3"], v["base"]), 1)})
+    gaps.sort(key=lambda g: -g["gap"])
+    out = {"week": snap["week"], "z": round(z, 2), "gaps": gaps, "perQuestion": per_q, "groups": {k: dict(v) for k, v in agg.items()}, "walks": w,
            "places": len(R["places"]), "placesWithSchool": sum(1 for p in R["places"] if p["routes"])}
     json.dump(out, open(ROOT / "work/facts.json", "w", encoding="utf-8"), ensure_ascii=False)
     a = agg["all"]

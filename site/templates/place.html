@@ -39,12 +39,19 @@
     </table>
     <h4>이 길이라면 물어볼 것</h4>
     <ul class="tips">{% for t in r.tips %}<li>{{ t }}</li>{% endfor %}</ul>
-    <p class="act">
-      <button type="button" class="btn pri" data-map="{{ p.pid }}" data-school="{{ r.school }}">3D 지도에서 따라 걷기</button>
-      <a class="btn" href="https://map.kakao.com/link/to/{{ uq(p.name) }},{{ p.lat }},{{ p.lon }}" rel="noopener">카카오맵 길찾기로 열기</a>
-      <button type="button" class="btn" data-copy>물어볼 것 복사</button>
-      <button type="button" class="btn" data-share="{{ r.schoolName }}에서 {{ p.name }}까지 걷는 길">이 길 보내기</button>
-    </p>
+    <h4>이제 할 일</h4>
+    <ol class="next">
+      <li><span>길을 눈으로 따라가 봅니다.</span><button type="button" class="btn pri" data-map="{{ p.pid }}" data-school="{{ r.school }}">3D 지도에서 따라 걷기</button></li>
+      <li><span>위 질문을 들고 학원에 묻습니다.</span><button type="button" class="btn" data-copy>물어볼 것 복사</button></li>
+      <li><span>아이와 실제로 걸어 봅니다.</span><a class="btn" href="https://map.kakao.com/link/to/{{ uq(p.name) }},{{ p.lat }},{{ p.lon }}" rel="noopener">카카오맵 길찾기로 열기</a></li>
+      <li><span>같이 정할 사람에게 보냅니다.</span><button type="button" class="btn" data-share="{{ r.schoolName }}에서 {{ p.name }}까지 걷는 길">이 길 보내기</button> <button type="button" class="btn" data-print>이 길만 인쇄</button></li>
+    </ol>
+    <div class="todo" data-todo="{{ p.pid }}.{{ r.school }}" hidden>
+      <b>해 본 것 (이 기기에 기억합니다)</b>
+      <label><input type="checkbox" value="walked"> 아이와 같이 걸어 봤다</label>
+      <label><input type="checkbox" value="cross"> 건너는 곳을 정했다</label>
+      <label><input type="checkbox" value="asked"> 학원에 셔틀·인솔을 물어봤다</label>
+    </div>
   </article>
   {% endfor %}
   {% endif %}
