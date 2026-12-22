@@ -1,10 +1,10 @@
 """페이지마다 다른 제목(title) · 설명(meta description) · 공유 그림(og:image) 글귀.
 
-build_site.py 가 페이지 한 장을 쓸 때마다 아래 함수 하나를 불러 (title, description, og_lines) 를 받는다.
+build.py 가 페이지 한 장을 쓸 때마다 아래 함수 하나를 불러 (title, description, og_lines) 를 받는다.
 - title, description → site/templates/base.html 의 <title>, <meta name="description">, og:title, og:description
-- og_lines(세 줄)    → build_og.py 가 페이지마다 1200×630 PNG 한 장으로 그려 og:image 로 단다
+- og_lines(세 줄)    → og.py 가 페이지마다 1200×630 PNG 한 장으로 그려 og:image 로 단다
 글귀는 전부 그 페이지의 데이터(학원 이름, 학교 이름, 분, 위험 구간 길이, 곳 수)로 만들어서 쪽마다 서로 다르다.
-build_site.py 끝에서 제목과 설명이 겹치는 페이지가 없는지 세어 docs/pages-report.md 에 적는다.
+build.py 끝에서 제목과 설명이 겹치는 페이지가 없는지 세어 docs/pages-report.md 에 적는다.
 """
 SITE_NAME = "학원 가는 길"
 LEVEL = {3: "상위 3%", 2: "상위 7%", 1: "상위 20%", 0: "상위 20% 밖"}

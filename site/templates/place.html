@@ -8,7 +8,7 @@
   <h2>AI가 이 이름을 부른 기록</h2>
   {% for q in qs %}
   <p>“{{ q.text }}”에 이번 주 AI {{ nModels }}곳 중 <b>{{ q.models|length }}곳</b>이 이 학원을 답에 넣었습니다({{ m.ai(q.models) }}). 최근 4주 동안 받은 답 {{ q.t4 }}개 가운데 {{ q.m4 }}개에 나왔습니다.</p>
-  <p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ m.brand(q.eslug, p.name) }} · {{ m.question(q.slug) }} · <a href="{{ base }}/q/{{ q.slug }}/">같은 질문의 다른 학원</a></p>
+  <p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ m.u('/e/' ~ uq(q.eslug), '브랜드 페이지') }} · {{ m.u('/q/' ~ q.slug, '질문 페이지') }} · <a href="{{ base }}/q/{{ q.slug }}/">같은 질문의 다른 학원</a></p>
   {% endfor %}
 </section>
 

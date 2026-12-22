@@ -1,7 +1,7 @@
 {# 여러 화면이 같이 쓰는 조각.
    GenRank.com 데이터가 나오는 자리마다, 그 데이터가 나온 바로 그 GenRank.com 페이지로 가는 링크를 단다:
    학원 이름 → brand()   질문 → question()   종목 → category()   지역 → region()   종목×지역 → rank()
-   src() 는 “출처: GenRank.com · 측정 주 · 원본 링크” 한 줄. #}
+   src() 는 “출처: GenRank.com · 측정 주 · 원본 링크” 한 줄. u() 는 주소를 그대로 보여 주는 링크. #}
 {% macro brand(slug, name=None) -%}
 <a href="{{ GR }}/e/{{ uq(slug) }}" rel="noopener">GenRank.com {% if name %}‘{{ name }}’ {% endif %}브랜드 페이지</a>
 {%- endmacro %}
@@ -19,6 +19,10 @@
 {%- endmacro %}
 {% macro rank(leaf, slug, label, ko) -%}
 <a href="{{ GR }}/c/{{ leaf }}/r/{{ slug }}" rel="noopener">GenRank.com ‘{{ label }} {{ ko }}’ 카테고리 페이지</a>
+{%- endmacro %}
+{# 출처 줄에 쓰는 꼴: 링크 글자가 곧 주소라서, 어느 GenRank.com 페이지로 가는지 글만 읽어도 보인다 #}
+{% macro u(path, label) -%}
+{{ label }} <a href="{{ GR }}{{ path }}" rel="noopener">genrank.com/ko-kr{{ path|urldecode }}</a>
 {%- endmacro %}
 {% macro src(links) -%}
 <p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ links }}</p>

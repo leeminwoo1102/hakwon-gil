@@ -14,6 +14,7 @@
     <noscript><p class="state">이 검색은 스크립트가 필요합니다. 아래 <a href="{{ base }}/r/">지역 목록</a>에서 학교를 고를 수 있습니다.</p></noscript>
   </form>
   <div id="saved" class="saved" hidden></div>
+  <p class="hook"><b>이번 주 발견</b> AI {{ top.ais }}곳 이상이 함께 추천한 학원 {{ top.n }}곳 중 <b>{{ top.share }}%</b>는 문 앞이 보행사고 위험 상위 3%입니다. 한 곳만 추천한 학원은 {{ one.share }}%, 같은 지역 전체 학원은 {{ head.baseTop3 }}%. <a href="#facts">숫자 보기</a></p>
   <p class="fine">AI 답은 매주 바뀝니다. 이번 주에는 최근 4주 동안 한 번도 안 불리다가 처음 불린 학원이 <b>{{ '{:,}'.format(newCount) }}곳</b> 있습니다. 학교를 저장해 두면 다음 측정({{ nextUpdate }} 무렵) 뒤 이 자리에서 새로 불린 곳만 알려 드립니다.</p>
 </section>
 
@@ -21,7 +22,7 @@
 <section id="example">
   <h2>이번 주 실제 길 하나</h2>
   <p>“{{ exq.text }}”에 이번 주 AI {{ nModels }}곳 중 <b>{{ exq.models|length }}곳</b>({{ m.ai(exq.models) }})이 <a href="{{ ex.url }}">{{ ex.name }}</a>{{ (ex.name|eul)[ex.name|length:] }} 답에 넣었습니다. <a href="{{ exr.schoolUrl }}">{{ exr.schoolName }}</a> 아이가 정문에서 걸어가면 이렇습니다.</p>
-  {{ m.src(m.brand(exq.eslug, ex.name) ~ ' · ' ~ m.question(exq.slug, exq.text)) }}
+  {{ m.src(m.u('/e/' ~ uq(exq.eslug), '브랜드 페이지') ~ ' · ' ~ m.u('/q/' ~ exq.slug, '질문 페이지')) }}
   {{ w.legend() }}
   {{ w.walk(ex, exr) }}
   {{ w.mapbox() }}
@@ -29,21 +30,38 @@
 </section>
 {% endif %}
 
-<section>
+<section id="facts">
   <h2>이번 주 데이터가 말하는 것</h2>
   <ol class="facts">
-    <li><b class="num">{{ head.through }}%</b><span>초등학교 정문에서 AI가 부른 학원까지 걷는 길 {{ '{:,}'.format(head.walks) }}개 중, 가장 짧은 길이 <em>사고 위험 상위 3% 구간</em>을 지나는 비율. 신호 없는 횡단보도를 건너는 길은 {{ head.unsig }}%입니다.</span></li>
+    <li><b class="num">{{ top.share }}% 대 {{ one.share }}%</b><span><em>AI 여러 곳이 함께 부른 학원일수록 문 앞이 위험합니다.</em> 문 앞 75m 안에 사고 위험 상위 3% 격자가 있는 비율: AI {{ top.ais }}곳 이상이 함께 부른 학원 {{ top.n }}곳 대 한 곳만 부른 학원 {{ '{:,}'.format(one.n) }}곳.</span></li>
+    <li><b class="num">{{ head.through }}%</b><span>초등학교 정문에서 AI가 부른 학원까지 걷는 길 {{ '{:,}'.format(head.walks) }}개 중, 가장 짧은 길이 사고 위험 상위 3% 구간을 지나는 비율. 신호 없는 횡단보도를 건너는 길은 {{ head.unsig }}%입니다.</span></li>
     <li><b class="num">+{{ head.extra }}m</b><span>덜 위험한 길이 따로 있는 {{ '{:,}'.format(head.hasSafer) }}개 길에서 돌아가는 거리(중앙값). 그만큼 돌면 상위 3% 구간이 {{ head.cut }}m 줄어듭니다(중앙값).</span></li>
-    <li><b class="num">{{ head.top3 }}% 대 {{ head.baseTop3 }}%</b><span>문 앞 75m 안에 상위 3% 격자가 있는 비율: AI가 부른 학원 {{ '{:,}'.format(head.located) }}곳 대 같은 지역·종목 전체 학원 {{ '{:,}'.format(head.base) }}곳. 전체로는 {{ '%.0f'|format(head.top3 - head.baseTop3) }}%p 차이지만 종목마다 갈립니다.</span></li>
   </ol>
+
   <table class="tbl">
-    <caption>문 앞 75m 안에 사고 위험 상위 3% 격자가 있는 학원 비율 · {{ weekLabel }} 측정</caption>
-    <thead><tr><th scope="col">종목</th><th scope="col">AI가 부른 곳</th><th scope="col">같은 지역 전체</th></tr></thead>
-    <tbody>{% for r in leafRows %}<tr><th scope="row"><a href="{{ base }}/c/{{ r.leaf }}/">{{ r.ko }}</a> <small>{{ m.category(r.leaf) }}</small></th><td><b>{{ r.top3 }}%</b> <small>{{ r.located }}곳</small></td><td>{{ r.baseTop3 }}% <small>{{ '{:,}'.format(r.base) }}곳</small></td></tr>{% endfor %}</tbody>
+    <caption>AI 몇 곳이 같은 학원을 불렀나 → 문 앞 75m 안에 사고 위험 상위 3% 격자가 있는 비율 · {{ weekLabel }} 측정</caption>
+    <thead><tr><th scope="col">함께 부른 AI</th><th scope="col">학원</th><th scope="col">문 앞 상위 3%</th></tr></thead>
+    <tbody>{% for c in byCount %}<tr><th scope="row">{{ c.ais }}곳{% if loop.last %} 이상{% endif %}</th><td>{{ '{:,}'.format(c.n) }}곳</td><td><b{% if loop.last %} class="bad"{% endif %}>{{ c.share }}%</b></td></tr>{% endfor %}
+    <tr><th scope="row">견줄 곳: 같은 지역·종목 전체 학원</th><td>{{ '{:,}'.format(head.base) }}곳</td><td>{{ head.baseTop3 }}%</td></tr></tbody>
   </table>
-  <p>전체 차이 {{ '%.0f'|format(head.top3 - head.baseTop3) }}%p는 표본이 커서 우연으로 보기 어렵습니다(두 비율 검정 z = {{ z }}). 지역으로 가면 훨씬 벌어집니다: {% for g in gaps[:3] %}<a href="{{ base }}/r/{{ g.region }}/">{{ g.label }}</a> {{ g.ai }}% 대 {{ g.base }}%{% if not loop.last %}, {% endif %}{% endfor %}. 거꾸로인 곳도 있습니다: {% for g in gaps[-2:] %}<a href="{{ base }}/r/{{ g.region }}/">{{ g.label }}</a> {{ g.ai }}% 대 {{ g.base }}%{% if not loop.last %}, {% endif %}{% endfor %}.</p>
-  <p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {% for g in gaps[:3] + gaps[-2:] %}{{ m.region(g.region, g.label) }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
-  <p class="fine">AI가 부른 학원 {{ '{:,}'.format(head.named) }}곳 중 상호명으로 위치를 찾은 곳은 {{ '{:,}'.format(head.located) }}곳({{ head.locatedPct }}%)입니다. 이름이 두 곳과 맞아 가릴 수 없으면 넣지 않았습니다.</p>
+  <p>함께 부른 AI가 한 곳 늘 때마다 비율이 올라갑니다(추세 검정 z = {{ trendZ }}). 널리 알려진 학원은 사람과 차가 몰리는 큰길가에 있기 때문으로 보입니다. AI가 입을 모아 추천한 곳일수록 가는 길을 한 번 더 보세요.</p>
+
+  <table class="tbl">
+    <caption>어느 AI가 불렀나 → 같은 비율 (AI {{ nModels }}곳, 한 학원을 여러 AI가 부르면 각각 셈)</caption>
+    <thead><tr><th scope="col">AI</th><th scope="col">부른 학원</th><th scope="col">문 앞 상위 3%</th></tr></thead>
+    <tbody>{% for x in byModel %}<tr><th scope="row">{{ models[x.model] }}</th><td>{{ '{:,}'.format(x.n) }}곳</td><td>{{ x.share }}%</td></tr>{% endfor %}</tbody>
+  </table>
+  {{ m.src(m.u('/r', '지역 질문 175개의 AI 답, 지역 목록') ~ ' · 비율과 등급은 이 사이트의 계산') }}
+
+  <table class="tbl">
+    <caption>종목별: AI가 부른 곳 대 같은 지역 전체 학원 · {{ weekLabel }} 측정</caption>
+    <thead><tr><th scope="col">종목</th><th scope="col">AI가 부른 곳</th><th scope="col">같은 지역 전체</th></tr></thead>
+    <tbody>{% for r in leafRows %}<tr><th scope="row"><a href="{{ base }}/c/{{ r.leaf }}/">{{ r.ko }}</a></th><td><b>{{ r.top3 }}%</b> <small>{{ r.located }}곳</small></td><td>{{ r.baseTop3 }}% <small>{{ '{:,}'.format(r.base) }}곳</small></td></tr>{% endfor %}</tbody>
+  </table>
+  <p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · 카테고리 페이지 {% for r in leafRows %}{{ m.u('/c/' ~ r.leaf, r.ko) }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+  <p>AI가 부른 곳 전체로는 {{ head.top3 }}% 대 {{ head.baseTop3 }}%입니다(AI가 부른 학원 {{ '{:,}'.format(head.located) }}곳 대 전체 {{ '{:,}'.format(head.base) }}곳, 두 비율 검정 z = {{ z }}). 지역으로 가면 더 벌어집니다: {% for g in gaps[:3] %}<a href="{{ base }}/r/{{ g.region }}/">{{ g.label }}</a> {{ g.ai }}% 대 {{ g.base }}%{% if not loop.last %}, {% endif %}{% endfor %}. 거꾸로인 곳도 있습니다: {% for g in gaps[-2:] %}<a href="{{ base }}/r/{{ g.region }}/">{{ g.label }}</a> {{ g.ai }}% 대 {{ g.base }}%{% if not loop.last %}, {% endif %}{% endfor %}.</p>
+  <p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · 지역 페이지 {% for g in gaps[:3] + gaps[-2:] %}{{ m.u('/r/' ~ g.region, g.label) }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+  <p class="fine">AI가 부른 학원 {{ '{:,}'.format(head.named) }}곳 중 상호명으로 위치를 찾은 곳은 {{ '{:,}'.format(head.located) }}곳({{ head.locatedPct }}%)입니다. 이름이 두 곳과 맞아 가릴 수 없거나, 질문의 지역 밖에서만 같은 이름이 나오면 넣지 않았습니다.</p>
 </section>
 
 <section>

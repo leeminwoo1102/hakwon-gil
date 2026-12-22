@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""work/routes.json + inputs -> work/facts.json : what the joined data shows, with its denominators.
+"""work/routes.json + inputs -> work/facts.json : 엮은 데이터에서 나온 사실과 그 분모.
 
-Compares the door-front risk of the academies the AI services named with every academy of the same
-class in the same region of the public store register, and summarises the walks from school gates.
+ - AI가 부른 학원의 문 앞 등급 대 같은 지역·같은 종목의 상가 등록부 전체 학원 (전체, 종목별, 지역별, 질문별)
+ - AI 몇 곳이 함께 불렀는지에 따라 (1곳, 2곳, 3곳, 4곳 이상) · 어느 AI가 불렀는지에 따라
+ - 학교 정문에서 걷는 길: 위험 상위 3% 구간을 지나는 비율, 돌아가면 줄어드는 길이
 """
 import json, gzip, csv, pathlib, collections, unicodedata, sys, os
 import numpy as np
@@ -91,7 +92,20 @@ def main():
                          "base": share(v["baseTop3"], v["base"]), "baseN": v["base"],
                          "gap": round(share(v["top3"], v["located"]) - share(v["baseTop3"], v["base"]), 1)})
     gaps.sort(key=lambda g: -g["gap"])
-    out = {"week": snap["week"], "z": round(z, 2), "gaps": gaps, "perQuestion": per_q, "groups": {k: dict(v) for k, v in agg.items()}, "walks": w,
+    # AI 몇 곳이 같은 학원을 불렀나 / 어느 AI가 불렀나 → 문 앞이 위험 상위 3%인 비율
+    cnt = collections.defaultdict(lambda: [0, 0]); mod = collections.defaultdict(lambda: [0, 0])
+    for p in R["places"]:
+        ms = {m for v in p["venues"] for m in v["models"]}
+        k = min(len(ms), 4)
+        cnt[k][0] += 1; cnt[k][1] += int(p["door"] == 3)
+        for m in ms:
+            mod[m][0] += 1; mod[m][1] += int(p["door"] == 3)
+    by_count = [{"ais": k, "n": cnt[k][0], "top3": cnt[k][1], "share": share(cnt[k][1], cnt[k][0])} for k in sorted(cnt)]
+    by_model = sorted(({"model": m, "n": v[0], "top3": v[1], "share": share(v[1], v[0])} for m, v in mod.items()), key=lambda t: -t["share"])
+    N = sum(c["n"] for c in by_count); X = sum(c["top3"] for c in by_count); pb = X / max(1, N)   # Cochran-Armitage 추세 검정
+    num = sum(c["ais"] * (c["top3"] - c["n"] * pb) for c in by_count)
+    den = (pb * (1 - pb) * (sum(c["n"] * c["ais"] ** 2 for c in by_count) - sum(c["n"] * c["ais"] for c in by_count) ** 2 / max(1, N))) ** 0.5
+    out = {"week": snap["week"], "z": round(z, 2), "gaps": gaps, "byCount": by_count, "byModel": by_model, "countTrendZ": round(num / max(1e-9, den), 2), "perQuestion": per_q, "groups": {k: dict(v) for k, v in agg.items()}, "walks": w,
            "places": len(R["places"]), "placesWithSchool": sum(1 for p in R["places"] if p["routes"])}
     json.dump(out, open(ROOT / "work/facts.json", "w", encoding="utf-8"), ensure_ascii=False)
     a = agg["all"]
@@ -104,6 +118,8 @@ def main():
         v = agg.get(k)
         if v: print(k, v["located"], share(v["top3"], v["located"]), "vs", v["base"], share(v["baseTop3"], v["base"]))
     print("walks", w)
+    print("byCount", [(c["ais"], c["n"], c["share"]) for c in by_count], "trend z", out["countTrendZ"])
+    print("byModel", [(m["model"], m["n"], m["share"]) for m in by_model])
 
 
 if __name__ == "__main__":

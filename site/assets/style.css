@@ -38,6 +38,7 @@ p{margin:0 0 var(--s3)}
 .crumbs{font-size:14px;color:var(--mute)}.crumbs a{color:var(--mute)}
 .fine{font-size:14px;color:var(--mute)}
 .src{font-size:13.5px;color:var(--mute);border-left:4px solid var(--sign);padding-left:10px;margin:10px 0 14px}
+.src a{overflow-wrap:anywhere}
 .state{font-size:15px;color:var(--mute);min-height:1.6em}
 .state.err{color:var(--hot);font-weight:600}
 code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em;background:#fff;border:1px solid var(--soft);padding:0 4px}
@@ -74,6 +75,8 @@ footer{border-top:3px solid var(--ink);padding-top:18px;padding-bottom:40px;font
 .hits small{color:var(--mute);white-space:nowrap}
 .quick{margin:var(--s3) 0 0;font-size:15px}
 .quick b{display:block;font-size:13.5px;color:var(--mute);font-weight:600;margin-bottom:6px}
+.hook{margin:14px 0 6px;padding:10px 14px;border:2px solid var(--ink);background:var(--sign);font-size:16px}
+.hook b:first-child{display:block;font-size:13.5px}
 .saved{border:2px solid var(--ink);border-left-width:10px;padding:var(--s3) 14px;margin:14px 0;background:#fff}
 .regs{display:flex;flex-wrap:wrap;gap:6px}
 .regs a{border:1px solid var(--ink);padding:5px 10px;text-decoration:none;background:#fff;font-size:15px;min-height:var(--tap);display:inline-flex;align-items:center;gap:6px}
