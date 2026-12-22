@@ -16,7 +16,7 @@ LEAVES = [
     "services-fitness-martial-arts",
 ]
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-RAW = ROOT / "raw"
+RAW = pathlib.Path(os.environ.get("GENRANK_RAW") or ROOT / "raw")   # set GENRANK_RAW to keep each week apart
 MIN_GAP = 2.3  # seconds between calls: stays under 30 requests a minute
 
 
