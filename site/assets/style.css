@@ -92,3 +92,9 @@ footer{border-top:3px solid var(--ink);padding-top:18px;padding-bottom:40px;font
 @media (min-width:620px){.facts li{grid-template-columns:230px minmax(0,1fr);gap:18px;align-items:center}.walk{padding:20px}}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 @media print{.band nav,.act,.find,.filters{display:none}}
+.btn,button.chip,.regs a,.band nav a{min-height:44px;display:inline-flex;align-items:center}
+.band nav a{padding:0}
+select{min-height:44px}
+.filters label{display:inline-flex;align-items:center;gap:6px;min-height:44px}
+.filters input[type=checkbox]{width:22px;height:22px}
+.rows .meta a,.tbl small a{white-space:nowrap}

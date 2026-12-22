@@ -12,7 +12,7 @@
 <ol class="rows">
 {% for p in ps %}
   <li><a class="nm" href="{{ p.url }}">{{ p.name }}</a>
-    <span class="meta">AI {{ nModels }}곳 중 {{ p.models|length }}곳 · {{ p.addr }}</span>
+    <span class="meta">AI {{ nModels }}곳 중 {{ p.models|length }}곳 · <a href="{{ GR }}/e/{{ uq(p.venues[0].slug) }}" rel="noopener">GenRank.com 원본</a> <small>{{ week }} 주</small> · {{ p.addr }}</span>
     <span class="st">문 앞 <b class="lv lv{{ p.door }}">{{ LEVEL[p.door] }}</b>{% if p.routes %} · {{ p.routes[0].schoolName }}에서 {{ p.routes[0].short.min }}분, 위험 상위 3% 구간 {{ p.routes[0].short.l3 }}m{% else %} · 걸어갈 거리의 초등학교 없음{% endif %}</span></li>
 {% endfor %}
 </ol>
