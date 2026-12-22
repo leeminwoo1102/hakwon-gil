@@ -4,6 +4,10 @@
 For every located academy: the 50 m risk cells around its door, and the walk from each elementary-school
 gate within reach - once as the shortest walk, once as the walk that avoids high-risk cells and
 unsignalised crossings. Risk = GROV model grade of the cell (1: top 3 %, 2: top 7 %, 3: top 20 %).
+
+위험 구간 길이는 길을 12.5m마다 찍어서 잰다: 보행망의 선분(교차점과 교차점 사이)을 12.5m 이하 조각으로 나누고,
+조각의 양 끝이 놓인 격자 등급 중 높은 쪽을 그 조각의 등급으로 친다. 길 찾기 비용, 표의 숫자, 그림의 붉은 구간이
+모두 이 조각 등급 하나를 쓴다(선분 양 끝만 보면 긴 선분이 가운데에서 지나는 격자를 놓친다).
 """
 import json, heapq, math, pathlib, gzip, collections, struct, sys, os
 import numpy as np
@@ -17,6 +21,8 @@ MAX_WALK = 1200.0     # metres on foot from a school gate
 SNAP = 70.0           # metres from a point to the nearest graph node
 SPEED = 1.0           # m/s, a child's walking pace
 LEVEL_W = (0.0, 0.3, 1.0, 2.0)   # extra cost per metre by risk level 0..3
+STEP = 12.5           # metres between the points a segment is sampled at
+MAX_PIECES = 96
 TO5179 = Transformer.from_crs(4326, 5179, always_xy=True)
 TO4326 = Transformer.from_crs(5179, 4326, always_xy=True)
 
@@ -72,7 +78,21 @@ class Graph:
         self.y = g["y"].astype(np.float64) * 0.01
         self.row = g["rowPtr"].tolist(); self.col = g["col"].tolist(); self.len = g["len"].tolist()
         self.flags = g["flags"].tolist()
-        self.lv = cells.level_at(self.x, self.y).tolist()
+        self.cells = cells
+        # 선분마다: 12.5m 이하 조각으로 나눠, 등급별 길이 비율 f1(상위 20%)·f2(상위 7%)·f3(상위 3%)과 비용 가중 w
+        row, col = g["rowPtr"].astype(np.int64), g["col"].astype(np.int64)
+        src = np.repeat(np.arange(len(self.x)), np.diff(row))
+        dx, dy = self.x[col] - self.x[src], self.y[col] - self.y[src]
+        k = np.clip(np.ceil(np.hypot(dx, dy) / STEP).astype(np.int64), 1, MAX_PIECES)
+        off = np.concatenate(([0], np.cumsum(k + 1)))
+        arc = np.repeat(np.arange(len(col)), k + 1)
+        t = (np.arange(off[-1]) - off[arc]) / k[arc]
+        lv = cells.level_at(self.x[src][arc] + dx[arc] * t, self.y[src][arc] + dy[arc] * t)
+        same = arc[:-1] == arc[1:]
+        piece_arc, piece_lv = arc[:-1][same], np.maximum(lv[:-1], lv[1:])[same]
+        f = [np.bincount(piece_arc[piece_lv == L], minlength=len(col)) / k for L in (1, 2, 3)]
+        self.f1, self.f2, self.f3 = (a.tolist() for a in f)
+        self.w = (f[0] * LEVEL_W[1] + f[1] * LEVEL_W[2] + f[2] * LEVEL_W[3]).tolist()
         self.xl = self.x.tolist(); self.yl = self.y.tolist()
         self.box = collections.defaultdict(list)
         for i, (a, b) in enumerate(zip((self.x // 100).astype(int).tolist(), (self.y // 100).astype(int).tolist())):
@@ -91,7 +111,7 @@ class Graph:
 
     def tree(self, src, safe):
         """Dijkstra from src. Returns dist (cost), prev node, prev arc - bounded by MAX_WALK of real length."""
-        row, col, ln, fl, lv = self.row, self.col, self.len, self.flags, self.lv
+        row, col, ln, fl, w = self.row, self.col, self.len, self.flags, self.w
         dist = {src: 0.0}; real = {src: 0.0}; prev = {}; arc = {}
         pq = [(0.0, src)]
         while pq:
@@ -107,7 +127,7 @@ class Graph:
                 c = L
                 if safe:
                     f = fl[a]
-                    c = L * (1.0 + LEVEL_W[max(lv[u], lv[v])]) * (2.0 if f & 32 else 1.0)
+                    c = L * (1.0 + w[a]) * (2.0 if f & 32 else 1.0)
                     if f & 2:
                         c += 10.0 if f & 4 else 40.0
                 nd = d + c
@@ -126,10 +146,8 @@ class Graph:
         m = {"len": 0.0, "l3": 0.0, "l2": 0.0, "l1": 0.0, "cross": 0, "unsig": 0, "nosw": 0.0}
         for k, a in enumerate(arcs):
             L = self.len[a]; f = self.flags[a]
-            lvl = max(self.lv[nodes[k]], self.lv[nodes[k + 1]])
             m["len"] += L
-            if lvl:
-                m["l%d" % lvl] += L
+            m["l3"] += L * self.f3[a]; m["l2"] += L * self.f2[a]; m["l1"] += L * self.f1[a]
             if f & 2:
                 m["cross"] += 1
                 if not f & 4:
@@ -141,8 +159,19 @@ class Graph:
         return out
 
     def line(self, nodes):
-        lon, lat = TO4326.transform([self.xl[n] for n in nodes], [self.yl[n] for n in nodes])
-        return [[round(a, 5), round(b, 5), self.lv[n]] for a, b, n in zip(lon, lat, nodes)]
+        """길의 점 [경도, 위도, 단계]. 선분을 measure 와 같은 조각으로 나눈 점 가운데 교차점과 단계가 바뀌는 앞뒤 점만 남긴다.
+        이웃한 두 점의 단계 중 큰 쪽이 그 사이 구간의 단계다(그림과 표가 같은 값을 쓴다)."""
+        xs, ys, node = [], [], []
+        for a, b in zip(nodes, nodes[1:]):
+            dx, dy = self.xl[b] - self.xl[a], self.yl[b] - self.yl[a]
+            k = max(1, min(MAX_PIECES, math.ceil(math.hypot(dx, dy) / STEP)))
+            for i in range(k):
+                xs.append(self.xl[a] + dx * i / k); ys.append(self.yl[a] + dy * i / k); node.append(i == 0)
+        xs.append(self.xl[nodes[-1]]); ys.append(self.yl[nodes[-1]]); node.append(True)
+        lv = self.cells.level_at(xs, ys).tolist()
+        keep = [i for i in range(len(xs)) if node[i] or lv[i] != lv[i - 1] or (i + 1 < len(xs) and lv[i] != lv[i + 1])]
+        lon, lat = TO4326.transform([xs[i] for i in keep], [ys[i] for i in keep])
+        return [[round(a, 5), round(b, 5), lv[i]] for a, b, i in zip(lon, lat, keep)]
 
 
 def main():
@@ -203,8 +232,11 @@ def main():
             for f, (rl, n) in sorted(best.items(), key=lambda t: t[1][0])[:4]:
                 n1, arcs1 = g.path(n, p1, a1)
                 short = g.measure(n1, arcs1)
+                # 직선거리: 보행망이 끊겨 크게 돌아가는 길(길이가 직선의 2.5배를 넘고 150m 넘게 더 걷는 길)을 가려내는 데 쓴다
+                crow = int(round(math.hypot(g.xl[n1[0]] - g.xl[n1[-1]], g.yl[n1[0]] - g.yl[n1[-1]])))
                 route = {"school": schools[str(f)]["id"], "schoolName": schools[str(f)]["name"],
-                         "short": short, "shortLine": g.line(n1)}
+                         "short": short, "shortLine": g.line(n1), "crow": crow,
+                         "round": bool(short["len"] > 2.5 * crow and short["len"] - crow > 150)}
                 if n in d2:
                     n2, arcs2 = g.path(n, p2, a2)
                     safe = g.measure(n2, arcs2)

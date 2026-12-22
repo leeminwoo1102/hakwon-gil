@@ -78,6 +78,8 @@ def main():
          "through3_100m": sum(1 for r in walks if r["short"]["l3"] >= 100),
          "unsig": sum(1 for r in walks if r["short"]["unsig"] > 0),
          "hasSafer": sum(1 for r in walks if "safe" in r),
+         # 보행망이 끊겨 크게 돌아가는 것으로 나온 길(길이가 직선의 2.5배 초과, 150m 넘게 더 걸음): 숫자를 참고로만 보라고 표시한다
+         "round": sum(1 for r in walks if r.get("round")),
          "medianLen": int(np.median([r["short"]["len"] for r in walks])) if walks else 0,
          "saferExtraMedian": int(np.median([r["safe"]["len"] - r["short"]["len"] for r in walks if "safe" in r])) if walks else 0,
          "saferCutsL3Median": int(np.median([r["short"]["l3"] - r["safe"]["l3"] for r in walks if "safe" in r])) if walks else 0}

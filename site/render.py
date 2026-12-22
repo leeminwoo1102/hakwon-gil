@@ -203,12 +203,22 @@ def main():
                    "cx": round(p["x"] - math.floor(p["x"] / 50) * 50, 1), "cy": round(p["y"] - math.floor(p["y"] / 50) * 50, 1),
                    "cells": p.get("cells", []),
                    "routes": [{"school": r["school"], "name": r["schoolName"], "short": r["shortLine"],
-                               "safe": r.get("safeLine")} for r in p["routes"]]},
+                               "safe": r.get("safeLine"), "m": [r["short"], r.get("safe")],
+                               "crow": r.get("crow", 0), "round": bool(r.get("round"))} for r in p["routes"]],
+                   # 아래는 GROV-3D 화면(view3d/overlay.js)이 읽는 부분: GenRank.com 주간 측정과 원본 링크
+                   "week": week, "url": p["url"], "leaf": "·".join(p["leaves"]), "region": p["regionLabel"],
+                   "qs": [{"q": q["slug"], "text": q["text"], "brand": q["eslug"], "w4": q["w4"]} for q in p["qs"]]},
                   open(DIST / f"data/p/{p['pid']}.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
         best = min(p["routes"], key=lambda r: r["short"]["len"]) if p["routes"] else None
         emit(f"/e/{p['slug']}/", "place.html", M.place(p, best),
              [("학원 가는 길", "/"), (p["regionLabel"], f"/r/{p['region']}/"), (p["name"], f"/e/{uq(p['slug'])}/")],
              p=p, qs=p["qs"], region=regions[p["region"]])
+
+    # GROV-3D 전국 화면의 점: [학원 id, 이름, 위도, 경도, 이번 주에 부른 AI 수, 종목, 가장 가까운 학교 id]
+    json.dump({"week": week, "places": [[p["pid"], p["name"], p["lat"], p["lon"], len(p["models"]), "·".join(p["leaves"]),
+                                         min(p["routes"], key=lambda r: r["short"]["len"])["school"] if p["routes"] else ""]
+                                        for p in places]},
+              open(DIST / "data/3d.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 
     # ---- school pages + data
     index = []
@@ -273,12 +283,13 @@ def main():
     # ---- home, about
     # 첫 화면의 ‘이번 주 실제 길 하나’를 고르는 규칙 (매주 데이터에서 다시 고른다):
     #   AI 2곳 이상이 부른 태권도장·미술·음악학원, 상호명이 그대로 일치, 성인 대상 제외, 정문에서 600m(10분) 안,
-    #   90m 안쪽으로 돌면 위험 상위 3% 구간이 가장 많이 줄고, 돌아가는 길의 신호 없는 횡단이 늘지 않는 길
+    #   90m 안쪽으로 돌면 위험 상위 3% 구간이 가장 많이 줄고, 돌아가는 길의 신호 없는 횡단이 늘지 않는 길,
+    #   가장 짧은 길이 직선거리의 1.6배 안(보행망이 끊겨 크게 도는 길은 예시로 쓰지 않는다)
     young = {"태권도장", "미술학원", "음악학원"}
     cands = [(r["short"]["l3"] - r["safe"]["l3"], len(p["models"]), p["name"], p, r) for p in places
              if not p["adult"] and len(p["models"]) >= 2 and p["match"] == "exact" and set(p["leaves"]) <= young
              for r in p["routes"] if "safe" in r and r["short"]["len"] <= 600 and r["safe"]["len"] - r["short"]["len"] <= 90
-             and r["safe"]["unsig"] <= r["short"]["unsig"]]
+             and r["safe"]["unsig"] <= r["short"]["unsig"] and r["short"]["len"] <= 1.6 * r.get("crow", 0)]
     if not cands:
         cands = [(0, len(p["models"]), p["name"], p, p["routes"][0]) for p in places if p["routes"]]
     _, _, _, ex, exr = max(cands, key=lambda t: t[:3])
@@ -300,7 +311,7 @@ def main():
          [("학원 가는 길", "/"), ("계산 방법", "/about/")], stats=json.load(open(ROOT / "work/venues.json", encoding="utf-8"))["stats"])
 
     # ---- sitemap, robots, 404
-    urls = "".join(f"<url><loc>{SITE}{quote(p)}</loc><lastmod>{week}</lastmod></url>" for p in pages)
+    urls = "".join(f"<url><loc>{SITE}{quote(p)}</loc><lastmod>{week}</lastmod></url>" for p in pages + ["/3d/"])   # /3d/ 는 view3d/assemble.py 가 만든다
     (DIST / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>', encoding="utf-8")
     (DIST / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
     (DIST / "404.html").write_text(env.get_template("404.html").render(title="찾는 주소가 없습니다 | 학원 가는 길", desc="주소가 바뀌었거나 이번 주 측정에서 빠진 곳입니다.", path="/404.html", og="none", crumbs=[], jsonld="{}"), encoding="utf-8")

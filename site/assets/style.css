@@ -37,6 +37,7 @@ p{margin:0 0 var(--s3)}
 .lede{font-size:19px;color:#2b2922;max-width:34em}
 .crumbs{font-size:14px;color:var(--mute)}.crumbs a{color:var(--mute)}
 .fine{font-size:14px;color:var(--mute)}
+.g3d{margin:20px 0 0}.g3d img{display:block;width:100%;height:auto;border:2px solid var(--ink)}.g3d figcaption{margin-top:8px;font-size:15px}
 .src{font-size:13.5px;color:var(--mute);border-left:4px solid var(--sign);padding-left:10px;margin:10px 0 14px}
 .src a{overflow-wrap:anywhere}
 .state{font-size:15px;color:var(--mute);min-height:1.6em}

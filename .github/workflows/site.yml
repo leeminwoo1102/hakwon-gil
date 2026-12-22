@@ -58,12 +58,16 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
           python site/render.py
+          python view3d/assemble.py
           python site/share_image.py
       - name: 휴대폰 화면 점검 (390px, 360px)
         if: steps.week.outputs.deploy == 'true'
         run: |
           pip install -q playwright
           python tests/mobile_check.py --base /${{ github.event.repository.name }}
+      - name: GROV-3D 화면 점검 (길이 그려지는지, 원본 링크, 첫 화면에 쓰는 그림 찍기)
+        if: steps.week.outputs.deploy == 'true'
+        run: python tests/view3d_check.py --base /${{ github.event.repository.name }} --shot dist/3d/preview.jpg
       - uses: actions/upload-pages-artifact@v3
         if: steps.week.outputs.deploy == 'true'
         with:

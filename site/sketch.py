@@ -53,6 +53,8 @@ def sketch(place, route, w=340, h=210):
 
 def advice(r):
     s, tips = r["short"], []
+    if r.get("round"):
+        tips.append(f"보행망 자료로는 이 길이 직선거리({r['crow']}m)의 {s['len'] / max(1, r['crow']):.1f}배로 돌아갑니다. 지도에 없는 통로나 건널목이 있으면 실제로는 더 짧습니다. 아래 숫자는 참고로만 보고 직접 걸어 확인해 보세요.")
     if s["l3"] >= 50:
         tips.append(f"가장 짧은 길로는 사고 위험 상위 3% 구간을 {s['l3']}m 걷습니다. 셔틀이 학교 앞에서 서는지, 내리는 곳이 학원 쪽 보도인지 물어보세요.")
     if s["unsig"]:
