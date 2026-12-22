@@ -99,7 +99,7 @@ work/                       저장한 주간 데이터
 ## 만든 사람과 도구
 
 - 기획, GROV 보행 위험 모델과 원자료 수집·검증: 이민우
-- 이 저장소의 파이프라인·화면 코드와 문구 초안: Claude(Anthropic)가 작성, 사람이 요구 사항을 정하고 결과를 검수
+- AI 도구: Claude(Anthropic). 서비스(파이프라인·화면 코드와 문구)와 시연 영상 제작에 썼고, 요구 사항을 정하고 결과를 검수한 것은 사람
 - 라이브러리: numpy, pyproj, Jinja2, Pillow, MapLibre GL JS · 글꼴: Pretendard
 
 코드는 MIT, 데이터는 위 표의 조건을 따릅니다.
