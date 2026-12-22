@@ -7,6 +7,7 @@ mention counts, and the neighbourhood words the answers put next to each name (u
 import json, re, glob, os, pathlib, collections
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+RAW = pathlib.Path(os.environ.get("GENRANK_RAW") or ROOT / "raw")   # weekly.py 는 주마다 다른 폴더에 받는다
 LEAF_KO = {
     "services-education-english": "영어학원",
     "services-education-math": "수학학원",
@@ -51,13 +52,13 @@ def hints_for(name, text):
 
 
 def main():
-    regions = {r["id"]: r for r in json.load(open(ROOT / "raw/regions.json", encoding="utf-8"))["regions"]}
+    regions = {r["id"]: r for r in json.load(open(RAW / "regions.json", encoding="utf-8"))["regions"]}
     by_slug = {r["slug"]: r for r in regions.values()}
     out_regions = {}
     questions = []
     weeks = collections.Counter()
     models = {}
-    for p in sorted(glob.glob(str(ROOT / "raw/q/*.json"))):
+    for p in sorted(glob.glob(str(RAW / "q/*.json"))):
         d = json.load(open(p, encoding="utf-8"))
         q = d["question"]
         leaf, rslug = q["slug"].split("--", 1)

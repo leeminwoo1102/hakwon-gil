@@ -1,5 +1,27 @@
-{% macro src(url, what) -%}
-<p class="src">출처: <a href="https://www.genrank.com/ko-kr" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · <a href="{{ url }}" rel="noopener">{{ what }}</a></p>
+{# 여러 화면이 같이 쓰는 조각.
+   GenRank.com 데이터가 나오는 자리마다, 그 데이터가 나온 바로 그 GenRank.com 페이지로 가는 링크를 단다:
+   학원 이름 → brand()   질문 → question()   종목 → category()   지역 → region()   종목×지역 → rank()
+   src() 는 “출처: GenRank.com · 측정 주 · 원본 링크” 한 줄. #}
+{% macro brand(slug, name=None) -%}
+<a href="{{ GR }}/e/{{ uq(slug) }}" rel="noopener">GenRank.com {% if name %}‘{{ name }}’ {% endif %}브랜드 페이지</a>
+{%- endmacro %}
+{% macro question(slug, text=None) -%}
+<a href="{{ GR }}/q/{{ slug }}" rel="noopener">GenRank.com 질문 페이지{% if text %} “{{ text }}”{% endif %}</a>
+{%- endmacro %}
+{% macro category(leaf, ko=None) -%}
+<a href="{{ GR }}/c/{{ leaf }}" rel="noopener">GenRank.com {% if ko %}‘{{ ko }}’ {% endif %}카테고리 페이지</a>
+{%- endmacro %}
+{% macro region(slug, label=None) -%}
+<a href="{{ GR }}/r/{{ slug }}" rel="noopener">GenRank.com {% if label %}‘{{ label }}’ {% endif %}지역 페이지</a>
+{%- endmacro %}
+{% macro gr(path, text) -%}
+<a href="{{ GR }}{{ path }}" rel="noopener">{{ text }}</a>
+{%- endmacro %}
+{% macro rank(leaf, slug, label, ko) -%}
+<a href="{{ GR }}/c/{{ leaf }}/r/{{ slug }}" rel="noopener">GenRank.com ‘{{ label }} {{ ko }}’ 카테고리 페이지</a>
+{%- endmacro %}
+{% macro src(links) -%}
+<p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ links }}</p>
 {%- endmacro %}
 {% macro ai(ms) -%}
 {% for m in ms %}{{ models[m] }}{% if not loop.last %}, {% endif %}{% endfor %}

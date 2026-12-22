@@ -2,7 +2,7 @@
 Run on the machine that holds the source data; the outputs go to inputs/ (published as release assets)."""
 import sys, json, sqlite3, glob, gzip, csv, unicodedata, os
 import numpy as np
-sys.path.insert(0, os.path.dirname(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pipeline"))
 import g3d
 
 SRC = sys.argv[1]            # .../grov-3d/app/public/data

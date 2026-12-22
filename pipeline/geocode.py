@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """work/snapshot.json x inputs/stores_edu.csv.gz -> work/venues.json
 
-Locates each academy the AI services named by matching its name against the public store register
-(소상공인시장진흥공단 상가(상권)정보) inside the question's region. Precision over recall: a name that fits
-two different places and cannot be told apart is left unlocated, never guessed.
+AI가 부른 학원 이름을 공공 상가 등록부(소상공인시장진흥공단 상가(상권)정보)의 상호와 맞춰 위치를 찾는다.
+틀린 곳을 붙이느니 못 찾는 쪽을 택한다:
+ - 질문의 지역(시·군·구) 안에서 먼저 찾는다.
+ - 그 밖(같은 시·도)의 상호는, AI 답이 그 학원 옆에 쓴 동네 이름이 그 상호의 주소와 맞을 때만 받는다.
+   (다른 도시의 같은 이름 학원을 붙이지 않으려고)
+ - 같은 점수로 150m 넘게 떨어진 두 곳이 맞으면 가리지 않고 뺀다.
 """
 import csv, gzip, json, re, math, pathlib, unicodedata, collections
 
@@ -101,7 +104,7 @@ def main():
                 continue
             hints = [stem(h) for h in e["hints"]]
             best = None
-            for scope in ((sido, sigungu), (sido, "")) if sigungu else ((sido, ""),):
+            for wide, scope in enumerate(((sido, sigungu), (sido, "")) if sigungu else ((sido, ""),)):
                 rows, by_core = index(*scope)
                 cands = {}
                 for s in by_core.get(ec, []):
@@ -133,9 +136,11 @@ def main():
                     stats["ambiguous"] += 1
                     best = None
                     break
-                if top[0] >= 0.78:
+                if top[0] >= 0.78 and (not wide or top[1]):   # 지역 밖 상호는 답의 동네 단서가 주소와 맞을 때만
                     best = top
                     break
+                if wide and top[0] >= 0.78:
+                    stats["outside_region_dropped"] += 1
             if not best:
                 stats["unlocated"] += 1
                 continue

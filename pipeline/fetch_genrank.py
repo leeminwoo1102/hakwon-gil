@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""Fetch this week's regional AI answers from the GenRank.com API (server side only).
+"""GenRank.com API에서 이번 주 지역 질문의 AI 답을 받는다 (서버 쪽에서만 실행).
 
-Reads GENRANK_API_KEY from the environment (.env locally, a repository secret in CI).
-Writes one JSON per question into raw/q/ (git-ignored: raw API responses are never committed).
-Paths used:  GET /api/v2/regions   GET /api/v2/questions/{slug}/results
+키: GENRANK_API_KEY 환경 변수에서만 읽는다 (내 컴퓨터는 .env, CI는 저장소 Secret). 저장소·화면·브라우저에는 없다.
+쓰는 경로:  GET /api/v2/regions?language=ko
+           GET /api/v2/questions/{leaf}--{region}/results?language=ko     (학원 5종목 × 공개 지역 = 질문 175개)
+받은 응답은 raw/q/ 에 질문마다 한 파일로 둔다 (git 에 올리지 않는다). 화면에 필요한 것만 build_snapshot.py 가 추린다.
+한도: 분당 30건 → 호출 사이 2.3초. 429 면 Retry-After 만큼 쉬고, 하루 한도(QUOTA_EXCEEDED)면 멈춘다.
+다 못 받으면 work/status.json 에 받은 수와 HTTP 코드를 적고 종료 코드 2 — 화면 맨 위에 그대로 알린다.
+새 주가 나왔을 때만 부르는 주간 갱신은 weekly.py.
 """
 import json, os, sys, time, pathlib, urllib.request, urllib.error
 
@@ -57,6 +61,22 @@ def get(path, k):
     return 0, b"", {}
 
 
+def write_status(ok, http, asked, received, miss=0):
+    """화면이 읽는 API 읽기 상태. 실패하면 마지막으로 다 읽은 기록(at, asked, received)은 두고 tried 에 이번 시도를 적는다."""
+    p = ROOT / "work/status.json"
+    now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    old = json.loads(p.read_text()) if p.exists() else {}
+    if ok:
+        st = {"ok": True, "at": now, "asked": asked, "received": received, "notFound": miss, "lastHttp": http, "tried": None}
+    else:
+        st = {"ok": False, "at": old.get("at", now), "asked": old.get("asked", 0), "received": old.get("received", 0),
+              "notFound": old.get("notFound", 0), "lastHttp": http,
+              "tried": {"at": now, "asked": asked, "received": received, "http": http}}
+    (ROOT / "work").mkdir(exist_ok=True)
+    p.write_text(json.dumps(st))
+    return st
+
+
 def main():
     k = key()
     budget = float(sys.argv[1]) if len(sys.argv) > 1 else 1e9  # seconds this run may take
@@ -64,9 +84,7 @@ def main():
     (RAW / "q").mkdir(parents=True, exist_ok=True)
     st, body, _ = get("/regions?language=ko", k)
     if st != 200:
-        (ROOT / "work").mkdir(exist_ok=True)
-        (ROOT / "work/status.json").write_text(json.dumps({"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-                                                            "asked": 0, "received": 0, "notFound": 0, "ok": False, "lastHttp": st}))
+        write_status(False, st, 0, 0)
         sys.exit(f"regions: HTTP {st}")
     (RAW / "regions.json").write_bytes(body)
     regions = json.loads(body)["regions"]
@@ -101,10 +119,7 @@ def main():
             miss += 1
         lp.write_text(json.dumps(log))
     print(f"todo={len(todo)} done={done} miss={miss} elapsed={time.time()-t0:.0f}s")
-    status = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "asked": len(todo), "received": done,
-              "notFound": miss, "ok": done + miss >= len(todo), "lastHttp": st}
-    (ROOT / "work").mkdir(exist_ok=True)
-    (ROOT / "work/status.json").write_text(json.dumps(status))
+    write_status(done + miss >= len(todo), st, len(todo), done, miss)
     if done + miss < len(todo):
         sys.exit(2)   # incomplete week: do not build from it
 

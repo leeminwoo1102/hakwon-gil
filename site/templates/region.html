@@ -7,9 +7,9 @@
 <table class="tbl">
   <caption>질문별</caption>
   <thead><tr><th scope="col">AI에게 물은 말</th><th scope="col">부른 곳</th><th scope="col">위치 찾음</th><th scope="col">문 앞 상위 3%</th></tr></thead>
-  <tbody>{% for x in qs %}<tr><th scope="row"><a href="{{ x.url }}">{{ x.q.text }}</a> <small><a href="{{ GR }}/q/{{ x.q.slug }}" rel="noopener">GenRank.com 원본</a> · {{ x.q.week }} 주</small></th><td>{{ x.f.named }}</td><td>{{ x.f.located }}</td><td>{{ m.vs(x.top3, x.baseTop3) }}</td></tr>{% endfor %}</tbody>
+  <tbody>{% for x in qs %}<tr><th scope="row"><a href="{{ x.url }}">{{ x.q.text }}</a> <small>{{ m.question(x.q.slug) }} · {{ x.q.week }} 주 측정</small></th><td>{{ x.f.named }}</td><td>{{ x.f.located }}</td><td>{{ m.vs(x.top3, x.baseTop3) }}</td></tr>{% endfor %}</tbody>
 </table>
-{{ m.src(GR ~ '/r/' ~ r.slug, 'GenRank.com ' ~ r.label ~ ' 지역 지수') }}
+{{ m.src(m.region(r.slug, r.label)) }}
 <h2>학교에서 고르기 ({{ sl|length }}곳)</h2>
 {% if not sl %}<p class="state">이 지역에서는 초등학교 정문에서 1.2km 안에 위치를 찾은 학원이 없습니다.</p>{% endif %}
 <p class="regs">{% for sid, name, n in sl %}<a href="{{ base }}/s/{{ sid }}/">{{ name }} <small>{{ n }}</small></a>{% endfor %}</p>

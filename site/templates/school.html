@@ -14,11 +14,12 @@
 {% for p, r in rows %}
   <li data-leaf="{{ p.leaves|join(' ') }}" data-len="{{ r.short.len }}" data-l3="{{ r.short.l3 }}" data-ai="{{ p.models|length }}" data-adult="{{ 1 if p.adult else 0 }}" data-pid="{{ p.pid }}" data-new="{{ 1 if p.new else 0 }}" data-key="{{ p.pid }}.{{ s.id }}">
     <a class="nm" href="{{ p.url }}#s-{{ s.id }}">{{ p.name }}</a>
-    <span class="meta">{{ p.leaves|join(' · ') }} · AI {{ nModels }}곳 중 {{ p.models|length }}곳{% if p.new %} · 4주 만에 처음 불림{% endif %}{% if p.adult %} · 성인 대상으로 보임{% endif %} · <a href="{{ GR }}/e/{{ uq(p.venues[0].slug) }}" rel="noopener">GenRank.com 원본</a> <small>{{ week }} 주</small></span>
+    <span class="meta">{{ p.leaves|join(' · ') }} · AI {{ nModels }}곳 중 {{ p.models|length }}곳{% if p.new %} · 4주 만에 처음 불림{% endif %}{% if p.adult %} · 성인 대상으로 보임{% endif %} · {{ m.brand(p.venues[0].slug) }} <small>{{ week }} 주 측정</small></span>
     <span class="st">{{ r.short.min }}분 · {{ r.short.len }}m · 위험 상위 3% 구간 <b class="{{ 'bad' if r.short.l3 >= 100 else '' }}">{{ r.short.l3 }}m</b> · 신호 없는 횡단 {{ r.short.unsig }}번{% if r.safe %} · <em>{{ r.safe.len - r.short.len }}m 돌면 {{ r.safe.l3 }}m</em>{% endif %}</span>
   </li>
 {% endfor %}
 </ol>
-{{ m.src(GR ~ '/r/' ~ region.slug, 'GenRank.com ' ~ region.label ~ ' 지역 지수') }}
+{{ m.src(m.region(region.slug, region.label)) }}
 <p class="fine">{{ region.label }} 질문에 AI가 이름 부른 학원 가운데 상호명으로 위치를 찾은 곳만 있습니다. <a href="{{ base }}/r/{{ region.slug }}/">{{ region.label }} 전체 보기</a></p>
 {% endblock %}
+{% block scripts %}<script src="{{ base }}/assets/list.js" defer></script><script src="{{ base }}/assets/actions.js" defer></script>{% endblock %}

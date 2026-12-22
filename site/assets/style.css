@@ -27,6 +27,7 @@ body{margin:0;background:var(--paper);color:var(--ink);
   word-break:keep-all;overflow-wrap:anywhere;padding-bottom:env(safe-area-inset-bottom)}
 a{color:inherit;text-decoration-thickness:1px;text-underline-offset:3px}
 a:hover{text-decoration-thickness:2px}
+small{font-size:13px}                      /* nothing on screen goes below 13px */
 :focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 h1{font-size:clamp(26px,6.2vw,40px);line-height:1.22;letter-spacing:-.03em;margin:var(--s2) 0 14px;font-weight:800}
 h2{font-size:21px;letter-spacing:-.02em;margin:var(--s6) 0 var(--s3);padding-top:var(--s3);border-top:3px solid var(--ink)}
@@ -82,7 +83,7 @@ footer{border-top:3px solid var(--ink);padding-top:18px;padding-bottom:40px;font
 .facts{list-style:none;margin:0 0 18px;padding:0}
 .facts li{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;padding:14px 0;border-bottom:1px solid var(--soft)}
 .num{font-size:clamp(30px,8vw,46px);font-weight:800;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
-.facts em{font-style:normal;background:linear-gradient(transparent 62%,var(--sign) 62%)}
+.facts em{font-style:normal;border-bottom:5px solid var(--sign)}
 .tbl{width:100%;border-collapse:collapse;font-size:15px;margin:var(--s2) 0 var(--s3);font-variant-numeric:tabular-nums}
 .tbl caption{text-align:left;font-size:14px;color:var(--mute);padding-bottom:6px}
 .tbl th,.tbl td{text-align:left;padding:9px var(--s2) 9px 0;border-bottom:1px solid var(--soft);vertical-align:top}
@@ -164,4 +165,4 @@ select{font:inherit;padding:6px;border:2px solid var(--ink);border-radius:0;back
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 
 /* 11. Print: one walk per sheet to take to the consultation -------------------------------- */
-@media print{.printing .walk:not(.print-me),.printing main>section:not(#walks),.printing h1~p,.printing .legend{display:none}.band nav,.act,.find,.filters,.mapbox,.next .btn,footer{display:none}.walk{break-inside:avoid;border:1px solid #000}body{background:#fff}}
+@media print{.printing .walk:not(.print-me),.printing main>section:not(.print-sec),.printing h1~p,.printing .legend,.printing .print-sec>p,.printing .print-sec>h2{display:none}.band nav,.act,.find,.filters,.mapbox,.next .btn,footer{display:none}.walk{break-inside:avoid;border:1px solid #000}body{background:#fff}}

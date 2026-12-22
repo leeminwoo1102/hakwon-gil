@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+"""주간 갱신 — 새 주 측정이 나왔을 때만 GenRank.com API를 다시 읽어 저장해 둔 데이터를 바꾼다.
+
+예약:  .github/workflows/site.yml 의  schedule: - cron: "10 1 * * *"   (매일 10:10 KST 에 이 파일을 실행)
+키:    GENRANK_API_KEY (저장소 Secret 또는 실행하는 컴퓨터의 .env). 키가 없으면 아무것도 부르지 않는다.
+
+ 1. 저장해 둔 측정 주를 읽는다                       work/snapshot.json 의 "week"
+ 2. 질문 하나만 물어 지금 측정 주를 본다 (1건)         GET /api/v2/questions/{slug}/results → "week_start"
+ 3. 같은 주면 그대로 끝낸다                          저장한 응답을 계속 쓴다 (종료 코드 3)
+ 4. 새 주인데 일요일이면 다음 날로 미룬다              일요일 한도(하루 100건)로는 175건을 못 받는다 (종료 코드 4)
+ 5. 새 주면 175개 질문을 raw/{주}/ 에 다시 받고         fetch_genrank.py
+    이름·AI·동네 단서 → 위치 → 걷는 길 → 비율 순으로 다시 계산해 work/*.json 을 바꾼다 (종료 코드 0)
+ 6. 다 못 받으면 work/status.json 에만 적고 지난 주 데이터는 그대로 둔다 (종료 코드 2) → 모든 화면 위에 알림
+    다음 실행에서 API가 다시 답하면 그 알림을 지운다 (종료 코드 5)
+
+화면 쪽에서도 측정 주가 9일 넘게 묵으면 알린다 (site/assets/core.js).
+"""
+import datetime, json, os, pathlib, subprocess, sys
+
+import fetch_genrank as F
+
+HERE = pathlib.Path(__file__).resolve().parent
+ROOT = HERE.parent
+STEPS = ["build_snapshot.py", "geocode.py", "routes.py", "facts.py"]
+SAME_WEEK, POSTPONED, FAILED, CLEARED = 3, 4, 2, 5
+
+
+def stored():
+    p = ROOT / "work/snapshot.json"
+    if not p.exists():
+        return None, "services-education-english--seoul"
+    snap = json.load(open(p, encoding="utf-8"))
+    return snap["week"], snap["questions"][0]["slug"]
+
+
+def live_week(key, slug):
+    st, body, _ = F.get(f"/questions/{slug}/results?language=ko", key)
+    if st != 200:
+        return None, st
+    return json.loads(body).get("week_start"), st
+
+
+def sunday():
+    now = datetime.datetime.now(datetime.timezone.utc)
+    return 6 in (now.weekday(), (now + datetime.timedelta(hours=9)).weekday())   # UTC 로도, 한국 시간으로도
+
+
+def main():
+    force = "--force" in sys.argv
+    key = F.key()
+    have, probe = stored()
+    live, st = live_week(key, probe)
+    if live is None:
+        F.write_status(False, st, 1, 0)
+        print(f"probe failed: HTTP {st} — keeping the stored week {have}")
+        sys.exit(FAILED)
+    print(f"stored week {have} · live week {live}")
+    if live == have and not force:
+        sp = ROOT / "work/status.json"
+        old = json.loads(sp.read_text()) if sp.exists() else {"ok": True}
+        if not old.get("ok", True):                      # 지난번 읽기 실패 알림을 지운다
+            old.update(ok=True, tried=None, lastHttp=st)
+            sp.write_text(json.dumps(old))
+            print("same week — API answers again, failure notice cleared")
+            sys.exit(CLEARED)
+        print("same week — nothing to read")
+        sys.exit(SAME_WEEK)
+    if sunday() and not force:
+        print("new week, but it is Sunday (100 calls a day) — reading tomorrow")
+        sys.exit(POSTPONED)
+    os.environ["GENRANK_RAW"] = str(ROOT / "raw" / live)
+    if subprocess.call([sys.executable, str(HERE / "fetch_genrank.py")]) != 0:
+        sys.exit(FAILED)
+    for step in STEPS:
+        subprocess.check_call([sys.executable, str(HERE / step)])
+    print(f"week {live} stored in work/")
+
+
+if __name__ == "__main__":
+    main()
