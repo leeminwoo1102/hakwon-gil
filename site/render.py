@@ -17,7 +17,7 @@ DIST = ROOT / "dist"
 SITE = os.environ.get("SITE_URL", "https://example.github.io/hakwon-gil").rstrip("/")
 BASE = os.environ.get("BASE_PATH", "/" + SITE.split("/", 3)[3] if SITE.count("/") > 2 else "").rstrip("/")
 GR = "https://www.genrank.com/ko-kr"
-VIDEO = "https://youtu.be/eXo8znd6TeQ"      # 시연 영상(2분 11초). 원본 파일은 docs/hakwon-gil-demo-v2.mp4
+VIDEO = "https://youtu.be/eXo8znd6TeQ"      # 시연 영상(2분 11초). 원본 파일은 docs/hakwon-gil-demo-v3.mp4
 LEVEL = M.LEVEL
 SIDO_SHORT = {"서울특별시": "서울", "부산광역시": "부산", "대구광역시": "대구", "인천광역시": "인천", "광주광역시": "광주",
               "대전광역시": "대전", "울산광역시": "울산", "세종특별자치시": "세종", "경기도": "경기", "강원특별자치도": "강원",

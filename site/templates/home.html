@@ -25,7 +25,7 @@
 
 <section id="zone">
   <h2>보호구역이 끝나는 곳에서 사고가 다시 늘고, AI가 추천한 학원은 대부분 그 바깥에 있습니다</h2>
-  <p>어린이보호구역은 학교 정문에서 300m 안에 지정합니다. GROV 연구에서 전국 초등학교 출입구 {{ '{:,}'.format(RS.schoolCurve.entrances) }}곳 둘레의 보행사고 {{ '{:,}'.format(RS.schoolCurve.accidents) }}건({{ RS.schoolCurve.window }})을 거리별로 재 보면, 출입구 바로 앞을 빼고 160m까지는 같은 조건의 다른 곳보다 사고가 적고 250m를 넘으면 다시 많아집니다. 이번 주 AI가 이름을 부른 학원은 {{ zone.beyond }}%가 정문에서 직선 {{ zone.m }}m 밖에 있습니다.</p>
+  <p>어린이보호구역은 학교 주 출입문에서 반경 300m 안의 도로 가운데 일정 구간에 지정합니다(필요하면 500m까지). GROV 연구에서 전국 초등학교 출입구 {{ '{:,}'.format(RS.schoolCurve.entrances) }}곳 둘레의 보행사고 {{ '{:,}'.format(RS.schoolCurve.accidents) }}건({{ RS.schoolCurve.window }})을 거리별로 재 보면, 출입구 바로 앞을 빼고 160m까지는 같은 조건의 다른 곳보다 사고가 적고 250m를 넘으면 다시 많아집니다. 이번 주 AI가 이름을 부른 학원은 {{ zone.beyond }}%가 정문에서 직선 {{ zone.m }}m 밖에 있습니다.</p>
   <table class="curve">
     <caption>초등학교 출입구에서의 거리별 보행사고 수준과 AI 추천 학원의 위치<small>사고 수준 1.0 = 인구·상가·교차로·도로 조건이 같은 칸에서 기대되는 사고 수 · 학원 위치는 {{ weekLabel }} 측정</small></caption>
     <thead><tr><th scope="col">출입구에서의 거리</th><th scope="col" colspan="2">보행사고 수준<span class="bar ax"><em>1.0</em></span></th><th scope="col">AI가 부른 학원</th></tr></thead>
