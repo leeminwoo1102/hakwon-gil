@@ -17,6 +17,7 @@
   <div id="saved" class="saved" hidden></div>
   <p class="hook"><b>이번 주 발견</b> AI {{ top.ais }}곳 이상이 함께 추천한 학원 {{ top.n }}곳 중 <b>{{ top.share }}%</b>는 문 앞이 보행사고 위험 상위 3%입니다. 한 곳만 추천한 학원은 {{ one.share }}%, 같은 지역 전체 학원은 {{ head.baseTop3 }}%. <a href="#facts">숫자 보기</a></p>
   <p class="fine">AI 답은 매주 바뀝니다. 이번 주 AI가 부른 이름 가운데 {{ '%.1f'|format(100 * churn.onlyNow / churn.pairs) }}%는 그 AI가 지난 3주 동안 한 번도 부르지 않던 곳이고, 4주 내내 부른 곳은 {{ '%.1f'|format(100 * churn.every / churn.pairs) }}%뿐입니다({{ '{:,}'.format(churn.pairs) }}쌍 기준). 최근 4주 만에 처음 불린 학원은 <b>{{ '{:,}'.format(newCount) }}곳</b>입니다. 학교를 저장해 두면 다음 측정({{ nextUpdate }} 무렵) 뒤 이 자리에서 새로 불린 곳만 알려 드립니다.</p>
+  {{ m.src(m.u('/r', '지역 질문 175개의 AI 답, 지역 목록') ~ ' · 비율은 이 사이트의 계산') }}
   {% if exr %}<figure class="shot">
     <a href="{{ base }}/3d/?p={{ ex.pid }}&amp;s={{ exr.school }}"><img src="{{ base }}/3d/preview.jpg" width="1200" height="675" alt="{{ exr.schoolName }} 정문에서 {{ ex.name }}까지 가는 두 길을 GROV-3D 보행 위험 지도 위에 그린 화면"></a>
     <figcaption><b>{{ exr.schoolName }} 정문에서 {{ ex.name }}까지</b>이번 주 AI가 추천한 학원으로 가는 길을 GROV-3D에서 본 모습입니다. 기둥이 높고 붉을수록 보행사고 위험 등급이 높은 50m 칸입니다. GROV-3D는 이 서비스를 만든 사람이 연구해 온 전국 보행 위험 3D 지도이고, 그 위에 GenRank.com API의 측정값을 얹었습니다.<br><a class="go" href="{{ base }}/3d/?p={{ ex.pid }}&amp;s={{ exr.school }}">이 길을 3D에서 따라가기</a> <a href="{{ video }}" rel="noopener">2분 시연 영상</a></figcaption>
@@ -38,7 +39,7 @@
     <div><b class="num">{{ zone.inShare }}% → {{ zone.outShare }}%</b><span>학원까지 걷는 길에서 사고 위험 상위 3% 구간이 차지하는 비율. {{ zone.m }}m 안에서 걷는 동안과 그 밖에서 걷는 동안을 견준 값입니다.</span></div>
   </div>
   <p>그래서 이 사이트는 길마다 정문에서 300m를 넘는 지점을 세로선으로 표시합니다. 보호구역의 시설이 끝난 뒤에 남은 길이 얼마나 되고, 그 길의 어디가 위험한지 보기 위해서입니다.</p>
-  <p class="src">보행사고 수준: GROV 연구(이민우)의 학교 근접 위험 곡선. 사고 자료는 정답으로만 쓰고, 인구·상가·교차로·도로 조건이 같은 칸끼리 견준 값이며 원인을 뜻하지 않습니다. <a href="{{ base }}/about/#grov">연구와 검증 방법</a><br>학원 위치: 출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · 길 {{ '{:,}'.format(zone.walks) }}개 기준, 거리와 비율은 이 사이트의 계산</p>
+  <p class="src">보행사고 수준: GROV 연구(이민우)의 학교 근접 위험 곡선. 사고 자료는 정답으로만 쓰고, 인구·상가·교차로·도로 조건이 같은 칸끼리 견준 값이며 원인을 뜻하지 않습니다. <a href="{{ base }}/about/#grov">연구와 검증 방법</a><br>학원 위치: 출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ m.u('/r', '지역 질문 175개의 AI 답, 지역 목록') }} · 길 {{ '{:,}'.format(zone.walks) }}개 기준, 거리와 비율은 이 사이트의 계산</p>
 </section>
 
 {% if exr %}

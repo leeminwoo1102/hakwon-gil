@@ -42,7 +42,7 @@ p{margin:0 0 var(--s3)}
 .lede{font-size:19px;max-width:34em}
 .crumbs{font-size:14px;color:var(--mute)}.crumbs a{color:var(--mute)}
 .fine{font-size:14px;color:var(--mute)}
-.src{font-size:13.5px;color:var(--mute);border-left:4px solid var(--sign);padding-left:10px;margin:10px 0 14px}
+.src{font-size:13.5px;color:var(--mute);margin:10px 0 14px}
 .src a{overflow-wrap:anywhere}
 .state{font-size:15px;color:var(--mute);min-height:1.6em}
 .state.err{color:var(--hot);font-weight:700}
@@ -87,7 +87,7 @@ footer a{color:#fff}
 .hook{margin:14px 0 var(--s2);padding:14px var(--s4);background:var(--road);color:#fff;font-size:16px}
 .hook b:first-child{display:block;font-size:14px;color:var(--sign)}
 .hook a{color:#fff}
-.saved{border:2px solid var(--ink);border-left:12px solid var(--sign);padding:var(--s3) 14px;margin:14px 0;background:#fff}
+.saved{border:2px solid var(--ink);padding:var(--s3) 14px;margin:14px 0;background:#fff}
 .regs{display:flex;flex-wrap:wrap;gap:6px}
 .regs a{border:2px solid var(--ink);padding:5px 10px;text-decoration:none;background:#fff;font-size:15px;min-height:var(--tap);display:inline-flex;align-items:center;gap:6px}
 .regs a:hover{background:var(--ink);color:#fff}.regs a:hover small{color:#fff}.regs small{color:var(--mute)}

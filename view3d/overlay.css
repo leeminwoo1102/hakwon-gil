@@ -21,9 +21,9 @@
 .hg-back { margin: 0 !important; }
 .hg-back a { display: inline-block; min-height: var(--hg-tap); line-height: var(--hg-tap); text-decoration: none; font-weight: 600; }
 #hg-state { padding: 10px 12px; background: var(--hg-sign); color: var(--hg-ink); font-weight: 600; border-radius: 4px; }
-#hg-state[data-kind="fail"], #hg-state[data-kind="none"] { background: var(--hg-paper); border-left: 6px solid var(--hg-hot); }
+#hg-state[data-kind="fail"], #hg-state[data-kind="none"] { background: var(--hg-paper); border: 2px solid var(--hg-hot); }
 #hg-state a { color: var(--hg-ink) !important; }
-.hg-sub { color: #e9e4d2; }
+.hg-sub { color: #d9dbdf; }
 .hg-note, .hg-src { font-size: 13px; color: #cfcab8; }
 .hg-q { font-size: 14px; }
 

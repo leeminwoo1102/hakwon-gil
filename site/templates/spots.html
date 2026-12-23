@@ -4,7 +4,7 @@
 <h1>먼저 고칠 자리: 길이 가장 많이 겹치는 위험 구간 {{ top|length }}곳</h1>
 <p class="lede">학교 정문에서 AI가 이름을 부른 학원까지 가는 가장 짧은 길 <b>{{ '{:,}'.format(sp.walks) }}개</b>가, 보행사고 위험 상위 3% 칸(50m) 가운데 어디에서 겹치는지 셌습니다. 여러 학교, 여러 학원 가는 길이 한 칸에 모이는 자리이고, 안전시설을 놓는다면 가장 많은 길에 닿는 곳입니다.</p>
 <p>길이 4개 이상인 학교 {{ sp.schools4 }}곳 중 <b>{{ sp.half }}곳({{ pct(sp.half, sp.schools4) }}%)</b>은 길의 절반 이상이, {{ sp.threeQuarter }}곳은 길의 4분의 3 이상이 같은 한 칸을 지납니다. 학교마다의 자리는 학교 페이지의 ‘먼저 고칠 자리’에 있습니다.</p>
-{{ m.src(m.u('', 'AI가 부른 학원의 원본')) }}
+{{ m.src(m.u('/r', '지역 질문 175개의 AI 답, 지역 목록') ~ ' · 길과 겹침은 이 사이트의 계산') }}
 <table class="tbl spots">
   <caption>길이 가장 많이 겹치는 칸 · {{ weekLabel }} 측정 · 서로 150m 넘게 떨어진 칸만</caption>
   <thead><tr><th scope="col">어디</th><th scope="col">지나는 길</th><th scope="col">어느 학교에서</th></tr></thead>
