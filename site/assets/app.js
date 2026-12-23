@@ -145,6 +145,12 @@
   function copy(text) { return navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject(); }
 
   document.addEventListener('click', function (e) {
+    var c = e.target.closest('[data-copy-text]');             /* 먼저 고칠 자리: 건의 문구 복사 (학교 페이지) */
+    if (c) {
+      copy(c.dataset.copyText).then(function () { c.textContent = '복사했습니다 — 건의 글에 붙여 넣으세요'; },
+        function () { c.textContent = '복사하지 못했습니다'; });
+      return;
+    }
     var b = e.target.closest('[data-copy],[data-share],[data-print]'); if (!b) return;
     var art = b.closest('.walk'), url = walkUrl(art);
 

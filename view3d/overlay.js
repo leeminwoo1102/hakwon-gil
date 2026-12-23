@@ -8,6 +8,8 @@
      3. 길 두 개(가장 짧은 길, 돌아가는 길)를 엔진의 경로 리본으로 그리고 카메라를 그 길로 옮긴다.
      4. 옆 판에 AI별 숫자와 GenRank.com 원본 링크, 측정 주를 적는다.
      5. 전국 화면에는 이번 주 AI가 부른 학원 위치를 점으로 찍는다(점 크기 = 부른 AI 수).
+     6. ?s=학교 만 있으면 ‘먼저 고칠 자리’: 그 학교에서 가는 길 전부(data/s/{학교}.json)를 선으로 긋고,
+        길이 가장 많이 겹치는 위험 상위 3% 칸(pipeline/spots.py 가 고른 것)에 테두리와 번호를 단다.
 
    상태 알림(옆 판 맨 위, role=status):
      불러오는 중  ‘3D 화면을 불러오는 중입니다’
@@ -32,6 +34,7 @@
   var G = null, rig = null, ribbon = null;
   var index = null;            // data/3d.json: 이번 주 AI가 부른 학원 전부
   var cur = null;              // 지금 보여 주는 길 { place, route, pts }
+  var sch = null;              // 지금 보여 주는 학교 { lines: [{xy, lv}], spots: [{x, y, n}] } (먼저 고칠 자리)
   var flying = 0;
 
   /* ---------- 1. 상태 알림 ---------- */
@@ -111,6 +114,7 @@
   function drawWalk(place, route) {
     stopFly();
     ribbon.clear();
+    sch = null;
     var s = viewOf('shortest', route.short, route.m[0]);
     var f = route.safe ? viewOf('safest', route.safe, route.m[1]) : null;
     var a = [s.polyline[0], s.polyline[1]], n = s.polyline.length;
@@ -268,6 +272,11 @@
     }
     var more = el('p', 'hg-act');
     more.appendChild(link(place.url + (route ? '#s-' + route.school : ''), '요약 페이지에서 물어볼 것·인쇄', 'hg-btn'));
+    if (route) {
+      var all = link('?s=' + route.school, '이 학교 길 전부와 먼저 고칠 자리', 'hg-btn');
+      all.onclick = function (ev) { ev.preventDefault(); goSchool(route.school, true); };
+      more.appendChild(all);
+    }
     body.appendChild(more);
   }
 
@@ -326,6 +335,7 @@
     c.setTransform(r, 0, 0, r, 0, 0);
     c.clearRect(0, 0, w, h);
     shown = [];
+    if (sch) drawSchool(c);
     if (!pts) return;
     var near = rig.pose().distanceM < 9000;
     c.font = '600 13px Pretendard, system-ui, sans-serif';
@@ -352,6 +362,30 @@
         c.strokeText(t[2].name, x, y); c.fillText(t[2].name, x, y);
       });
     }
+  }
+  function drawSchool(c) {              // 먼저 고칠 자리: 길(흰 선, 상위 3% 구간은 붉게)과 고른 칸(노란 테두리)
+    var seg = function (a, b, color, width) {
+      c.strokeStyle = color; c.lineWidth = width; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
+    };
+    c.lineCap = 'round';
+    [['#15140f', 6, 0], ['#ffffff', 2.5, 0], ['#e5341f', 4.5, 1]].forEach(function (pass) {
+      sch.lines.forEach(function (l) {
+        var prev = rig.project(l.xy[0], l.xy[1], 0);
+        for (var i = 1; i < l.lv.length; i++) {
+          var p = rig.project(l.xy[2 * i], l.xy[2 * i + 1], 0);
+          if (prev && p && (!pass[2] || Math.max(l.lv[i - 1], l.lv[i]) === 3)) seg(prev, p, pass[0], pass[1]);
+          prev = p;
+        }
+      });
+    });
+    sch.spots.forEach(function (t) {
+      var q = [[-25, -25], [25, -25], [25, 25], [-25, 25]].map(function (d) { return rig.project(t.x + d[0], t.y + d[1], 0); });
+      if (q.some(function (p) { return !p; })) return;
+      [['#15140f', 8], ['#ffd400', 4]].forEach(function (s) {
+        c.strokeStyle = s[0]; c.lineWidth = s[1]; c.lineJoin = 'miter';
+        c.beginPath(); c.moveTo(q[0][0], q[0][1]); q.slice(1).forEach(function (p) { c.lineTo(p[0], p[1]); }); c.closePath(); c.stroke();
+      });
+    });
   }
   function loop() {
     placeMarks();
@@ -380,7 +414,7 @@
         panelWalk(place, route, school);
         say('');
         if (!route) {
-          cur = null; ribbon.clear(); setMarks([]);
+          cur = null; sch = null; ribbon.clear(); setMarks([]);
           var f = G.geo.forward(place.lat, place.lon);
           document.documentElement.dataset.view3d = 'place';
           return rig.flyToExtent([f[0] - 300, f[1] - 300, f[0] + 300, f[1] + 300], { tiltDeg: 56, safeInsetPx: inset() });
@@ -394,14 +428,79 @@
       say('이번 주 측정에 없는 학원입니다. 주소가 바뀌었거나 이번 주에는 AI가 부르지 않았습니다.', 'none', ['처음 화면으로', SITE + '/']);
     });
   }
+  function goSchool(sid, push) {        // 먼저 고칠 자리: 학교 한 곳에서 가는 길 전부
+    if (push) history.pushState(null, '', '?s=' + sid);
+    say('이 학교의 길을 불러오는 중입니다…', 'load');
+    return getJSON(SITE + '/data/s/' + sid + '.json').then(function (s) {
+      stopFly(); ribbon.clear(); cur = null;
+      sch = {
+        lines: s.lines.map(function (l) { return { xy: xyOf(l[1]), lv: l[1].map(function (q) { return q[2]; }) }; }),
+        spots: s.spots.map(function (t) { var f = G.geo.forward(t[0], t[1]); return { x: f[0], y: f[1], n: t[2], cum: t[3], gate: t[4] }; })
+      };
+      var gate = G.geo.forward(s.gate[0], s.gate[1]);
+      setMarks([{ xy: gate, cls: 'a', text: s.name + ' 정문' }].concat(sch.spots.map(function (t, i) {
+        return { xy: [t.x, t.y], cls: 'spot', text: (i + 1) + ' · 길 ' + t.n + '개' };
+      })));
+      panelSchool(sid, s);
+      say('');
+      dirty = true;
+      var done = function () { document.documentElement.dataset.view3d = 'school'; dirty = true; };
+      if (!sch.lines.length) { done(); return rig.flyToExtent([gate[0] - 400, gate[1] - 400, gate[0] + 400, gate[1] + 400], { tiltDeg: 40, safeInsetPx: inset() }); }
+      return Promise.resolve(rig.flyToExtent(extentOf(sch.lines.map(function (l) { return l.xy; }), 80),
+        { tiltDeg: 38, paddingFrac: 0.12, safeInsetPx: inset(), maxDistanceM: 4200 })).then(done);
+    }).catch(function () {
+      say('이번 주 이 학교 주변에서 AI가 부른 학원이 없습니다.', 'none', ['처음 화면으로', SITE + '/']);
+    });
+  }
+  function flySpot(t) {
+    stopFly();
+    rig.flyToExtent([t.x - 140, t.y - 140, t.x + 140, t.y + 140], { tiltDeg: 50, safeInsetPx: inset() });
+  }
+  function panelSchool(sid, s) {
+    body.textContent = '';
+    titleBox.textContent = s.name + ' — 먼저 고칠 자리';
+    var sub = el('p', 'hg-sub', '이 학교 정문에서 이번 주 AI가 부른 학원으로 가는 가장 짧은 길 ' + s.lines.length + '개를 흰 선으로 그었습니다. 붉은 부분이 위험 상위 3% 구간, 노란 테두리가 길이 가장 많이 겹치는 칸입니다 ');
+    sub.appendChild(el('small', '', '(측정 주: ' + weekLabel(s.week) + ')'));
+    body.appendChild(sub);
+    if (sch.spots.length) {
+      var ol = el('ul', 'hg-list');
+      sch.spots.forEach(function (t, i) {
+        var li = el('li'), b = el('a', '', (i + 1) + '. 정문에서 ' + t.gate + 'm — 길 ' + s.walks + '개 중 ' + t.n + '개가 지나는 칸');
+        b.href = '#'; b.onclick = function (ev) { ev.preventDefault(); flySpot(t); };
+        li.appendChild(b);
+        li.appendChild(el('small', '', i ? '앞 자리와 합치면 길 ' + t.cum + '개' : '안전시설을 놓는다면 가장 많은 길에 닿는 곳'));
+        ol.appendChild(li);
+      });
+      body.appendChild(ol);
+    } else {
+      body.appendChild(el('p', 'hg-note', '이 학교에서 가는 길 두 개 이상이 함께 지나는 위험 상위 3% 칸은 없었습니다.'));
+    }
+    body.appendChild(legend());
+    body.appendChild(el('p', 'hg-note', '‘길’은 계산한 가장 짧은 길이고 실제 통행량이 아닙니다. 위험 등급은 모델 추정이라 현장 확인이 필요합니다.'));
+    var act = el('p', 'hg-act');
+    act.appendChild(link(SITE + '/s/' + sid + '/#spots', '건의 문구와 위치 보기', 'hg-btn pri'));
+    act.appendChild(link(SITE + '/spots/', '전국 30곳', 'hg-btn'));
+    body.appendChild(act);
+    body.appendChild(el('h2', '', '걸어갈 수 있는 AI 추천 학원 ' + s.places.length + '곳'));
+    var ul = el('ul', 'hg-list');
+    s.places.forEach(function (q) {
+      var li = el('li'), a = link('?p=' + q[0] + '&s=' + sid, q[1]);
+      a.onclick = function (ev) { ev.preventDefault(); go(q[0], sid, true); };
+      li.appendChild(a);
+      li.appendChild(el('small', '', q[2] + ' · ' + q[3] + '분' + (q[4] ? ' · 상위 3% 구간 ' + q[4] + 'm' : '')));
+      ul.appendChild(li);
+    });
+    body.appendChild(ul);
+    var src = el('p', 'hg-src');
+    src.appendChild(document.createTextNode('AI가 부른 학원: 출처 GenRank.com API v2 · '));
+    src.appendChild(link(GR + '/', 'genrank.com/ko-kr'));
+    body.appendChild(src);
+  }
   function route() {
     var q = new URLSearchParams(location.search), pid = q.get('p'), sid = q.get('s');
     if (pid) return go(pid, sid, false);
-    if (sid) {
-      return getJSON(SITE + '/data/s/' + sid + '.json').then(function (s) { return go(s.places[0][0], sid, false); })
-        .catch(function () { say('이번 주 이 학교 주변에서 AI가 부른 학원이 없습니다.', 'none', ['처음 화면으로', SITE + '/']); });
-    }
-    cur = null; if (ribbon) ribbon.clear(); setMarks([]);
+    if (sid) return goSchool(sid);
+    cur = null; sch = null; if (ribbon) ribbon.clear(); setMarks([]);
     panelHome(); say('');
     document.documentElement.dataset.view3d = 'home';
     dirty = true;

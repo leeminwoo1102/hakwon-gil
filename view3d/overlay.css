@@ -54,8 +54,8 @@
 .hg-ai li { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--hg-line); }
 .hg-ai b { font-variant-numeric: tabular-nums; }
 .hg-list li { padding: 2px 0; border-bottom: 1px solid var(--hg-line); }
-.hg-list a { display: block; min-height: var(--hg-tap); line-height: var(--hg-tap); font-weight: 600; text-decoration: none; }
-.hg-list small { display: block; margin: -8px 0 8px; }
+.hg-list a { display: flex; align-items: center; min-height: var(--hg-tap); padding: 4px 0; box-sizing: border-box; line-height: 1.35; font-weight: 600; text-decoration: none; }
+.hg-list small { display: block; margin: -4px 0 8px; }
 
 /* 화면 위 이름표와 전국 점 */
 #hg-dots { position: fixed; inset: 0; z-index: 3; width: 100vw; height: 100vh; pointer-events: none; }
@@ -65,7 +65,7 @@
   background: var(--hg-ink); color: var(--hg-paper); border: 2px solid var(--hg-paper); border-radius: 3px;
   font: 700 14px/1.3 Pretendard, system-ui, sans-serif;
 }
-.hg-chip.b { background: var(--hg-sign); color: var(--hg-ink); border-color: var(--hg-ink); }
+.hg-chip.b, .hg-chip.spot { background: var(--hg-sign); color: var(--hg-ink); border-color: var(--hg-ink); }
 .hg-chip[hidden] { display: none; }
 
 /* 지도 출처 표기는 판에 가리지 않게 왼쪽으로 옮긴다 */

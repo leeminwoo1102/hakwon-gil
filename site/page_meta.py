@@ -83,6 +83,15 @@ def categories_index():
             ["종목별 보기", "영어 · 수학 · 미술 · 음악 · 태권도", "AI가 부른 학원 대 전체 학원"])
 
 
+def spots(st, top):
+    """/spots/ — 전국에서 길이 가장 많이 겹치는 위험 칸."""
+    t = top[0]
+    return (_t(f"먼저 고칠 자리: AI 추천 학원 가는 길이 겹치는 위험 구간 {len(top)}곳"),
+            f"학교 정문에서 AI가 부른 학원까지 가는 길 {st['walks']:,}개가 위험 상위 3% 칸 가운데 어디에서 겹치는지 셌습니다. "
+            f"가장 많이 겹치는 곳은 {t['where']}, 길 {t['walks']}개가 50m 한 칸을 지납니다.",
+            ["먼저 고칠 자리", f"길 {st['walks']:,}개가 겹치는 위험 구간 {len(top)}곳", f"가장 많이 겹치는 곳: {t['where']} · 길 {t['walks']}개"])
+
+
 def about():
     return (_t("계산 방법과 데이터 출처"),
             "GenRank.com API의 AI 답변, GROV 보행 위험 격자, OpenStreetMap 보행망, 공공 상가 정보로 학원 가는 길을 계산한 방법과 한계.",

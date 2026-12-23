@@ -113,6 +113,8 @@ select{font:inherit;padding:6px;border:2px solid var(--ink);border-radius:0;back
 .rows .meta{font-size:14px;color:var(--mute)}.rows .meta a{white-space:nowrap}
 .rows .st{font-size:15px}
 .rows .st em{font-style:normal;border-bottom:3px dotted var(--ink)}
+.spotlist .act{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:6px}
+.tbl.spots td:nth-child(2),.tbl.spots th:nth-child(2){text-align:right;white-space:nowrap}
 .done{font-size:13px;font-weight:700;border:2px solid var(--ink);padding:0 6px;margin-left:6px;background:var(--sign)}
 .names{font-size:14.5px;color:#3a372f;line-height:1.9}
 

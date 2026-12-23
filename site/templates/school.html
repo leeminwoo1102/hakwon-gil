@@ -20,6 +20,23 @@
   </li>
 {% endfor %}
 </ol>
+{% if spots %}
+<section id="spots">
+  <h2>먼저 고칠 자리</h2>
+  <p>이 학교 정문에서 AI가 부른 학원으로 가는 가장 짧은 길 <b>{{ spots.walks }}개</b>가 위험 상위 3% 칸(50m) 가운데 어디에서 겹치는지 셌습니다. 가장 많은 길이 모이는 칸부터 적습니다. 안전시설을 놓는다면 가장 많은 길에 닿는 곳입니다.</p>
+  <ol class="rows spotlist">
+  {% for t in spots.spots %}
+    <li>
+      <b class="nm">정문에서 {{ t.gate }}m · 길 {{ spots.walks }}개 중 {{ t.n }}개가 지나는 칸</b>
+      <span class="st">{% for p in t.places %}<a href="{{ p.url }}#s-{{ s.id }}">{{ p.name }}</a>{{ ", " if not loop.last }}{% endfor %}{% if t.n > t.places|length %} 등{% endif %} 가는 길이 여기를 지납니다.{% if not loop.first %} 앞 자리와 합치면 길 {{ t.cum }}개를 덮습니다.{% endif %}</span>
+      <span class="act"><a class="btn" href="https://map.kakao.com/link/map/{{ uq(s.name ~ ' 먼저 고칠 자리 ' ~ loop.index) }},{{ t.lat }},{{ t.lon }}" rel="noopener">카카오맵에서 위치 보기</a> <button type="button" class="btn" data-copy-text="{{ t.ask }}">건의 문구 복사</button></span>
+    </li>
+  {% endfor %}
+  </ol>
+  <p class="act"><a class="btn pri" href="{{ base }}/3d/?s={{ s.id }}">GROV-3D에서 길이 겹치는 모습 보기</a> <a class="btn" href="https://www.safetyreport.go.kr/" rel="noopener">안전신문고에서 건의하기</a></p>
+  <p class="fine">‘길’은 정문에서 학원까지 계산한 가장 짧은 길이고 실제 통행량이 아닙니다. 위험 등급은 모델 추정이라 현장 확인이 필요합니다. 전국에서 길이 가장 많이 겹치는 곳은 <a href="{{ base }}/spots/">먼저 고칠 자리 {{ 30 }}곳</a>에 있습니다.</p>
+</section>
+{% endif %}
 {{ m.src(m.region(region.slug, region.label)) }}
 <p class="fine">{{ region.label }} 질문에 AI가 이름 부른 학원 가운데 상호명으로 위치를 찾은 곳만 있습니다. <a href="{{ base }}/r/{{ region.slug }}/">{{ region.label }} 전체 보기</a></p>
 {% endblock %}

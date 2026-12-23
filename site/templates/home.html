@@ -40,6 +40,7 @@
     <li><b class="num">{{ top.share }}% 대 {{ one.share }}%</b><span><em>AI 여러 곳이 함께 부른 학원일수록 문 앞이 위험합니다.</em> 문 앞 75m 안에 사고 위험 상위 3% 격자가 있는 비율: AI {{ top.ais }}곳 이상이 함께 부른 학원 {{ top.n }}곳 대 한 곳만 부른 학원 {{ '{:,}'.format(one.n) }}곳.</span></li>
     <li><b class="num">{{ head.through }}%</b><span>초등학교 정문에서 AI가 부른 학원까지 걷는 길 {{ '{:,}'.format(head.walks) }}개 중, 가장 짧은 길이 사고 위험 상위 3% 구간을 지나는 비율. 신호 없는 횡단보도를 건너는 길은 {{ head.unsig }}%입니다.</span></li>
     <li><b class="num">+{{ head.extra }}m</b><span>덜 위험한 길이 따로 있는 {{ '{:,}'.format(head.hasSafer) }}개 길에서 돌아가는 거리(중앙값). 그만큼 돌면 상위 3% 구간이 {{ head.cut }}m 줄어듭니다(중앙값).</span></li>
+    <li><b class="num">{{ sp.half }}곳</b><span><em>학교 길의 절반이 같은 위험 한 칸에 모입니다.</em> AI가 부른 학원으로 가는 길이 4개 이상인 학교 {{ sp.schools4 }}곳 중 {{ sp.half }}곳({{ pct(sp.half, sp.schools4) }}%)은, 길의 절반 이상이 같은 위험 상위 3% 칸(50m)을 지납니다. 가장 많이 겹치는 곳은 {{ spTop.where }}의 한 칸으로 길 {{ spTop.walks }}개가 지납니다. 안전시설을 놓는다면 가장 많은 길에 닿는 곳입니다: <a href="{{ base }}/spots/">먼저 고칠 자리 30곳</a></span></li>
   </ol>
 
   <table class="tbl">

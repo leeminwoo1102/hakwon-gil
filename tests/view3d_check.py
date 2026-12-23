@@ -9,6 +9,7 @@
   - 옆 판에 GenRank.com 원본 링크와 측정 주    /ko-kr/q/…, /ko-kr/e/… 링크와 ‘측정 주’ 글자
   - 숫자가 요약 페이지와 같다                  옆 판의 걷는 거리 = data/p/{학원}.json 의 값
   - 전국 화면에 점이 찍힌다                    data/3d.json 의 학원 수만큼 좌표를 읽음
+  - 학교 화면(먼저 고칠 자리)                  그 학교에서 가는 길 수와 자리 수가 data/s/{학교}.json 과 같다
   - 없는 주소                                 ‘이번 주 측정에 없는 학원입니다’ 알림
   - 누르는 것은 높이 44px 이상
 브라우저가 없으면 건너뛴다(종료 코드 0). GPU가 없는 곳에서는 소프트웨어 렌더링으로 돈다.
@@ -122,6 +123,21 @@ def main():
         n = len(idx["places"])
         check("전국 화면의 점", f"{n:,}개" in h["text"], f"학원 {n:,}곳")
         check("전국 화면 링크", len([1 for _ in h["chips"]]) == 0 and "우리 학교 이름으로 찾기" in h["text"], "학교 찾기로 가는 버튼")
+
+        # 2-1. 학교 화면: 먼저 고칠 자리
+        sj = json.load(open(dist / f"data/s/{sid}.json", encoding="utf-8"))
+        pg.goto(f"{root}/3d/?s={sid}", wait_until="domcontentloaded")
+        pg.wait_for_function("document.documentElement.dataset.view3d === 'school'", timeout=150000)
+        pg.wait_for_timeout(1500)
+        s3 = pg.evaluate(PANEL)
+        check("학교 화면의 길과 자리", f"가장 짧은 길 {len(sj['lines'])}개" in s3["text"] and len(s3["chips"]) == 1 + len(sj["spots"]),
+              f"길 {len(sj['lines'])}개, 먼저 고칠 자리 {len(sj['spots'])}곳")
+        if a.shot:
+            from PIL import Image
+            pg.wait_for_timeout(7000)
+            raw = pathlib.Path(tempfile.mkdtemp()) / "school.png"
+            pg.screenshot(path=str(raw))
+            Image.open(raw).convert("RGB").resize((1200, 675), Image.LANCZOS).save(str(pathlib.Path(a.shot).with_name("preview-school.jpg")), quality=82)
 
         # 3. 없는 주소
         pg.goto(f"{root}/3d/?p=0000000000", wait_until="domcontentloaded")

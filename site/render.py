@@ -60,6 +60,16 @@ def week_label(w):
     return f"{d.year}년 {d.month}월 {d.day}일 주"
 
 
+def spot_ask(school, sid, t, week):
+    """먼저 고칠 자리 한 곳을 지자체·학교에 건의할 때 붙여 넣을 글 (학교 페이지의 ‘건의 문구 복사’)."""
+    return (f"[보행 안전 검토 요청] {school} 정문에서 약 {t['gate']}m 떨어진 곳(위도 {t['lat']}, 경도 {t['lon']}, "
+            f"https://map.kakao.com/link/map/{t['lat']},{t['lon']})은 보행사고 위험 추정 상위 3% 구간입니다. "
+            f"이 학교 정문에서 주변 학원으로 걸어가는 가장 짧은 길 {t['n']}개가 이곳을 지납니다"
+            f"(‘학원 가는 길’ {SITE}/s/{sid}/ 계산, {week} 주 기준). "
+            "횡단 안전시설, 보행 신호, 방호울타리, 등하원 시간 교통지도를 현장 확인 뒤 검토해 주시기 바랍니다. "
+            "※ 위험도는 모델 추정이며 실제 사고 건수가 아닙니다.")
+
+
 def report_meta(metas, week):
     """제목·설명이 페이지마다 다른지 세어 site/pages-report.md 에 적는다 (겹치면 빌드 로그에도 찍는다)."""
     kinds = [("/e/", "학원(브랜드)"), ("/s/", "학교"), ("/q/", "질문"), ("/r/", "지역"), ("/c/", "종목(카테고리)")]
@@ -89,6 +99,7 @@ def main():
     snap = json.load(open(ROOT / "work/snapshot.json", encoding="utf-8"))
     R = json.load(open(ROOT / "work/routes.json", encoding="utf-8"))
     F = json.load(open(ROOT / "work/facts.json", encoding="utf-8"))
+    SP = json.load(open(ROOT / "work/spots.json", encoding="utf-8"))      # 먼저 고칠 자리 (pipeline/spots.py)
     week = snap["week"]; regions = snap["regions"]
     sp = ROOT / "work/status.json"
     status = json.load(open(sp)) if sp.exists() else {"at": week, "asked": 0, "received": 0, "notFound": 0, "ok": True, "lastHttp": 200, "tried": None}
@@ -135,6 +146,7 @@ def main():
             r["schoolUrl"] = f"{BASE}/s/{r['school']}/"
         places.append(p)
     by_pid = {p["pid"]: p for p in places}
+    by_key = {p["key"]: p for p in places}
 
     # ---- schools
     schools = collections.defaultdict(list)
@@ -231,8 +243,17 @@ def main():
         if not lst:
             continue
         lst.sort(key=lambda t: t[1]["short"]["len"])
+        sp = SP["schools"].get(sid)
+        if sp:      # 먼저 고칠 자리: 그 칸을 지나는 학원 이름을 페이지 링크로, 건의 문구를 미리 만들어 둔다
+            sp = {"walks": sp["walks"], "spots": [dict(t, places=[by_key[k] for k in t["keys"] if k in by_key][:6],
+                                                        ask=spot_ask(meta["name"], sid, t, week)) for t in sp["spots"]]}
         json.dump({"week": week, "name": meta["name"],
-                   "places": [[p["pid"], p["name"], "·".join(p["leaves"]), r["short"]["min"], r["short"]["l3"], int(p["new"])] for p, r in lst]},
+                   "places": [[p["pid"], p["name"], "·".join(p["leaves"]), r["short"]["min"], r["short"]["l3"], int(p["new"])] for p, r in lst],
+                   # 아래는 GROV-3D 학교 화면(/3d/?s=학교)이 읽는 부분: 정문, 이 학교에서 가는 길 전부, 먼저 고칠 자리
+                   "gate": [round(lat, 5), round(lon, 5)],
+                   "lines": [[p["pid"], r["shortLine"]] for p, r in lst if not r.get("round")],
+                   "walks": sp["walks"] if sp else 0,
+                   "spots": [[t["lat"], t["lon"], t["n"], t["cum"], t["gate"]] for t in sp["spots"]] if sp else []},
                   open(DIST / f"data/s/{sid}.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
         reg = lst[0][0]["region"]
         hot = sum(1 for p, r in lst if r["short"]["l3"] > 0)
@@ -241,9 +262,13 @@ def main():
              M.school(meta["name"], school_where(meta["address"]), len(lst), hot,
                       f"{near_p['name']}({near_r['short']['min']}분)"),
              [("학원 가는 길", "/"), (regions[reg]["label"], f"/r/{reg}/"), (meta["name"], f"/s/{sid}/")],
-             s=meta, rows=lst, hot=hot, region=regions[reg], nNew=sum(1 for p, _ in lst if p["new"]), nSteady=sum(1 for p, _ in lst if p["steady"]),
+             s=meta, rows=lst, hot=hot, spots=sp, region=regions[reg], nNew=sum(1 for p, _ in lst if p["new"]), nSteady=sum(1 for p, _ in lst if p["steady"]),
              leafs=sorted({l for p, _ in lst for l in p["leaves"]}))
     json.dump({"week": week, "schools": index}, open(DIST / "data/schools.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+
+    # ---- 먼저 고칠 자리: 전국에서 길이 가장 많이 겹치는 칸
+    emit("/spots/", "spots.html", M.spots(SP["stats"], SP["top"]), [("학원 가는 길", "/"), ("먼저 고칠 자리", "/spots/")],
+         top=[dict(t, schools=[s for s in t["schools"] if s[0] in SP["schools"] or s[0] in schools]) for t in SP["top"]], sp=SP["stats"])
 
     # ---- question pages
     q_rows = []
@@ -306,9 +331,9 @@ def main():
          [("학원 가는 길", "/")], ex=ex, exr=exr, exq=ex["qs"][0], exn=len(schools.get(exr["school"], [])) if exr else 0, regs=reg_rows, quick=quick, newCount=sum(1 for p in places if p["new"]),
          nextUpdate=f"{nxt.month}월 {nxt.day}일", z=F.get("z"), gaps=gaps,
          byCount=F["byCount"], byModel=F["byModel"], trendZ=F["countTrendZ"], top=F["byCount"][-1], one=F["byCount"][0],
-         churn=F["churn"])
+         churn=F["churn"], sp=SP["stats"], spTop=SP["top"][0])
     emit("/about/", "about.html", M.about(),
-         [("학원 가는 길", "/"), ("계산 방법", "/about/")], stats=json.load(open(ROOT / "work/venues.json", encoding="utf-8"))["stats"])
+         [("학원 가는 길", "/"), ("계산 방법", "/about/")], sp=SP["stats"], stats=json.load(open(ROOT / "work/venues.json", encoding="utf-8"))["stats"])
 
     # ---- sitemap, robots, 404
     urls = "".join(f"<url><loc>{SITE}{quote(p)}</loc><lastmod>{week}</lastmod></url>" for p in pages + ["/3d/"])   # /3d/ 는 view3d/assemble.py 가 만든다

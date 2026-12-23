@@ -6,7 +6,7 @@
 
 - 서비스 https://leeminwoo1102.github.io/hakwon-gil/ · 시연 영상 https://youtu.be/AWzDaDBjB-w
 - 쓰는 사람: 초등 저학년 학부모. AI에게 “○○ 태권도장 추천해 줘”라고 물어본 뒤, 상담을 예약하기 전에 엽니다. 학교를 고르고 → 종목·순서를 바꾸고 → 학원을 눌러 가장 짧은 길과 돌아가는 길을 견주고 → ‘이제 할 일’ 버튼(3D 지도에서 따라 걷기, 물어볼 것 복사, 카카오맵 길찾기, 보내기)으로 넘어갑니다.
-- **GROV-3D 화면** https://leeminwoo1102.github.io/hakwon-gil/3d/ — 만든 사람이 먼저 만든 전국 보행 위험 3D 지도(Three.js) 위에, GenRank.com API로 받은 이번 주 ‘AI가 부른 학원’ 2,299곳과 거기까지 걷는 두 길을 얹었습니다(`view3d/overlay.js`). 길마다 ‘GROV-3D에서 크게 보기’로 엽니다.
+- **GROV-3D 화면** https://leeminwoo1102.github.io/hakwon-gil/3d/ — 만든 사람이 먼저 만든 전국 보행 위험 3D 지도(Three.js) 위에, GenRank.com API로 받은 이번 주 ‘AI가 부른 학원’ 2,299곳과 거기까지 걷는 두 길을 얹었습니다(`view3d/overlay.js`).
 
 [![GROV-3D 화면](view3d/preview.jpg)](https://leeminwoo1102.github.io/hakwon-gil/3d/)
 
@@ -14,7 +14,7 @@
 
 - **AI 여러 곳이 함께 추천한 학원일수록 문 앞이 위험합니다.** 문 앞 75m 안에 사고 위험 상위 3% 격자가 있는 비율: AI 1곳만 부른 학원 42.1%(1,794곳) → 2곳 48.8% → 3곳 51.4% → 4곳 이상 **61.5%**(52곳). 같은 지역·종목 전체 학원 129,176곳은 40.6%(추세 검정 z = 3.78).
 - 정문에서 AI가 부른 학원까지 걷는 길 4,783개 중 **65.9%**는 가장 짧은 길이 위험 상위 3% 구간을 지나고, 덜 위험한 길이 있는 2,553개 길은 **18m**(중앙값)만 돌면 그 구간이 44m 줄어듭니다(길을 12.5m마다 찍어 잰 값).
-
+- **길이 4개 이상인 학교 390곳 중 207곳(53.1%)은 길의 절반 이상이 같은 위험 한 칸(50m)에 모입니다.** [먼저 고칠 자리](https://leeminwoo1102.github.io/hakwon-gil/spots/) 1위는 안양시 동안구 귀인동의 한 칸, 길 46개가 지납니다(최대 덮기, `pipeline/spots.py`).
 - AI 답은 주마다 바뀝니다. 이번 주 AI가 부른 이름의 36.5%는 그 AI가 지난 3주 동안 부르지 않던 곳이고, 4주 내내 부른 곳은 24.4%입니다. 학원 페이지에 AI마다 ‘4주 중 몇 주 불렀는지’가 나오고, 학교를 저장하면 다음 주 새로 불린 학원만 첫 화면에서 알려 줍니다.
 
 ## 쓰는 GenRank.com API 경로
@@ -31,11 +31,11 @@
 ```bash
 pip install -r requirements.txt
 cp .env.example .env              # GENRANK_API_KEY= 뒤에 키를 넣습니다
-python pipeline/weekly.py         # 새 주 측정이 나왔으면: API 읽기 → 이름 추리기 → 위치 → 걷는 길 → 비율 (work/*.json)
+python pipeline/weekly.py         # 새 주면: API 읽기 → 이름 추리기 → 위치 → 걷는 길 → 먼저 고칠 자리 → 비율 (work/*.json)
 SITE_URL=http://localhost:8000/hakwon-gil python site/render.py    # 화면 만들기 → dist/
 python view3d/assemble.py         # GROV-3D 화면 → dist/3d/
 python site/share_image.py        # 페이지별 공유 그림
-python tests/mobile_check.py      # 휴대폰 화면 점검 (pip install playwright, Chrome)
+python tests/mobile_check.py      # 휴대폰 화면 점검 (playwright, Chrome)
 python tests/view3d_check.py      # GROV-3D 화면 점검
 mkdir -p /tmp/srv && ln -sfn "$PWD/dist" /tmp/srv/hakwon-gil && python -m http.server -d /tmp/srv 8000
 ```
@@ -52,10 +52,8 @@ mkdir -p /tmp/srv && ln -sfn "$PWD/dist" /tmp/srv/hakwon-gil && python -m http.s
 
 | y | 높이 | 폭 | 글자 | 무엇 | 내용 |
 |---|---|---|---|---|---|
-| 0 | 59 | 390 | 16.5px · 400 | `header.band` | 학원 가는 길 학교로 찾기 지역 종목 계산 방법 |
 | 95 | 63 | 358 | 26px · 800 | `h1` | AI가 추천한 학원까지, 아이가 걷는 길의 위험 |
 | 345 | 59 | 320 | 19px · 400 | `#q` | 예: 둔산초 |
-| 412 | 44 | 320 | 15px · 600 | `#near` | 내 위치에서 가까운 학교 |
 | 521 | 44 | 216 | 15px · 400 | `.quick .regs a` | 다산새봄초등학교 경기 다산 · 47곳 |
 
 `site/assets/style.css`: 표지판처럼 종이색·먹·스쿨존 노랑만 쓰고 빨강은 위험 상위 3%에만. 그라데이션·그림자·둥근 카드·이모지 없이 2~3px 먹선과 글자 크기로 구분합니다.
@@ -94,7 +92,7 @@ if (!m.length) { hits.innerHTML = ''; say('“' + q.value + '”와 맞는 초�
 {% if not status.ok %}<p class="notice" role="status">{{ status.tried.at[:10] }}에 GenRank.com API를 다시 읽지 못했습니다(물은 {{ status.tried.asked }}건 중 {{ status.tried.received }}건 받음, 마지막 응답 HTTP {{ status.tried.http }}). 지난번에 저장한 {{ weekLabel }} 측정분을 그대로 보여 드립니다.</p>{% endif %}
 ```
 
-**페이지마다 다른 제목 · 설명 · 공유 그림** — `site/page_meta.py`. 3,793쪽에 겹치는 제목·설명 0건(`site/pages-report.md`). 따로 열리는 주소: 학원(브랜드) `/e/…/` · [질문](https://leeminwoo1102.github.io/hakwon-gil/q/services-education-art--gg-bucheon/) · [종목](https://leeminwoo1102.github.io/hakwon-gil/c/services-education-art/) · [지역](https://leeminwoo1102.github.io/hakwon-gil/r/gg-bucheon/) · 학교 `/s/…/`
+**페이지마다 다른 제목 · 설명 · 공유 그림** — `site/page_meta.py`. 3,794쪽에 겹치는 제목·설명 0건(`site/pages-report.md`). 따로 열리는 주소: 학원(브랜드) `/e/…/` · [질문](https://leeminwoo1102.github.io/hakwon-gil/q/services-education-art--gg-bucheon/) · [종목](https://leeminwoo1102.github.io/hakwon-gil/c/services-education-art/) · [지역](https://leeminwoo1102.github.io/hakwon-gil/r/gg-bucheon/) · 학교 `/s/…/`
 
 ```python
     title = _t(f"{p['name']} 가는 길 - {where} {kind}")
@@ -126,6 +124,7 @@ if (!m.length) { hits.innerHTML = ''; say('“' + q.value + '”와 맞는 초�
   function drawWalk(place, route) {
     stopFly();
     ribbon.clear();
+    sch = null;
     var s = viewOf('shortest', route.short, route.m[0]);
     var f = route.safe ? viewOf('safest', route.safe, route.m[1]) : null;
     var a = [s.polyline[0], s.polyline[1]], n = s.polyline.length;
@@ -140,7 +139,7 @@ if (!m.length) { hits.innerHTML = ''; say('“' + q.value + '”와 맞는 초�
 
 ## 폴더
 
-`pipeline/` API 읽기와 계산(fetch_genrank → build_snapshot → geocode → routes → facts, 묶어서 weekly) · `site/` 화면(render.py, page_meta.py, sketch.py, share_image.py, templates/, assets/) · `view3d/` GROV-3D 화면(overlay.js·overlay.css = GenRank 측정값과 길을 엔진에 얹는 코드, assemble.py, pack/ = 빌드된 엔진과 공개 데이터, README.md) · `work/` 저장한 주간 데이터 · `inputs/` 보행 그래프·상가 정보·학교 정문 · `tests/` 휴대폰·3D 화면 점검 · `tools/` 입력 자료를 만든 한 번짜리 스크립트
+`pipeline/` API 읽기와 계산(fetch_genrank → build_snapshot → geocode → routes → spots → facts, 묶어서 weekly) · `site/` 화면(render.py, page_meta.py, sketch.py, share_image.py, templates/, assets/) · `view3d/` GROV-3D 화면(overlay.js·overlay.css = GenRank 측정값과 길을 엔진에 얹는 코드, assemble.py, pack/ = 빌드된 엔진과 공개 데이터, README.md) · `work/` 저장한 주간 데이터 · `inputs/` 보행 그래프·상가 정보·학교 정문 · `tests/` 휴대폰·3D 화면 점검 · `tools/` 입력 자료를 만든 한 번짜리 스크립트
 
 ## 데이터와 조건
 

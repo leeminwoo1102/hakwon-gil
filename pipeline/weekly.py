@@ -21,7 +21,7 @@ import fetch_genrank as F
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
-STEPS = ["build_snapshot.py", "geocode.py", "routes.py", "facts.py"]
+STEPS = ["build_snapshot.py", "geocode.py", "routes.py", "spots.py", "facts.py"]
 SAME_WEEK, POSTPONED, FAILED, CLEARED = 3, 4, 2, 5
 
 

@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block main %}
+{{ m.crumbsNav(crumbs) }}
+<h1>먼저 고칠 자리: 길이 가장 많이 겹치는 위험 구간 {{ top|length }}곳</h1>
+<p class="lede">학교 정문에서 AI가 이름을 부른 학원까지 가는 가장 짧은 길 <b>{{ '{:,}'.format(sp.walks) }}개</b>가, 보행사고 위험 상위 3% 칸(50m) 가운데 어디에서 겹치는지 셌습니다. 여러 학교, 여러 학원 가는 길이 한 칸에 모이는 자리이고, 안전시설을 놓는다면 가장 많은 길에 닿는 곳입니다.</p>
+<p>길이 4개 이상인 학교 {{ sp.schools4 }}곳 중 <b>{{ sp.half }}곳({{ pct(sp.half, sp.schools4) }}%)</b>은 길의 절반 이상이, {{ sp.threeQuarter }}곳은 길의 4분의 3 이상이 같은 한 칸을 지납니다. 학교마다의 자리는 학교 페이지의 ‘먼저 고칠 자리’에 있습니다.</p>
+{{ m.src(m.u('', 'AI가 부른 학원의 원본')) }}
+<table class="tbl spots">
+  <caption>길이 가장 많이 겹치는 칸 · {{ weekLabel }} 측정 · 서로 150m 넘게 떨어진 칸만</caption>
+  <thead><tr><th scope="col">어디</th><th scope="col">지나는 길</th><th scope="col">어느 학교에서</th></tr></thead>
+  <tbody>
+  {% for t in top %}
+  <tr>
+    <th scope="row">{{ loop.index }}. {{ t.where }}<br><a href="https://map.kakao.com/link/map/{{ uq('먼저 고칠 자리 ' ~ loop.index) }},{{ t.lat }},{{ t.lon }}" rel="noopener">카카오맵에서 위치 보기</a></th>
+    <td><b>{{ t.walks }}개</b><br><small>학원 {{ t.places }}곳</small></td>
+    <td>{% for s in t.schools %}<a href="{{ base }}/s/{{ s[0] }}/#spots">{{ s[1] }}</a> {{ s[2] }}개{{ " · " if not loop.last }}{% endfor %}{% if t.schools %}<br><a href="{{ base }}/3d/?s={{ t.schools[0][0] }}">GROV-3D에서 보기</a>{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<h2>읽는 법</h2>
+<ul class="tips">
+<li>‘길’은 정문에서 학원까지 계산한 가장 짧은 길입니다. 실제로 아이들이 몇 명 다니는지는 모릅니다. AI가 같은 동네 학원을 여러 곳 부를수록, 그리고 학교가 가까울수록 길이 많아집니다.</li>
+<li>위험 상위 3%는 GROV 모델의 추정입니다. “여기서 사고가 났다”가 아니라 “이런 자리에서 사고가 잦았다”는 뜻이라, 현장 확인이 먼저입니다.</li>
+<li>보행망 자료가 끊겨 크게 도는 것으로 나온 길 {{ sp.skippedRound }}개는 세지 않았습니다.</li>
+<li>AI 답은 매주 바뀌므로 이 목록도 매주 다시 셉니다.</li>
+</ul>
+<p class="fine">세는 방법은 <a href="{{ base }}/about/">계산 방법</a>에, 코드는 저장소의 <code>pipeline/spots.py</code>에 있습니다.</p>
+{% endblock %}
