@@ -205,7 +205,7 @@
   }
 
   function panelWalk(place, route, school) {
-    body.textContent = '';
+    body.textContent = ''; body.parentNode.scrollTop = 0;
     titleBox.textContent = route ? route.name + ' 정문 → ' + place.name : place.name;
     var nowAI = {};
     place.qs.forEach(function (q) { q.w4.forEach(function (w) { if (w[3]) nowAI[w[0]] = 1; }); });
@@ -281,7 +281,7 @@
   }
 
   function panelHome() {
-    body.textContent = '';
+    body.textContent = ''; body.parentNode.scrollTop = 0;
     titleBox.textContent = 'AI가 이름을 부른 학원까지, 걷는 길을 입체로';
     var n = index ? index.places.length : 0;
     body.appendChild(el('p', 'hg-sub', '노란 점 ' + n.toLocaleString('ko-KR') + '개는 이번 주(' + weekLabel(index && index.week) +
@@ -457,7 +457,7 @@
     rig.flyToExtent([t.x - 140, t.y - 140, t.x + 140, t.y + 140], { tiltDeg: 50, safeInsetPx: inset() });
   }
   function panelSchool(sid, s) {
-    body.textContent = '';
+    body.textContent = ''; body.parentNode.scrollTop = 0;
     titleBox.textContent = s.name + ' — 먼저 고칠 자리';
     var sub = el('p', 'hg-sub', '이 학교 정문에서 이번 주 AI가 부른 학원으로 가는 가장 짧은 길 ' + s.lines.length + '개를 흰 선으로 그었습니다. 붉은 부분이 위험 상위 3% 구간, 노란 테두리가 길이 가장 많이 겹치는 칸입니다 ');
     sub.appendChild(el('small', '', '(측정 주: ' + weekLabel(s.week) + ')'));

@@ -31,8 +31,8 @@
 .hg-cmp th, .hg-cmp td { padding: 7px 6px; border-bottom: 1px solid var(--hg-line); text-align: right; font-weight: 400; }
 .hg-cmp th:first-child { text-align: left; color: #cfcab8; }
 .hg-cmp tr:first-child th { font-weight: 700; font-size: 14px; color: var(--hg-paper); white-space: nowrap; }
-.hg-cmp th:first-child { width: 38%; }
-.hg-cmp td { font-variant-numeric: tabular-nums; }
+.hg-cmp td { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hg-cmp th:first-child { width: 34%; }
 .k { display: inline-block; width: 18px; height: 5px; margin-right: 6px; vertical-align: middle; }
 .k.short { background: #fff; outline: 1px solid #000; }
 .k.safe { background: #ff3ec8; }
