@@ -100,6 +100,7 @@ footer a{color:#fff}
 .shot a{color:#fff}
 .shot .go{display:inline-flex;align-items:center;min-height:var(--tap);margin-top:6px;padding:0 14px;background:var(--sign);color:var(--ink);font-weight:900;text-decoration:none}
 .shot .go:hover{background:#fff}
+.shot .from{display:block;margin-top:10px;font-size:13px;line-height:1.5;color:#d9dbdf;overflow-wrap:anywhere}
 
 /* 5. Facts and tables: one big number, then its denominator in words ---------------------- */
 .facts{list-style:none;margin:0 0 18px;padding:0}
