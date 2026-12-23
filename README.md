@@ -4,7 +4,7 @@
 
 초등학교를 고르면, 이번 주 AI 6곳이 이름 부른 학원까지 정문에서 걷는 길을 50m 격자의 보행사고 위험 추정과 겹쳐 보여 주는 웹 서비스입니다. GenRank.com 개발·영상 공모전 2027 개발 트랙 참가작입니다.
 
-- 서비스 https://leeminwoo1102.github.io/hakwon-gil/ · 시연 영상 https://youtu.be/AWzDaDBjB-w
+- 서비스 https://leeminwoo1102.github.io/hakwon-gil/ · 시연 영상(2분) https://youtu.be/eXo8znd6TeQ
 - 쓰는 사람: 초등 저학년 학부모. AI에게 “○○ 태권도장 추천해 줘”라고 물어본 뒤, 상담을 예약하기 전에 엽니다. 학교를 고르고 → 종목·순서를 바꾸고 → 학원을 눌러 가장 짧은 길과 돌아가는 길을 견주고 → ‘이제 할 일’ 버튼(3D 지도에서 따라 걷기, 물어볼 것 복사, 카카오맵 길찾기, 보내기)으로 넘어갑니다.
 - **GROV-3D 화면** https://leeminwoo1102.github.io/hakwon-gil/3d/ — 만든 사람이 먼저 만든 전국 보행 위험 3D 지도(Three.js) 위에, GenRank.com API로 받은 이번 주 ‘AI가 부른 학원’ 2,299곳과 거기까지 걷는 두 길을 얹었습니다(`view3d/overlay.js`).
 
