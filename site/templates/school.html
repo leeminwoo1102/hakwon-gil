@@ -3,8 +3,15 @@
 {{ m.crumbsNav(crumbs) }}
 <h1>{{ s.name }}에서 걸어갈 수 있는 AI 추천 학원 {{ rows|length }}곳</h1>
 <p class="lede">정문에서 걸어서 1.2km 안. 이 가운데 <b>{{ hot }}곳</b>은 가장 짧은 길이 사고 위험 상위 3% 구간을 지납니다.</p>
-<p>AI 답은 주마다 바뀝니다. {{ rows|length }}곳 중 최근 4주 만에 처음 불린 곳이 {{ nNew }}곳, 같은 AI가 4주 내내 부른 곳이 {{ nSteady }}곳입니다.</p>
-<p class="act"><button type="button" class="btn pri" id="save" data-sid="{{ s.id }}" data-name="{{ s.name }}">이 학교 저장하고 다음 주에 새 학원 보기</button></p>
+<div class="pair">
+  <div><b class="num">{{ rows|length }}곳 중 {{ beyond }}곳</b><span>정문에서 직선 {{ zone.m }}m 밖에 있는 학원. 어린이보호구역을 지정하는 범위({{ zone.m }}m, 필요하면 500m) 바깥입니다.</span></div>
+  {% if zs and zs[0] >= 100 and zs[2] >= 100 %}<div><b class="num">{{ pct(zs[1], zs[0]) }}% → {{ pct(zs[3], zs[2]) }}%</b><span>가장 짧은 길에서 사고 위험 상위 3% 구간이 차지하는 비율, {{ zone.m }}m 안 → 밖. 전국은 {{ zone.inShare }}% → {{ zone.outShare }}%.</span></div>{% endif %}
+</div>
+<p id="since" class="saved" role="status" hidden></p>
+<p>AI 답은 주마다 바뀝니다. 이 {{ rows|length }}곳 중 최근 4주 만에 처음 불린 곳이 {{ nNew }}곳, 같은 AI가 4주 내내 부른 곳이 {{ nSteady }}곳입니다. 저장해 두면 다음 측정({{ nextUpdate }} 무렵) 뒤에 달라진 곳을 여기서 알려 드립니다.</p>
+<p class="act trio"><button type="button" class="btn pri" id="save" data-sid="{{ s.id }}" data-name="{{ s.name }}">이 학교 저장</button>
+<a class="btn" href="{{ base }}/s/{{ s.id }}/next.ics">{{ nextUpdate }} 달력에 넣기</a>
+<button type="button" class="btn" data-send="{{ s.name }}에서 걸어갈 수 있는 AI 추천 학원 {{ rows|length }}곳 중 {{ beyond }}곳이 정문 {{ zone.m }}m 밖에 있습니다. {{ hot }}곳은 가는 길에 사고 위험 상위 3% 구간이 있습니다.">이 결과 보내기</button></p>
 <div class="filters" id="filters" hidden>
   <div class="chips" role="group" aria-label="종목"><button type="button" class="chip on" data-leaf="">전체</button>{% for l in leafs %}<button type="button" class="chip" data-leaf="{{ l }}">{{ l }}</button>{% endfor %}<button type="button" class="chip" data-leaf="@new">4주 만에 처음 불린 곳</button><button type="button" class="chip" data-leaf="@steady">4주 내내 불린 곳</button></div>
   <label>순서 <select id="sort"><option value="len">가까운 순</option><option value="l3">위험 구간 짧은 순</option><option value="ai">AI가 많이 부른 순</option></select></label>

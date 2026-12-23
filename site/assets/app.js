@@ -114,7 +114,8 @@
   var sv = HG.store('hg.school'), box = $('#saved');
   if (sv && box) {
     box.hidden = false;
-    box.innerHTML = '<b>저장한 학교: <a href="' + B + '/s/' + sv.id + '/">' + esc(sv.name) + '</a></b><p class="state" id="svState">이번 주 목록과 견주는 중입니다…</p>';
+    box.innerHTML = '<b>저장한 학교: <a href="' + B + '/s/' + sv.id + '/">' + esc(sv.name) + '</a></b><p class="state" id="svState">이번 주 목록과 견주는 중입니다…</p>' +
+      '<p><a class="btn" href="' + B + '/s/' + sv.id + '/next.ics">다음 측정일 달력에 넣기</a></p>';
     HG.getJSON(B + '/data/s/' + sv.id + '.json').then(function (d) {
       var old = {}; (sv.pids || []).forEach(function (p) { old[p] = 1; });
       var fresh = d.places.filter(function (p) { return !old[p[0]]; });
@@ -149,6 +150,13 @@
     if (c) {
       copy(c.dataset.copyText).then(function () { c.textContent = '복사했습니다 — 건의 글에 붙여 넣으세요'; },
         function () { c.textContent = '복사하지 못했습니다'; });
+      return;
+    }
+    var s = e.target.closest('[data-send]');                  /* 학교 페이지: 이 학교의 결과 한 줄을 주소와 함께 보내기 */
+    if (s) {
+      var here = location.origin + location.pathname;
+      if (navigator.share) navigator.share({ title: document.title, text: s.dataset.send, url: here }).catch(function () {});
+      else copy(s.dataset.send + ' ' + here).then(function () { s.textContent = '문장과 주소를 복사했습니다'; }, function () { s.textContent = here; });
       return;
     }
     var b = e.target.closest('[data-copy],[data-share],[data-print]'); if (!b) return;
@@ -219,10 +227,28 @@
 
   var save = $('#save'); if (!save) return;
   var cur = HG.store('hg.school');
-  if (cur && cur.id === save.dataset.sid) save.textContent = '저장한 학교입니다 (다시 누르면 이번 주로 갱신)';
+  function names() { var o = {}; items.forEach(function (li) { o[li.dataset.pid] = $('.nm', li).textContent; }); return o; }
+  if (cur && cur.id === save.dataset.sid) {
+    save.textContent = '저장한 학교 (누르면 이번 주로 갱신)';
+    var since = $('#since');
+    if (since && cur.week && cur.week !== HG.WEEK) {          /* 다시 온 사람: 저장한 주와 이번 주를 견준다 */
+      var had = {}; (cur.pids || []).forEach(function (p) { had[p] = 1; });
+      var now = names(), fresh = [], gone = [];
+      items.forEach(function (li) {
+        if (had[li.dataset.pid]) return;
+        fresh.push(now[li.dataset.pid]);
+        var t = document.createElement('b'); t.className = 'fresh'; t.textContent = '저장한 뒤 새로 불림'; $('.meta', li).prepend(t, ' · ');
+      });
+      (cur.pids || []).forEach(function (p) { if (!now[p]) gone.push(cur.names && cur.names[p] ? cur.names[p] : ''); });
+      var list = function (a) { var n = a.filter(Boolean); return n.length ? ' (' + n.slice(0, 4).join(', ') + (a.length > 4 ? ' 외' : '') + ')' : ''; };
+      since.hidden = false;
+      since.textContent = '저장한 ' + cur.week + ' 주와 견주면: 새로 불린 학원 ' + fresh.length + '곳' + list(fresh) +
+        ', 이번 주에는 불리지 않은 학원 ' + gone.length + '곳' + list(gone) + '.';
+    }
+  }
   save.addEventListener('click', function () {
-    HG.store('hg.school', { id: save.dataset.sid, name: save.dataset.name, week: HG.WEEK, pids: items.map(function (li) { return li.dataset.pid; }) });
-    save.textContent = HG.store('hg.school') ? '저장했습니다. 첫 화면에서 새로 불린 학원을 알려 드립니다.' : '이 브라우저는 저장을 막아 두었습니다.';
+    HG.store('hg.school', { id: save.dataset.sid, name: save.dataset.name, week: HG.WEEK, pids: items.map(function (li) { return li.dataset.pid; }), names: names() });
+    save.textContent = HG.store('hg.school') ? '저장했습니다' : '이 브라우저는 저장을 막아 두었습니다';
   });
 })();
 

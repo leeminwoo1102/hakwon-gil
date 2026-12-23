@@ -88,6 +88,8 @@ footer a{color:#fff}
 .hook b:first-child{display:block;font-size:14px;color:var(--sign)}
 .hook a{color:#fff}
 .saved{border:2px solid var(--ink);padding:var(--s3) 14px;margin:14px 0;background:#fff}
+.saved p{margin:var(--s2) 0 0}
+.rows .fresh{background:var(--sign);padding:0 4px}
 .regs{display:flex;flex-wrap:wrap;gap:6px}
 .regs a{border:2px solid var(--ink);padding:5px 10px;text-decoration:none;background:#fff;font-size:15px;min-height:var(--tap);display:inline-flex;align-items:center;gap:6px}
 .regs a:hover{background:var(--ink);color:#fff}.regs a:hover small{color:#fff}.regs small{color:var(--mute)}
@@ -209,6 +211,8 @@ select{font:inherit;padding:6px;border:2px solid var(--ink);border-radius:0;back
   body{font-size:16.5px}
   .band{gap:0 12px}.logo{font-size:20px}.band nav{gap:0 11px;font-size:14px}
   .find .row .btn,.act .btn{flex:1 1 100%}          /* full-width actions, stacked */
+  .act.trio .btn{flex:1 1 calc(50% - 4px);padding-left:8px;padding-right:8px}
+  .act.trio .btn.pri{flex-basis:100%}
   .next .btn{justify-self:stretch}
   .tbl.cmp th[scope=row]{width:34%}                 /* the comparison keeps its 3 columns, labels wrap */
   .tbl th,.tbl td{padding-right:6px}

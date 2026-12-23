@@ -31,12 +31,12 @@ def place(p, best):
     return title, desc, [p["name"], f"{where} · {kind}", line3]
 
 
-def school(name, where, n, hot, nearest):
+def school(name, where, n, hot, nearest, beyond):
     """/s/{학교}/ — 학교 한 곳에서 걸어갈 수 있는 학원 목록."""
     title = _t(f"{name}({where})에서 걸어가는 AI 추천 학원 {n}곳")
-    desc = (f"{where} {name} 정문에서 1.2km 안, 이번 주 AI가 이름 부른 학원 {n}곳까지 걷는 길. "
+    desc = (f"{where} {name} 정문에서 1.2km 안, 이번 주 AI가 이름 부른 학원 {n}곳 중 {beyond}곳이 정문 300m 밖에 있습니다. "
             f"{hot}곳은 가는 길에 사고 위험 상위 3% 구간이 있습니다. 가장 가까운 곳은 {nearest}.")
-    return title, desc, [name, f"걸어갈 수 있는 AI 추천 학원 {n}곳", f"{hot}곳은 위험 상위 3% 구간을 지납니다"]
+    return title, desc, [name, f"AI 추천 학원 {n}곳 중 {beyond}곳이 정문 300m 밖", f"{hot}곳은 가는 길에 위험 상위 3% 구간"]
 
 
 def question(q, label, named, f):

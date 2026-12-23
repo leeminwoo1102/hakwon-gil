@@ -56,6 +56,28 @@ def region_label(slug, r):
     return SIDO_SHORT.get(r["name"], r["name"])
 
 
+def next_ics(sid, name, day, week):
+    """학교마다 달력 파일 하나: 새 주 측정이 들어오는 날 아침에 이 학교 페이지를 다시 보라는 하루짜리 일정."""
+    url = f"{SITE}/s/{sid}/"
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//hakwon-gil//KO", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
+             f"UID:{sid}-{day:%Y%m%d}@hakwon-gil", f"DTSTAMP:{week.replace('-', '')}T000000Z",
+             f"DTSTART;VALUE=DATE:{day:%Y%m%d}", f"DTEND;VALUE=DATE:{day + datetime.timedelta(days=1):%Y%m%d}",
+             f"SUMMARY:학원 가는 길 · {name} 새 측정 보기",
+             f"DESCRIPTION:AI가 추천하는 학원은 매주 바뀝니다. {name}에서 걸어갈 수 있는 학원 가운데 새로 불린 곳과 가는 길을 확인하세요. {url}",
+             f"URL:{url}", "BEGIN:VALARM", "ACTION:DISPLAY", f"DESCRIPTION:학원 가는 길 · {name} 새 측정 보기", "TRIGGER:PT9H", "END:VALARM",
+             "END:VEVENT", "END:VCALENDAR"]
+    out = []
+    for ln in lines:                      # 달력 파일은 한 줄 75바이트까지, 넘는 줄은 한 칸 들여 잇는다
+        b = ln.encode("utf-8"); first = True
+        while len(b) > (75 if first else 74):
+            cut = 75 if first else 74
+            while (b[cut] & 0xC0) == 0x80:
+                cut -= 1
+            out.append((b"" if first else b" ") + b[:cut]); b = b[cut:]; first = False
+        out.append((b"" if first else b" ") + b)
+    return b"\r\n".join(out) + b"\r\n"
+
+
 def week_label(w):
     d = datetime.date.fromisoformat(w)
     return f"{d.year}년 {d.month}월 {d.day}일 주"
@@ -164,6 +186,8 @@ def main():
     env = Environment(loader=FileSystemLoader(str(ROOT / "site/templates")), autoescape=select_autoescape(["html"]))
     env.filters["eul"] = eul
     env.filters["urldecode"] = lambda s: __import__("urllib.parse").parse.unquote(s)
+    nxt = datetime.date.fromisoformat(week) + datetime.timedelta(days=8)      # 새 주 측정이 이 사이트에 들어오는 날 무렵
+    env.globals.update(nextUpdate=f"{nxt.month}월 {nxt.day}일")
     env.globals.update(video=VIDEO, base=BASE, site=SITE, GR=GR, week=week, weekLabel=week_label(week), LEVEL=LEVEL, uq=uq, pct=pct,
                        models=models, nModels=len(models), built=datetime.date.today().isoformat())
     keep = ROOT / "work/_og_keep"
@@ -261,12 +285,16 @@ def main():
                   open(DIST / f"data/s/{sid}.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
         reg = lst[0][0]["region"]
         hot = sum(1 for p, r in lst if r["short"]["l3"] > 0)
+        beyond = sum(1 for p, r in lst if r["crow"] >= F["zone"]["m"])      # 정문에서 직선 300m 밖에 있는 학원 수
+        zs = F.get("zoneSchools", {}).get(sid)                              # [300m 안 길 m, 그중 상위 3% m, 밖 길 m, 그중 상위 3% m]
         near_p, near_r = lst[0]
+        (DIST / f"s/{sid}").mkdir(parents=True, exist_ok=True)
+        (DIST / f"s/{sid}/next.ics").write_bytes(next_ics(sid, meta["name"], nxt, week))
         emit(f"/s/{sid}/", "school.html",
              M.school(meta["name"], school_where(meta["address"]), len(lst), hot,
-                      f"{near_p['name']}({near_r['short']['min']}분)"),
+                      f"{near_p['name']}({near_r['short']['min']}분)", beyond),
              [("학원 가는 길", "/"), (regions[reg]["label"], f"/r/{reg}/"), (meta["name"], f"/s/{sid}/")],
-             s=meta, rows=lst, hot=hot, spots=sp, region=regions[reg], nNew=sum(1 for p, _ in lst if p["new"]), nSteady=sum(1 for p, _ in lst if p["steady"]),
+             s=meta, rows=lst, hot=hot, beyond=beyond, zs=zs, spots=sp, region=regions[reg], nNew=sum(1 for p, _ in lst if p["new"]), nSteady=sum(1 for p, _ in lst if p["steady"]),
              leafs=sorted({l for p, _ in lst for l in p["leaves"]}))
     json.dump({"week": week, "schools": index}, open(DIST / "data/schools.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 
@@ -329,11 +357,10 @@ def main():
         if k not in best_by_sido or len(lst) > best_by_sido[k]["n"]:
             best_by_sido[k] = {"id": sid, "name": sch_meta[sid]["name"], "where": lab, "n": len(lst)}
     quick = sorted(best_by_sido.values(), key=lambda q: -q["n"])[:6]
-    nxt = datetime.date.fromisoformat(week) + datetime.timedelta(days=8)
     gaps = [dict(g, label=regions[g["region"]]["label"]) for g in F.get("gaps", []) if g["region"] in regions]
     emit("/", "home.html", M.home(head, len(models)),
          [("학원 가는 길", "/")], ex=ex, exr=exr, exq=ex["qs"][0], exn=len(schools.get(exr["school"], [])) if exr else 0, regs=reg_rows, quick=quick, newCount=sum(1 for p in places if p["new"]),
-         nextUpdate=f"{nxt.month}월 {nxt.day}일", z=F.get("z"), gaps=gaps,
+         z=F.get("z"), gaps=gaps,
          byCount=F["byCount"], byModel=F["byModel"], trendZ=F["countTrendZ"], top=F["byCount"][-1], one=F["byCount"][0],
          churn=F["churn"], sp=SP["stats"], spTop=SP["top"][0])
     emit("/about/", "about.html", M.about(),

@@ -22,8 +22,9 @@ ZONE_M = 300.0                                   # 어린이보호구역 지정 
 ZONE_BINS = [(0, 75), (75, 160), (160, 250), (250, 400), (400, 600), (600, 800), (800, 1300)]
 
 
-def zone(R):
-    """가장 짧은 길을 정문에서의 직선거리로 나눠 본다. 길의 점은 [경도, 위도, 단계]이고 이웃한 두 점의 큰 단계가 그 구간의 단계다."""
+def zone(R, schools=None):
+    """가장 짧은 길을 정문에서의 직선거리로 나눠 본다. 길의 점은 [경도, 위도, 단계]이고 이웃한 두 점의 큰 단계가 그 구간의 단계다.
+    schools 를 주면 학교마다 같은 값을 따로 담는다: [300m 안 길 m, 그중 상위 3% m, 300m 밖 길 m, 그중 상위 3% m]."""
     tot = [0.0] * len(ZONE_BINS); hot = [0.0] * len(ZONE_BINS); at = [0] * len(ZONE_BINS)
     m_in = h_in = m_out = h_out = 0.0; crow = []
     for p in R["places"]:
@@ -34,6 +35,7 @@ def zone(R):
             lv = [q[2] for q in r["shortLine"]]
             g = 0 if np.hypot(xs[0] - p["x"], ys[0] - p["y"]) > np.hypot(xs[-1] - p["x"], ys[-1] - p["y"]) else len(xs) - 1
             crow.append(r["crow"])
+            one = schools.setdefault(r["school"], [0.0, 0.0, 0.0, 0.0]) if schools is not None else None
             for i, (lo, hi) in enumerate(ZONE_BINS):
                 if lo <= r["crow"] < hi:
                     at[i] += 1
@@ -45,6 +47,9 @@ def zone(R):
                     m_in += d; h_in += h
                 else:
                     m_out += d; h_out += h
+                if one is not None:
+                    k0 = 0 if far < ZONE_M else 2
+                    one[k0] += d; one[k0 + 1] += h
                 for k, (lo, hi) in enumerate(ZONE_BINS):
                     if lo <= far < hi:
                         tot[k] += d; hot[k] += h
@@ -153,7 +158,8 @@ def main():
     pairs = [e["w4"][m][0] for q in snap["questions"] for e in q["entities"] for m in e["models"]
              if m in e.get("w4", {}) and e["w4"][m][1] == 4]
     churn = {"pairs": len(pairs), "every": sum(1 for k in pairs if k == 4), "onlyNow": sum(1 for k in pairs if k == 1)}
-    out = {"week": snap["week"], "z": round(z, 2), "gaps": gaps, "byCount": by_count, "byModel": by_model, "countTrendZ": round(num / max(1e-9, den), 2), "churn": churn, "perQuestion": per_q, "groups": {k: dict(v) for k, v in agg.items()}, "walks": w, "zone": zone(R),
+    ZS = {}
+    out = {"week": snap["week"], "z": round(z, 2), "gaps": gaps, "byCount": by_count, "byModel": by_model, "countTrendZ": round(num / max(1e-9, den), 2), "churn": churn, "perQuestion": per_q, "groups": {k: dict(v) for k, v in agg.items()}, "walks": w, "zone": zone(R, ZS), "zoneSchools": {k: [int(round(x)) for x in v] for k, v in ZS.items()},
            "places": len(R["places"]), "placesWithSchool": sum(1 for p in R["places"] if p["routes"])}
     json.dump(out, open(ROOT / "work/facts.json", "w", encoding="utf-8"), ensure_ascii=False)
     a = agg["all"]
