@@ -1,6 +1,6 @@
 /* 학원 가는 길 × GROV-3D: 엔진 화면 위에 얹는 옆 판과 이름표.
    사이트와 같은 색(먹색 바탕, 표지판 노랑)을 쓰고, 판은 불투명한 단색이다. */
-:root { --hg-ink: #15140f; --hg-paper: #faf7f0; --hg-sign: #ffd400; --hg-hot: #e5341f; --hg-line: #3a382f; --hg-tap: 44px; }
+:root { --hg-ink: #1e2023; --hg-paper: #ffffff; --hg-sign: #ffd400; --hg-hot: #de2016; --hg-line: #40444a; --hg-tap: 44px; }
 
 /* 공개판 묶음에 자료가 없는 엔진 메뉴는 감춘다(원자료 레이어, 차량 경로, 시뮬레이션, 격자 원자료 창) */
 #hud [data-action="pipeline"], #hud [data-action="route"], #hud [data-action="services"],
@@ -11,7 +11,7 @@
   position: fixed; z-index: 40; top: 92px; right: 12px; bottom: 12px; width: 372px; box-sizing: border-box;
   overflow-y: auto; padding: 16px 18px 18px; background: var(--hg-ink); color: var(--hg-paper);
   border: 2px solid var(--hg-sign); border-radius: 6px;
-  font: 16px/1.55 Pretendard, system-ui, -apple-system, 'Malgun Gothic', sans-serif; word-break: keep-all;
+  font: 16px/1.6 'Gothic A1', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; word-break: keep-all;
 }
 #hg-panel a { color: var(--hg-sign); text-underline-offset: 3px; overflow-wrap: anywhere; }
 #hg-panel small { font-size: 13px; color: #cfcab8; }
@@ -63,7 +63,7 @@
 .hg-chip {
   position: absolute; left: 0; top: 0; margin: -58px 0 0 14px; padding: 4px 9px; white-space: nowrap;
   background: var(--hg-ink); color: var(--hg-paper); border: 2px solid var(--hg-paper); border-radius: 3px;
-  font: 700 14px/1.3 Pretendard, system-ui, sans-serif;
+  font: 700 14px/1.3 'Gothic A1', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
 }
 .hg-chip.b, .hg-chip.spot { background: var(--hg-sign); color: var(--hg-ink); border-color: var(--hg-ink); }
 .hg-chip[hidden] { display: none; }

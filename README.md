@@ -12,6 +12,7 @@
 
 ## 이번 주(2026-12-20 주 측정) 데이터에서 나온 것
 
+- **보호구역이 끝나는 곳에서 사고가 다시 늘고, AI가 추천한 학원은 대부분 그 바깥에 있습니다.** GROV 연구의 초등학교 출입구 5,463곳 둘레 보행사고 수준(같은 조건의 칸 = 1.0)은 50~158m에서 0.91~0.92, 250~600m에서 1.10~1.12. 이번 주 AI가 부른 학원의 **84.9%**가 정문에서 300m 밖에 있고, 걷는 길의 위험 상위 3% 구간 비율은 300m 안 16.4% → 밖 **21.3%**(`pipeline/facts.py` `zone()`).
 - **AI 여러 곳이 함께 추천한 학원일수록 문 앞이 위험합니다.** 문 앞 75m 안에 사고 위험 상위 3% 격자가 있는 비율: AI 1곳만 부른 학원 42.1%(1,794곳) → 2곳 48.8% → 3곳 51.4% → 4곳 이상 **61.5%**(52곳). 같은 지역·종목 전체 학원 129,176곳은 40.6%(추세 검정 z = 3.78).
 - 정문에서 AI가 부른 학원까지 걷는 길 4,783개 중 **65.9%**는 가장 짧은 길이 위험 상위 3% 구간을 지나고, 덜 위험한 길이 있는 2,553개 길은 **18m**(중앙값)만 돌면 그 구간이 44m 줄어듭니다(길을 12.5m마다 찍어 잰 값).
 - **길이 4개 이상인 학교 390곳 중 207곳(53.1%)은 길의 절반 이상이 같은 위험 한 칸(50m)에 모입니다.** [먼저 고칠 자리](https://leeminwoo1102.github.io/hakwon-gil/spots/) 1위는 안양시 동안구 귀인동의 한 칸, 길 46개가 지납니다(최대 덮기, `pipeline/spots.py`).
@@ -48,27 +49,28 @@ mkdir -p /tmp/srv && ln -sfn "$PWD/dist" /tmp/srv/hakwon-gil && python -m http.s
 |---|---|---|---|---|
 | ![첫 화면](docs/mobile-1-search.jpg) | ![학원 목록](docs/mobile-2-school.jpg) | ![경로 비교](docs/mobile-3-walk.jpg) | ![이제 할 일](docs/mobile-5-next.jpg) | ![3D 지도](docs/mobile-4-map.jpg) |
 
-390px 폭 브라우저에서 잰 값(`tests/mobile_check.py` → `docs/mobile-report.md`, 배포 전에 Actions에서도 잼): 가로 넘침 없음, 누르는 것 모두 44px 이상, 본문 16.5px·줄 간격 1.65, 가장 작은 글자 13px, 좌우 여백 16px, 한 열. 첫 화면이 놓이는 순서:
+390px 폭 브라우저에서 잰 값(`tests/mobile_check.py` → `docs/mobile-report.md`, 배포 전에 Actions에서도 잼): 가로 넘침 없음, 누르는 것 모두 44px 이상, 본문 16.5px·줄 간격 1.7, 가장 작은 글자 13px, 좌우 여백 16px, 한 열. 첫 화면이 놓이는 순서:
 
 | y | 높이 | 폭 | 글자 | 무엇 | 내용 |
 |---|---|---|---|---|---|
-| 95 | 63 | 358 | 26px · 800 | `h1` | AI가 추천한 학원까지, 아이가 걷는 길의 위험 |
-| 345 | 59 | 320 | 19px · 400 | `#q` | 예: 둔산초 |
-| 521 | 44 | 216 | 15px · 400 | `.quick .regs a` | 다산새봄초등학교 경기 다산 · 47곳 |
+| 96 | 97 | 358 | 28px · 900 | `h1` | AI가 추천한 학원까지, 아이가 걷는 길의 위험 |
+| 388 | 60 | 320 | 19px · 400 | `#q` | 예: 둔산초 |
+| 567 | 44 | 236 | 15px · 400 | `.quick .regs a` | 다산새봄초등학교 경기 다산 · 47곳 |
 
-`site/assets/style.css`: 표지판처럼 종이색·먹·스쿨존 노랑만 쓰고 빨강은 위험 상위 3%에만. 그라데이션·그림자·둥근 카드·이모지 없이 2~3px 먹선과 글자 크기로 구분합니다.
+`site/assets/style.css`: 색은 스쿨존에 있는 것만(흰 바탕·검정·스쿨존 노랑·아스팔트, 빨강은 위험 상위 3%에만). 옅은 색·그라데이션·그림자·둥근 카드·이모지 없이 굵은 선과 글자 크기로 구분하고, 글꼴은 Gothic A1 한 가지(`typeface/`). 길은 한 줄로 편 띠 그림(`site/sketch.py` `strip()`)으로 먼저 보여 줍니다.
 
 ```css
 :root{
-  --paper:#faf7f0; --ink:#15140f; --mute:#6a655a; --soft:#e4dfd2;
-  --sign:#ffd400;            /* school-zone yellow: brand band, highlights, the school gate */
-  --hot:#e5341f;             /* top 3 % risk — used for nothing else */
-  --warm:#f3a712;            /* top 7 % risk */
-  --tap:44px;                /* smallest thing a thumb has to hit */
+  --paper:#ffffff; --ink:#000000; --mute:#55595f; --rule:#d2d5d9; --field:#f1f2f4;
+  --road:#1e2023; /* asphalt: the dark blocks */
+  --sign:#ffd400; /* school-zone yellow */
+  --hot:#de2016; /* top 3 % risk, nothing else */
+  --warm:#ff8b00; /* top 7 % risk */
+  --tap:44px; /* smallest thing a thumb has to hit */
 }
 @media (max-width:520px){
   body{font-size:16.5px}
-  .find .row .btn,.act .btn{flex:1 1 100%}          /* full-width actions, stacked */
+  .find .row .btn,.act .btn{flex:1 1 100%} /* full-width actions, stacked */
   .next .btn{justify-self:stretch}
 }
 ```
@@ -92,17 +94,7 @@ if (!m.length) { hits.innerHTML = ''; say('“' + q.value + '”와 맞는 초�
 {% if not status.ok %}<p class="notice" role="status">{{ status.tried.at[:10] }}에 GenRank.com API를 다시 읽지 못했습니다(물은 {{ status.tried.asked }}건 중 {{ status.tried.received }}건 받음, 마지막 응답 HTTP {{ status.tried.http }}). 지난번에 저장한 {{ weekLabel }} 측정분을 그대로 보여 드립니다.</p>{% endif %}
 ```
 
-**페이지마다 다른 제목 · 설명 · 공유 그림** — `site/page_meta.py`. 3,794쪽에 겹치는 제목·설명 0건(`site/pages-report.md`). 따로 열리는 주소: 학원(브랜드) `/e/…/` · [질문](https://leeminwoo1102.github.io/hakwon-gil/q/services-education-art--gg-bucheon/) · [종목](https://leeminwoo1102.github.io/hakwon-gil/c/services-education-art/) · [지역](https://leeminwoo1102.github.io/hakwon-gil/r/gg-bucheon/) · 학교 `/s/…/`
-
-```python
-    title = _t(f"{p['name']} 가는 길 - {where} {kind}")
-    if best:
-        s = best["short"]
-        desc = (f"{p['name']}: 이번 주 AI {len(p['models'])}곳이 이름 부른 {where} {kind}. {best['schoolName']} 정문에서 {s['min']}분({s['len']}m), "
-                f"사고 위험 상위 3% 구간 {s['l3']}m, 신호 없는 횡단 {s['unsig']}번.")
-```
-
-**새 주 측정이 나오면 다시 읽기** — `.github/workflows/site.yml`의 `schedule: - cron: "10 1 * * *"`(매일 10:10 KST)이 `pipeline/weekly.py`를 돌립니다. Secret이 없는 실행은 API를 부르지 않고, Secret을 넣기 전인 지금은 만든 사람 컴퓨터의 월요일 예약 실행이 같은 순서를 돌려 푸시합니다.
+**새 주 측정이 나오면 다시 읽기** — `.github/workflows/site.yml`의 `schedule: - cron: "10 1 * * *"`(매일 10:10 KST)이 `pipeline/weekly.py`를 돌립니다. 키는 저장소 Secret `GENRANK_API_KEY`에서만 읽고(2026-12-23 수동 실행으로 확인), Secret이 없는 포크에서는 API를 부르지 않고 저장한 주를 그대로 씁니다.
 
 ```python
     have, probe = stored()
@@ -116,6 +108,16 @@ if (!m.length) { hits.innerHTML = ''; say('“' + q.value + '”와 맞는 초�
         sys.exit(FAILED)
     for step in STEPS:
         subprocess.check_call([sys.executable, str(HERE / step)])
+```
+
+**페이지마다 다른 제목 · 설명 · 공유 그림** — `site/page_meta.py`. 3,794쪽에 겹치는 제목·설명 0건(`site/pages-report.md`). 따로 열리는 주소: 학원(브랜드) `/e/…/` · [질문](https://leeminwoo1102.github.io/hakwon-gil/q/services-education-art--gg-bucheon/) · [종목](https://leeminwoo1102.github.io/hakwon-gil/c/services-education-art/) · [지역](https://leeminwoo1102.github.io/hakwon-gil/r/gg-bucheon/) · 학교 `/s/…/`
+
+```python
+    title = _t(f"{p['name']} 가는 길 - {where} {kind}")
+    if best:
+        s = best["short"]
+        desc = (f"{p['name']}: 이번 주 AI {len(p['models'])}곳이 이름 부른 {where} {kind}. {best['schoolName']} 정문에서 {s['min']}분({s['len']}m), "
+                f"사고 위험 상위 3% 구간 {s['l3']}m, 신호 없는 횡단 {s['unsig']}번.")
 ```
 
 **GROV-3D 엔진에 GenRank.com 측정값 얹기** — `view3d/overlay.js`. 사이트가 만든 `data/p/{학원}.json`(AI별 최근 4주, 원본 주소, 걷는 길)을 읽어 엔진의 경로 리본으로 그리고, 옆 판에 원본 링크와 측정 주를 적습니다. 점검: `tests/view3d_check.py` → `docs/view3d-report.md`.
@@ -139,14 +141,14 @@ if (!m.length) { hits.innerHTML = ''; say('“' + q.value + '”와 맞는 초�
 
 ## 폴더
 
-`pipeline/` API 읽기와 계산(fetch_genrank → build_snapshot → geocode → routes → spots → facts, 묶어서 weekly) · `site/` 화면(render.py, page_meta.py, sketch.py, share_image.py, templates/, assets/) · `view3d/` GROV-3D 화면(overlay.js·overlay.css = GenRank 측정값과 길을 엔진에 얹는 코드, assemble.py, pack/ = 빌드된 엔진과 공개 데이터, README.md) · `work/` 저장한 주간 데이터 · `inputs/` 보행 그래프·상가 정보·학교 정문 · `tests/` 휴대폰·3D 화면 점검 · `tools/` 입력 자료를 만든 한 번짜리 스크립트
+`pipeline/` API 읽기와 계산(fetch_genrank → build_snapshot → geocode → routes → spots → facts, 묶어서 weekly) · `site/` 화면(render.py, page_meta.py, sketch.py, share_image.py, templates/, assets/) · `typeface/` 글꼴 묶음과 라이선스 · `view3d/` GROV-3D 화면(overlay.js·overlay.css = GenRank 측정값과 길을 엔진에 얹는 코드, assemble.py, pack/ = 빌드된 엔진과 공개 데이터, README.md) · `work/` 저장한 주간 데이터 · `inputs/` 보행 그래프·상가 정보·학교 정문·GROV 연구 요약값(research.json) · `tests/` 휴대폰·3D 화면 점검 · `tools/` 입력 자료를 만든 한 번짜리 스크립트
 
 ## 데이터와 조건
 
 | 데이터 | 출처와 수집 방법 | 조건 |
 |---|---|---|
 | AI 답변 | GenRank.com API v2 (키 발급 계정으로 호출) | 출처: GenRank.com 표기, 원본 링크, 측정 주. 순위·점수는 옮기지 않음 |
-| 보행 위험 격자 | GROV 모델(이민우). 전국 50m 격자 상위 20% 619,675개의 등급(1~3)만 `inputs/cells.npz`에 둠 | 만든 사람의 연구 결과물. 다른 용도 재사용은 문의 |
+| 보행 위험 격자 | GROV 모델(이민우). 전국 50m 격자 상위 20% 619,675개의 등급(1~3)만 `inputs/cells.npz`에 둠 | 만든 사람의 연구 결과물(상위 3% 칸의 20.6%가 실제 사고다발지, 전체 평균의 12.2배). 연구 요약값은 `inputs/research.json`, 설명은 [계산 방법](https://leeminwoo1102.github.io/hakwon-gil/about/#grov). 다른 용도 재사용은 문의 |
 | 보행망 | OpenStreetMap 한국 추출본(Geofabrik)을 보행 그래프로 가공 | © OpenStreetMap contributors, ODbL 1.0. `inputs/ped/*.bin`도 ODbL |
 | 학원 위치 | 공공데이터포털 ‘소상공인시장진흥공단_상가(상권)정보’ 교육 업종 187,341곳 | 이용허락범위 제한 없음 |
 | 초등학교 정문 | 행정안전부 ‘위치정보요약DB’의 출입구 중 학교 부지에 걸친 5,542개(2024-12) | 공개 제공 자료, 좌표만 사용 |
@@ -161,4 +163,4 @@ if (!m.length) { hits.innerHTML = ''; say('“' + q.value + '”와 맞는 초�
 
 ## 만든 사람과 도구
 
-기획, GROV 보행 위험 모델, 원자료 수집·검증: 이민우. AI 도구 Claude(Anthropic)를 서비스(파이프라인·화면 코드와 문구)와 시연 영상 제작에 썼고, 요구 사항을 정하고 결과를 검수한 것은 사람입니다. GROV-3D 엔진(Three.js)은 이민우가 이 공모전 전에 만든 것이고, 이번에 새로 만든 것은 그 위에 GenRank.com 측정값을 얹는 부분입니다. 라이브러리: numpy, pyproj, Jinja2, Pillow, MapLibre GL JS, Three.js · 글꼴 Pretendard. 코드는 MIT, 데이터는 위 표의 조건을 따릅니다.
+기획, GROV 보행 위험 모델, 원자료 수집·검증: 이민우. AI 도구 Claude(Anthropic)를 서비스(파이프라인·화면 코드와 문구)와 시연 영상 제작에 썼고, 요구 사항을 정하고 결과를 검수한 것은 사람입니다. GROV-3D 엔진(Three.js)은 이민우가 이 공모전 전에 만든 것이고, 이번에 새로 만든 것은 그 위에 GenRank.com 측정값을 얹는 부분입니다. 라이브러리: numpy, pyproj, Jinja2, Pillow, MapLibre GL JS, Three.js · 글꼴 Gothic A1(한양정보통신, SIL OFL 1.1). 코드는 MIT, 데이터는 위 표의 조건을 따릅니다.

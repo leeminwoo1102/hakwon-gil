@@ -4,11 +4,11 @@
 따로 열리는 주소:  /e/{학원}/ 학원(브랜드)   /q/{질문}/ 질문   /c/{종목}/ 종목(카테고리)   /r/{지역}/ 지역   /s/{학교}/ 학교
 페이지마다 다른 제목 · 설명 · 공유 그림 글귀는 page_meta.py 가 만든다 (emit() 의 meta 인자).
 그 밖에: 지도용 JSON(data/), sitemap.xml, robots.txt(전부 허용), 404, site/pages-report.md(제목·설명 겹침 검사)."""
-import json, os, re, math, gzip, hashlib, pathlib, shutil, collections, datetime, sys
+import json, os, re, math, gzip, hashlib, pathlib, shutil, collections, datetime, sys, tarfile
 from urllib.parse import quote
 import numpy as np
 import page_meta as M
-from sketch import sketch, advice
+from sketch import sketch, strip, advice
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from pyproj import Transformer
 
@@ -143,7 +143,7 @@ def main():
                                  key=lambda t: (-t[1], t[0]))} for v in p["venues"]]
         p["steady"] = len({m for v in p["venues"] for m, k in v.get("w4", {}).items() if k[1] == 4 and k[0] == 4 and m in v["models"]})
         for r in p["routes"]:
-            r["svg"] = sketch(p, r); r["tips"] = advice(r)
+            r["svg"] = sketch(p, r); r["strip"] = strip(p, r); r["tips"] = advice(r)
             r["schoolUrl"] = f"{BASE}/s/{r['school']}/"
         places.append(p)
     by_pid = {p["pid"]: p for p in places}
@@ -177,6 +177,8 @@ def main():
     else:
         (DIST / "og").mkdir()
     shutil.copytree(ROOT / "site/assets", DIST / "assets")
+    with tarfile.open(ROOT / "typeface/gothic-a1.tar.gz") as tar:          # 글꼴: typeface/README.md
+        tar.extractall(DIST / "assets/fonts", filter="data")
     pages, ogs = [], []
 
     metas = []
@@ -209,6 +211,7 @@ def main():
             leaf_rows.append({"leaf": lf, "ko": ko, "located": g["located"], "named": g["named"], "top3": pct(g["top3"], g["located"]),
                               "base": g["base"], "baseTop3": pct(g["baseTop3"], g["base"])})
     env.globals.update(head=head, leafRows=leaf_rows, status=status)
+    env.globals.update(zone=F["zone"], RS=json.load(open(ROOT / "inputs/research.json", encoding="utf-8")))   # 연구 요약값과 300m 안팎 비교
 
     # ---- place pages + map data
     for p in places:

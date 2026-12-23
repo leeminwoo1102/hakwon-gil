@@ -29,6 +29,30 @@
 <p>GROV 모델은 인구·사업체·도로·횡단·조명 같은 격자 특성으로 보행사고 다발지를 추정합니다. 2019–2024년 한국도로교통공단 보행 사고 다발지를 정답으로 두고, 20km 블록 375개를 다섯으로 나눠 교차 검증했습니다. 위험도 상위 1% 격자는 무작위로 고른 격자보다 다발지를 24.6배 많이 담았습니다(PAI@1% 24.58 ± 3.64, 인구만 쓴 모델은 11.80).</p>
 <p>그래서 ‘상위 3%’는 “여기서 사고가 났다”가 아니라 “이런 자리에서 사고가 잦았다”는 뜻입니다.</p>
 
+<h2 id="grov">위험 등급의 근거: GROV 연구</h2>
+<p>GROV는 이 서비스를 만든 이민우(한밭대학교 산업경영공학과)가 2026년에 진행해 온 보행사고 위험 격자 연구입니다. 공공데이터 {{ RS.model.layers }}종을 {{ RS.model.cellM }}m 칸 {{ '{:,}'.format(RS.model.cells) }}개에 모으고, 사고 자료는 설명 변수에 넣지 않고 맞혔는지 확인하는 정답으로만 썼습니다. 이 사이트는 그 결과 가운데 칸의 등급만 씁니다.</p>
+<table class="tbl">
+<caption>등급이 실제 사고다발지를 얼마나 담는가 · 정답: {{ RS.model.labelKo }}</caption>
+<thead><tr><th scope="col">등급</th><th scope="col">칸 수</th><th scope="col">사고다발지인 칸</th><th scope="col">전체 평균 대비</th></tr></thead>
+<tbody>{% for g in RS.model.grades %}<tr><th scope="row">{{ g.ko }}</th><td>{{ '{:,}'.format(g.cells) }}</td><td><b{% if loop.first %} class="bad"{% endif %}>{{ g.hotspotPct }}%</b></td><td>{{ g.times }}배</td></tr>{% endfor %}
+<tr><th scope="row">전체</th><td>{{ '{:,}'.format(RS.model.cells) }}</td><td>{{ RS.model.positivePct }}%</td><td>1배</td></tr></tbody>
+</table>
+<p>상위 20%까지의 칸이 사고다발지 칸의 {{ RS.model.coveragePct }}%를 담습니다. 검증은 {{ RS.model.methodKo }}으로 했습니다. 가까운 칸끼리는 서로 닮아서, 학습한 지역과 20km 넘게 떨어진 지역에서 맞히는지를 본 것입니다.</p>
+<table class="tbl">
+<caption>모델에 들어간 변수 묶음과 비중(표준화 계수 절댓값의 합 기준)</caption>
+<thead><tr><th scope="col">묶음</th><th scope="col">비중</th></tr></thead>
+<tbody>{% for f in RS.model.families %}<tr><th scope="row">{{ f.ko }}</th><td>{{ f.weight }}%</td></tr>{% endfor %}</tbody>
+</table>
+<p>비중의 3분의 2가 노출, 곧 사람과 가게가 얼마나 모이는가에서 나옵니다. AI가 여러 곳에서 함께 추천하는 학원일수록 문 앞 등급이 높게 나오는 것도 같은 이유로 보입니다. 널리 알려진 학원은 사람이 모이는 큰길가에 있습니다.</p>
+<h3>학교 둘레에서 잰 것</h3>
+<p>첫 화면의 ‘보호구역이 끝나는 곳’ 표는 이 연구의 학교 근접 위험 곡선입니다. 초등학교 출입구 {{ '{:,}'.format(RS.schoolCurve.entrances) }}곳에서 50m 칸 단위로 거리를 재고, {{ RS.schoolCurve.window }}년 보행사고 {{ '{:,}'.format(RS.schoolCurve.accidents) }}건이 거리대마다 기대보다 많은지 적은지를 봤습니다. 기대값은 인구(10분위)·상가 유무·교차로 유무·도로 유무가 같은 칸의 전국 평균입니다. {{ RS.schoolCurve.window2 }}년 사고 {{ '{:,}'.format(RS.schoolCurve.accidents2) }}건으로 다시 재도 250~600m 구간은 {{ RS.schoolCurve.bins[4].oe2 }}, {{ RS.schoolCurve.bins[5].oe2 }}로 같은 모양입니다.</p>
+<p>이 사이트가 더한 것은 그 곡선 위에 이번 주 AI가 부른 학원을 올려 본 것입니다. 정문에서 학원까지의 직선거리, 걷는 길을 정문에서 {{ zone.m }}m 안과 밖으로 나눈 위험 구간 비율은 <code>pipeline/facts.py</code>의 <code>zone()</code>이 매주 다시 계산합니다(이번 주 길 {{ '{:,}'.format(zone.walks) }}개, {{ zone.m }}m 안 {{ zone.inKm }}km 가운데 {{ zone.inShare }}%, 밖 {{ zone.outKm }}km 가운데 {{ zone.outShare }}%).</p>
+<h3>연구 기록</h3>
+<ul class="tips">{% for s in RS.series %}<li>GROV Research Series {{ s.n }}: {{ s.ko }} <small lang="en">{{ s.en }}</small></li>{% endfor %}
+<li>모델 ARM과의 통합 연구: 두 연구의 격자·정답·검증 방식을 맞춰 같은 기준으로 견주는 설계, 보행자 알림 서비스의 판정 단위(3×3 칸) 설계</li>
+<li>GROV-3D: 전국 50m 격자, 보행망, 경로 탐색을 3D로 보여 주는 화면. 이 사이트의 <a href="{{ base }}/3d/">3D 화면</a>이 그 엔진입니다.</li></ul>
+<p class="fine">연구가 스스로 적어 둔 한계: 등급은 확률이 아니라 상대 순위입니다. 관측된 연관이고 원인이 아닙니다. 단속카메라와 보호구역은 사고가 난 뒤에 놓이는 시설이라 인과로 읽지 않습니다. 보안등과 일부 시설 자료는 전국을 다 덮지 못합니다.</p>
+
 <h2>못 잰 것</h2>
 <ul class="tips">
 <li>AI가 부른 이름의 {{ '{:.1f}'.format(100 - head.locatedPct) }}%는 위치를 찾지 못해 계산에서 빠졌습니다. 틀린 곳을 붙이느니 빼는 쪽을 골랐습니다. 각 질문 페이지에 그 이름을 그대로 적어 두었습니다.</li>
@@ -58,6 +82,6 @@
 </ul>
 
 <h2>만든 사람과 도구</h2>
-<p>기획과 GROV 보행 위험 모델: 이민우(한밭대학교 산업경영공학과). 서비스(파이프라인과 화면 코드, 문구)와 시연 영상 제작에는 AI 도구 Claude(Anthropic)를 썼고, 요구 사항을 정하고 결과를 검수한 것은 사람입니다. 지도: MapLibre GL JS, OpenFreeMap. 글꼴: Pretendard.</p>
+<p>기획과 GROV 보행 위험 모델: 이민우(한밭대학교 산업경영공학과). 서비스(파이프라인과 화면 코드, 문구)와 시연 영상 제작에는 AI 도구 Claude(Anthropic)를 썼고, 요구 사항을 정하고 결과를 검수한 것은 사람입니다. 지도: MapLibre GL JS, OpenFreeMap. 글꼴: Gothic A1(한양정보통신, SIL OFL 1.1).</p>
 <p class="fine">만든 날 {{ built }} · 소스와 실행 방법은 저장소 README에 있습니다.</p>
 {% endblock %}

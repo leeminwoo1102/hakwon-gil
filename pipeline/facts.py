@@ -4,6 +4,8 @@
  - AI가 부른 학원의 문 앞 등급 대 같은 지역·같은 종목의 상가 등록부 전체 학원 (전체, 종목별, 지역별, 질문별)
  - AI 몇 곳이 함께 불렀는지에 따라 (1곳, 2곳, 3곳, 4곳 이상) · 어느 AI가 불렀는지에 따라
  - 학교 정문에서 걷는 길: 위험 상위 3% 구간을 지나는 비율, 돌아가면 줄어드는 길이
+ - 정문에서의 직선거리로 본 길(zone): AI가 부른 학원이 정문에서 얼마나 떨어져 있고, 길의 위험 상위 3% 구간이 300m 안팎 어디에 놓이는가.
+   거리 구간은 GROV 연구의 학교 근접 위험 곡선(inputs/research.json)과 같은 구간을 쓴다.
 """
 import json, gzip, csv, pathlib, collections, unicodedata, sys, os
 import numpy as np
@@ -14,6 +16,46 @@ from geocode import SUB
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 T = Transformer.from_crs(4326, 5179, always_xy=True)
+
+
+ZONE_M = 300.0                                   # 어린이보호구역 지정 기준 거리(정문에서 300m)
+ZONE_BINS = [(0, 75), (75, 160), (160, 250), (250, 400), (400, 600), (600, 800), (800, 1300)]
+
+
+def zone(R):
+    """가장 짧은 길을 정문에서의 직선거리로 나눠 본다. 길의 점은 [경도, 위도, 단계]이고 이웃한 두 점의 큰 단계가 그 구간의 단계다."""
+    tot = [0.0] * len(ZONE_BINS); hot = [0.0] * len(ZONE_BINS); at = [0] * len(ZONE_BINS)
+    m_in = h_in = m_out = h_out = 0.0; crow = []
+    for p in R["places"]:
+        for r in p["routes"]:
+            if r.get("round"):
+                continue
+            xs, ys = T.transform([q[0] for q in r["shortLine"]], [q[1] for q in r["shortLine"]])
+            lv = [q[2] for q in r["shortLine"]]
+            g = 0 if np.hypot(xs[0] - p["x"], ys[0] - p["y"]) > np.hypot(xs[-1] - p["x"], ys[-1] - p["y"]) else len(xs) - 1
+            crow.append(r["crow"])
+            for i, (lo, hi) in enumerate(ZONE_BINS):
+                if lo <= r["crow"] < hi:
+                    at[i] += 1
+            for i in range(len(xs) - 1):
+                d = float(np.hypot(xs[i + 1] - xs[i], ys[i + 1] - ys[i]))
+                far = float(np.hypot((xs[i] + xs[i + 1]) / 2 - xs[g], (ys[i] + ys[i + 1]) / 2 - ys[g]))
+                h = d if max(lv[i], lv[i + 1]) == 3 else 0.0
+                if far < ZONE_M:
+                    m_in += d; h_in += h
+                else:
+                    m_out += d; h_out += h
+                for k, (lo, hi) in enumerate(ZONE_BINS):
+                    if lo <= far < hi:
+                        tot[k] += d; hot[k] += h
+    n = max(1, len(crow))
+    return {"m": int(ZONE_M), "walks": len(crow), "crowMedian": int(np.median(crow)) if crow else 0,
+            "beyond": round(100 * sum(1 for c in crow if c >= ZONE_M) / n, 1),
+            "inShare": round(100 * h_in / max(1.0, m_in), 1), "outShare": round(100 * h_out / max(1.0, m_out), 1),
+            "inKm": round(m_in / 1000, 1), "outKm": round(m_out / 1000, 1),
+            "hotBeyond": round(100 * h_out / max(1.0, h_in + h_out), 1),
+            "bins": [{"lo": lo, "hi": hi, "km": round(tot[k] / 1000, 1), "hotShare": round(100 * hot[k] / max(1.0, tot[k]), 1),
+                      "places": round(100 * at[k] / n, 1)} for k, (lo, hi) in enumerate(ZONE_BINS)]}
 
 
 def door_levels(cells, x, y):
@@ -111,7 +153,7 @@ def main():
     pairs = [e["w4"][m][0] for q in snap["questions"] for e in q["entities"] for m in e["models"]
              if m in e.get("w4", {}) and e["w4"][m][1] == 4]
     churn = {"pairs": len(pairs), "every": sum(1 for k in pairs if k == 4), "onlyNow": sum(1 for k in pairs if k == 1)}
-    out = {"week": snap["week"], "z": round(z, 2), "gaps": gaps, "byCount": by_count, "byModel": by_model, "countTrendZ": round(num / max(1e-9, den), 2), "churn": churn, "perQuestion": per_q, "groups": {k: dict(v) for k, v in agg.items()}, "walks": w,
+    out = {"week": snap["week"], "z": round(z, 2), "gaps": gaps, "byCount": by_count, "byModel": by_model, "countTrendZ": round(num / max(1e-9, den), 2), "churn": churn, "perQuestion": per_q, "groups": {k: dict(v) for k, v in agg.items()}, "walks": w, "zone": zone(R),
            "places": len(R["places"]), "placesWithSchool": sum(1 for p in R["places"] if p["routes"])}
     json.dump(out, open(ROOT / "work/facts.json", "w", encoding="utf-8"), ensure_ascii=False)
     a = agg["all"]
@@ -124,6 +166,7 @@ def main():
         v = agg.get(k)
         if v: print(k, v["located"], share(v["top3"], v["located"]), "vs", v["base"], share(v["baseTop3"], v["base"]))
     print("walks", w)
+    print("zone", {k: v for k, v in out["zone"].items() if k != "bins"}, [(b["lo"], b["hotShare"], b["places"]) for b in out["zone"]["bins"]])
     print("byCount", [(c["ais"], c["n"], c["share"]) for c in by_count], "trend z", out["countTrendZ"])
     print("byModel", [(m["model"], m["n"], m["share"]) for m in by_model])
 

@@ -25,6 +25,7 @@ HEAD = f"""    <meta name="description" content="{DESC}" />
     <meta property="og:title" content="{TITLE}" />
     <meta property="og:description" content="{DESC}" />
     <meta property="og:image" content="{SITE}/3d/preview.jpg" />
+    <link rel="stylesheet" href="../assets/fonts/fonts.css" />
     <link rel="stylesheet" href="./overlay.css" />
 """
 

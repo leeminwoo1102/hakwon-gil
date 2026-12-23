@@ -123,7 +123,7 @@ def main():
             "| y | 높이 | 폭 | 글자 | 무엇 | 내용 |", "|---|---|---|---|---|---|"]
     for t in trace:
         out.append(f"| {t['y']} | {t['h']} | {t['w']} | {t['font']} · {t['weight']} | `{t['s']}` | {t['text']} |")
-    out += ["", "색: 바탕 `#faf7f0`(종이), 글자 `#15140f`(먹), 머리띠·학교 정문 `#ffd400`(스쿨존 노랑), 위험 상위 3% 에만 `#e5341f`(빨강). `site/assets/style.css` 의 `:root`.", ""]
+    out += ["", "색: 바탕 `#ffffff`, 글자 `#000000`, 머리띠·찾기 상자·학교 정문 `#ffd400`(스쿨존 노랑), 어두운 덩어리 `#1e2023`(아스팔트), 위험 상위 3% 에만 `#de2016`(빨강). 글꼴은 Gothic A1 한 가지(400·700·900). `site/assets/style.css` 의 `:root`.", ""]
     pathlib.Path(a.out).write_text("\n".join(out), encoding="utf-8")
     for f in fails:
         print("FAIL", f)

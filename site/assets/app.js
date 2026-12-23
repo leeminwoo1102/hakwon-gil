@@ -264,7 +264,7 @@
   function draw(d, r, done, fail) {
     if (map) { cancelAnimationFrame(raf); map.remove(); map = null; }
     var kx = 111320 * Math.cos(d.lat * Math.PI / 180), ky = 110540;
-    var H = { 3: 46, 2: 22, 1: 7 }, C = { 3: '#e5341f', 2: '#f3a712', 1: '#f2df8c' };
+    var H = { 3: 46, 2: 22, 1: 7 }, C = { 3: '#de2016', 2: '#ff8b00', 1: '#ffd400' };
     var cells = d.cells.map(function (c) {
       var x0 = (c[0] * 50 - d.cx) / kx + d.lon, y0 = (c[1] * 50 - d.cy) / ky + d.lat, x1 = x0 + 50 / kx, y1 = y0 + 50 / ky;
       return { type: 'Feature', properties: { h: H[c[2]], c: C[c[2]] }, geometry: { type: 'Polygon', coordinates: [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]] } };
@@ -280,15 +280,16 @@
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
     map.on('load', function () {
       map.addSource('cells', { type: 'geojson', data: { type: 'FeatureCollection', features: cells } });
-      map.addLayer({ id: 'cells', type: 'fill-extrusion', source: 'cells', paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.62 } });
-      if (r.safe) { map.addSource('safe', { type: 'geojson', data: ln(r.safe) }); map.addLayer({ id: 'safe', type: 'line', source: 'safe', paint: { 'line-color': '#15140f', 'line-width': 4, 'line-dasharray': [0.4, 1.6] }, layout: { 'line-cap': 'round' } }); }
+      map.addLayer({ id: 'cells', type: 'fill-extrusion', source: 'cells', paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.86 } });
+      if (r.safe) { map.addSource('safe', { type: 'geojson', data: ln(r.safe) }); map.addLayer({ id: 'safe', type: 'line', source: 'safe', paint: { 'line-color': '#000000', 'line-width': 4, 'line-dasharray': [0.4, 1.6] }, layout: { 'line-cap': 'round' } }); }
       map.addSource('short', { type: 'geojson', data: ln(r.short) });
-      map.addLayer({ id: 'short', type: 'line', source: 'short', paint: { 'line-color': '#15140f', 'line-width': 5 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
+      map.addLayer({ id: 'short-case', type: 'line', source: 'short', paint: { 'line-color': '#ffffff', 'line-width': 10 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
+      map.addLayer({ id: 'short', type: 'line', source: 'short', paint: { 'line-color': '#000000', 'line-width': 5 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
       map.addSource('hot', { type: 'geojson', data: { type: 'FeatureCollection', features: hot } });
-      map.addLayer({ id: 'hot', type: 'line', source: 'hot', paint: { 'line-color': '#e5341f', 'line-width': 9 }, layout: { 'line-cap': 'round' } });
+      map.addLayer({ id: 'hot', type: 'line', source: 'hot', paint: { 'line-color': '#de2016', 'line-width': 5 }, layout: { 'line-cap': 'round' } });
       map.addSource('me', { type: 'geojson', data: { type: 'Point', coordinates: [r.short[0][0], r.short[0][1]] } });
-      map.addLayer({ id: 'me', type: 'circle', source: 'me', paint: { 'circle-radius': 9, 'circle-color': '#ffd400', 'circle-stroke-color': '#15140f', 'circle-stroke-width': 3 } });
-      var tag = function (p, t) { var el = document.createElement('div'); el.textContent = t; el.style.cssText = 'background:#15140f;color:#faf7f0;font:700 13px/1 sans-serif;padding:5px 7px'; new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([p[0], p[1]]).addTo(map); };
+      map.addLayer({ id: 'me', type: 'circle', source: 'me', paint: { 'circle-radius': 9, 'circle-color': '#ffd400', 'circle-stroke-color': '#000000', 'circle-stroke-width': 3 } });
+      var tag = function (p, t) { var el = document.createElement('div'); el.textContent = t; el.style.cssText = 'background:#000000;color:#ffffff;font:700 13px/1 "Gothic A1",sans-serif;padding:6px 8px'; new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([p[0], p[1]]).addTo(map); };
       tag(r.short[0], r.name + ' 정문'); tag(r.short[r.short.length - 1], d.name);
       walk(r.short); done();
     });

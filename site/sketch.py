@@ -1,10 +1,55 @@
-"""길 하나를 그리고 말로 옮기는 두 함수 (render.py 가 길마다 부른다).
+"""길 하나를 그리고 말로 옮기는 세 함수 (render.py 가 길마다 부른다).
 
-sketch(place, route)  약도 SVG: 위험 격자(상위 3% 빨강, 7% 주황), 가장 짧은 길(먹선), 그 길의 상위 3% 구간(빨간 굵은 선),
-                      돌아가는 길(점선), 학교 정문(노란 네모), 학원(동그라미), 100m 자
+strip(place, route)   길 띠 그림: 정문에서 학원까지를 한 줄로 펴고 거리에 맞춰 위험 구간을 칠한다(상위 3% 빨강, 7% 주황, 20% 노랑).
+                      세로선은 정문에서 직선 300m(어린이보호구역 지정 기준 거리)를 넘는 지점. 가장 짧은 길과 돌아가는 길을 같은 자로 견준다.
+sketch(place, route)  약도 SVG: 위험 격자(상위 3% 빨간 빗금, 7% 주황 빗금), 가장 짧은 길(먹선), 그 길의 상위 3% 구간(빨간 굵은 선),
+                      돌아가는 길(점선), 학교 정문(노란 네모), 학원(동그라미), 정문에서 300m 원, 100m 자
 advice(route)         ‘이 길이라면 물어볼 것’: 그 길의 숫자(위험 구간 길이, 신호 없는 횡단 수, 보도 없는 구간, 돌아가면 줄어드는 양)로 만든 문장
 """
 import math
+
+ZONE_M = 300.0     # 어린이보호구역 지정 기준 거리
+
+
+def _runs(line, kx, ky):
+    """길의 점 [경도, 위도, 단계] → ([단계, m] 묶음, 전체 m, 정문에서 직선 300m를 처음 넘는 지점까지의 걸은 거리 또는 None)."""
+    pts = [(q[0] * kx, q[1] * ky, q[2]) for q in line]
+    gx, gy = pts[0][0], pts[0][1]
+    runs, cum, far = [], 0.0, None
+    for a, b in zip(pts, pts[1:]):
+        d = math.hypot(b[0] - a[0], b[1] - a[1]); lv = max(a[2], b[2])
+        if far is None:
+            da = math.hypot(a[0] - gx, a[1] - gy); db = math.hypot(b[0] - gx, b[1] - gy)
+            if db >= ZONE_M:
+                far = cum + d * (min(1.0, max(0.0, (ZONE_M - da) / (db - da))) if db > da else 0.0)
+        if runs and runs[-1][0] == lv:
+            runs[-1][1] += d
+        else:
+            runs.append([lv, d])
+        cum += d
+    return runs, cum, far
+
+
+def strip(place, route):
+    """HTML of the walk drawn as one straight band, to scale: where along the way the risky stretches are."""
+    kx = 111320.0 * math.cos(math.radians(place["lat"])); ky = 110540.0
+    lanes = [("가장 짧은 길", route["shortLine"], route["short"])]
+    if "safeLine" in route:
+        lanes.append(("돌아가는 길", route["safeLine"], route["safe"]))
+    made = [(name, m) + _runs(line, kx, ky) for name, line, m in lanes]
+    longest = max(x[3] for x in made) or 1.0
+    said = "; ".join(f"{name} {m['len']}m 가운데 위험 상위 3% 구간 {m['l3']}m" for name, m, *_ in made)
+    out = [f'<div class="strip" role="img" aria-label="{route["schoolName"]} 정문에서 {place["name"]}까지 한 줄로 편 길. {said}">']
+    for i, (name, m, runs, total, far) in enumerate(made):
+        segs = "".join(f'<i class="l{lv}" style="flex-grow:{max(1, round(d))}"></i>' for lv, d in runs)
+        mark = ""
+        if far is not None and total > 0 and far < total - 1:
+            at = 100 * far / total; side = ' class="l"' if at < 14 else ' class="r"' if at > 76 else ""
+            mark = f'<u{side} style="left:{at:.1f}%">{"<em>정문에서 300m</em>" if i == 0 else ""}</u>'
+        out.append(f'<div class="lane{" zl" if mark and i == 0 else ""}"><span class="ln">{name}</span><div class="track"><div class="road" style="--w:{total / longest:.3f}">{segs}{mark}</div>'
+                   f'<span class="end">{m["len"]}m</span></div></div>')
+    out.append('</div>')
+    return "".join(out)
 
 
 def sketch(place, route, w=340, h=210):
@@ -44,6 +89,8 @@ def sketch(place, route, w=340, h=210):
     if seg:
         out.append(f'<path class="hot" d="{"".join(seg)}"/>')
     sx, sy = lines[0][0][0], lines[0][0][1]; ex, ey = lines[0][-1][0], lines[0][-1][1]
+    if math.hypot(ex - sx, ey - sy) > ZONE_M - 60:          # 정문에서 300m 원: 길이 그 근처까지 갈 때만 그린다
+        out.insert(1, f'<circle class="zone" cx="{X(sx)}" cy="{Y(sy)}" r="{round(ZONE_M * s, 1)}"/>')
     out.append(f'<rect class="gate" x="{X(sx) - 5}" y="{Y(sy) - 5}" width="10" height="10"/><text x="{X(sx) + 8}" y="{Y(sy) + 4}">학교 정문</text>')
     out.append(f'<circle class="door" cx="{X(ex)}" cy="{Y(ey)}" r="6"/><text x="{X(ex) + 9}" y="{Y(ey) + 4}">학원</text>')
     bar = 100 * s
@@ -57,6 +104,8 @@ def advice(r):
         tips.append(f"보행망 자료로는 이 길이 직선거리({r['crow']}m)의 {s['len'] / max(1, r['crow']):.1f}배로 돌아갑니다. 지도에 없는 통로나 건널목이 있으면 실제로는 더 짧습니다. 아래 숫자는 참고로만 보고 직접 걸어 확인해 보세요.")
     if s["l3"] >= 50:
         tips.append(f"가장 짧은 길로는 사고 위험 상위 3% 구간을 {s['l3']}m 걷습니다. 셔틀이 학교 앞에서 서는지, 내리는 곳이 학원 쪽 보도인지 물어보세요.")
+    elif s["l3"] > 0:
+        tips.append(f"가장 짧은 길에 사고 위험 상위 3% 구간이 {s['l3']}m 있습니다. 짧은 구간이니, 그 자리에서 길을 건너는지 같이 걸으며 확인해 보세요.")
     if s["unsig"]:
         tips.append(f"신호 없는 횡단보도를 {s['unsig']}번 건넙니다. 하원 때 건널목까지 인솔하는지 물어보세요.")
     if s["nosw"] >= 30:

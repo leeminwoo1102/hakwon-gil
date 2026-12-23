@@ -1,5 +1,6 @@
 {% extends "base.html" %}{% import "_m.html" as m %}{% import "_walk.html" as w %}
-{# 첫 화면. 순서: 한 줄 설명 → 학교 찾기(바로 보기 포함) → 이번 주 실제 길 하나(결과와 ‘이제 할 일’을 그대로) → 이번 주 숫자 → 지역 #}
+{# 첫 화면. 순서: 한 줄 설명 → 학교 찾기(바로 보기 포함) → GROV-3D에서 본 이번 주 길(넓은 화면에서는 오른쪽) →
+   보호구역이 끝나는 곳(GROV 연구의 학교 근접 곡선 × 이번 주 AI가 부른 학원의 거리) → 이번 주 실제 길 하나(결과와 ‘이제 할 일’을 그대로) → 이번 주 숫자 → 지역 #}
 {% block main %}
 <section class="hero">
   <h1>AI가 추천한 학원까지, 아이가 걷는 길의 위험 구간을 보여 줍니다.</h1>
@@ -16,6 +17,28 @@
   <div id="saved" class="saved" hidden></div>
   <p class="hook"><b>이번 주 발견</b> AI {{ top.ais }}곳 이상이 함께 추천한 학원 {{ top.n }}곳 중 <b>{{ top.share }}%</b>는 문 앞이 보행사고 위험 상위 3%입니다. 한 곳만 추천한 학원은 {{ one.share }}%, 같은 지역 전체 학원은 {{ head.baseTop3 }}%. <a href="#facts">숫자 보기</a></p>
   <p class="fine">AI 답은 매주 바뀝니다. 이번 주 AI가 부른 이름 가운데 {{ '%.1f'|format(100 * churn.onlyNow / churn.pairs) }}%는 그 AI가 지난 3주 동안 한 번도 부르지 않던 곳이고, 4주 내내 부른 곳은 {{ '%.1f'|format(100 * churn.every / churn.pairs) }}%뿐입니다({{ '{:,}'.format(churn.pairs) }}쌍 기준). 최근 4주 만에 처음 불린 학원은 <b>{{ '{:,}'.format(newCount) }}곳</b>입니다. 학교를 저장해 두면 다음 측정({{ nextUpdate }} 무렵) 뒤 이 자리에서 새로 불린 곳만 알려 드립니다.</p>
+  {% if exr %}<figure class="shot">
+    <a href="{{ base }}/3d/?p={{ ex.pid }}&amp;s={{ exr.school }}"><img src="{{ base }}/3d/preview.jpg" width="1200" height="675" alt="{{ exr.schoolName }} 정문에서 {{ ex.name }}까지 가는 두 길을 GROV-3D 보행 위험 지도 위에 그린 화면"></a>
+    <figcaption><b>{{ exr.schoolName }} 정문에서 {{ ex.name }}까지</b>이번 주 AI가 추천한 학원으로 가는 길을 GROV-3D에서 본 모습입니다. 기둥이 높고 붉을수록 보행사고 위험 등급이 높은 50m 칸입니다. GROV-3D는 이 서비스를 만든 사람이 연구해 온 전국 보행 위험 3D 지도이고, 그 위에 GenRank.com API의 측정값을 얹었습니다.<br><a class="go" href="{{ base }}/3d/?p={{ ex.pid }}&amp;s={{ exr.school }}">이 길을 3D에서 따라가기</a> <a href="{{ video }}" rel="noopener">2분 시연 영상</a></figcaption>
+  </figure>{% endif %}
+</section>
+
+<section id="zone">
+  <h2>보호구역이 끝나는 곳에서 사고가 다시 늘고, AI가 추천한 학원은 대부분 그 바깥에 있습니다</h2>
+  <p>어린이보호구역은 학교 정문에서 300m 안에 지정합니다. GROV 연구에서 전국 초등학교 출입구 {{ '{:,}'.format(RS.schoolCurve.entrances) }}곳 둘레의 보행사고 {{ '{:,}'.format(RS.schoolCurve.accidents) }}건({{ RS.schoolCurve.window }})을 거리별로 재 보면, 출입구 바로 앞을 빼고 160m까지는 같은 조건의 다른 곳보다 사고가 적고 250m를 넘으면 다시 많아집니다. 이번 주 AI가 이름을 부른 학원은 {{ zone.beyond }}%가 정문에서 직선 {{ zone.m }}m 밖에 있습니다.</p>
+  <table class="curve">
+    <caption>초등학교 출입구에서의 거리별 보행사고 수준과 AI 추천 학원의 위치<small>사고 수준 1.0 = 인구·상가·교차로·도로 조건이 같은 칸에서 기대되는 사고 수 · 학원 위치는 {{ weekLabel }} 측정</small></caption>
+    <thead><tr><th scope="col">출입구에서의 거리</th><th scope="col" colspan="2">보행사고 수준<span class="bar ax"><em>1.0</em></span></th><th scope="col">AI가 부른 학원</th></tr></thead>
+    <tbody>{% for b in RS.schoolCurve.bins %}{% set d = b.oe - 1 %}{% set w = [(d|abs) * 220, 56]|min %}
+      <tr><th scope="row">{{ b.ko }}</th><td><span class="bar"><i{% if b.lo >= 250 and b.hi <= 600 %} class="on"{% endif %} style="{% if d >= 0 %}left:44%;width:{{ '%.1f'|format(w) }}%{% else %}right:56%;width:{{ '%.1f'|format([w, 44]|min) }}%{% endif %}"></i></span></td><td class="n">{{ '%.2f'|format(b.oe) }}</td><td class="p">{% set z = zone.bins|selectattr('lo', 'equalto', b.lo)|selectattr('hi', 'equalto', b.hi)|list %}{% if z and b.hi %}{{ z[0].places }}%{% else %}–{% endif %}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  <div class="pair">
+    <div><b class="num">{{ zone.beyond }}%</b><span>AI가 부른 학원 가운데 정문에서 직선 {{ zone.m }}m 밖에 있는 곳. 정문에서 학원까지 직선거리의 중앙값은 {{ zone.crowMedian }}m입니다.</span></div>
+    <div><b class="num">{{ zone.inShare }}% → {{ zone.outShare }}%</b><span>학원까지 걷는 길에서 사고 위험 상위 3% 구간이 차지하는 비율. {{ zone.m }}m 안에서 걷는 동안과 그 밖에서 걷는 동안을 견준 값입니다.</span></div>
+  </div>
+  <p>그래서 이 사이트는 길마다 정문에서 300m를 넘는 지점을 세로선으로 표시합니다. 보호구역의 시설이 끝난 뒤에 남은 길이 얼마나 되고, 그 길의 어디가 위험한지 보기 위해서입니다.</p>
+  <p class="src">보행사고 수준: GROV 연구(이민우)의 학교 근접 위험 곡선. 사고 자료는 정답으로만 쓰고, 인구·상가·교차로·도로 조건이 같은 칸끼리 견준 값이며 원인을 뜻하지 않습니다. <a href="{{ base }}/about/#grov">연구와 검증 방법</a><br>학원 위치: 출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · 길 {{ '{:,}'.format(zone.walks) }}개 기준, 거리와 비율은 이 사이트의 계산</p>
 </section>
 
 {% if exr %}
@@ -26,10 +49,6 @@
   {{ w.legend() }}
   {{ w.walk(ex, exr) }}
   {{ w.mapbox() }}
-  <figure class="g3d">
-    <a href="{{ base }}/3d/?p={{ ex.pid }}&amp;s={{ exr.school }}"><img src="{{ base }}/3d/preview.jpg" width="1200" height="675" loading="lazy" alt="{{ exr.schoolName }} 정문에서 {{ ex.name }}까지 가는 두 길을 GROV-3D 보행 위험 지도 위에 그린 화면"></a>
-    <figcaption>같은 길을 <a href="{{ base }}/3d/?p={{ ex.pid }}&amp;s={{ exr.school }}">GROV-3D 화면</a>에서 본 모습입니다. 기둥이 높고 붉을수록 위험 등급이 높은 격자, 흰 점선이 가장 짧은 길, 분홍 선이 돌아가는 길, 노란 네모가 이번 주 AI가 부른 다른 학원입니다. GROV-3D는 이 서비스를 만든 사람이 먼저 만든 전국 보행 위험 3D 지도이고, 거기에 GenRank.com API로 받은 측정값을 얹었습니다. 길마다 ‘GROV-3D에서 크게 보기’로 열 수 있습니다(PC 권장). 전체 흐름은 <a href="{{ video }}" rel="noopener">2분 시연 영상</a>에 있습니다.</figcaption>
-  </figure>
   <p class="fine">학교를 고르면 그 학교에서 걸어갈 수 있는 학원마다 이 화면이 나옵니다. 같은 학교의 다른 학원: <a href="{{ exr.schoolUrl }}">{{ exr.schoolName }} {{ exn }}곳</a></p>
 </section>
 {% endif %}

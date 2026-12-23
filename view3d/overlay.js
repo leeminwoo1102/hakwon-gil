@@ -338,7 +338,7 @@
     if (sch) drawSchool(c);
     if (!pts) return;
     var near = rig.pose().distanceM < 9000;
-    c.font = '600 13px Pretendard, system-ui, sans-serif';
+    c.font = "700 13px 'Gothic A1', 'Malgun Gothic', sans-serif";
     c.lineJoin = 'round';
     for (var i = 0; i < pts.length; i++) {
       var q = pts[i];
@@ -346,7 +346,7 @@
       var p = rig.project(q.x, q.y, 0);
       if (!p || p[0] < -20 || p[1] < -20 || p[0] > w + 20 || p[1] > h + 20) continue;
       var s = near ? 5 + q.ai : 1.5 + q.ai * 0.5;
-      c.fillStyle = '#ffd400'; c.strokeStyle = '#15140f'; c.lineWidth = near ? 2 : 1;
+      c.fillStyle = '#ffd400'; c.strokeStyle = '#000000'; c.lineWidth = near ? 2 : 1;
       c.beginPath(); c.rect(p[0] - s, p[1] - s, s * 2, s * 2); c.fill(); c.stroke();
       shown.push([p[0], p[1], q]);
     }
@@ -358,7 +358,7 @@
           if (x < used[k][0] + used[k][2] + 6 && x + tw + 6 > used[k][0] && Math.abs(y - used[k][1]) < 18) return;
         }
         used.push([x, y, tw]);
-        c.lineWidth = 4; c.strokeStyle = '#15140f'; c.fillStyle = '#fff';
+        c.lineWidth = 4; c.strokeStyle = '#000000'; c.fillStyle = '#fff';
         c.strokeText(t[2].name, x, y); c.fillText(t[2].name, x, y);
       });
     }
@@ -368,7 +368,7 @@
       c.strokeStyle = color; c.lineWidth = width; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
     };
     c.lineCap = 'round';
-    [['#15140f', 6, 0], ['#ffffff', 2.5, 0], ['#e5341f', 4.5, 1]].forEach(function (pass) {
+    [['#000000', 6, 0], ['#ffffff', 2.5, 0], ['#de2016', 4.5, 1]].forEach(function (pass) {
       sch.lines.forEach(function (l) {
         var prev = rig.project(l.xy[0], l.xy[1], 0);
         for (var i = 1; i < l.lv.length; i++) {
@@ -381,7 +381,7 @@
     sch.spots.forEach(function (t) {
       var q = [[-25, -25], [25, -25], [25, 25], [-25, 25]].map(function (d) { return rig.project(t.x + d[0], t.y + d[1], 0); });
       if (q.some(function (p) { return !p; })) return;
-      [['#15140f', 8], ['#ffd400', 4]].forEach(function (s) {
+      [['#000000', 8], ['#ffd400', 4]].forEach(function (s) {
         c.strokeStyle = s[0]; c.lineWidth = s[1]; c.lineJoin = 'miter';
         c.beginPath(); c.moveTo(q[0][0], q[0][1]); q.slice(1).forEach(function (p) { c.lineTo(p[0], p[1]); }); c.closePath(); c.stroke();
       });

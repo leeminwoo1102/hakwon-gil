@@ -1,0 +1,55 @@
+{
+  "about": "GROV 연구(이민우, 한밭대학교 산업경영공학과)에서 이 사이트가 인용하는 요약값. 모델 계수와 칸별 점수는 싣지 않는다. 출처: GROV v2 모델 요약, GROV-3D M13 학교·아파트 근접 위험 곡선(2026-10-25 측정).",
+  "model": {
+    "name": "GROV v2",
+    "cellM": 50,
+    "cells": 3098375,
+    "labelKo": "도로교통공단 보행자·노인·어린이·스쿨존 사고다발지(2019~2024)를 격자에 옮긴 것",
+    "positiveCells": 52154,
+    "positivePct": 1.68,
+    "methodKo": "L2 로지스틱 회귀, 20km 공간 블록 375개를 5묶음으로 나눈 교차검증",
+    "pai1": "24.58±3.64",
+    "pai1PopulationOnly": "11.80±0.72",
+    "layers": 14,
+    "families": [
+      {"ko": "노출(인구·사업체)", "weight": 68.8},
+      {"ko": "도로·교통 시설(교차로·횡단보도·신호등·버스정류장 등)", "weight": 22.9},
+      {"ko": "산업·에너지 시설", "weight": 3.7},
+      {"ko": "보호(보안등)", "weight": 3.6},
+      {"ko": "화물·대형차량", "weight": 1.1}
+    ],
+    "grades": [
+      {"level": 3, "ko": "상위 3%", "cells": 92952, "hotspotPct": 20.6, "times": 12.2},
+      {"level": 2, "ko": "상위 3~7%", "cells": 123935, "hotspotPct": 11.2, "times": 6.6},
+      {"level": 1, "ko": "상위 7~20%", "cells": 402788, "hotspotPct": 4.3, "times": 2.6},
+      {"level": 0, "ko": "나머지 80%", "cells": 2478700, "hotspotPct": 0.08, "times": 0.05}
+    ],
+    "coveragePct": 96.3
+  },
+  "schoolCurve": {
+    "titleKo": "초등학교 출입구에서의 거리별 보행사고 수준",
+    "unitKo": "같은 조건(인구·상가·교차로·도로)의 칸에서 기대되는 사고 수를 1로 둔 값",
+    "accidents": 117640,
+    "window": "2019~2021",
+    "entrances": 5463,
+    "bins": [
+      {"ko": "출입구 칸", "lo": 0, "hi": 0, "oe": 1.245, "lo95": 1.117, "hi95": 1.383, "oe2": 1.092},
+      {"ko": "50~71m", "lo": 0, "hi": 75, "oe": 0.912, "lo95": 0.874, "hi95": 0.951, "oe2": 0.856},
+      {"ko": "100~158m", "lo": 75, "hi": 160, "oe": 0.922, "lo95": 0.902, "hi95": 0.942, "oe2": 0.897},
+      {"ko": "160~250m", "lo": 160, "hi": 250, "oe": 1.012, "lo95": 0.995, "hi95": 1.030, "oe2": 1.006},
+      {"ko": "250~400m", "lo": 250, "hi": 400, "oe": 1.103, "lo95": 1.091, "hi95": 1.116, "oe2": 1.104},
+      {"ko": "400~600m", "lo": 400, "hi": 600, "oe": 1.117, "lo95": 1.105, "hi95": 1.129, "oe2": 1.105},
+      {"ko": "600~800m", "lo": 600, "hi": 800, "oe": 1.042, "lo95": 1.026, "hi95": 1.059, "oe2": 1.076},
+      {"ko": "800~1,200m", "lo": 800, "hi": 1300, "oe": 0.813, "lo95": 0.796, "hi95": 0.831, "oe2": 0.808}
+    ],
+    "window2": "2022~2023",
+    "accidents2": 73420
+  },
+  "series": [
+    {"n": "I", "ko": "격자 해상도", "en": "Resolution Refinement of a Pedestrian Accident-Risk Grid"},
+    {"n": "II", "ko": "변수별 공간 영향 범위", "en": "Spatial-Influence Analysis of Pedestrian Accident Risk"},
+    {"n": "III", "ko": "노출을 걷어 낸 구조 위험", "en": "Exposure-adjusted Structural Risk"},
+    {"n": "IV", "ko": "변수 소거와 가지치기", "en": "Variable Ablation and Model Pruning"},
+    {"n": "V", "ko": "공간 영향장 검증(부정적 결과)", "en": "An Analog Spatial-Influence Field as a Validation Instrument"}
+  ]
+}

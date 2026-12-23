@@ -1,9 +1,10 @@
 {# 길 하나를 보여 주는 조각 — 학원 페이지의 길마다, 그리고 첫 화면의 ‘이번 주 실제 길 하나’에 쓴다.
-   정보 순서: 약도 → 숫자 비교(가장 짧은 길 대 돌아가는 길) → 이 길이라면 물어볼 것 → 이제 할 일(버튼 4단계) → 해 본 것 체크.
+   정보 순서: 길 띠 그림(정문에서 학원까지를 한 줄로 펴서 어디가 위험한지) → 약도 → 숫자 비교(가장 짧은 길 대 돌아가는 길) → 이 길이라면 물어볼 것 → 이제 할 일(버튼 4단계) → 해 본 것 체크.
    버튼 동작은 site/assets/app.js 의 3(이제 할 일), 5(3D 지도). ‘GROV-3D에서 크게 보기’는 같은 길을 /3d/ 화면(view3d/)에서 연다. #}
 {% macro walk(p, r) -%}
 <article class="walk" id="s-{{ r.school }}" data-url="{{ p.url }}#s-{{ r.school }}">
   <h3><a href="{{ r.schoolUrl }}">{{ r.schoolName }}</a> 정문에서 {{ r.short.min }}분</h3>
+  {{ r.strip|safe }}
   <div class="sk">{{ r.svg|safe }}</div>
   <table class="tbl cmp">
     <thead><tr><th scope="col"></th><th scope="col">가장 짧은 길</th>{% if r.safe %}<th scope="col">돌아가는 길</th>{% endif %}</tr></thead>
@@ -33,7 +34,7 @@
 {%- endmacro %}
 
 {% macro legend() -%}
-<p class="legend"><i class="k short"></i>가장 짧은 길 <i class="k hot"></i>상위 3% 구간 <i class="k safe"></i>돌아가는 길 <i class="k c3"></i>상위 3% 격자 <i class="k c2"></i>상위 7% 격자</p>
+<p class="legend"><span><i class="k l3"></i>사고 위험 상위 3% 구간</span> <span><i class="k l2"></i>상위 7%</span> <span><i class="k l1"></i>상위 20%</span> <span><i class="k z"></i>정문에서 직선 300m(어린이보호구역 지정 기준 거리)</span> <span><i class="k safe"></i>약도의 점선은 돌아가는 길</span></p>
 {%- endmacro %}
 
 {# ‘3D 지도에서 따라 걷기’를 누르면 그 길 바로 아래로 옮겨 와 열리는 지도 상자 #}
