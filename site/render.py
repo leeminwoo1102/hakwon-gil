@@ -363,6 +363,16 @@ def main():
          z=F.get("z"), gaps=gaps,
          byCount=F["byCount"], byModel=F["byModel"], trendZ=F["countTrendZ"], top=F["byCount"][-1], one=F["byCount"][0],
          churn=F["churn"], sp=SP["stats"], spTop=SP["top"][0])
+    # 같이 걷기(걸으면서 알림): 주소에 길이 없으면 여는 예시. 알림이 여러 번 바뀌는 길을 고른다 —
+    # 350~700m, 위험 상위 3% 구간이 두 군데 이상이고 길의 20~45%, 돌아가는 길이 있는 것 가운데 AI가 가장 많이 부른 학원.
+    def hot_runs(line):
+        lv = [max(a[2], b[2]) for a, b in zip(line, line[1:])]
+        return sum(1 for i, v in enumerate(lv) if v == 3 and (i == 0 or lv[i - 1] != 3))
+    cand = [(p, r) for p in places for r in p["routes"]
+            if not r.get("round") and r.get("safe") and 350 <= r["short"]["len"] <= 700
+            and 0.20 <= r["short"]["l3"] / r["short"]["len"] <= 0.45 and hot_runs(r["shortLine"]) >= 2]
+    gop, gor = max(cand, key=lambda c: (len(c[0]["models"]), -c[1]["short"]["len"], c[0]["pid"])) if cand else (ex, exr)
+    emit("/go/", "go.html", M.go(), [("학원 가는 길", "/"), ("같이 걷기", "/go/")], ex=gop, exr=gor)
     emit("/about/", "about.html", M.about(),
          [("학원 가는 길", "/"), ("계산 방법", "/about/")], sp=SP["stats"], stats=json.load(open(ROOT / "work/venues.json", encoding="utf-8"))["stats"])
 

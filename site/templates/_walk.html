@@ -1,6 +1,6 @@
 {# 길 하나를 보여 주는 조각 — 학원 페이지의 길마다, 그리고 첫 화면의 ‘이번 주 실제 길 하나’에 쓴다.
    정보 순서: 길 띠 그림(정문에서 학원까지를 한 줄로 펴서 어디가 위험한지) → 약도 → 숫자 비교(가장 짧은 길 대 돌아가는 길) → 이 길이라면 물어볼 것 → 이제 할 일(버튼 4단계) → 해 본 것 체크.
-   버튼 동작은 site/assets/app.js 의 3(이제 할 일), 5(3D 지도). ‘GROV-3D에서 크게 보기’는 같은 길을 /3d/ 화면(view3d/)에서 연다. #}
+   버튼 동작은 site/assets/app.js 의 3(이제 할 일), 5(3D 지도), 6(같이 걷기: 걸으면서 알림, /go/). ‘GROV-3D에서 크게 보기’는 같은 길을 /3d/ 화면(view3d/)에서 연다. #}
 {% macro walk(p, r) -%}
 <article class="walk" id="s-{{ r.school }}" data-url="{{ p.url }}#s-{{ r.school }}">
   <h3><a href="{{ r.schoolUrl }}">{{ r.schoolName }}</a> 정문에서 {{ r.short.min }}분</h3>
@@ -21,7 +21,7 @@
   <ol class="next">
     <li><span>길을 눈으로 따라가 봅니다.</span><button type="button" class="btn pri" data-map="{{ p.pid }}" data-school="{{ r.school }}">3D 지도에서 따라 걷기</button><a class="btn" href="{{ base }}/3d/?p={{ p.pid }}&amp;s={{ r.school }}">GROV-3D에서 크게 보기</a></li>
     <li><span>위 질문을 들고 학원에 묻습니다.</span><button type="button" class="btn" data-copy>물어볼 것 복사</button></li>
-    <li><span>아이와 실제로 걸어 봅니다.</span><a class="btn" href="https://map.kakao.com/link/to/{{ uq(p.name) }},{{ p.lat }},{{ p.lon }}" rel="noopener">카카오맵 길찾기로 열기</a></li>
+    <li><span>아이와 실제로 걸어 봅니다.</span><a class="btn" href="{{ base }}/go/?p={{ p.pid }}&amp;s={{ r.school }}">걸으면서 위험 구간 알림 받기</a><a class="btn" href="https://map.kakao.com/link/to/{{ uq(p.name) }},{{ p.lat }},{{ p.lon }}" rel="noopener">카카오맵 길찾기로 열기</a></li>
     <li><span>같이 정할 사람에게 보냅니다.</span><button type="button" class="btn" data-share="{{ r.schoolName }}에서 {{ p.name }}까지 걷는 길">이 길 보내기</button> <button type="button" class="btn" data-print>이 길만 인쇄</button></li>
   </ol>
   <div class="todo" data-todo="{{ p.pid }}.{{ r.school }}" hidden>

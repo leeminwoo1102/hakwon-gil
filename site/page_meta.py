@@ -39,6 +39,14 @@ def school(name, where, n, hot, nearest, beyond):
     return title, desc, [name, f"AI 추천 학원 {n}곳 중 {beyond}곳이 정문 300m 밖", f"{hot}곳은 가는 길에 위험 상위 3% 구간"]
 
 
+def go():
+    """/go/ — 길 하나를 실제로 걸을 때 쓰는 화면(걸으면서 알림)."""
+    title = _t("같이 걷기 - 걸으면서 위험 구간 알림")
+    desc = ("학교 정문에서 AI가 추천한 학원까지 걷는 동안, 사고 위험 상위 3% 구간 30m 앞과 들어설 때 진동과 소리로 알립니다. "
+            "위치는 기기 안에서만 쓰고, 걷지 않고 미리 볼 수도 있습니다.")
+    return title, desc, ["같이 걷기", "걸으면서 위험 구간 알림", "위험 상위 3% 구간 30m 앞에서 진동과 소리"]
+
+
 def question(q, label, named, f):
     """/q/{질문}/ — AI에게 물은 말 하나."""
     title = _t(f"“{q['text']}” AI가 부른 {q['leafKo']} {named}곳의 가는 길")
