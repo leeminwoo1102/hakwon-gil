@@ -2,7 +2,7 @@
 """같이 걷기(/go/) 자동 점검 — 만든 화면을 휴대폰 크기 브라우저에 띄우고, 가짜 위치를 길 위에 놓아 가며 알림이 바뀌는지 본다.
 결과는 docs/go-report.md 에 적는다.
 
-  python tests/go_check.py --base /hakwon-gil          (site/render.py 다음에)
+  python tests/go_check.py --base /hakwon-gil          (site/render.py 다음에. 배포 전에 GitHub Actions 에서도 돈다)
 
 보는 것 (하나라도 어기면 종료 코드 1)
   - 길을 불러와 띠를 그린다                  제목에 학교와 학원 이름, 띠의 전체 길이 = data/p/{학원}.json 의 값
@@ -172,7 +172,7 @@ def main():
         b.close()
 
     out = ["# 같이 걷기(/go/) 자동 점검", "",
-           f"`python tests/go_check.py` 가 {datetime.date.today()} 에 만든 화면(dist/go/)을 Chrome 390×844 에 띄우고, 가짜 위치를 길 위에 놓아 가며 본 결과입니다. "
+           f"`python tests/go_check.py` 가 {datetime.date.today()} 에 만든 화면(dist/go/)을 Chrome 390×844 에 띄우고, 가짜 위치를 길 위에 놓아 가며 본 결과입니다. 배포 전에 GitHub Actions 에서도 같은 점검이 돕니다(어기면 배포하지 않음). "
            f"본 길: {W['school']} 정문 → {W['name']} (`/go/?p={pid}&s={sid}`), {W['len']}m, 위험 상위 3% 구간 {len(W['runs'])}곳.", "",
            "| 본 것 | 결과 | 값 |", "|---|---|---|"] + rows
     (ROOT / "docs/go-report.md").write_text("\n".join(out) + "\n", encoding="utf-8")

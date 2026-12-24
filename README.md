@@ -113,7 +113,7 @@ if (!m.length) { hits.innerHTML = ''; say('“' + q.value + '”와 맞는 초�
         subprocess.check_call([sys.executable, str(HERE / step)])
 ```
 
-**같이 걷기: 걸으면서 알림** — `site/assets/app.js` 6. 휴대폰의 위치를 길 위의 가장 가까운 점에 올려, 위험 상위 3% 구간 30m 앞에서 한 번, 들어설 때 두 번 진동·소리로 알리고 같은 내용을 말로 읽습니다. 가짜 위치를 길 위에 놓아 가며 본 점검: `tests/go_check.py` → `docs/go-report.md`.
+**같이 걷기: 걸으면서 알림** — `site/assets/app.js` 6. 휴대폰의 위치를 길 위의 가장 가까운 점에 올려, 위험 상위 3% 구간 30m 앞에서 한 번, 들어설 때 두 번 진동·소리로 알리고 같은 내용을 말로 읽습니다. 가짜 위치를 길 위에 놓아 가며 보는 점검(`tests/go_check.py` → `docs/go-report.md`)은 휴대폰 화면 점검과 함께 배포 전에 Actions에서 돕니다.
 
 ```js
     if (kind !== last) {                             /* 알림은 상태가 바뀔 때만: 30m 앞 한 번, 들어설 때 두 번, 구간을 지나면 짧게 */
