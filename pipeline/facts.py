@@ -3,6 +3,7 @@
 
  - AI가 부른 학원의 문 앞 등급 대 같은 지역·같은 종목의 상가 등록부 전체 학원 (전체, 종목별, 지역별, 질문별)
  - AI 몇 곳이 함께 불렀는지에 따라 (1곳, 2곳, 3곳, 4곳 이상) · 어느 AI가 불렀는지에 따라
+   (여러 이름을 한 자리로 합친 곳을 빼고도 같은 경향인지 따로 센다: byCountOne)
  - 학교 정문에서 걷는 길: 위험 상위 3% 구간을 지나는 비율, 돌아가면 줄어드는 길이
  - 정문에서의 직선거리로 본 길(zone): AI가 부른 학원이 정문에서 얼마나 떨어져 있고, 길의 위험 상위 3% 구간이 300m 안팎 어디에 놓이는가.
    거리 구간은 GROV 연구의 학교 근접 위험 곡선(inputs/research.json)과 같은 구간을 쓴다.
@@ -151,15 +152,27 @@ def main():
             mod[m][0] += 1; mod[m][1] += int(p["door"] == 3)
     by_count = [{"ais": k, "n": cnt[k][0], "top3": cnt[k][1], "share": share(cnt[k][1], cnt[k][0])} for k in sorted(cnt)]
     by_model = sorted(({"model": m, "n": v[0], "top3": v[1], "share": share(v[1], v[0])} for m, v in mod.items()), key=lambda t: -t["share"])
-    N = sum(c["n"] for c in by_count); X = sum(c["top3"] for c in by_count); pb = X / max(1, N)   # Cochran-Armitage 추세 검정
-    num = sum(c["ais"] * (c["top3"] - c["n"] * pb) for c in by_count)
-    den = (pb * (1 - pb) * (sum(c["n"] * c["ais"] ** 2 for c in by_count) - sum(c["n"] * c["ais"] for c in by_count) ** 2 / max(1, N))) ** 0.5
+
+    def trend(rows):
+        """Cochran-Armitage 추세 검정의 z: 함께 부른 AI 수가 늘수록 비율이 오르는가."""
+        N = sum(c["n"] for c in rows); X = sum(c["top3"] for c in rows); pb = X / max(1, N)
+        num = sum(c["ais"] * (c["top3"] - c["n"] * pb) for c in rows)
+        den = (pb * (1 - pb) * (sum(c["n"] * c["ais"] ** 2 for c in rows) - sum(c["n"] * c["ais"] for c in rows) ** 2 / max(1, N))) ** 0.5
+        return round(num / max(1e-9, den), 2)
+    # 같은 경향이 ‘이름이 조금씩 다른 답 여러 개를 한 자리로 합친 것’ 때문이 아닌지 본다: GenRank.com 이름 하나만 붙은 곳만으로 다시 센다
+    one = collections.defaultdict(lambda: [0, 0])
+    for p in R["places"]:
+        if len(p["venues"]) == 1:
+            k = min(len(p["venues"][0]["models"]), 4)
+            one[k][0] += 1; one[k][1] += int(p["door"] == 3)
+    by_count_one = [{"ais": k, "n": one[k][0], "top3": one[k][1], "share": share(one[k][1], one[k][0])} for k in sorted(one)]
     # AI 답은 주마다 얼마나 바뀌나: 이번 주 (학원, AI) 쌍 가운데 4주 내내 불린 쌍과 이번 주에만 불린 쌍 (4주를 다 잰 AI만)
     pairs = [e["w4"][m][0] for q in snap["questions"] for e in q["entities"] for m in e["models"]
              if m in e.get("w4", {}) and e["w4"][m][1] == 4]
     churn = {"pairs": len(pairs), "every": sum(1 for k in pairs if k == 4), "onlyNow": sum(1 for k in pairs if k == 1)}
     ZS = {}
-    out = {"week": snap["week"], "z": round(z, 2), "gaps": gaps, "byCount": by_count, "byModel": by_model, "countTrendZ": round(num / max(1e-9, den), 2), "churn": churn, "perQuestion": per_q, "groups": {k: dict(v) for k, v in agg.items()}, "walks": w, "zone": zone(R, ZS), "zoneSchools": {k: [int(round(x)) for x in v] for k, v in ZS.items()},
+    out = {"week": snap["week"], "z": round(z, 2), "gaps": gaps, "byCount": by_count, "byModel": by_model, "countTrendZ": trend(by_count),
+           "byCountOne": by_count_one, "countTrendZOne": trend(by_count_one), "merged": sum(1 for p in R["places"] if len(p["venues"]) > 1), "churn": churn, "perQuestion": per_q, "groups": {k: dict(v) for k, v in agg.items()}, "walks": w, "zone": zone(R, ZS), "zoneSchools": {k: [int(round(x)) for x in v] for k, v in ZS.items()},
            "places": len(R["places"]), "placesWithSchool": sum(1 for p in R["places"] if p["routes"])}
     json.dump(out, open(ROOT / "work/facts.json", "w", encoding="utf-8"), ensure_ascii=False)
     a = agg["all"]

@@ -81,7 +81,7 @@
     <tbody>{% for c in byCount %}<tr><th scope="row">{{ c.ais }}곳{% if loop.last %} 이상{% endif %}</th><td>{{ '{:,}'.format(c.n) }}곳</td><td><b{% if loop.last %} class="bad"{% endif %}>{{ c.share }}%</b></td></tr>{% endfor %}
     <tr><th scope="row">견줄 곳: 같은 지역·종목 전체 학원</th><td>{{ '{:,}'.format(head.base) }}곳</td><td>{{ head.baseTop3 }}%</td></tr></tbody>
   </table>
-  <p>함께 부른 AI가 한 곳 늘 때마다 비율이 올라갑니다(추세 검정 z = {{ trendZ }}). 널리 알려진 학원은 사람과 차가 몰리는 큰길가에 있기 때문으로 보입니다. AI가 입을 모아 추천한 곳일수록 가는 길을 한 번 더 보세요.</p>
+  <p>함께 부른 AI가 한 곳 늘 때마다 비율이 올라갑니다(추세 검정 z = {{ trendZ }}).{% if strict %} 이름이 조금씩 다른 답 여러 개를 한 자리로 합친 {{ strict.merged }}곳을 빼고 세어도 {{ strict.rows[0].share }}% → {{ strict.rows[-1].share }}%로 같은 경향입니다(z = {{ strict.z }}).{% endif %} 널리 알려진 학원은 사람과 차가 몰리는 큰길가에 있기 때문으로 보입니다. AI가 입을 모아 추천한 곳일수록 가는 길을 한 번 더 보세요.</p>
 
   <table class="tbl">
     <caption>어느 AI가 불렀나 → 같은 비율 (AI {{ nModels }}곳, 한 학원을 여러 AI가 부르면 각각 셈)</caption>

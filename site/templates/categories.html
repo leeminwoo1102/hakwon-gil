@@ -3,9 +3,9 @@
 {{ m.crumbsNav(crumbs) }}
 <h1>종목별: AI가 부른 학원의 문 앞</h1>
 <p class="lede">태권도장은 AI가 부른 곳이 전체보다 덜 위험한 자리에 있고, 미술·음악학원은 반대입니다.</p>
-<table class="tbl">
-  <thead><tr><th scope="col">종목</th><th scope="col">AI가 부른 곳</th><th scope="col">위치 찾음</th><th scope="col">AI가 부른 곳 대 전체</th></tr></thead>
-  <tbody>{% for r in leafRows %}<tr><th scope="row"><a href="{{ base }}/c/{{ r.leaf }}/">{{ r.ko }}</a> <small>{{ m.category(r.leaf) }}</small></th><td>{{ '{:,}'.format(r.named) }}</td><td>{{ '{:,}'.format(r.located) }}</td><td>{{ m.vs(r.top3, r.baseTop3) }}</td></tr>{% endfor %}</tbody>
+<table class="tbl stack">
+  <thead><tr><th scope="col">종목</th><th scope="col">AI가 부른 곳</th><th scope="col">위치를 찾은 곳</th><th scope="col">문 앞 상위 3%: AI가 부른 곳 대 전체</th></tr></thead>
+  <tbody>{% for r in leafRows %}<tr><th scope="row"><a href="{{ base }}/c/{{ r.leaf }}/">{{ r.ko }}</a> <small>{{ m.category(r.leaf) }}</small></th><td data-label="AI가 부른 곳">{{ '{:,}'.format(r.named) }}곳</td><td data-label="위치를 찾은 곳">{{ '{:,}'.format(r.located) }}곳</td><td data-label="문 앞 상위 3%">{{ m.vs(r.top3, r.baseTop3) }}</td></tr>{% endfor %}</tbody>
 </table>
 {{ m.src(m.gr('/c/services-education', 'GenRank.com ‘교육 서비스’ 카테고리 페이지')) }}
 {% endblock %}

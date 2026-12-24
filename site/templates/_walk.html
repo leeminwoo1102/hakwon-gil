@@ -7,12 +7,12 @@
   {{ r.strip|safe }}
   <div class="sk">{{ r.svg|safe }}</div>
   <table class="tbl cmp">
-    <thead><tr><th scope="col"></th><th scope="col">가장 짧은 길</th>{% if r.safe %}<th scope="col">돌아가는 길</th>{% endif %}</tr></thead>
+    <thead><tr><th scope="col"></th><th scope="col">가장 짧은 길</th>{% if r.get('safe') %}<th scope="col">돌아가는 길</th>{% endif %}</tr></thead>
     <tbody>
-    <tr><th scope="row">걷는 거리</th><td>{{ r.short.len }}m · {{ r.short.min }}분</td>{% if r.safe %}<td>{{ r.safe.len }}m · {{ r.safe.min }}분</td>{% endif %}</tr>
-    <tr><th scope="row">위험 상위 3% 구간</th><td><b>{{ r.short.l3 }}m</b></td>{% if r.safe %}<td><b>{{ r.safe.l3 }}m</b></td>{% endif %}</tr>
-    <tr><th scope="row">위험 상위 7% 구간</th><td>{{ r.short.l2 }}m</td>{% if r.safe %}<td>{{ r.safe.l2 }}m</td>{% endif %}</tr>
-    <tr><th scope="row">횡단보도</th><td>{{ r.short.cross }}번, 신호 없는 곳 {{ r.short.unsig }}번</td>{% if r.safe %}<td>{{ r.safe.cross }}번, 신호 없는 곳 {{ r.safe.unsig }}번</td>{% endif %}</tr>
+    <tr><th scope="row">걷는 거리</th><td>{{ r.short.len }}m · {{ r.short.min }}분</td>{% if r.get('safe') %}<td>{{ r.safe.len }}m · {{ r.safe.min }}분</td>{% endif %}</tr>
+    <tr><th scope="row">위험 상위 3% 구간</th><td><b>{{ r.short.l3 }}m</b></td>{% if r.get('safe') %}<td><b>{{ r.safe.l3 }}m</b></td>{% endif %}</tr>
+    <tr><th scope="row">위험 상위 7% 구간</th><td>{{ r.short.l2 }}m</td>{% if r.get('safe') %}<td>{{ r.safe.l2 }}m</td>{% endif %}</tr>
+    <tr><th scope="row">횡단보도</th><td>{{ r.short.cross }}번, 신호 없는 곳 {{ r.short.unsig }}번</td>{% if r.get('safe') %}<td>{{ r.safe.cross }}번, 신호 없는 곳 {{ r.safe.unsig }}번</td>{% endif %}</tr>
     </tbody>
   </table>
   <h4>이 길이라면 물어볼 것</h4>

@@ -10,7 +10,7 @@ import numpy as np
 import page_meta as M
 import typecut
 from sketch import sketch, strip, mini, band, fan, advice
-from jinja2 import Environment, FileSystemLoader, select_autoescape
+from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 from pyproj import Transformer
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -172,7 +172,7 @@ def main():
         toks = (v0["addr"] or "").split()
         p["dong"] = next((t for t in toks[2:5] if t[-1:] in "동읍면가리"), "")
         p["qs"] = [{"slug": v["question"], "text": q_text[v["question"]], "leafKo": v["leafKo"], "models": v["models"],
-                    "m4": v["m4"], "t4": v["t4"], "eslug": v["slug"],
+                    "m4": v["m4"], "t4": v["t4"], "eslug": v["slug"], "ename": v["name"],
                     # 최근 4주 동안 AI마다 이 학원을 부른 주 수 (GenRank.com API 의 cells_4w): [AI 이름, 부른 주, 잰 주, 이번 주에 불렀나]
                     "w4": sorted(([models[m], k[0], k[1], m in v["models"]] for m, k in v.get("w4", {}).items() if m in models),
                                  key=lambda t: (-t[1], t[0]))} for v in p["venues"]]
@@ -192,12 +192,14 @@ def main():
     # ---- questions
     q_places = collections.defaultdict(list)
     for p in places:
-        for v in p["venues"]:
-            q_places[v["question"]].append(p)
+        for qslug in dict.fromkeys(v["question"] for v in p["venues"]):      # 한 질문의 여러 이름이 같은 곳으로 모였으면 한 번만
+            q_places[qslug].append(p)
     located = {(v["question"], v["eid"]) for p in places for v in p["venues"]}
 
-    env = Environment(loader=FileSystemLoader(str(ROOT / "site/templates")), autoescape=select_autoescape(["html"]))
+    # StrictUndefined: 템플릿이 넘겨받지 않은 이름을 쓰면 빈칸으로 넘어가지 않고 빌드가 멈춘다
+    env = Environment(loader=FileSystemLoader(str(ROOT / "site/templates")), autoescape=select_autoescape(["html"]), undefined=StrictUndefined)
     env.filters["eul"] = eul
+    env.filters["ira"] = lambda w: "이라는" if eul(w).endswith(("을", "을(를)")) else "라는"      # ‘○○학원’이라는 / ‘○○태권도’라는
     env.filters["urldecode"] = lambda s: __import__("urllib.parse").parse.unquote(s)
     nxt = datetime.date.fromisoformat(week) + datetime.timedelta(days=8)      # 새 주 측정이 이 사이트에 들어오는 날 무렵
     env.globals.update(nextUpdate=f"{nxt.month}월 {nxt.day}일")
@@ -400,10 +402,11 @@ def main():
          regs=reg_rows, quick=quick, newCount=sum(1 for p in places if p["new"]),
          z=F.get("z"), gaps=gaps,
          byCount=F["byCount"], byModel=F["byModel"], trendZ=F["countTrendZ"], top=F["byCount"][-1], one=F["byCount"][0],
+         strict={"rows": F["byCountOne"], "z": F["countTrendZOne"], "merged": F["merged"]} if F.get("byCountOne") else None,   # 합친 이름을 빼고 다시 센 값
          churn=F["churn"], sp=SP["stats"], spTop=SP["top"][0])
     emit("/go/", "go.html", M.go(), [("학원 가는 길", "/"), ("같이 걷기", "/go/")], ex=ex, exr=exr)
     emit("/about/", "about.html", M.about(),
-         [("학원 가는 길", "/"), ("계산 방법", "/about/")], sp=SP["stats"], stats=json.load(open(ROOT / "work/venues.json", encoding="utf-8"))["stats"])
+         [("학원 가는 길", "/"), ("계산 방법", "/about/")], sp=SP["stats"], stats=json.load(open(ROOT / "work/venues.json", encoding="utf-8"))["stats"], merged=F.get("merged"))
 
     # ---- sitemap, robots, 404
     urls = "".join(f"<url><loc>{SITE}{quote(p)}</loc><lastmod>{week}</lastmod></url>" for p in pages + ["/3d/"])   # /3d/ 는 view3d/assemble.py 가 만든다

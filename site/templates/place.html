@@ -6,8 +6,10 @@
 
 <section>
   <h2>AI가 이 이름을 부른 기록</h2>
+  {% set names = qs|map(attribute='ename')|unique|list %}
+  {% if names|length > 1 %}<p class="fine">AI의 답에 나온 이름 {{ names|length }}개({{ names|join(', ') }})가 상가 정보의 같은 한 곳(“{{ p.store }}”)으로 맞아 한 곳으로 합쳤습니다. 지점 이름이 다르면 실제로는 다른 지점일 수 있으니 아래 주소를 확인하세요.</p>{% endif %}
   {% for q in qs %}
-  <p>“{{ q.text }}”에 이번 주 AI {{ nModels }}곳 중 <b>{{ q.models|length }}곳</b>이 이 학원을 답에 넣었습니다({{ m.ai(q.models) }}). 최근 4주 동안 받은 답 {{ q.t4 }}개 가운데 {{ q.m4 }}개에 나왔습니다.</p>
+  <p>“{{ q.text }}”에 이번 주 AI {{ nModels }}곳 중 <b>{{ q.models|length }}곳</b>이 {% if q.ename != p.name %}‘{{ q.ename }}’{{ q.ename|ira }} 이름으로 답에 넣었습니다{% else %}이 학원을 답에 넣었습니다{% endif %}({{ m.ai(q.models) }}). 최근 4주 동안 받은 답 {{ q.t4 }}개 가운데 {{ q.m4 }}개에 나왔습니다.</p>
   {% if q.w4 %}<table class="tbl w4">
     <caption>최근 4주 동안 AI마다 이 학원을 부른 주 · AI 답은 주마다 바뀝니다</caption>
     <tbody>{% for name, k, n, now in q.w4 %}<tr><th scope="row">{{ name }}</th><td><b>{{ n }}주 중 {{ k }}주</b></td><td>{% if now %}이번 주에도 부름{% else %}이번 주에는 안 부름{% endif %}</td></tr>{% endfor %}</tbody>

@@ -122,9 +122,9 @@ footer a{color:#fff}
 .tbl caption{text-align:left;font-size:14px;color:var(--mute);padding-bottom:6px}
 .tbl th,.tbl td{text-align:left;padding:9px var(--s2) 9px 0;border-bottom:1px solid var(--rule);vertical-align:top}
 .tbl thead th{border-bottom:3px solid var(--ink);font-size:13.5px}
-.tbl small{color:var(--mute)}.tbl small a{white-space:nowrap}
+.tbl small{color:var(--mute);font-weight:400}.tbl small a{white-space:nowrap}
 .tbl.w4{max-width:30em}.tbl.w4 th{font-weight:400}
-.vs b{font-weight:900}
+.vs{white-space:nowrap}.vs b{font-weight:900}
 .bad{color:var(--hot)}
 .lv{display:inline-block;padding:1px var(--s2);border:2px solid var(--ink);font-weight:700;font-size:15px;margin-right:6px;white-space:nowrap}
 .lv3{background:var(--hot);color:#fff;border-color:var(--hot)}.lv2{background:var(--warm)}.lv1{background:var(--sign)}.lv0{background:#fff}
@@ -241,6 +241,14 @@ select{font:inherit;padding:6px;border:2px solid var(--ink);border-radius:0;back
   .next .btn{justify-self:stretch}
   .tbl.cmp th[scope=row]{width:34%}                 /* the comparison keeps its 3 columns, labels wrap */
   .tbl th,.tbl td{padding-right:6px}
+  /* list tables (regions, questions, classes): on a phone each row becomes a block — the name, then its numbers in one line with their column names */
+  .tbl.stack thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .tbl.stack tr{display:block;padding:11px 0;border-bottom:1px solid var(--rule)}
+  .tbl.stack tbody tr:first-child{border-top:3px solid var(--ink)}
+  .tbl.stack th[scope=row]{display:block;border:0;padding:0 0 2px}.tbl.stack th[scope=row]>a{font-weight:900;font-size:17px}.tbl.stack th small{display:block}
+  .tbl.stack td{display:inline;border:0;padding:0}
+  .tbl.stack td::before{content:attr(data-label) " ";color:var(--mute);font-size:13.5px}
+  .tbl.stack td+td::before{content:" · " attr(data-label) " "}
   .shot{margin-left:calc(-1*var(--s4));margin-right:calc(-1*var(--s4))}   /* the picture runs edge to edge */
   .sketch{max-height:260px}
   .curve{font-size:14.5px}.curve tbody th{width:6.9em}.curve td.p{width:3.9em}.curve td.n{width:2.9em}
@@ -257,11 +265,16 @@ select{font:inherit;padding:6px;border:2px solid var(--ink);border-radius:0;back
   .walk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 var(--s5)}
   .walk>h3,.walk>.strip,.walk>.act,.walk>.next,.walk>.todo,.walk>h4,.walk>.tips{grid-column:1/-1}
   .walk>.sk{margin:0;align-self:start}
+  .next li{grid-template-columns:28px max-content max-content minmax(0,1fr)}   /* the two actions of a step side by side */
+  .next span{grid-column:2/-1}.next span+.btn{grid-column:2}.next .btn+.btn{grid-column:3}
 }
 @media (min-width:1180px){                       /* first screen on a desk: the question on the left, the walk in 3D on the right */
   .home{--edge:max(32px,calc(50vw - 580px))}
   .home main{max-width:none;margin:0;padding-left:var(--edge);padding-right:var(--edge)}
-  .home main>section{max-width:var(--col)}
+  /* below the first screen: each part is a heading on the left and its content on the right, under one full-width rule */
+  .home main>section:not(.hero){display:grid;grid-template-columns:minmax(0,4fr) minmax(0,9fr);gap:0 40px;margin-top:var(--s6);padding-top:14px;border-top:4px solid var(--ink)}
+  .home main>section:not(.hero)>*{grid-column:2}
+  .home main>section:not(.hero)>h2{grid-column:1;grid-row:1/span 60;align-self:start;position:sticky;top:var(--s4);margin:0;padding:0;border:0;font-size:28px;line-height:1.25}
   .home main>.hero{max-width:none;display:grid;grid-template-columns:minmax(0,13fr) minmax(0,11fr);gap:0 40px;align-items:start}
   .hero>*{grid-column:1}
   .hero>.shot{grid-column:2;grid-row:1/span 8;margin-top:var(--s2)}

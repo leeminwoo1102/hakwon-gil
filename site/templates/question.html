@@ -4,9 +4,9 @@
 <h1>“{{ q.text }}”</h1>
 <p class="lede">AI {{ q.answers }}곳이 이번 주 이 질문에 이름 부른 {{ q.leafKo }}은 {{ named }}곳. 그중 위치를 찾은 {{ f.located }}곳의 문 앞과 가는 길입니다.</p>
 <ol class="facts">
-  <li><b class="num">{{ f.top3 }} / {{ f.located }}곳</b><span>문 앞 75m 안에 사고 위험 상위 3% 격자가 있는 곳{% if row.top3 is not none %} ({{ row.top3 }}%){% endif %}. {{ label }}의 {{ q.leafKo }} 전체 {{ '{:,}'.format(f.base) }}곳에서는 {{ row.baseTop3 if row.baseTop3 is not none else '–' }}%입니다.</span></li>
+  <li><b class="num">{{ f.top3 }} / {{ f.located }}곳</b><span>문 앞 75m 안에 사고 위험 상위 3% 격자가 있는 곳{% if row.top3 is not none %} ({{ row.top3 }}%){% endif %}. {{ row.label }}의 {{ q.leafKo }} 전체 {{ '{:,}'.format(f.base) }}곳에서는 {{ row.baseTop3 if row.baseTop3 is not none else '–' }}%입니다.</span></li>
 </ol>
-{{ m.src(m.question(q.slug, q.text) ~ ' · ' ~ m.rank(q.leaf, q.region, label, q.leafKo)) }}
+{{ m.src(m.question(q.slug, q.text) ~ ' · ' ~ m.rank(q.leaf, q.region, row.label, q.leafKo)) }}
 <h2>위치를 찾은 {{ ps|length }}곳</h2>
 {% if not ps %}<p class="state">이 질문에서는 상호명으로 위치를 가릴 수 있는 학원이 없었습니다. 아래 이름은 GenRank.com에서 확인할 수 있습니다.</p>{% endif %}
 <ol class="rows">
@@ -20,6 +20,6 @@
 <h2>위치를 가리지 못한 {{ missing|length }}곳</h2>
 <p class="fine">같은 이름이 여러 곳이거나 상가 정보에 없는 이름입니다. 틀린 위치를 붙이지 않으려고 뺐습니다.</p>
 <p class="names">{% for e in missing %}<a href="{{ GR }}/e/{{ uq(e.slug) }}" rel="noopener">{{ e.name }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
-{{ m.src('이름마다 GenRank.com 브랜드 페이지로 이어집니다 · ' ~ m.rank(q.leaf, q.region, label, q.leafKo)) }}
+{{ m.src('이름마다 GenRank.com 브랜드 페이지로 이어집니다 · ' ~ m.rank(q.leaf, q.region, row.label, q.leafKo)) }}
 {% endif %}
 {% endblock %}
