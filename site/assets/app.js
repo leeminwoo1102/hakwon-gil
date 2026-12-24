@@ -6,7 +6,7 @@
    3. 이제 할 일 물어볼 것 복사 · 보내기 · 이 길만 인쇄 · 해 본 것 체크(학교 목록에 ‘확인 2/3’)
    4. 목록 고르기 종목 · 순서 · 성인 대상 빼기 · 처음 불린 곳 → 조건에 맞는 학원이 없으면 그렇게 알림 · 학교 저장
    5. 3D 지도    정문에서 학원까지 따라 걷기 — 느림(4초) · 실패(“다시 시도” 버튼, 약도와 표는 그대로)
-   6. 같이 걷기  실제로 걸을 때 위험 상위 3% 구간 30m 앞과 들어설 때 진동·소리 — 위치 권한 거부 · 위치 부정확 · 길에서 벗어남 */
+   6. 같이 걷기  실제로 걸을 때 위험 상위 3% 구간 30m 앞과 들어설 때 진동·소리·말 — 위치 권한 거부 · 위치 부정확 · 길에서 벗어남 */
 
 /* ===== 1. 공통 ===== */
 /* 모든 페이지가 먼저 쓰는 작은 공통 부분.
@@ -361,7 +361,8 @@
 
 /* ===== 6. 같이 걷기 (/go/?p=학원&s=학교) ===== */
 /* 길 하나를 실제로 걸을 때 쓰는 화면. 내 위치를 그 길 위의 가장 가까운 점에 올려, 사고 위험 상위 3% 구간
-   30m 앞에서 한 번, 들어설 때 두 번 진동과 소리로 알린다. 위치는 이 기기 안에서만 쓰고 어디에도 보내지 않는다.
+   30m 앞에서 한 번, 들어설 때 두 번 진동과 소리로 알리고, 무슨 알림인지 말로도 읽어 준다(주머니에 넣고 걸어도, 아이도 같이 듣게).
+   위치는 이 기기 안에서만 쓰고 어디에도 보내지 않는다.
    ‘미리 보기’는 같은 계산에 가상의 위치를 넣어, 걷지 않고도 알림이 어디서 울리는지 보여 준다.
    화면에 알리는 상태 — 길 불러오는 중 · 실패(다시 시도) · 걸어갈 길 없음 · 위치 권한 거부 · 위치 부정확(오차 50m 넘음) · 길에서 40m 넘게 벗어남 */
 (function () {
@@ -369,10 +370,11 @@
   var HG = window.HG, $ = HG.$, root = $('#go'); if (!root) return;
   var B = HG.B, qs = new URLSearchParams(location.search), pid = qs.get('p') || root.dataset.p, sid = qs.get('s') || root.dataset.s;
   var board = $('#goBoard'), now = $('#goNow'), sub = $('#goSub'), road = $('#goRoad'), state = $('#goState');
-  var bStart = $('#goStart'), bDemo = $('#goDemo'), bFlip = $('#goFlip'), pick = $('#goPick');
+  var bStart = $('#goStart'), bDemo = $('#goDemo'), bFlip = $('#goFlip'), pick = $('#goPick'), bSay = $('#goSay');
   var NEAR = 30, OFF = 40, FUZZY = 50, ZONE = 300;   /* m: 미리 알리는 거리 · 길에서 벗어났다고 보는 거리 · 믿지 않는 위치 오차 · 정문에서의 직선거리 표시 */
   var P, R, which = 'short', back = false;           /* 학원 자료 · 고른 학교의 길 · 가장 짧은 길/돌아가는 길 · 하원길(학원 → 학교) */
-  var kx, ky = 110540, pts, cum, lv, total, me, watch = null, timer = null, last = '', prev = 0, audio = null, lock = null;
+  var kx, ky = 110540, pts, cum, lv, total, hotAll, me, watch = null, timer = null, last = '', prev = 0, audio = null, lock = null;
+  var voice = !!(window.speechSynthesis && window.SpeechSynthesisUtterance);
 
   function say(t, err) { state.textContent = t; state.className = 'state' + (err ? ' err' : ''); }
   function show(kind, head, tail) { board.className = 'board ' + kind; now.textContent = head; sub.textContent = tail || ''; }
@@ -414,8 +416,9 @@
     document.title = from + '에서 ' + to + '까지 같이 걷기 | 학원 가는 길';
     bFlip.textContent = back ? '학교에서 학원으로' : '학원에서 학교로';
     last = ''; prev = 0;
+    hotAll = sum && sum.l3 ? sum.l3 : Math.round(hot);
     show('idle', (back ? '학원 문 앞' : '정문') + '에서 ‘걷기 시작’을 누르세요',
-      '길 ' + Math.round(total) + 'm 가운데 위험 상위 3% 구간은 ' + (runs ? runs + '곳, 모두 ' + (sum && sum.l3 ? sum.l3 : Math.round(hot)) + 'm입니다.' : '없습니다.'));
+      '길 ' + Math.round(total) + 'm 가운데 위험 상위 3% 구간은 ' + (runs ? runs + '곳, 모두 ' + hotAll + 'm입니다.' : '없습니다.'));
   }
 
   /* 길 위에서 내게 가장 가까운 점: [걸어온 거리 m, 길에서 떨어진 거리 m]. 길이 겹치는 곳에서는 방금 있던 자리에 가까운 쪽을 고른다 */
@@ -433,7 +436,7 @@
 
   /* 지금 자리에서 판에 쓸 말과 알림을 정한다. s = 걸어온 거리, off = 길에서 떨어진 거리, acc = 위치 오차 */
   function step(s, off, acc) {
-    var kind, head, tail, i = 0;
+    var kind, head, tail, words = '', i = 0;
     while (i < lv.length - 1 && cum[i + 1] <= s) i++;
     if (acc > FUZZY) { kind = 'fuzzy'; head = '위치가 정확하지 않습니다'; tail = '오차 ±' + Math.round(acc) + 'm. 하늘이 보이는 곳에서 잠시 기다리면 다시 알립니다.'; }
     else if (off > 500) { kind = 'off'; head = '지금은 이 길 근처가 아닙니다'; tail = '길에서 ' + (off / 1000).toFixed(off < 9950 ? 1 : 0) + 'km 떨어져 있습니다. 이 길에 오면 알리고, 지금은 ‘걷지 않고 미리 보기’로 볼 수 있습니다.'; }
@@ -442,26 +445,30 @@
       prev = s; me.style.left = (100 * s / total).toFixed(1) + '%';
       var left = Math.round(total - s);
       if (total - s < 12) {
-        var hot = 0; for (var k = 0; k < lv.length; k++) if (lv[k] === 3) hot += cum[k + 1] - cum[k];
-        kind = 'done'; head = '도착했습니다'; tail = '걸은 길 ' + Math.round(total) + 'm 가운데 위험 상위 3% 구간은 ' + Math.round(hot) + 'm였습니다.';
+        kind = 'done'; head = '도착했습니다'; tail = '걸은 길 ' + Math.round(total) + 'm 가운데 위험 상위 3% 구간은 ' + hotAll + 'm였습니다.'; words = '도착했습니다.';
       } else if (lv[i] === 3) {
         var e = i; while (e < lv.length - 1 && lv[e + 1] === 3) e++;
         kind = 'hot'; head = '지금 사고 위험 상위 3% 구간'; tail = '앞으로 ' + m5(cum[e + 1] - s) + 'm 이어집니다. 멈춰서 주변을 한 번 보고 갑니다.';
+        words = '지금 사고 위험 구간입니다. 멈춰서 주변을 한 번 보고 갑니다.';
       } else {
         var n = i + 1; while (n < lv.length && lv[n] !== 3) n++;
         if (n >= lv.length) { kind = 'clear'; head = '남은 길에 위험 상위 3% 구간이 없습니다'; tail = '도착까지 ' + left + 'm.'; }
         else {
           var gap = cum[n] - s, f = n; while (f < lv.length - 1 && lv[f + 1] === 3) f++;
-          if (gap <= NEAR) { kind = 'near'; head = m5(gap) + 'm 앞부터 위험 상위 3% 구간'; tail = Math.round(cum[f + 1] - cum[n]) + 'm 동안 이어집니다.'; }
+          if (gap <= NEAR) {
+            kind = 'near'; head = m5(gap) + 'm 앞부터 위험 상위 3% 구간'; tail = Math.round(cum[f + 1] - cum[n]) + 'm 동안 이어집니다.';
+            words = m5(gap) + '미터 앞부터 사고 위험 구간입니다. ' + Math.round(cum[f + 1] - cum[n]) + '미터 이어집니다.';
+          }
           else { kind = 'ok'; head = '다음 위험 구간까지 ' + m5(gap) + 'm'; tail = (lv[i] === 2 ? '지금은 상위 7% 구간. ' : '') + '도착까지 ' + left + 'm.'; }
         }
       }
     }
     show(kind, head, tail);
-    if (kind !== last) {                             /* 알림은 상태가 바뀔 때만: 30m 앞 한 번, 들어설 때 두 번, 벗어날 때 짧게 */
+    if (kind !== last) {                             /* 알림은 상태가 바뀔 때만: 30m 앞 한 번, 들어설 때 두 번, 구간을 지나면 짧게 */
       if (kind === 'near') buzz([200], 660, 1);
       else if (kind === 'hot') buzz([300, 120, 300], 880, 2);
-      else if (last === 'hot') buzz([80], 440, 1);
+      else if (last === 'hot' && (kind === 'ok' || kind === 'clear')) { buzz([80], 440, 1); words = '위험 구간을 지났습니다.'; }   /* 길 위에서 구간을 빠져나왔을 때만 */
+      if (words) speak(words);
       last = kind;
     }
     return kind;
@@ -478,10 +485,24 @@
     }
   }
 
+  /* 말로 알림: 진동과 소리만으로는 무슨 알림인지 알 수 없어, 같은 내용을 한 문장으로 읽는다. 끄면 기기에 기억한다 */
+  function speak(t) {
+    if (!voice || !bSay || !bSay.checked) return;
+    try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(t); u.lang = 'ko-KR'; speechSynthesis.speak(u); } catch (e) { voice = false; }
+  }
+  if (bSay) {
+    if (!voice) bSay.closest('p').hidden = true;
+    else {
+      if (HG.store('hg.say') === false) bSay.checked = false;
+      bSay.addEventListener('change', function () { HG.store('hg.say', bSay.checked); if (!bSay.checked) speechSynthesis.cancel(); });
+    }
+  }
+
   function stop(keep) {
     if (watch !== null) { navigator.geolocation.clearWatch(watch); watch = null; }
     if (timer) { clearInterval(timer); timer = null; }
     if (lock) { lock.release().catch(function () {}); lock = null; }
+    if (voice && !keep) speechSynthesis.cancel();
     bStart.textContent = '걷기 시작 · 내 위치 쓰기'; bDemo.textContent = '걷지 않고 미리 보기';
     if (!keep) { last = ''; prev = 0; }
   }
@@ -490,7 +511,7 @@
     if (watch !== null) { stop(); say('멈췄습니다.'); return; }
     stop();
     if (!navigator.geolocation) { say('이 브라우저는 위치를 쓸 수 없습니다. ‘걷지 않고 미리 보기’로 알림이 울리는 자리를 볼 수 있습니다.', true); return; }
-    sound();
+    sound(); speak('걷기 알림을 시작합니다.');          /* 누른 자리에서 한 번 말해 두어야, 걷는 동안의 말이 막히지 않는다(아이폰) */
     if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { lock = l; }).catch(function () {});
     say('위치를 받는 중입니다…'); bStart.textContent = '멈춤';
     board.scrollIntoView({ block: 'start' });               /* 걷는 동안에는 판이 화면 맨 위에 오게 */
@@ -506,8 +527,8 @@
 
   bDemo.addEventListener('click', function () {            /* 걷지 않고 미리 보기: 같은 계산에 가상의 위치를 넣는다 */
     if (timer) { stop(); say('미리 보기를 멈췄습니다.'); return; }
-    stop(); sound(); var s = 0;
-    say('미리 보기: 실제 걸음의 8배 빠르기로 길을 따라갑니다. 진동과 소리도 실제와 같은 자리에서 납니다.'); bDemo.textContent = '미리 보기 멈춤';
+    stop(); sound(); speak('미리 보기를 시작합니다.'); var s = 0;
+    say('미리 보기: 실제 걸음의 8배 빠르기로 길을 따라갑니다. 진동과 소리, 말도 실제와 같은 자리에서 납니다.'); bDemo.textContent = '미리 보기 멈춤';
     board.scrollIntoView({ block: 'start' });
     timer = setInterval(function () {
       s = Math.min(total, s + 0.96);                       /* 초속 1.2m × 8배, 0.1초마다 */

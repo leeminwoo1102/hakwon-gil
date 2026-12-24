@@ -13,6 +13,7 @@
   - 길에서 3km 떨어져 있으면                 ‘지금은 이 길 근처가 아닙니다’ 와 미리 보기 안내
   - 위치 오차가 80m 이면                     ‘위치가 정확하지 않습니다’
   - 위치 권한이 없으면                       ‘위치 권한이 꺼져 있습니다’ 와 미리 보기 안내
+  - 말로 알림                                시작할 때, 30m 앞, 구간에 들어설 때, 도착할 때 읽는 문장(브라우저의 말하기 기능을 가로채 받아 적는다). 끄면 말하지 않는다
   - 걷지 않고 미리 보기                      끝까지 가서 ‘도착했습니다’, 도중에 빨간 판이 위험 구간 수만큼 켜진다
   - 휴대폰 화면                              390px·360px 에서 가로 넘침 없음, 누르는 것 44px 이상
   - 스크립트 오류 0건                         같이 걷기 화면과, 같은 app.js 를 쓰는 첫 화면·계산 방법·학교·학원 화면에서
@@ -26,6 +27,8 @@ CHROME = [os.environ.get("CHROME", ""), "/usr/bin/google-chrome", "/usr/bin/chro
 BOARD = """() => ({kind: document.getElementById('goBoard').className.replace('board ', ''), now: document.getElementById('goNow').innerText,
   sub: document.getElementById('goSub').innerText, state: document.getElementById('goState').innerText,
   me: parseFloat((document.querySelector('#goRoad .me') || {style: {left: '-1'}}).style.left)})"""
+SPEECH = """window.__said = []; window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+  Object.defineProperty(window, 'speechSynthesis', { value: { speak: u => window.__said.push(u.text), cancel() {} }, configurable: true });"""   # 읽는 문장을 받아 적는다
 PHONE = """() => { const taps = [...document.querySelectorAll('main button, main a.btn')].filter(e => e.offsetParent).map(e => Math.round(e.getBoundingClientRect().height));
   return {over: document.documentElement.scrollWidth - window.innerWidth, minTap: Math.min(...taps), n: taps.length}; }"""
 
@@ -98,6 +101,7 @@ def main():
         # ---- 1. 가짜 위치를 길 위에 놓아 가며
         ctx = b.new_context(viewport={"width": 390, "height": 844}, permissions=["geolocation"])
         lat, lon = W["at"](0.0); ctx.set_geolocation({"latitude": lat, "longitude": lon, "accuracy": 8})
+        ctx.add_init_script(SPEECH)
         pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.goto(f"{base}/go/?p={pid}&s={sid}"); pg.wait_for_selector("#goStart:not([disabled])", timeout=15000)
         title = pg.inner_text("#goWho"); end = pg.inner_text("#goEnd")
@@ -123,9 +127,12 @@ def main():
         check("위치 오차가 80m 이면", g["kind"] == "fuzzy", f"{g['now']} · {g['sub']}")
         g = stand(pg, ctx, W["total"] - 3)
         check("학원 문 앞에 서면", g["kind"] == "done", f"{g['now']} · {g['sub']}")
+        said = pg.evaluate("window.__said")
+        need = ["걷기 알림을 시작합니다.", "지금 사고 위험 구간입니다.", "도착했습니다."] + (["미터 앞부터 사고 위험 구간입니다."] if s0 > 45 else [])
+        check("말로 알림", all(any(n in t for t in said) for n in need), " / ".join(said))
         ctx.close()
         # ---- 2. 위치 권한이 없을 때
-        ctx = b.new_context(viewport={"width": 360, "height": 740})
+        ctx = b.new_context(viewport={"width": 360, "height": 740}); ctx.add_init_script(SPEECH)
         pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.goto(f"{base}/go/?p={pid}&s={sid}"); pg.wait_for_selector("#goStart:not([disabled])", timeout=15000)
         ph = pg.evaluate(PHONE)
@@ -133,7 +140,8 @@ def main():
         pg.click("#goStart"); pg.wait_for_timeout(1500)
         st = pg.inner_text("#goState")
         check("위치 권한이 없으면", "위치 권한이 꺼져 있습니다" in st and "미리 보기" in st, st)
-        # ---- 3. 걷지 않고 미리 보기
+        # ---- 3. 걷지 않고 미리 보기 (말로 알림은 끄고: 끄면 한 문장도 읽지 않아야 한다)
+        pg.evaluate("window.__said.length = 0"); pg.uncheck("#goSay")
         pg.click("#goDemo"); seen = []
         for _ in range(int(W["total"] / 0.96 / 2) + 80):
             g = pg.evaluate(BOARD)
@@ -144,6 +152,7 @@ def main():
             pg.wait_for_timeout(200)
         check("걷지 않고 미리 보기", seen[-1] == "done" and seen.count("hot") == len(W["runs"]),
               f"{' → '.join(seen)} (위험 구간 {len(W['runs'])}곳)")
+        check("말로 알림을 끄면", pg.evaluate("window.__said.length") == 0 and pg.evaluate("localStorage.getItem('hg.say')") == "false", "미리 보기 동안 읽은 문장 0개 · 끈 것을 기기에 기억")
         ctx.close()
         # ---- 4. 없는 학원
         ctx = b.new_context(viewport={"width": 390, "height": 844}); pg = ctx.new_page()

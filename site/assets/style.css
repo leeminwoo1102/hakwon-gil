@@ -149,7 +149,8 @@ footer a{color:#fff}
 button.chip{font-weight:700}button.chip.on{background:var(--ink);color:#fff}
 select{font:inherit;padding:6px;border:2px solid var(--ink);border-radius:0;background:#fff;min-height:var(--tap)}
 .filters label{display:inline-flex;align-items:center;gap:6px;min-height:var(--tap)}
-.filters input[type=checkbox],.todo input{width:22px;height:22px;accent-color:var(--ink)}
+.filters input[type=checkbox],.todo input,.opt input{width:22px;height:22px;accent-color:var(--ink)}
+.opt{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;margin:2px 0 0}.opt label{display:inline-flex;align-items:center;gap:8px;min-height:var(--tap);font-size:15px;white-space:nowrap}.opt small{color:var(--mute);font-size:13px}
 .rows{list-style:none;margin:10px 0 var(--s4);padding:0;border-top:3px solid var(--ink)}
 .rows li{padding:13px 0;border-bottom:1px solid var(--rule);display:grid;gap:2px}
 .rows .nm{font-weight:900;font-size:18px;letter-spacing:-.02em}
