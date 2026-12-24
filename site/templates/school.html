@@ -18,7 +18,7 @@
 <p class="act trio"><button type="button" class="btn pri" id="save" data-sid="{{ s.id }}" data-name="{{ s.name }}">이 학교 저장</button>
 <a class="btn" href="{{ base }}/s/{{ s.id }}/next.ics" title="{{ nextUpdate }}부터 8주 동안, 측정일 아침 9시에 알림">측정일 달력에 넣기</a>
 <button type="button" class="btn" data-send="{{ s.name }}에서 걸어갈 수 있는 {{ w.zoneSay }} {{ w.hotSay }}">이 결과 보내기</button></p>
-<p class="fine">AI 답은 주마다 바뀝니다. {{ churnLine }} 저장하면 다음 측정({{ nextUpdate }} 무렵) 뒤 달라진 곳을 첫 화면 맨 위와 여기서 알려 드리고, 달력에 넣으면 8주 동안 측정일 아침에 알림이 옵니다.</p>
+<p class="fine">AI 답은 주마다 바뀝니다. {{ churnLine }} 저장하면 다음 측정({{ nextUpdate }} 무렵) 뒤 달라진 곳을 첫 화면 맨 위와 여기서 알려 드리고, 달력에 넣으면 8주 동안 측정일 아침에 알림이 옵니다. ‘이 결과 보내기’로 보내면 받는 사람의 미리보기에 이 학교의 길 그림이 함께 뜹니다.</p>
 {# 고르는 칸과 ‘성인 대상’ 줄은 처음부터 스크립트가 만들 모습 그대로 둔다: 스크립트가 늦게 돌아도 목록이 밀리지 않는다 #}
 <noscript><style>#filters,#count{display:none}#rows li[hidden]{display:grid!important}</style></noscript>
 <div class="filters" id="filters">

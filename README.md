@@ -75,10 +75,20 @@ mkdir -p /tmp/srv && ln -sfn "$PWD/dist" /tmp/srv/hakwon-gil && python -m http.s
   --sign:#ffd400; /* school-zone yellow */
   --hot:#de2016; /* top 3 % risk, nothing else */
   --warm:#ff8b00; /* top 7 % risk */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:48px; /* spacing scale */
+  --tap:44px; /* smallest thing a thumb has to hit */
 }
+body{margin:0;background:var(--paper);color:var(--ink);
+  font:400 17px/1.7 "Gothic A1","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+  word-break:keep-all;overflow-wrap:anywhere}
+h1{font-size:clamp(28px,6.8vw,46px);line-height:1.16;letter-spacing:-.045em;margin:var(--s2) 0 var(--s4);font-weight:900;text-wrap:balance}
+h2{font-size:23px;line-height:1.3;letter-spacing:-.03em;margin:var(--s6) 0 var(--s3);padding-top:14px;border-top:4px solid var(--ink);font-weight:900;text-wrap:balance}
 @media (max-width:520px){
   body{font-size:16.5px}
   .find .row .btn,.act .btn{flex:1 1 100%} /* full-width actions, stacked */
+}
+@media (min-width:1180px){ /* first screen on a desk: the question on the left, the walk in 3D on the right */
+  .home main>section:not(.hero){display:grid;grid-template-columns:minmax(0,4fr) minmax(0,9fr) … }
 }
 ```
 
