@@ -19,7 +19,7 @@
   - 스크립트 오류 0건                         같이 걷기 화면과, 같은 app.js 를 쓰는 첫 화면·계산 방법·학교·학원 화면에서
 브라우저가 없으면 건너뛴다(종료 코드 0).
 """
-import argparse, datetime, functools, http.server, json, math, os, pathlib, re, sys, tempfile, threading
+import argparse, datetime, functools, http.server, json, math, os, pathlib, re, sys, tempfile, threading, time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CHROME = [os.environ.get("CHROME", ""), "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"]
@@ -143,13 +143,14 @@ def main():
         # ---- 3. 걷지 않고 미리 보기 (말로 알림은 끄고: 끄면 한 문장도 읽지 않아야 한다)
         pg.evaluate("window.__said.length = 0"); pg.uncheck("#goSay")
         pg.click("#goDemo"); seen = []
-        for _ in range(int(W["total"] / 0.96 / 2) + 80):
+        limit = time.time() + max(120, 4 * W["total"] / 9.6)      # 미리 보기는 초당 9.6m. 느린 컴퓨터에서도 끝까지 기다린다
+        while time.time() < limit:
             g = pg.evaluate(BOARD)
             if not seen or seen[-1] != g["kind"]:
                 seen.append(g["kind"])
             if g["kind"] == "done":
                 break
-            pg.wait_for_timeout(200)
+            pg.wait_for_timeout(150)
         check("걷지 않고 미리 보기", seen[-1] == "done" and seen.count("hot") == len(W["runs"]),
               f"{' → '.join(seen)} (위험 구간 {len(W['runs'])}곳)")
         check("말로 알림을 끄면", pg.evaluate("window.__said.length") == 0 and pg.evaluate("localStorage.getItem('hg.say')") == "false", "미리 보기 동안 읽은 문장 0개 · 끈 것을 기기에 기억")

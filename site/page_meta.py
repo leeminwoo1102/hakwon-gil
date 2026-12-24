@@ -74,9 +74,9 @@ def category(lr):
 
 def home(head, n_models):
     title = f"{SITE_NAME} - AI가 추천한 학원까지 아이가 걷는 길의 위험 구간"
-    desc = (f"아이 학교를 고르면 이번 주 AI {n_models}곳이 이름 부른 학원까지 걷는 길을 50m 단위로 보여 줍니다. "
-            f"길 {head['walks']}개 중 {head['through']}%가 사고 위험 상위 3% 구간을 지납니다.")
-    return title, desc, [SITE_NAME, "AI가 추천한 학원까지, 아이가 걷는 길", f"길 {head['walks']}개 중 {head['through']}%가 위험 상위 3% 구간을 지납니다"]
+    desc = (f"아이 학교를 고르면 이번 주 AI {n_models}곳이 이름 부른 학원까지 걷는 길을 50m 단위로 보여 주고, 걸을 때는 위험 구간 30m 앞에서 휴대폰이 말로 알립니다. "
+            f"길 {head['walks']:,}개 중 {head['through']}%가 사고 위험 상위 3% 구간을 지납니다.")
+    return title, desc, [SITE_NAME, "AI가 추천한 학원까지, 아이가 걷는 길", f"길 {head['walks']:,}개 중 {head['through']}%가 위험 상위 3% 구간을 지납니다"]
 
 
 def regions_index(n):

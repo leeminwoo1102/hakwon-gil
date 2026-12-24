@@ -60,11 +60,14 @@ jobs:
           python site/render.py
           python view3d/assemble.py
           python site/share_image.py
-      - name: 휴대폰 화면 점검 (390px, 360px)
+      - name: 휴대폰 화면 점검 (390px, 360px, 320px · 화면 글꼴에 없는 글자가 없는지)
         if: steps.week.outputs.deploy == 'true'
         run: |
           pip install -q playwright
           python tests/mobile_check.py --base /${{ github.event.repository.name }}
+      - name: 같이 걷기 점검 (가짜 위치를 길 위에 놓아 가며 알림 16가지)
+        if: steps.week.outputs.deploy == 'true'
+        run: python tests/go_check.py --base /${{ github.event.repository.name }}
       - name: GROV-3D 화면 점검 (길이 그려지는지, 원본 링크, 첫 화면에 쓰는 그림 찍기)
         if: steps.week.outputs.deploy == 'true'
         run: python tests/view3d_check.py --base /${{ github.event.repository.name }} --shot dist/3d/preview.jpg
