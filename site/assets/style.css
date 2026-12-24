@@ -21,6 +21,8 @@
   --edge:max(var(--s4),calc(50vw - 372px));   /* left and right edge of the column, for the full-width bands */
 }
 *{box-sizing:border-box}
+html.type-wait body{visibility:hidden}   /* set by the script in <head> for the few milliseconds it takes to unpack the typeface in type.css,
+                                            so boxes are not painted once with stand-in letter widths and then moved */
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
 
@@ -151,6 +153,9 @@ select{font:inherit;padding:6px;border:2px solid var(--ink);border-radius:0;back
 .rows{list-style:none;margin:10px 0 var(--s4);padding:0;border-top:3px solid var(--ink)}
 .rows li{padding:13px 0;border-bottom:1px solid var(--rule);display:grid;gap:2px}
 .rows .nm{font-weight:900;font-size:18px;letter-spacing:-.02em}
+.road.mini{height:12px;width:calc((100% - 24px)*var(--w));min-width:20px;margin:5px 0 5px 9px}   /* the walk as a thin band under the name; rows share one scale */
+.road.mini::before,.road.mini::after{width:10px;height:10px;margin-top:-5px}.road.mini::before{left:-9px}.road.mini::after{right:-9px;border-width:2px}
+.road.mini u{top:-4px;bottom:-4px}
 .rows .meta{font-size:14px;color:var(--mute)}.rows .meta a{white-space:nowrap}
 .rows .st{font-size:15px}
 .rows .st em{font-style:normal;font-weight:700;border-bottom:4px solid var(--sign)}
@@ -213,6 +218,7 @@ select{font:inherit;padding:6px;border:2px solid var(--ink);border-radius:0;back
   .find .row .btn,.act .btn{flex:1 1 100%}          /* full-width actions, stacked */
   .act.trio .btn{flex:1 1 calc(50% - 4px);padding-left:8px;padding-right:8px}
   .act.trio .btn.pri{flex-basis:100%}
+  @media (max-width:340px){.act.trio .btn{flex-basis:100%}}   /* the narrowest phones: one action per row, no label breaks in two */
   .next .btn{justify-self:stretch}
   .tbl.cmp th[scope=row]{width:34%}                 /* the comparison keeps its 3 columns, labels wrap */
   .tbl th,.tbl td{padding-right:6px}
@@ -251,6 +257,9 @@ select{font:inherit;padding:6px;border:2px solid var(--ink);border-radius:0;back
 .board.near{background:var(--sign)}
 .board.hot{background:var(--hot);border-color:var(--hot);color:#fff}
 .board.off{background:var(--road);border-color:var(--road);color:#fff}
+.who{min-height:3.1em;margin:var(--s3) 0 0;font-size:19px;font-weight:900;letter-spacing:-.02em;line-height:1.5}   /* two lines kept free: the names arrive with the data */
 #goRoad{height:26px}
+#goLane{min-height:1.5em}
+#goPick{min-height:var(--tap)}
 .road .me{position:absolute;top:50%;z-index:2;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:var(--ink);border:4px solid #fff;outline:2px solid var(--ink)}
 .btn:disabled{color:var(--mute);border-color:var(--rule);background:var(--field);cursor:default}

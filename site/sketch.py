@@ -52,6 +52,17 @@ def strip(place, route):
     return "".join(out)
 
 
+def mini(place, route, longest):
+    """HTML of the shortest walk as one thin band for a list row. Every row of a school shares the scale (longest = the longest walk in the list),
+    so the eye can compare distance and where the risky stretches fall without reading numbers."""
+    kx = 111320.0 * math.cos(math.radians(place["lat"])); ky = 110540.0
+    runs, total, far = _runs(route["shortLine"], kx, ky)
+    segs = "".join(f'<i class="l{lv}" style="flex-grow:{max(1, round(d))}"></i>' for lv, d in runs)
+    mark = f'<u style="left:{100 * far / total:.1f}%"></u>' if far is not None and total > 0 and far < total - 1 else ""
+    return (f'<span class="road mini" style="--w:{min(1.0, total / max(1.0, longest)):.3f}" role="img" '
+            f'aria-label="가장 짧은 길 {route["short"]["len"]}m 가운데 위험 상위 3% 구간 {route["short"]["l3"]}m">{segs}{mark}</span>')
+
+
 def sketch(place, route, w=340, h=210):
     """Inline SVG of one walk: risk cells, the shortest walk, the safer walk, the two ends."""
     lat0, lon0 = place["lat"], place["lon"]

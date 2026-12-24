@@ -8,7 +8,8 @@ import json, os, re, math, gzip, hashlib, pathlib, shutil, collections, datetime
 from urllib.parse import quote
 import numpy as np
 import page_meta as M
-from sketch import sketch, strip, advice
+import typecut
+from sketch import sketch, strip, mini, advice
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from pyproj import Transformer
 
@@ -201,7 +202,7 @@ def main():
     else:
         (DIST / "og").mkdir()
     shutil.copytree(ROOT / "site/assets", DIST / "assets")
-    with tarfile.open(ROOT / "typeface/gothic-a1.tar.gz") as tar:          # 글꼴: typeface/README.md
+    with tarfile.open(ROOT / "typeface/gothic-a1.tar.gz") as tar:          # 화면에 없는 글자(검색 칸에 치는 글자)가 쓰는 글꼴 조각: typeface/README.md
         tar.extractall(DIST / "assets/fonts", filter="data")
     pages, ogs = [], []
 
@@ -294,7 +295,7 @@ def main():
              M.school(meta["name"], school_where(meta["address"]), len(lst), hot,
                       f"{near_p['name']}({near_r['short']['min']}분)", beyond),
              [("학원 가는 길", "/"), (regions[reg]["label"], f"/r/{reg}/"), (meta["name"], f"/s/{sid}/")],
-             s=meta, rows=lst, hot=hot, beyond=beyond, zs=zs, spots=sp, region=regions[reg], nNew=sum(1 for p, _ in lst if p["new"]), nSteady=sum(1 for p, _ in lst if p["steady"]),
+             s=meta, rows=lst, hot=hot, beyond=beyond, zs=zs, spots=sp, region=regions[reg], mini=mini, longest=max(r["short"]["len"] for _, r in lst), nNew=sum(1 for p, _ in lst if p["new"]), nSteady=sum(1 for p, _ in lst if p["steady"]),
              leafs=sorted({l for p, _ in lst for l in p["leaves"]}))
     json.dump({"week": week, "schools": index}, open(DIST / "data/schools.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 
@@ -384,7 +385,9 @@ def main():
     (DIST / ".nojekyll").write_text("")
     json.dump(ogs, open(ROOT / "work/og.json", "w", encoding="utf-8"), ensure_ascii=False)
     report_meta(metas, week)
-    print(f"pages={len(pages)} places={len(places)} schools={len(schools)} questions={len(q_rows)} regions={len(reg_rows)} base={BASE!r}")
+    t = typecut.build(DIST)                                                # 화면에 나온 글자만 담은 글꼴 → assets/type.css
+    print(f"pages={len(pages)} places={len(places)} schools={len(schools)} questions={len(q_rows)} regions={len(reg_rows)} base={BASE!r} "
+          f"type={t['chars']}자 {sum(t['bytes'].values()) // 1024}KB")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 # 학원 가는 길
 
-**AI가 추천한 학원까지, 아이가 걷는 길의 위험 구간을 보여 줍니다.**
+**AI가 추천한 학원까지, 아이가 걷는 길의 위험 구간을 보여 주고, 걸을 때는 30m 앞에서 휴대폰이 알립니다.**
 
 초등학교를 고르면, 이번 주 AI 6곳이 이름 부른 학원까지 정문에서 걷는 길을 50m 격자의 보행사고 위험 추정과 겹쳐 보여 주는 웹 서비스입니다. GenRank.com 개발·영상 공모전 2027 개발 트랙 참가작입니다.
 
@@ -36,19 +36,19 @@ cp .env.example .env              # GENRANK_API_KEY= 뒤에 키
 python pipeline/weekly.py         # 새 주면 API 읽기 → 위치 → 걷는 길 → 비율 (work/*.json)
 SITE_URL=http://localhost:8000/hakwon-gil python site/render.py   # 화면 → dist/ (work/*.json이 있어 키 없이도 됨)
 python view3d/assemble.py && python site/share_image.py           # GROV-3D 화면, 공유 그림
-python tests/mobile_check.py && python tests/view3d_check.py && python tests/go_check.py   # 화면 점검 (playwright, Chrome)
+for t in mobile view3d go lighthouse; do python tests/${t}_check.py; done   # 화면 점검 (playwright, Chrome)
 mkdir -p /tmp/srv && ln -sfn "$PWD/dist" /tmp/srv/hakwon-gil && python -m http.server -d /tmp/srv 8000
 ```
 
 ## 휴대폰 화면
 
-| 첫 화면 | 걸어갈 수 있는 학원 | 가장 짧은 길 대 돌아가는 길 | 이제 할 일 | 3D 지도 | 걸으면서 알림 |
+| 첫 화면 | 학교 | 두 길 견주기 | 이제 할 일 | 3D 지도 | 같이 걷기 |
 |---|---|---|---|---|---|
 | ![첫 화면](docs/mobile-1-search.jpg) | ![학원 목록](docs/mobile-2-school.jpg) | ![경로 비교](docs/mobile-3-walk.jpg) | ![이제 할 일](docs/mobile-5-next.jpg) | ![3D 지도](docs/mobile-4-map.jpg) | ![걸으면서 알림](docs/mobile-7-go.jpg) |
 
-390px 폭 브라우저에서 잰 값(`tests/mobile_check.py` → `docs/mobile-report.md`): 가로 넘침 없음, 누르는 것 모두 44px 이상, 본문 16.5px·줄 간격 1.7, 가장 작은 글자 13px, 좌우 여백 16px, 한 열. 첫 화면이 놓이는 순서: 제목(y 96, 높이 97px, 글자 28px) → 학교 이름 칸(y 388, 높이 60px, 글자 19px) → 바로 보기 첫 줄(y 567, 높이 44px, 글자 15px).
+390·360·320px 폭 21개 화면을 잰 값(`tests/mobile_check.py` → `docs/mobile-report.md`): 가로 넘침 없음, 누르는 것 모두 44px 이상, 본문 16.5px·줄 간격 1.7, 가장 작은 글자 13px, 좌우 여백 16px, 한 열. Lighthouse 휴대폰 조건(`tests/lighthouse_check.py` → `docs/lighthouse-report.md`): 성능 99 · 접근성 100 · 권장 사항 100 · 검색 100, 화면 밀림(CLS) 0.004 이하.
 
-`site/assets/style.css`: 색은 스쿨존에 있는 것만(흰 바탕·검정·스쿨존 노랑·아스팔트, 빨강은 위험 상위 3%에만). 그라데이션·그림자·둥근 카드·이모지 없이 굵은 선과 글자 크기로 구분하고, 글꼴은 Gothic A1 하나(`typeface/`). 길은 한 줄로 편 띠 그림(`site/sketch.py` `strip()`)이 먼저 나옵니다.
+`site/assets/style.css`: 색은 스쿨존에 있는 것만(흰 바탕·검정·스쿨존 노랑·아스팔트, 빨강은 위험 상위 3%에만). 그라데이션·그림자·둥근 카드·이모지 없이 굵은 선과 글자 크기로 구분합니다. 글꼴은 Gothic A1 하나. 화면에 나오는 1,056자만 남겨 스타일과 같이 보내므로(`site/typecut.py`) 글자가 늦게 바뀌며 화면이 밀리지 않습니다. 길은 한 줄로 편 띠 그림(`site/sketch.py`)으로 먼저 보여 줍니다.
 
 ```css
 :root{
@@ -73,7 +73,13 @@ mkdir -p /tmp/srv && ln -sfn "$PWD/dist" /tmp/srv/hakwon-gil && python -m http.s
 <p class="src">출처: <a href="https://www.genrank.com/ko-kr" rel="noopener">GenRank.com</a> · 2026년 12월 20일 주 측정 · 브랜드 페이지 <a href="https://www.genrank.com/ko-kr/e/%EC%95%84%ED%8A%B8%EC%95%A4%ED%95%98%ED%8A%B8-%EB%B6%80%EC%B2%9C%EC%86%8C%EC%82%AC-%EC%9B%90-%EB%AF%B8%EC%88%A0%ED%95%99%EC%9B%90-gg-bucheon" rel="noopener">genrank.com/ko-kr/e/아트앤하트-부천소사-원-미술학원-gg-bucheon</a> · 질문 페이지 <a href="https://www.genrank.com/ko-kr/q/services-education-art--gg-bucheon" rel="noopener">genrank.com/ko-kr/q/services-education-art--gg-bucheon</a></p>
 ```
 
-**페이지마다 다른 제목 · 설명 · 공유 그림** — `site/page_meta.py`. 3,795쪽에 겹치는 제목·설명 0건(`site/pages-report.md`). 따로 열리는 주소: 학원(브랜드) `/e/…/` · [질문](https://leeminwoo1102.github.io/hakwon-gil/q/services-education-art--gg-bucheon/) · [종목](https://leeminwoo1102.github.io/hakwon-gil/c/services-education-art/) · [지역](https://leeminwoo1102.github.io/hakwon-gil/r/gg-bucheon/) · 학교 `/s/…/`
+**페이지마다 다른 제목 · 설명 · 공유 그림** — `site/page_meta.py`가 그 페이지의 숫자로 만듭니다. 3,795쪽에 겹치는 제목·설명 0건(`site/pages-report.md`). 학원 `/e/…/`, 종목 `/c/…/`, 지역 `/r/…/`도 따로 열리는 주소입니다. 배포된 값:
+
+| 주소 | `<title>` | `og:image` (`/og/…`) |
+|---|---|---|
+| [학교](https://leeminwoo1102.github.io/hakwon-gil/s/S060000510/) | 대전둔산초등학교(대전광역시 서구)에서 걸어가는 AI 추천 학원 28곳 | `e0168daa0e95.png` |
+| [질문](https://leeminwoo1102.github.io/hakwon-gil/q/services-education-art--gg-bucheon/) | “부천 미술학원 추천해 줘” AI가 부른 미술학원 32곳의 가는 길 | `9c306dbbe4f5.png` |
+| [같이 걷기](https://leeminwoo1102.github.io/hakwon-gil/go/) | 같이 걷기 - 걸으면서 위험 구간 알림 | `340ca03d91a5.png` |
 
 ```python
     title = _t(f"{p['name']} 가는 길 - {where} {kind}")

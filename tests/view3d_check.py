@@ -114,7 +114,10 @@ def main():
             pg.wait_for_timeout(9000)
             raw = pathlib.Path(tempfile.mkdtemp()) / "shot.png"
             pg.screenshot(path=str(raw))
-            Image.open(raw).convert("RGB").resize((1200, 675), Image.LANCZOS).save(a.shot, quality=82)
+            pic = Image.open(raw).convert("RGB").resize((1200, 675), Image.LANCZOS)
+            pic.save(a.shot, quality=82)
+            pic.save(str(pathlib.Path(a.shot).with_suffix(".webp")), quality=80, method=6)             # 같은 그림의 가벼운 판: 첫 화면이 화면 폭에 맞는 것을 고른다
+            pic.resize((720, 405), Image.LANCZOS).save(str(pathlib.Path(a.shot).with_name("preview-720.webp")), quality=78, method=6)
 
         # 2. 전국 화면
         pg.goto(f"{root}/3d/", wait_until="domcontentloaded")

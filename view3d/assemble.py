@@ -25,7 +25,7 @@ HEAD = f"""    <meta name="description" content="{DESC}" />
     <meta property="og:title" content="{TITLE}" />
     <meta property="og:description" content="{DESC}" />
     <meta property="og:image" content="{SITE}/3d/preview.jpg" />
-    <link rel="stylesheet" href="../assets/fonts/fonts.css" />
+    <link rel="stylesheet" href="../assets/type.css" />
     <link rel="stylesheet" href="./overlay.css" />
 """
 
@@ -74,8 +74,9 @@ def main():
     (OUT / "index.html").write_text(html, encoding="utf-8")
     for f in ("overlay.js", "overlay.css"):
         shutil.copy(SRC / f, OUT / f)
-    if (SRC / "preview.jpg").exists():
-        shutil.copy(SRC / "preview.jpg", OUT / "preview.jpg")
+    for name in ("preview.jpg", "preview.webp", "preview-720.webp"):      # 첫 화면에 쓰는 미리 보기 그림 (휴대폰에는 가벼운 것)
+        if (SRC / name).exists():
+            shutil.copy(SRC / name, OUT / name)
     n = sum(1 for p in OUT.rglob("*") if p.is_file())
     mb = sum(p.stat().st_size for p in OUT.rglob("*") if p.is_file()) / 1e6
     print(f"3d: files={n} size={mb:.1f}MB -> {OUT.relative_to(ROOT)}")

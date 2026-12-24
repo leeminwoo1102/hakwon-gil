@@ -13,7 +13,8 @@
    브라우저에는 API 키가 없다: 여기서 읽는 파일은 전부 미리 만들어 둔 JSON이다.
    - HG.getJSON : 15초 제한을 둔 fetch (느림·실패를 화면에 알리려고)
    - HG.store   : localStorage (저장한 학교, 해 본 일). 막혀 있으면 null
-   - 측정 주가 9일 넘게 묵었으면 화면 맨 위에 알린다 */
+   - 측정 주가 9일 넘게 묵었으면 화면 맨 위에 알린다
+   - 입력 칸을 누르면 화면에 없는 글자용 글꼴 조각 목록을 받는다 */
 (function () {
   'use strict';
   var HG = window.HG = {
@@ -34,6 +35,15 @@
       try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; }
     }
   };
+  /* 글꼴: type.css 에는 이 사이트 화면에 나오는 글자만 들어 있다(site/typecut.py). 검색 칸에는 그 밖의 글자도 칠 수 있으므로,
+     입력 칸을 처음 누를 때 나머지 글자 조각의 목록(fonts.css)을 받는다. type.css 앞에 넣어서, 겹치는 글자는 계속 type.css 것을 쓴다. */
+  document.addEventListener('focusin', function more(e) {
+    if (!e.target.matches || !e.target.matches('input[type=search],input[type=text],textarea')) return;
+    document.removeEventListener('focusin', more);
+    var own = HG.$('#type'), rest = document.createElement('link');
+    rest.rel = 'stylesheet'; rest.href = HG.B + '/assets/fonts/fonts.css';
+    if (own) own.parentNode.insertBefore(rest, own);
+  });
   /* 오래된 측정 주 알림: 주간 갱신이 9일 넘게 반영되지 않았을 때 */
   var el = HG.$('#stale');
   if (el && HG.WEEK) {
@@ -387,12 +397,11 @@
       html += '<u class="' + (at < 14 ? 'l' : at > 76 ? 'r' : '') + '" style="left:' + at.toFixed(1) + '%"><em>정문에서 300m</em></u>';
     }
     road.innerHTML = html + '<b class="me" style="left:0%"></b>'; me = $('.me', road);
-    $('#goStrip').hidden = false;
     $('#goLane').textContent = (which === 'short' ? '가장 짧은 길' : '돌아가는 길') + (back ? ' · 학원에서 학교로' : ' · 학교에서 학원으로');
     $('#goEnd').textContent = Math.round(total) + 'm';
     var from = back ? P.name : R.name + ' 정문', to = back ? R.name + ' 정문' : P.name;
-    $('#goTitle').textContent = from + '에서 ' + to + '까지 같이 걷기';
-    document.title = $('#goTitle').textContent + ' | 학원 가는 길';
+    $('#goWho').textContent = from + '에서 ' + to + '까지';
+    document.title = from + '에서 ' + to + '까지 같이 걷기 | 학원 가는 길';
     bFlip.textContent = back ? '학교에서 학원으로' : '학원에서 학교로';
     last = ''; prev = 0;
     show('idle', (back ? '학원 문 앞' : '정문') + '에서 ‘걷기 시작’을 누르세요',
@@ -417,6 +426,7 @@
     var kind, head, tail, i = 0;
     while (i < lv.length - 1 && cum[i + 1] <= s) i++;
     if (acc > FUZZY) { kind = 'fuzzy'; head = '위치가 정확하지 않습니다'; tail = '오차 ±' + Math.round(acc) + 'm. 하늘이 보이는 곳에서 잠시 기다리면 다시 알립니다.'; }
+    else if (off > 500) { kind = 'off'; head = '지금은 이 길 근처가 아닙니다'; tail = '길에서 ' + (off / 1000).toFixed(off < 9950 ? 1 : 0) + 'km 떨어져 있습니다. 이 길에 오면 알리고, 지금은 ‘걷지 않고 미리 보기’로 볼 수 있습니다.'; }
     else if (off > OFF) { kind = 'off'; head = '길에서 ' + m5(off) + 'm 벗어났습니다'; tail = '이 길로 돌아오면 다시 알립니다.'; }
     else {
       prev = s; me.style.left = (100 * s / total).toFixed(1) + '%';
@@ -504,9 +514,9 @@
       R = d.routes.filter(function (r) { return r.school === sid; })[0] || d.routes[0];
       if (!R) { show('idle', '이 학원에는 걸어갈 수 있는 초등학교가 없습니다', '정문에서 1.2km 안에 있는 학교만 길을 계산합니다.'); return; }
       sid = R.school;
+      pick.innerHTML = '<button type="button" class="chip on" data-r="short">가장 짧은 길 ' + R.m[0].len + 'm</button>' +
+        (R.safe ? '<button type="button" class="chip" data-r="safe">돌아가는 길 ' + R.m[1].len + 'm</button>' : '');
       if (R.safe) {
-        pick.hidden = false;
-        pick.innerHTML = '<button type="button" class="chip on" data-r="short">가장 짧은 길 ' + R.m[0].len + 'm</button><button type="button" class="chip" data-r="safe">돌아가는 길 ' + R.m[1].len + 'm</button>';
         pick.addEventListener('click', function (e) {
           var c = e.target.closest('[data-r]'); if (!c) return;
           HG.$$('.chip', pick).forEach(function (x) { x.classList.toggle('on', x === c); });
@@ -514,7 +524,7 @@
         });
       }
       if (d.qs && d.qs[0]) $('#goBrand').innerHTML = ' · 브랜드 페이지 <a href="https://www.genrank.com/ko-kr/e/' + encodeURIComponent(d.qs[0].brand) + '" rel="noopener">genrank.com/ko-kr/e/' + HG.esc(d.qs[0].brand) + '</a>';
-      $('#goLede').innerHTML = '휴대폰을 들고 이 길을 걸으면, 사고 위험 상위 3% 구간에 들어서기 전에 진동과 소리로 알립니다. <a href="' + HG.esc(d.url) + '#s-' + sid + '">이 길의 약도와 숫자</a>';
+      $('#goMore').href = d.url + '#s-' + sid;
       bStart.disabled = bDemo.disabled = bFlip.disabled = false;
       build();
     }).catch(function () {

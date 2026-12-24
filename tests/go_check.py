@@ -10,6 +10,7 @@
   - 위험 상위 3% 구간 30m 앞에 서면           노란 판 ‘…m 앞부터 위험 상위 3% 구간’
   - 그 구간 안에 서면                        빨간 판 ‘지금 사고 위험 상위 3% 구간’, 띠 위의 내 자리가 그 구간 안
   - 길에서 80m 벗어나면                      ‘길에서 …m 벗어났습니다’
+  - 길에서 3km 떨어져 있으면                 ‘지금은 이 길 근처가 아닙니다’ 와 미리 보기 안내
   - 위치 오차가 80m 이면                     ‘위치가 정확하지 않습니다’
   - 위치 권한이 없으면                       ‘위치 권한이 꺼져 있습니다’ 와 미리 보기 안내
   - 걷지 않고 미리 보기                      끝까지 가서 ‘도착했습니다’, 도중에 빨간 판이 위험 구간 수만큼 켜진다
@@ -99,7 +100,7 @@ def main():
         lat, lon = W["at"](0.0); ctx.set_geolocation({"latitude": lat, "longitude": lon, "accuracy": 8})
         pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.goto(f"{base}/go/?p={pid}&s={sid}"); pg.wait_for_selector("#goStart:not([disabled])", timeout=15000)
-        title = pg.inner_text("#goTitle"); end = pg.inner_text("#goEnd")
+        title = pg.inner_text("#goWho"); end = pg.inner_text("#goEnd")
         check("길을 불러와 띠를 그린다", W["school"] in title and W["name"] in title and abs(int(end.rstrip("m")) - W["len"]) <= 3, f"{title} · {end}")
         ph = pg.evaluate(PHONE)
         check("390px: 가로 넘침 없음, 누르는 것 44px 이상", ph["over"] <= 0 and ph["minTap"] >= 44, f"넘침 {ph['over']}px · 가장 작은 버튼 {ph['minTap']}px ({ph['n']}개)")
@@ -116,6 +117,8 @@ def main():
         check("위험 구간 안에 서면", g["kind"] == "hot" and inside, f"{g['now']} · {g['sub']} · 내 자리 {g['me']}%")
         g = stand(pg, ctx, mid, side=80)
         check("길에서 80m 벗어나면", g["kind"] == "off" and "벗어났습니다" in g["now"], g["now"])
+        g = stand(pg, ctx, mid, side=3000)
+        check("길에서 3km 떨어져 있으면", g["kind"] == "off" and "근처가 아닙니다" in g["now"] and "미리 보기" in g["sub"], f"{g['now']} · {g['sub']}")
         g = stand(pg, ctx, mid, acc=80)
         check("위치 오차가 80m 이면", g["kind"] == "fuzzy", f"{g['now']} · {g['sub']}")
         g = stand(pg, ctx, W["total"] - 3)

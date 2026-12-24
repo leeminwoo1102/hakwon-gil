@@ -15,12 +15,12 @@
     <noscript><p class="state">이 검색은 스크립트가 필요합니다. 아래 <a href="{{ base }}/r/">지역 목록</a>에서 학교를 고를 수 있습니다.</p></noscript>
   </form>
   <div id="saved" class="saved" hidden></div>
-  <p class="hook"><b>이번 주 발견</b> AI가 추천한 학원으로 가는 길 {{ '{:,}'.format(zone.walks) }}개 가운데 <b>{{ zone.beyond }}%</b>는 학원이 정문에서 {{ zone.m }}m 밖, 어린이보호구역을 지정하는 범위 바깥에 있습니다. 길 위의 사고 위험 상위 3% 구간도 안쪽 {{ zone.inShare }}%에서 바깥 {{ zone.outShare }}%로 늘어납니다. <a href="#zone">거리별로 보기</a></p>
+  <p class="hook"><b>이번 주 발견</b> 학교에서 AI가 추천한 학원까지 가는 길의 <b>{{ zone.beyond }}%</b>는 학원이 정문에서 {{ zone.m }}m 밖, 어린이보호구역을 지정하는 범위 바깥에 있습니다. 길 위의 사고 위험 상위 3% 구간도 안쪽 {{ zone.inShare }}%에서 바깥 {{ zone.outShare }}%로 늘어납니다. <a href="#zone">거리별로 보기</a></p>
   <p><b>걸을 때는 휴대폰이 알립니다.</b> 그 길을 아이와 걸으면 사고 위험 상위 3% 구간 30m 앞에서 진동과 소리가 납니다. <a href="{{ base }}/go/">걷지 않고 미리 보기</a></p>
   <p class="fine">AI 답은 매주 바뀝니다. 이번 주 AI가 부른 이름 가운데 {{ '%.1f'|format(100 * churn.onlyNow / churn.pairs) }}%는 그 AI가 지난 3주 동안 한 번도 부르지 않던 곳이고, 4주 내내 부른 곳은 {{ '%.1f'|format(100 * churn.every / churn.pairs) }}%뿐입니다({{ '{:,}'.format(churn.pairs) }}쌍 기준). 최근 4주 만에 처음 불린 학원은 <b>{{ '{:,}'.format(newCount) }}곳</b>입니다. 학교를 저장해 두면 다음 측정({{ nextUpdate }} 무렵) 뒤 이 자리에서 새로 불린 곳만 알려 드립니다.</p>
   <p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · 카테고리 페이지 {% for r in leafRows %}{% if loop.first %}{{ m.u('/c/' ~ r.leaf, r.ko) }}{% else %} · <a href="{{ GR }}/c/{{ r.leaf }}" rel="noopener">{{ r.ko }}</a>{% endif %}{% endfor %} · 비율은 이 사이트의 계산</p>
   {% if exr %}<figure class="shot">
-    <a href="{{ base }}/3d/?p={{ ex.pid }}&amp;s={{ exr.school }}"><img src="{{ base }}/3d/preview.jpg" width="1200" height="675" alt="{{ exr.schoolName }} 정문에서 {{ ex.name }}까지 가는 두 길을 GROV-3D 보행 위험 지도 위에 그린 화면"></a>
+    <a href="{{ base }}/3d/?p={{ ex.pid }}&amp;s={{ exr.school }}"><picture><source type="image/webp" srcset="{{ base }}/3d/preview-720.webp 720w, {{ base }}/3d/preview.webp 1200w" sizes="(min-width:1180px) 560px, 100vw"><img src="{{ base }}/3d/preview.jpg" width="1200" height="675" fetchpriority="high" decoding="async" alt="{{ exr.schoolName }} 정문에서 {{ ex.name }}까지 가는 두 길을 GROV-3D 보행 위험 지도 위에 그린 화면"></picture></a>
     <figcaption><b>{{ exr.schoolName }} 정문에서 {{ ex.name }}까지</b>이번 주 AI가 추천한 학원으로 가는 길을 GROV-3D에서 본 모습입니다. 기둥이 높고 붉을수록 보행사고 위험 등급이 높은 50m 칸입니다. GROV-3D는 이 서비스를 만든 사람이 연구해 온 전국 보행 위험 3D 지도이고, 그 위에 GenRank.com API의 측정값을 얹었습니다.<br><a class="go" href="{{ base }}/3d/?p={{ ex.pid }}&amp;s={{ exr.school }}">이 길을 3D에서 따라가기</a> <a href="{{ video }}" rel="noopener">2분 시연 영상</a><small class="from">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ m.u('/e/' ~ uq(exq.eslug), '브랜드 페이지') }} · {{ m.u('/q/' ~ exq.slug, '질문 페이지') }}</small></figcaption>
   </figure>{% endif %}
 </section>
