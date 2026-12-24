@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""같이 걷기(/go/) 자동 점검 — 만든 화면을 휴대폰 크기 브라우저에 띄우고, 가짜 위치를 길 위에 놓아 가며 알림이 바뀌는지 본다.
+"""같이 걷기(/go/)와 첫 화면의 ‘미리 걸어 보기’ 자동 점검 — 만든 화면을 휴대폰 크기 브라우저에 띄우고, 가짜 위치를 길 위에 놓아 가며 알림이 바뀌는지 본다.
 결과는 docs/go-report.md 에 적는다.
 
   python tests/go_check.py --base /hakwon-gil          (site/render.py 다음에. 배포 전에 GitHub Actions 에서도 돈다)
@@ -15,6 +15,9 @@
   - 위치 권한이 없으면                       ‘위치 권한이 꺼져 있습니다’ 와 미리 보기 안내
   - 말로 알림                                시작할 때, 30m 앞, 구간에 들어설 때, 도착할 때 읽는 문장(브라우저의 말하기 기능을 가로채 받아 적는다). 끄면 말하지 않는다
   - 걷지 않고 미리 보기                      끝까지 가서 ‘도착했습니다’, 도중에 빨간 판이 위험 구간 수만큼 켜진다
+  - 끝까지 걸으면                            그 길의 ‘아이와 같이 걸어 봤다’에 표시되고(학원 화면의 체크), 걷던 길을 기기에 기억한다
+  - 다시 온 사람의 첫 화면                    저장한 학교의 이번 주 변화와 걷던 길(‘다시 걷기’)이 학교 찾기보다 위에 나온다
+  - 첫 화면의 ‘이 길 미리 걸어 보기’           누르기 전에는 길 자료를 받지 않고 미리 그린 띠만 보인다 → 누르면 그 자리에서 끝까지 따라가며 같은 알림과 말이 나온다
   - 휴대폰 화면                              390px·360px 에서 가로 넘침 없음, 누르는 것 44px 이상
   - 스크립트 오류 0건                         같이 걷기 화면과, 같은 app.js 를 쓰는 첫 화면·계산 방법·학교·학원 화면에서
 브라우저가 없으면 건너뛴다(종료 코드 0).
@@ -82,6 +85,7 @@ def main():
         print("go_check: 브라우저나 dist/go/ 가 없어 건너뜁니다"); return 0
     pid, sid = re.search(r'id="go" data-p="([^"]+)" data-s="([^"]*)"', (dist / "go/index.html").read_text(encoding="utf-8")).groups()
     W = walk(dist, pid, sid)
+    place_slug = json.load(open(dist / f"data/p/{pid}.json", encoding="utf-8"))["url"].rstrip("/").rsplit("/", 1)[1]      # 학원 화면 주소의 마지막 마디(이미 % 로 적혀 있다)
     base = serve(dist, a.base); rows = []; bad = 0
 
     def check(name, ok, got):
@@ -130,6 +134,20 @@ def main():
         said = pg.evaluate("window.__said")
         need = ["걷기 알림을 시작합니다.", "지금 사고 위험 구간입니다.", "도착했습니다."] + (["미터 앞부터 사고 위험 구간입니다."] if s0 > 45 else [])
         check("말로 알림", all(any(n in t for t in said) for n in need), " / ".join(said))
+        todo = json.loads(pg.evaluate("localStorage.getItem('hg.todo')") or "{}"); last = json.loads(pg.evaluate("localStorage.getItem('hg.last')") or "{}")
+        check("끝까지 걸으면", "walked" in todo.get(f"{pid}.{sid}", []) and last.get("p") == pid and "표시해 두었습니다" in pg.inner_text("#goState"),
+              f"{pg.inner_text('#goState')} · 기억한 길: {last.get('from', '')} → {last.get('to', '')}")
+        pg.goto(f"{base}/e/{place_slug}/", wait_until="load"); pg.wait_for_timeout(400)
+        ticked = pg.evaluate(f"""() => {{ const b = document.querySelector('.todo[data-todo="{pid}.{sid}"] input[value=walked]'); return !!b && b.checked; }}""")
+        pg.goto(f"{base}/s/{sid}/", wait_until="load"); pg.click("#save"); pg.wait_for_timeout(300)
+        badge = pg.evaluate(f"""() => {{ const e = document.querySelector('li[data-key="{pid}.{sid}"] .done'); return e ? e.innerText : ''; }}""")
+        pg.goto(f"{base}/", wait_until="load"); pg.wait_for_timeout(900)
+        back = pg.evaluate(r"""() => { const s = document.querySelector('#saved'), f = document.querySelector('#find'), a = s.querySelector('.last a');
+          return { on: document.documentElement.classList.contains('back'), above: s.getBoundingClientRect().bottom <= f.getBoundingClientRect().top + 1, shown: s.offsetHeight > 0,
+                   text: s.innerText.replace(/\s+/g, ' ').trim(), href: a ? a.getAttribute('href') : '' }; }""")
+        check("다시 온 사람의 첫 화면", ticked and back["on"] and back["shown"] and back["above"] and W["school"] in back["text"] and "다시 걷기" in back["text"] and pid in back["href"]
+              and "측정분입니다" in back["text"] and "확인" in badge,
+              f"학원 화면의 ‘아이와 같이 걸어 봤다’ {'표시됨' if ticked else '표시 안 됨'} · 학교 목록 ‘{badge}’ · 첫 화면 맨 위: {back['text'][:150]}")
         ctx.close()
         # ---- 2. 위치 권한이 없을 때
         ctx = b.new_context(viewport={"width": 360, "height": 740}); ctx.add_init_script(SPEECH)
@@ -155,6 +173,27 @@ def main():
               f"{' → '.join(seen)} (위험 구간 {len(W['runs'])}곳)")
         check("말로 알림을 끄면", pg.evaluate("window.__said.length") == 0 and pg.evaluate("localStorage.getItem('hg.say')") == "false", "미리 보기 동안 읽은 문장 0개 · 끈 것을 기기에 기억")
         ctx.close()
+        # ---- 3-2. 첫 화면의 ‘이 길 미리 걸어 보기’: 누를 때 길을 읽고, 그 자리에서 끝까지 따라간다
+        ctx = b.new_context(viewport={"width": 390, "height": 844}); ctx.add_init_script(SPEECH)
+        pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
+        got = []; pg.on("request", lambda r: got.append(r.url) if "/data/p/" in r.url else None)
+        pg.goto(f"{base}/", wait_until="load"); pg.wait_for_timeout(600)
+        before = {"req": len(got), "segs": pg.locator("#goRoad i").count(), "idle": pg.inner_text("#goNow")}
+        pg.click("#goDemo"); seen = []
+        limit = time.time() + max(120, 4 * W["total"] / 9.6)
+        while time.time() < limit:
+            g = pg.evaluate(BOARD)
+            if not seen or seen[-1] != g["kind"]:
+                seen.append(g["kind"])
+            if g["kind"] == "done":
+                break
+            pg.wait_for_timeout(150)
+        said = pg.evaluate("window.__said"); state = pg.inner_text("#goState")
+        check("첫 화면의 ‘이 길 미리 걸어 보기’", before["req"] == 0 and before["segs"] >= 3 and len(got) == 1 and seen[-1] == "done" and seen.count("hot") == len(W["runs"])
+              and "near" in seen and any("미터 앞부터 사고 위험 구간입니다" in t for t in said) and any("도착했습니다" in t for t in said) and "미리 보기가 끝났습니다" in state
+              and pg.locator("#goRoad i").count() == before["segs"],
+              f"누르기 전: 길 자료 요청 {before['req']}건, 미리 그린 띠 {before['segs']}칸, ‘{before['idle']}’ → 누른 뒤: 요청 {len(got)}건, {' → '.join(seen)} · 읽은 문장 {len(said)}개 · {state}")
+        ctx.close()
         # ---- 4. 없는 학원
         ctx = b.new_context(viewport={"width": 390, "height": 844}); pg = ctx.new_page()
         pg.goto(f"{base}/go/?p=nope&s=nope"); pg.wait_for_selector("#goRetry", timeout=20000)
@@ -171,7 +210,7 @@ def main():
         check("스크립트 오류", not errs, f"{len(errs)}건 (같이 걷기와 다른 화면 {len(others)}곳)")
         b.close()
 
-    out = ["# 같이 걷기(/go/) 자동 점검", "",
+    out = ["# 같이 걷기(/go/)와 첫 화면의 ‘미리 걸어 보기’ 자동 점검", "",
            f"`python tests/go_check.py` 가 {datetime.date.today()} 에 만든 화면(dist/go/)을 Chrome 390×844 에 띄우고, 가짜 위치를 길 위에 놓아 가며 본 결과입니다. 배포 전에 GitHub Actions 에서도 같은 점검이 돕니다(어기면 배포하지 않음). "
            f"본 길: {W['school']} 정문 → {W['name']} (`/go/?p={pid}&s={sid}`), {W['len']}m, 위험 상위 3% 구간 {len(W['runs'])}곳.", "",
            "| 본 것 | 결과 | 값 |", "|---|---|---|"] + rows

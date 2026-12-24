@@ -1,12 +1,14 @@
 {% extends "base.html" %}{% import "_m.html" as m %}{% import "_walk.html" as w %}
-{# 첫 화면. 순서: 한 줄 설명 → 학교 찾기(바로 보기 포함) → GROV-3D에서 본 이번 주 길(넓은 화면에서는 오른쪽) →
-   보호구역이 끝나는 곳(GROV 연구의 학교 근접 곡선 × 이번 주 AI가 부른 학원의 거리) → 이번 주 실제 길 하나(결과와 ‘이제 할 일’을 그대로) → 이번 주 숫자 → 지역 #}
+{# 첫 화면. 순서: 한 줄 설명 → (다시 온 사람이면 저장한 학교의 이번 주 변화) → 학교 찾기(바로 보기 포함) → 무엇이 나오는지 두 문장 → 이번 주 발견
+   → GROV-3D에서 본 이번 주 길(넓은 화면에서는 오른쪽) → 이번 주 실제 길 하나(눌러서 미리 걸어 보기, 결과와 ‘이제 할 일’을 그대로)
+   → 보호구역이 끝나는 곳(GROV 연구의 학교 근접 곡선 × 이번 주 AI가 부른 학원의 거리) → 이번 주 숫자 → 지역.
+   한 줄 설명 바로 아래가 학교 입력 칸이다: 설명을 읽지 않고도 학교 이름부터 넣을 수 있게. #}
 {% block main %}
 <section class="hero">
   <h1>AI가 추천한 학원까지, 아이가 걷는 길의 위험 구간을 보여 줍니다.</h1>
-  <p class="lede">아이 학교를 고르면, 이번 주 AI {{ nModels }}곳이 이름 부른 학원까지 정문에서 걷는 길을 50m 단위로 봅니다. 그 길을 걸을 때는 위험 구간 앞에서 휴대폰이 진동과 말로 알립니다.</p>
+  <div id="saved" class="saved" role="status"></div>
   <form id="find" class="find" role="search" autocomplete="off" onsubmit="return false">
-    <label for="q">초등학교 이름</label>
+    <label for="q">아이가 다니는 초등학교</label>
     <div class="row"><input id="q" name="q" type="search" inputmode="search" placeholder="예: 둔산초" aria-describedby="findState" aria-controls="hits">
     <button type="button" class="btn" id="near">내 위치에서 가까운 학교</button></div>
     <p id="findState" class="state" role="status">학교 이름을 두 글자 이상 넣으면 바로 찾습니다.</p>
@@ -14,16 +16,35 @@
     <p class="quick"><b>글자를 치지 않고 바로 보기</b><span class="regs">{% for q in quick %}<a href="{{ base }}/s/{{ q.id }}/">{{ q.name }} <small>{{ q.where }} · {{ q.n }}곳</small></a>{% endfor %}</span></p>
     <noscript><p class="state">이 검색은 스크립트가 필요합니다. 아래 <a href="{{ base }}/r/">지역 목록</a>에서 학교를 고를 수 있습니다.</p></noscript>
   </form>
-  <div id="saved" class="saved" hidden></div>
+  <p class="lede">학교를 고르면 이번 주 AI {{ nModels }}곳이 이름 부른 학원까지, 정문에서 걷는 길의 사고 위험 구간이 50m 단위로 나옵니다. 그 길을 아이와 걸을 때는 위험 구간 30m 앞에서 휴대폰이 진동하고 “30미터 앞부터 사고 위험 구간입니다”라고 말합니다.{% if exr %} <a href="#example">지금 미리 걸어 보기</a>{% endif %}</p>
   <p class="hook"><b>이번 주 발견</b> 학교에서 AI가 추천한 학원까지 가는 길의 <b>{{ zone.beyond }}%</b>는 학원이 정문에서 {{ zone.m }}m 밖, 어린이보호구역을 지정하는 범위 바깥에 있습니다. 길 위의 사고 위험 상위 3% 구간도 안쪽 {{ zone.inShare }}%에서 바깥 {{ zone.outShare }}%로 늘어납니다. <a href="#zone">거리별로 보기</a></p>
-  <p><b>같이 걷기</b> 아이와 그 길을 걸으면 사고 위험 상위 3% 구간 30m 앞과 들어설 때 휴대폰이 진동하고 “30미터 앞부터 사고 위험 구간입니다”라고 말합니다. <a href="{{ base }}/go/">걷지 않고 미리 보기</a></p>
-  <p class="fine">AI 답은 매주 바뀝니다. 이번 주 AI가 부른 이름 가운데 {{ '%.1f'|format(100 * churn.onlyNow / churn.pairs) }}%는 그 AI가 지난 3주 동안 한 번도 부르지 않던 곳이고, 4주 내내 부른 곳은 {{ '%.1f'|format(100 * churn.every / churn.pairs) }}%뿐입니다({{ '{:,}'.format(churn.pairs) }}쌍 기준). 최근 4주 만에 처음 불린 학원은 <b>{{ '{:,}'.format(newCount) }}곳</b>입니다. 학교를 저장해 두면 다음 측정({{ nextUpdate }} 무렵) 뒤 이 자리에서 새로 불린 곳만 알려 드립니다.</p>
+  <p class="again"><b>다음 측정은 {{ nextUpdate }} 무렵</b> AI 답은 매주 바뀝니다. 이번 주 AI가 부른 이름의 {{ '%.1f'|format(100 * churn.onlyNow / churn.pairs) }}%는 그 AI가 지난 3주 동안 부르지 않던 곳이고, 최근 4주 만에 처음 불린 학원이 {{ '{:,}'.format(newCount) }}곳입니다. 학교를 저장해 두면 다음에 열 때 이 화면 맨 위에 새로 불린 학원부터 나옵니다.</p>
   <p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · 카테고리 페이지 {% for r in leafRows %}{% if loop.first %}{{ m.u('/c/' ~ r.leaf, r.ko) }}{% else %} · <a href="{{ GR }}/c/{{ r.leaf }}" rel="noopener">{{ r.ko }}</a>{% endif %}{% endfor %} · 비율은 이 사이트의 계산</p>
   {% if exr %}<figure class="shot">
     <a href="{{ base }}/3d/?p={{ ex.pid }}&amp;s={{ exr.school }}"><picture><source type="image/webp" srcset="{{ base }}/3d/preview-720.webp 720w, {{ base }}/3d/preview.webp 1200w" sizes="(min-width:1180px) 560px, 100vw"><img src="{{ base }}/3d/preview.jpg" width="1200" height="675" fetchpriority="high" decoding="async" alt="{{ exr.schoolName }} 정문에서 {{ ex.name }}까지 가는 두 길을 GROV-3D 보행 위험 지도 위에 그린 화면"></picture></a>
     <figcaption><b>{{ exr.schoolName }} 정문에서 {{ ex.name }}까지</b>이번 주 AI가 추천한 학원으로 가는 길을 GROV-3D에서 본 모습입니다. 기둥이 높고 붉을수록 보행사고 위험 등급이 높은 50m 칸입니다. GROV-3D는 이 서비스를 만든 사람이 연구해 온 전국 보행 위험 3D 지도이고, 그 위에 GenRank.com API의 측정값을 얹었습니다.<br><a class="go" href="{{ base }}/3d/?p={{ ex.pid }}&amp;s={{ exr.school }}">이 길을 3D에서 따라가기</a> <a href="{{ video }}" rel="noopener">{{ videoLen }} 시연 영상</a><small class="from">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ m.u('/e/' ~ uq(exq.eslug), '브랜드 페이지') }} · {{ m.u('/q/' ~ exq.slug, '질문 페이지') }}</small></figcaption>
   </figure>{% endif %}
 </section>
+
+{% if exr %}
+<section id="example">
+  <h2>이번 주 실제 길 하나, 눌러서 미리 걸어 보기</h2>
+  <p><a href="{{ base }}/q/{{ exq.slug }}/">“{{ exq.text }}”</a>에 이번 주 AI {{ nModels }}곳 중 <b>{{ exq.models|length }}곳</b>({{ m.ai(exq.models) }})이 <a href="{{ ex.url }}">{{ ex.name }}</a>{{ (ex.name|eul)[ex.name|length:] }} 답에 넣었습니다. <a href="{{ exr.schoolUrl }}">{{ exr.schoolName }}</a> 아이가 정문에서 걸어가면 이렇습니다.</p>
+  {# 미리 걸어 보기: 같이 걷기(/go/)와 같은 계산(app.js 6)에 가상의 위치를 넣어, 알림이 울리는 자리를 이 화면에서 바로 보여 준다. 길 자료는 누를 때 읽는다 #}
+  <div id="go" class="try" data-p="{{ ex.pid }}" data-s="{{ exr.school }}" data-lazy>
+    <div class="board idle" id="goBoard" role="status" aria-live="assertive"><b id="goNow">정문에서 학원까지 {{ exr.short.len }}m</b><span id="goSub">사고 위험 상위 3% 구간이 {{ exHot }}곳, 모두 {{ exr.short.l3 }}m. 아래 버튼을 누르면 8배 빠르기로 따라가며, 알림이 울리는 자리에서 휴대폰이 진동하고 말합니다.</span></div>
+    <div class="strip"><div class="lane zl"><span class="ln" id="goLane">가장 짧은 길 · 학교에서 학원으로</span><div class="track"><div class="road" id="goRoad" style="--w:1">{{ exBand|safe }}</div><span class="end" id="goEnd">{{ exr.short.len }}m</span></div></div></div>
+    <p class="act"><button type="button" class="btn pri" id="goDemo">이 길 미리 걸어 보기</button><a class="btn" href="{{ base }}/go/?p={{ ex.pid }}&amp;s={{ exr.school }}">실제로 걸을 때 쓰는 화면</a></p>
+    <p class="opt"><label><input type="checkbox" id="goSay" checked> 말로도 알립니다</label> <small>누르면 소리가 납니다</small></p>
+    <p class="state" id="goState" role="status"></p>
+  </div>
+  {{ m.src(m.u('/e/' ~ uq(exq.eslug), '브랜드 페이지') ~ ' · ' ~ m.u('/q/' ~ exq.slug, '질문 페이지') ~ ' · 길과 위험 등급은 이 사이트의 계산') }}
+  {{ w.legend() }}
+  {{ w.walk(ex, exr) }}
+  {{ w.mapbox() }}
+  <p class="fine">학교를 고르면 그 학교에서 걸어갈 수 있는 학원마다 이 화면이 나옵니다. 같은 학교의 다른 학원: <a href="{{ exr.schoolUrl }}">{{ exr.schoolName }} {{ exn }}곳</a></p>
+</section>
+{% endif %}
 
 <section id="zone">
   <h2>보호구역이 끝나는 곳에서 사고가 다시 늘고, AI가 추천한 학원은 대부분 그 바깥에 있습니다</h2>
@@ -43,17 +64,6 @@
   <p class="src">보행사고 수준: GROV 연구(이민우)의 학교 근접 위험 곡선. 사고 자료는 정답으로만 쓰고, 인구·상가·교차로·도로 조건이 같은 칸끼리 견준 값이며 원인을 뜻하지 않습니다. <a href="{{ base }}/about/#grov">연구와 검증 방법</a><br>학원 위치: 출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ m.u('/r', '지역 질문 175개의 AI 답, 지역 목록') }} · 길 {{ '{:,}'.format(zone.walks) }}개 기준, 거리와 비율은 이 사이트의 계산</p>
 </section>
 
-{% if exr %}
-<section id="example">
-  <h2>이번 주 실제 길 하나</h2>
-  <p><a href="{{ base }}/q/{{ exq.slug }}/">“{{ exq.text }}”</a>에 이번 주 AI {{ nModels }}곳 중 <b>{{ exq.models|length }}곳</b>({{ m.ai(exq.models) }})이 <a href="{{ ex.url }}">{{ ex.name }}</a>{{ (ex.name|eul)[ex.name|length:] }} 답에 넣었습니다. <a href="{{ exr.schoolUrl }}">{{ exr.schoolName }}</a> 아이가 정문에서 걸어가면 이렇습니다.</p>
-  {{ m.src(m.u('/e/' ~ uq(exq.eslug), '브랜드 페이지') ~ ' · ' ~ m.u('/q/' ~ exq.slug, '질문 페이지')) }}
-  {{ w.legend() }}
-  {{ w.walk(ex, exr) }}
-  {{ w.mapbox() }}
-  <p class="fine">학교를 고르면 그 학교에서 걸어갈 수 있는 학원마다 이 화면이 나옵니다. 같은 학교의 다른 학원: <a href="{{ exr.schoolUrl }}">{{ exr.schoolName }} {{ exn }}곳</a></p>
-</section>
-{% endif %}
 
 <section id="facts">
   <h2>이번 주 데이터가 말하는 것</h2>

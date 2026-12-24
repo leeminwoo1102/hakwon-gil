@@ -11,7 +11,9 @@
 """
 import json, os, sys, time, pathlib, urllib.request, urllib.error
 
-BASE = "https://www.genrank.com/api/v2"
+_ALT = os.environ.get("GENRANK_API_BASE", "")
+# 점검(tests/weekly_check.py)은 가짜 API를 쓴다. 이 컴퓨터 안의 주소일 때만 받는다 — 키가 GenRank.com 밖으로 나가지 않게
+BASE = _ALT if _ALT.startswith("http://127.0.0.1:") else "https://www.genrank.com/api/v2"
 LEAVES = [
     "services-education-english",
     "services-education-math",
@@ -21,7 +23,7 @@ LEAVES = [
 ]
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RAW = pathlib.Path(os.environ.get("GENRANK_RAW") or ROOT / "raw")   # set GENRANK_RAW to keep each week apart
-MIN_GAP = 2.3  # seconds between calls: stays under 30 requests a minute
+MIN_GAP = float(os.environ.get("GENRANK_MIN_GAP", "2.3"))  # seconds between calls: stays under 30 requests a minute
 
 
 def key():

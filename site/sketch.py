@@ -1,7 +1,10 @@
-"""길 하나를 그리고 말로 옮기는 세 함수 (render.py 가 길마다 부른다).
+"""길 하나를 그리고 말로 옮기는 함수들 (render.py 가 길마다 부른다).
 
 strip(place, route)   길 띠 그림: 정문에서 학원까지를 한 줄로 펴고 거리에 맞춰 위험 구간을 칠한다(상위 3% 빨강, 7% 주황, 20% 노랑).
                       세로선은 정문에서 직선 300m(어린이보호구역 지정 기준 거리)를 넘는 지점. 가장 짧은 길과 돌아가는 길을 같은 자로 견준다.
+band(place, route)    ‘미리 걸어 보기’ 판의 길 띠(첫 화면): 스크립트가 길을 읽기 전부터 보이게 미리 그려 둔다. app.js 6 의 build() 와 같은 그림
+fan(rows, spot)       학교 한 곳에서 가는 길 전부를 한 장에(학교 화면 맨 위): 정문에서 학원마다 가는 가장 짧은 길, 그 길의 위험 상위 3% 구간, 300m 원,
+                      길이 가장 많이 겹치는 칸. 동그라미는 아래 목록의 그 학원 줄로 가는 링크
 sketch(place, route)  약도 SVG: 위험 격자(상위 3% 빨간 빗금, 7% 주황 빗금), 가장 짧은 길(먹선), 그 길의 상위 3% 구간(빨간 굵은 선),
                       돌아가는 길(점선), 학교 정문(노란 네모), 학원(동그라미), 정문에서 300m 원, 100m 자
 advice(route)         ‘이 길이라면 물어볼 것’: 그 길의 숫자(위험 구간 길이, 신호 없는 횡단 수, 보도 없는 구간, 돌아가면 줄어드는 양)로 만든 문장
@@ -63,6 +66,19 @@ def mini(place, route, longest):
             f'aria-label="가장 짧은 길 {route["short"]["len"]}m 가운데 위험 상위 3% 구간 {route["short"]["l3"]}m">{segs}{mark}</span>')
 
 
+def band(place, route):
+    """Inner HTML of the walk-along band for the shortest walk, drawn at build time: the first screen shows it before any script has read the walk.
+    Same marks as build() in app.js section 6: runs by risk level, the dashed line where the walk passes 300 m from the gate, the dot that walks."""
+    kx = 111320.0 * math.cos(math.radians(place["lat"])); ky = 110540.0
+    runs, total, far = _runs(route["shortLine"], kx, ky)
+    segs = "".join(f'<i class="l{lv}" style="flex-grow:{max(1, round(d))}"></i>' for lv, d in runs)
+    mark = ""
+    if far is not None and 1 < far < total - 1:
+        at = 100 * far / total
+        mark = f'<u class="{"l" if at < 14 else "r" if at > 76 else ""}" style="left:{at:.1f}%"><em>정문에서 300m</em></u>'
+    return segs + mark + '<b class="me" style="left:0%"></b>'
+
+
 def sketch(place, route, w=340, h=210):
     """Inline SVG of one walk: risk cells, the shortest walk, the safer walk, the two ends."""
     lat0, lon0 = place["lat"], place["lon"]
@@ -106,6 +122,45 @@ def sketch(place, route, w=340, h=210):
     out.append(f'<circle class="door" cx="{X(ex)}" cy="{Y(ey)}" r="6"/><text x="{X(ex) + 9}" y="{Y(ey) + 4}">학원</text>')
     bar = 100 * s
     out.append(f'<path class="scale" d="M10,{h - 10}h{round(bar, 1)}"/><text class="sc" x="10" y="{h - 14}">100m</text></svg>')
+    return "".join(out)
+
+
+def fan(rows, spot=None, w=340, h=236):
+    """Inline SVG of every shortest walk from one school gate: the gate, each academy as a dot that links to its row in the list below,
+    the top-3 % stretches in red, the 300 m circle, and the 50 m cell where most walks overlap. rows = [(place, route)], nearest first."""
+    lon0, lat0 = rows[0][1]["shortLine"][0][0], rows[0][1]["shortLine"][0][1]          # 정문: 길의 첫 점
+    kx = 111320.0 * math.cos(math.radians(lat0)); ky = 110540.0
+    lines = [[((q[0] - lon0) * kx, (q[1] - lat0) * ky, q[2]) for q in r["shortLine"]] for _, r in rows]
+    xs = [q[0] for ln in lines for q in ln] + [0.0]; ys = [q[1] for ln in lines for q in ln] + [0.0]
+    pad = 60
+    x0, x1, y0, y1 = min(xs) - pad, max(xs) + pad, min(ys) - pad, max(ys) + pad
+    if (x1 - x0) / w < (y1 - y0) / h:                       # 그림 틀에 맞춰 좁은 쪽을 넓힌다
+        mid = (x0 + x1) / 2; half = (y1 - y0) / h * w / 2; x0, x1 = mid - half, mid + half
+    else:
+        mid = (y0 + y1) / 2; half = (x1 - x0) / w * h / 2; y0, y1 = mid - half, mid + half
+    s = w / (x1 - x0)
+
+    def X(x): return round((x - x0) * s, 1)
+    def Y(y): return round(h - (y - y0) * s, 1)
+    n3 = sum(1 for _, r in rows if r["short"]["l3"] > 0)
+    out = [f'<svg class="sketch fan" viewBox="0 0 {w} {h}" role="img" aria-label="{rows[0][1]["schoolName"]} 정문에서 학원 {len(rows)}곳까지 가는 가장 짧은 길. '
+           f'{n3}곳은 가는 길에 사고 위험 상위 3% 구간이 있습니다">',
+           f'<circle class="zone" cx="{X(0)}" cy="{Y(0)}" r="{round(ZONE_M * s, 1)}"/>']
+    hot = []
+    for ln in lines:
+        out.append('<polyline class="way" points="' + " ".join(f"{X(q[0])},{Y(q[1])}" for q in ln) + '"/>')
+        hot += [f"M{X(a[0])},{Y(a[1])}L{X(b[0])},{Y(b[1])}" for a, b in zip(ln, ln[1:]) if max(a[2], b[2]) == 3]
+    if hot:
+        out.append(f'<path class="hot" d="{"".join(sorted(set(hot)))}"/>')
+    if spot:                                               # 길이 가장 많이 겹치는 위험 칸(50m): 먼저 고칠 자리의 첫째
+        cx, cy = (spot["lon"] - lon0) * kx, (spot["lat"] - lat0) * ky; side = round(max(11.0, 50 * s), 1)   # 작은 그림에서도 보이게 11px 아래로는 줄이지 않는다
+        out.append(f'<rect class="spot" x="{round(X(cx) - side / 2, 1)}" y="{round(Y(cy) - side / 2, 1)}" width="{side}" height="{side}"><title>가는 길 {spot["n"]}개가 겹치는 위험 상위 3% 칸</title></rect>')
+    for (p, r), ln in zip(rows, lines):
+        ex, ey = ln[-1][0], ln[-1][1]
+        out.append(f'<a href="#p-{p["pid"]}"><circle class="door" cx="{X(ex)}" cy="{Y(ey)}" r="4"><title>{p["name"]} · {r["short"]["len"]}m</title></circle></a>')
+    out.append(f'<rect class="gate" x="{X(0) - 5}" y="{Y(0) - 5}" width="10" height="10"/><text x="{X(0) + 9}" y="{Y(0) - 7}">정문</text>')
+    unit = 200 if 200 * s <= w * 0.45 else 100
+    out.append(f'<path class="scale" d="M10,{h - 10}h{round(unit * s, 1)}"/><text class="sc" x="10" y="{h - 14}">{unit}m</text></svg>')
     return "".join(out)
 
 

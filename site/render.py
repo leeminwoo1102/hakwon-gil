@@ -9,7 +9,7 @@ from urllib.parse import quote
 import numpy as np
 import page_meta as M
 import typecut
-from sketch import sketch, strip, mini, advice
+from sketch import sketch, strip, mini, band, fan, advice
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from pyproj import Transformer
 
@@ -236,7 +236,8 @@ def main():
             ko = next(q["leafKo"] for q in snap["questions"] if q["leaf"] == lf)
             leaf_rows.append({"leaf": lf, "ko": ko, "located": g["located"], "named": g["named"], "top3": pct(g["top3"], g["located"]),
                               "base": g["base"], "baseTop3": pct(g["baseTop3"], g["base"])})
-    env.globals.update(head=head, leafRows=leaf_rows, status=status)
+    wl = ROOT / "work/weeks.json"                                          # 읽은 주의 기록 (pipeline/weekly.py 의 remember)
+    env.globals.update(head=head, leafRows=leaf_rows, status=status, weeksLog=json.load(open(wl)) if wl.exists() else [])
     env.globals.update(zone=F["zone"], RS=json.load(open(ROOT / "inputs/research.json", encoding="utf-8")))   # 연구 요약값과 300m 안팎 비교
 
     # ---- place pages + map data
@@ -296,7 +297,7 @@ def main():
              M.school(meta["name"], school_where(meta["address"]), len(lst), hot,
                       f"{near_p['name']}({near_r['short']['min']}분)", beyond),
              [("학원 가는 길", "/"), (regions[reg]["label"], f"/r/{reg}/"), (meta["name"], f"/s/{sid}/")],
-             s=meta, rows=lst, hot=hot, beyond=beyond, zs=zs, spots=sp, region=regions[reg], mini=mini, longest=max(r["short"]["len"] for _, r in lst), nNew=sum(1 for p, _ in lst if p["new"]), nSteady=sum(1 for p, _ in lst if p["steady"]),
+             s=meta, rows=lst, hot=hot, beyond=beyond, zs=zs, spots=sp, region=regions[reg], mini=mini, fan=fan([t for t in lst if not t[1].get("round")] or lst, sp["spots"][0] if sp and sp["spots"] else None), longest=max(r["short"]["len"] for _, r in lst), nNew=sum(1 for p, _ in lst if p["new"]), nSteady=sum(1 for p, _ in lst if p["steady"]),
              leafs=sorted({l for p, _ in lst for l in p["leaves"]}),
              askedOf=[m for m in models if any(m in p["models"] for p, _ in lst)])      # 이 학교 근처 학원을 이번 주 부른 AI
     json.dump({"week": week, "schools": index}, open(DIST / "data/schools.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
@@ -341,15 +342,36 @@ def main():
     emit("/c/", "categories.html", M.categories_index(), [("학원 가는 길", "/"), ("종목", "/c/")])
 
     # ---- home, about
-    # 첫 화면의 ‘이번 주 실제 길 하나’를 고르는 규칙 (매주 데이터에서 다시 고른다):
-    #   AI 2곳 이상이 부른 태권도장·미술·음악학원, 상호명이 그대로 일치, 성인 대상 제외, 정문에서 600m(10분) 안,
-    #   90m 안쪽으로 돌면 위험 상위 3% 구간이 가장 많이 줄고, 돌아가는 길의 신호 없는 횡단이 늘지 않는 길,
-    #   가장 짧은 길이 직선거리의 1.6배 안(보행망이 끊겨 크게 도는 길은 예시로 쓰지 않는다)
+    # 첫 화면의 ‘이번 주 실제 길 하나’ = 첫 화면에서 눌러 보는 ‘미리 걸어 보기’ = 같이 걷기(/go/)가 주소 없이 열렸을 때의 길 = 첫 화면 3D 그림의 길.
+    # 매주 데이터에서 다시 고른다. 걸으면서 알림이 여러 번 바뀌고, 조금 돌면 위험 구간이 줄어드는 것이 띠 그림에서 바로 보이는 길:
+    #   AI 2곳 이상이 부른 태권도장·미술·음악학원, 상호명이 그대로 일치, 성인 대상 제외,
+    #   걷는 길 350~700m(보행망이 끊겨 크게 도는 길 제외), 위험 상위 3% 구간이 두 군데 이상이고 길의 15~45%,
+    #   첫 위험 구간이 정문에서 60m 넘게 떨어져 있어 ‘30m 앞’ 알림이 먼저 울리는 길,
+    #   90m 안쪽으로 돌면 그 구간이 줄고 신호 없는 횡단이 늘지 않는 길 가운데 (줄어드는 위험 구간 − 더 걷는 거리)가 가장 큰 것.
     young = {"태권도장", "미술학원", "음악학원"}
-    cands = [(r["short"]["l3"] - r["safe"]["l3"], len(p["models"]), p["name"], p, r) for p in places
+
+    def hot_runs(line):
+        lv = [max(a[2], b[2]) for a, b in zip(line, line[1:])]
+        return sum(1 for i, v in enumerate(lv) if v == 3 and (i == 0 or lv[i - 1] != 3))
+
+    def first_hot(p, line):
+        """정문(길의 첫 점)에서 첫 위험 상위 3% 구간까지 걷는 거리 m. 없으면 None."""
+        kx = 111320.0 * math.cos(math.radians(p["lat"])); cum = 0.0
+        for a, b in zip(line, line[1:]):
+            if max(a[2], b[2]) == 3:
+                return cum
+            cum += math.hypot((b[0] - a[0]) * kx, (b[1] - a[1]) * 110540.0)
+        return None
+    cands = [(r["short"]["l3"] - r["safe"]["l3"] - (r["safe"]["len"] - r["short"]["len"]), len(p["models"]), p["name"], p, r) for p in places
              if not p["adult"] and len(p["models"]) >= 2 and p["match"] == "exact" and set(p["leaves"]) <= young
-             for r in p["routes"] if "safe" in r and r["short"]["len"] <= 600 and r["safe"]["len"] - r["short"]["len"] <= 90
-             and r["safe"]["unsig"] <= r["short"]["unsig"] and r["short"]["len"] <= 1.6 * r.get("crow", 0)]
+             for r in p["routes"] if "safe" in r and not r.get("round") and 350 <= r["short"]["len"] <= 700
+             and 0.15 <= r["short"]["l3"] / r["short"]["len"] <= 0.45 and hot_runs(r["shortLine"]) >= 2 and (first_hot(p, r["shortLine"]) or 0) >= 60
+             and r["safe"]["l3"] < r["short"]["l3"] and 0 <= r["safe"]["len"] - r["short"]["len"] <= 90 and r["safe"]["unsig"] <= r["short"]["unsig"]]
+    if not cands:      # 그런 길이 없는 주: 돌면 위험 구간이 가장 많이 줄어드는 가까운 길
+        cands = [(r["short"]["l3"] - r["safe"]["l3"], len(p["models"]), p["name"], p, r) for p in places
+                 if not p["adult"] and len(p["models"]) >= 2 and p["match"] == "exact" and set(p["leaves"]) <= young
+                 for r in p["routes"] if "safe" in r and r["short"]["len"] <= 600 and r["safe"]["len"] - r["short"]["len"] <= 90
+                 and r["safe"]["unsig"] <= r["short"]["unsig"] and r["short"]["len"] <= 1.6 * r.get("crow", 0)]
     if not cands:
         cands = [(0, len(p["models"]), p["name"], p, p["routes"][0]) for p in places if p["routes"]]
     _, _, _, ex, exr = max(cands, key=lambda t: t[:3])
@@ -361,21 +383,14 @@ def main():
             best_by_sido[k] = {"id": sid, "name": sch_meta[sid]["name"], "where": lab, "n": len(lst)}
     quick = sorted(best_by_sido.values(), key=lambda q: -q["n"])[:6]
     gaps = [dict(g, label=regions[g["region"]]["label"]) for g in F.get("gaps", []) if g["region"] in regions]
+    exHot = hot_runs(exr["shortLine"]) if exr else 0
     emit("/", "home.html", M.home(head, len(models)),
-         [("학원 가는 길", "/")], ex=ex, exr=exr, exq=ex["qs"][0], exn=len(schools.get(exr["school"], [])) if exr else 0, regs=reg_rows, quick=quick, newCount=sum(1 for p in places if p["new"]),
+         [("학원 가는 길", "/")], ex=ex, exr=exr, exq=ex["qs"][0], exn=len(schools.get(exr["school"], [])) if exr else 0, exHot=exHot, exBand=band(ex, exr) if exr else "",
+         regs=reg_rows, quick=quick, newCount=sum(1 for p in places if p["new"]),
          z=F.get("z"), gaps=gaps,
          byCount=F["byCount"], byModel=F["byModel"], trendZ=F["countTrendZ"], top=F["byCount"][-1], one=F["byCount"][0],
          churn=F["churn"], sp=SP["stats"], spTop=SP["top"][0])
-    # 같이 걷기(걸으면서 알림): 주소에 길이 없으면 여는 예시. 알림이 여러 번 바뀌는 길을 고른다 —
-    # 350~700m, 위험 상위 3% 구간이 두 군데 이상이고 길의 20~45%, 돌아가는 길이 있는 것 가운데 AI가 가장 많이 부른 학원.
-    def hot_runs(line):
-        lv = [max(a[2], b[2]) for a, b in zip(line, line[1:])]
-        return sum(1 for i, v in enumerate(lv) if v == 3 and (i == 0 or lv[i - 1] != 3))
-    cand = [(p, r) for p in places for r in p["routes"]
-            if not r.get("round") and r.get("safe") and 350 <= r["short"]["len"] <= 700
-            and 0.20 <= r["short"]["l3"] / r["short"]["len"] <= 0.45 and hot_runs(r["shortLine"]) >= 2]
-    gop, gor = max(cand, key=lambda c: (len(c[0]["models"]), -c[1]["short"]["len"], c[0]["pid"])) if cand else (ex, exr)
-    emit("/go/", "go.html", M.go(), [("학원 가는 길", "/"), ("같이 걷기", "/go/")], ex=gop, exr=gor)
+    emit("/go/", "go.html", M.go(), [("학원 가는 길", "/"), ("같이 걷기", "/go/")], ex=ex, exr=exr)
     emit("/about/", "about.html", M.about(),
          [("학원 가는 길", "/"), ("계산 방법", "/about/")], sp=SP["stats"], stats=json.load(open(ROOT / "work/venues.json", encoding="utf-8"))["stats"])
 

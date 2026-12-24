@@ -37,11 +37,12 @@ small{font-size:13px}                      /* nothing on screen goes below 13px 
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .hook :focus-visible,.shot :focus-visible,.mapbox :focus-visible,footer :focus-visible{outline-color:var(--sign)}
 h1{font-size:clamp(28px,6.8vw,46px);line-height:1.16;letter-spacing:-.045em;margin:var(--s2) 0 var(--s4);font-weight:900;text-wrap:balance}
-h2{font-size:23px;line-height:1.3;letter-spacing:-.03em;margin:var(--s6) 0 var(--s3);padding-top:14px;border-top:4px solid var(--ink);font-weight:900}
+h2{font-size:23px;line-height:1.3;letter-spacing:-.03em;margin:var(--s6) 0 var(--s3);padding-top:14px;border-top:4px solid var(--ink);font-weight:900;text-wrap:balance}
 h3{font-size:19px;letter-spacing:-.02em;margin:0 0 var(--s2);font-weight:900}
 h4{font-size:15px;margin:20px 0 var(--s1);font-weight:700}
 p{margin:0 0 var(--s3)}
 .lede{font-size:19px;max-width:34em}
+.find+.lede{margin-top:var(--s4)}          /* first screen: the two sentences come after the search, not before it */
 .crumbs{font-size:14px;color:var(--mute)}.crumbs a{color:var(--mute)}
 .fine{font-size:14px;color:var(--mute)}
 .src{font-size:13.5px;color:var(--mute);margin:10px 0 14px}
@@ -76,7 +77,7 @@ footer a{color:#fff}
 .find label{display:block;font-weight:900;font-size:18px;margin-bottom:6px}
 .find .row{display:flex;flex-wrap:wrap;gap:var(--s2)}
 .find input{flex:1 1 220px;font:inherit;font-size:19px;padding:var(--s3);border:2px solid var(--ink);border-radius:0;background:#fff;min-width:0;min-height:52px}
-.find .state{color:var(--ink)}
+.find .state{color:var(--ink);margin-top:6px}
 .hits{list-style:none;margin:0;padding:0;background:#fff}
 .hits li{border-top:1px solid var(--ink)}
 .hits li:first-child{border-top:2px solid var(--ink)}
@@ -91,6 +92,12 @@ footer a{color:#fff}
 .hook a{color:#fff}
 .saved{border:2px solid var(--ink);padding:var(--s3) 14px;margin:14px 0;background:#fff}
 .saved p{margin:var(--s2) 0 0}
+#saved{display:none}
+.back #saved{display:block;min-height:92px;margin:var(--s4) 0 0;border-width:3px}   /* someone who has been here before: their school comes before the search. */
+.back-s #saved{min-height:316px}                                                     /* The <head> script sets .back before the first paint and these heights hold the room, so nothing moves when the box fills */
+#saved .state{min-height:5.1em}#saved .act{margin:10px 0 0}
+#saved .last{font-size:15px}
+.again{font-size:15.5px;margin-top:14px}.again b{display:block;font-weight:900}
 .rows .fresh{background:var(--sign);padding:0 4px}
 .regs{display:flex;flex-wrap:wrap;gap:6px}
 .regs a{border:2px solid var(--ink);padding:5px 10px;text-decoration:none;background:#fff;font-size:15px;min-height:var(--tap);display:inline-flex;align-items:center;gap:6px}
@@ -191,6 +198,16 @@ select{font:inherit;padding:6px;border:2px solid var(--ink);border-radius:0;back
 .sketch .gate{fill:var(--sign);stroke:var(--ink);stroke-width:2}.sketch .door{fill:#fff;stroke:var(--ink);stroke-width:3}
 .sketch text{font-size:11px;font-weight:700;fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:3.5px}
 .sketch .scale{stroke:var(--ink);stroke-width:2}.sketch .sc{font-weight:400;font-size:9px}
+/* every walk from one school on one sheet (top of a school page) */
+.fanbox{margin:var(--s4) 0 var(--s3)}
+.fanbox .fan{border:2px solid var(--ink);max-height:none}
+.fan .way{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+.fan .hot{stroke-width:4.5}
+.fan .door{stroke-width:2}.fan a:hover .door,.fan a:focus .door{fill:var(--sign)}
+.fan .spot{fill:none;stroke:var(--ink);stroke-width:2.5}
+.fanbox figcaption{font-size:13.5px;display:flex;flex-wrap:wrap;gap:var(--s1) 14px;align-items:center;margin-top:var(--s2)}
+.k.gate{width:12px;background:var(--sign)}.k.door{width:12px;border-radius:50%}.k.spot{width:14px;height:14px;border-width:2.5px;vertical-align:-2px}
+.rows li:target{background:var(--sign);outline:8px solid var(--sign)}.rows li{scroll-margin-top:var(--s4)}
 .legend{font-size:13.5px;display:flex;flex-wrap:wrap;gap:var(--s1) 14px;align-items:center}
 .k{display:inline-block;width:22px;height:12px;border:2px solid var(--ink);vertical-align:-1px;margin-right:5px;background:#fff}
 .k.l3{background:var(--hot)}.k.l2{background:var(--warm)}.k.l1{background:var(--sign)}
@@ -215,6 +232,7 @@ select{font:inherit;padding:6px;border:2px solid var(--ink);border-radius:0;back
 /* 9. Phone-only rules: thumbs, one column, nothing sideways ------------------------------- */
 @media (max-width:520px){
   body{font-size:16.5px}
+  main{padding-top:20px}.home .find{margin-top:var(--s4)}   /* the school field sits high on the first screen */
   .band{gap:0 12px}.logo{font-size:20px}.band nav{gap:0 11px;font-size:14px}
   .find .row .btn,.act .btn{flex:1 1 100%}          /* full-width actions, stacked */
   .act.trio .btn{flex:1 1 calc(50% - 4px);padding-left:8px;padding-right:8px}
@@ -231,8 +249,11 @@ select{font:inherit;padding:6px;border:2px solid var(--ink);border-radius:0;back
 }
 
 /* 10. Wide screens: numbers get a column beside their sentence; sketch and table side by side */
+@media (min-width:521px){.back-s #saved{min-height:256px}}
 @media (min-width:620px){.facts li{grid-template-columns:230px minmax(0,1fr);gap:18px;align-items:center}.pair{grid-template-columns:1fr 1fr;gap:var(--s5)}}
 @media (min-width:760px){
+  .overview{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:0 var(--s5);align-items:start;margin:var(--s4) 0 var(--s2)}   /* school page: the sheet of walks beside its two numbers */
+  .overview .fanbox{margin:0}.overview .pair{grid-template-columns:minmax(0,1fr);margin:0}
   .walk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 var(--s5)}
   .walk>h3,.walk>.strip,.walk>.act,.walk>.next,.walk>.todo,.walk>h4,.walk>.tips{grid-column:1/-1}
   .walk>.sk{margin:0;align-self:start}
@@ -243,7 +264,7 @@ select{font:inherit;padding:6px;border:2px solid var(--ink);border-radius:0;back
   .home main>section{max-width:var(--col)}
   .home main>.hero{max-width:none;display:grid;grid-template-columns:minmax(0,13fr) minmax(0,11fr);gap:0 40px;align-items:start}
   .hero>*{grid-column:1}
-  .hero>.shot{grid-column:2;grid-row:1/span 6;margin-top:var(--s2)}
+  .hero>.shot{grid-column:2;grid-row:1/span 8;margin-top:var(--s2)}
 }
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 
@@ -258,6 +279,7 @@ select{font:inherit;padding:6px;border:2px solid var(--ink);border-radius:0;back
 .board.near{background:var(--sign)}
 .board.hot{background:var(--hot);border-color:var(--hot);color:#fff}
 .board.off{background:var(--road);border-color:var(--road);color:#fff}
+.try{margin:var(--s3) 0 var(--s2)}.try .board{margin-top:0;min-height:168px}.try .act{margin:10px 0 0}   /* the same board on the first screen: one walk to try without leaving */
 .who{min-height:3.1em;margin:var(--s3) 0 0;font-size:19px;font-weight:900;letter-spacing:-.02em;line-height:1.5}   /* two lines kept free: the names arrive with the data */
 #goRoad{height:26px}
 #goLane{min-height:1.5em}

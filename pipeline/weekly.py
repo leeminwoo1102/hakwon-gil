@@ -9,11 +9,12 @@
  3. 같은 주면 그대로 끝낸다                          저장한 응답을 계속 쓴다 (종료 코드 3)
  4. 새 주인데 일요일이면 다음 날로 미룬다              일요일 한도(하루 100건)로는 175건을 못 받는다 (종료 코드 4)
  5. 새 주면 175개 질문을 raw/{주}/ 에 다시 받고         fetch_genrank.py
-    이름·AI·동네 단서 → 위치 → 걷는 길 → 비율 순으로 다시 계산해 work/*.json 을 바꾼다 (종료 코드 0)
+    이름·AI·동네 단서 → 위치 → 걷는 길 → 비율 순으로 다시 계산해 work/*.json 을 바꾸고, 읽은 주를 work/weeks.json 에 적는다 (종료 코드 0)
  6. 다 못 받으면 work/status.json 에만 적고 지난 주 데이터는 그대로 둔다 (종료 코드 2) → 모든 화면 위에 알림
     다음 실행에서 API가 다시 답하면 그 알림을 지운다 (종료 코드 5)
 
 화면 쪽에서도 측정 주가 9일 넘게 묵으면 알린다 (site/assets/app.js).
+이 순서를 가짜 API로 돌려 보는 점검: tests/weekly_check.py → docs/weekly-report.md (같은 주 · 새 주 · 일요일 · 실패 · 회복 · 한도 초과 뒤 이어 받기).
 """
 import datetime, json, os, pathlib, subprocess, sys
 
@@ -41,8 +42,18 @@ def live_week(key, slug):
 
 
 def sunday():
-    now = datetime.datetime.now(datetime.timezone.utc)
+    fixed = os.environ.get("HAKWON_NOW")                 # 점검에서 요일을 바꿔 보는 데만 쓴다
+    now = datetime.datetime.fromisoformat(fixed) if fixed else datetime.datetime.now(datetime.timezone.utc)
     return 6 in (now.weekday(), (now + datetime.timedelta(hours=9)).weekday())   # UTC 로도, 한국 시간으로도
+
+
+def remember(week):
+    """읽은 주의 기록(work/weeks.json): 어느 주를 언제 몇 건 받아 바꿨는지. 화면의 ‘계산 방법’에 그대로 나온다."""
+    p = ROOT / "work/weeks.json"
+    log = json.loads(p.read_text()) if p.exists() else []
+    st = json.loads((ROOT / "work/status.json").read_text())
+    log = [x for x in log if x["week"] != week] + [{"week": week, "readAt": st["at"], "asked": st["asked"], "received": st["received"]}]
+    p.write_text(json.dumps(log[-26:], indent=1))
 
 
 def main():
@@ -73,6 +84,7 @@ def main():
         sys.exit(FAILED)
     for step in STEPS:
         subprocess.check_call([sys.executable, str(HERE / step)])
+    remember(live)
     print(f"week {live} stored in work/")
 
 
