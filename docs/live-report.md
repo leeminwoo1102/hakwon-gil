@@ -1,6 +1,6 @@
 # 배포된 주소 열어 보기
 
-`python tests/live_check.py https://leeminwoo1102.github.io/hakwon-gil` 가 2026-12-24 15:57 UTC 에 배포된 `sitemap.xml` 의 주소 3,796개 가운데 종류마다 처음·가운데·끝을 실제로 열어 본 결과입니다(22개). 배포가 끝날 때마다 GitHub Actions 의 배포 작업이 같은 점검을 돌립니다.
+`python tests/live_check.py https://leeminwoo1102.github.io/hakwon-gil` 가 2026-12-24 16:24 UTC 에 배포된 `sitemap.xml` 의 주소 3,796개 가운데 종류마다 처음·가운데·끝을 실제로 열어 본 결과입니다(22개). 배포가 끝날 때마다 GitHub Actions 의 배포 작업이 같은 점검을 돌립니다.
 
 - 결과: **모두 열림** · robots.txt: 전부 허용, sitemap 안내 있음
 - 종류별 주소 수: 학원(브랜드) 2,299 · 질문 175 · 종목(카테고리) 5 · 지역 56 · 학교 1,254 · 그 밖 7

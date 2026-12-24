@@ -29,10 +29,6 @@ try{Promise.all(['400','700','900'].map(function(w){return d.fonts.load(w+' 1em 
 </head>
 <body{% if path == "/" %} class="home"{% endif %} data-base="{{ base }}" data-week="{{ week }}">
 <a class="skip" href="#main">본문으로</a>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
-  <pattern id="hx3" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#fff"/><rect width="2.2" height="5" fill="#de2016"/></pattern>
-  <pattern id="hx2" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="6" height="6" fill="#fff"/><rect width="1.6" height="6" fill="#ff8b00"/></pattern>
-</defs></svg>
 <header class="band">
   <a class="logo" href="{{ base }}/">학원 가는 길</a>
   <nav aria-label="주 메뉴"><a href="{{ base }}/#find">학교로 찾기</a><a href="{{ base }}/r/">지역</a><a href="{{ base }}/c/">종목</a><a href="{{ base }}/about/">계산 방법</a></nav>
@@ -42,6 +38,11 @@ try{Promise.all(['400','700','900'].map(function(w){return d.fonts.load(w+' 1em 
 <main id="main">
 {% block main %}{% endblock %}
 </main>
+{# 약도의 빗금 무늬(위험 상위 3% · 7% 칸). 본문 뒤에 둔다: 첫 HTML 앞쪽에는 내용이 먼저 오게 #}
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  <pattern id="hx3" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#fff"/><rect width="2.2" height="5" fill="#de2016"/></pattern>
+  <pattern id="hx2" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="6" height="6" fill="#fff"/><rect width="1.6" height="6" fill="#ff8b00"/></pattern>
+</defs></svg>
 <footer>
   <p>AI 답변: <a href="https://www.genrank.com/ko-kr" rel="noopener">출처: GenRank.com</a> · {{ weekLabel }} 측정분을 저장해 씁니다. 새 주 측정이 나오면 다시 받아 바꿉니다. 마지막으로 API를 다 읽은 때 {{ status.at[:10] }}: 질문 {{ status.asked }}개 중 {{ status.received }}개 응답.{% if not status.ok %} 그 뒤 {{ status.tried.at[:10] }}의 읽기는 실패했습니다.{% endif %}</p>
   <p>보행 위험: GROV 50m 격자(이민우) · 길: © OpenStreetMap contributors (ODbL) · 학원 위치: 소상공인시장진흥공단 상가(상권)정보 · 학교 정문: 행정안전부 위치정보요약DB</p>
