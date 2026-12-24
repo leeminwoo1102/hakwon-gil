@@ -233,8 +233,8 @@
       li.hidden = !ok; if (ok) n++; rows.appendChild(li);
     });
     count.className = 'state';
-    count.textContent = n ? (who ? '‘' + ai.options[ai.selectedIndex].dataset.name + '’ 답에 이번 주 나온 ' : '') + n + '곳을 보여 드립니다.'
-      : '고른 조건에 맞는 학원이 없습니다. 종목과 AI를 ‘전체’로 바꾸거나 ‘성인 대상’ 빼기를 풀어 보세요.';
+    if (!n) count.textContent = '고른 조건에 맞는 학원이 없습니다. 종목과 AI를 ‘전체’로 바꾸거나 ‘성인 대상’ 빼기를 풀어 보세요.';
+    else count.textContent = (who ? '‘' + ai.options[ai.selectedIndex].dataset.name + '’ 답에 이번 주 나온 ' : '') + n + '곳을 보여 드립니다.';
   }
   $$('.chip', filters).forEach(function (c) {
     c.addEventListener('click', function () { $$('.chip', filters).forEach(function (x) { x.classList.toggle('on', x === c); }); leaf = c.dataset.leaf; apply(); });
