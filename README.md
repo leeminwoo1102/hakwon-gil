@@ -4,7 +4,7 @@
 
 초등학교를 고르면, 이번 주 AI 6곳이 이름 부른 학원까지 정문에서 걷는 길을 50m 격자의 보행사고 위험 추정과 겹쳐 보여 주는 웹 서비스입니다. GenRank.com 개발·영상 공모전 2027 개발 트랙 참가작입니다.
 
-- 서비스 https://leeminwoo1102.github.io/hakwon-gil/ · 시연 영상(2분) https://youtu.be/rXbPsIdvN0E
+- 서비스 https://leeminwoo1102.github.io/hakwon-gil/ · 시연 영상(2분 43초) https://youtu.be/KeMDPSYKMaw
 - 쓰는 사람: 초등 저학년 학부모. AI에게 “○○ 태권도장 추천해 줘”라고 물어본 뒤, 상담을 예약하기 전에 엽니다. 학교를 고르면 그 학교의 결과(예: 대전둔산초는 28곳 중 26곳이 정문 300m 밖)가 먼저 나오고 → 종목이나 AI로 골라 → 학원을 눌러 가장 짧은 길과 돌아가는 길을 견주고 → ‘이제 할 일’ 버튼으로 넘어갑니다.
 - **같이 걷기** https://leeminwoo1102.github.io/hakwon-gil/go/ — 그 길을 아이와 실제로 걸으면, 위험 상위 3% 구간 30m 앞과 들어설 때 휴대폰이 진동·소리로 알립니다(위치는 기기 안에서만 씀). 걷지 않고 ‘미리 보기’로도 볼 수 있습니다.
 - **GROV-3D 화면** https://leeminwoo1102.github.io/hakwon-gil/3d/ — 만든 사람이 먼저 만든 전국 보행 위험 3D 지도(Three.js) 위에, GenRank.com API로 받은 이번 주 ‘AI가 부른 학원’ 2,299곳과 거기까지 걷는 두 길을 얹었습니다(`view3d/overlay.js`).
@@ -48,7 +48,7 @@ mkdir -p /tmp/srv && ln -sfn "$PWD/dist" /tmp/srv/hakwon-gil && python -m http.s
 
 390·360·320px 폭 21개 화면을 잰 값(`tests/mobile_check.py` → `docs/mobile-report.md`): 가로 넘침 없음, 누르는 것 모두 44px 이상, 본문 16.5px·줄 간격 1.7, 가장 작은 글자 13px, 좌우 여백 16px, 한 열. Lighthouse 휴대폰 조건(`tests/lighthouse_check.py` → `docs/lighthouse-report.md`): 성능 99 · 접근성 100 · 권장 사항 100 · 검색 100, 화면 밀림(CLS) 0.004 이하.
 
-`site/assets/style.css`: 색은 스쿨존에 있는 것만(흰 바탕·검정·스쿨존 노랑·아스팔트, 빨강은 위험 상위 3%에만). 그라데이션·그림자·둥근 카드·이모지 없이 굵은 선과 글자 크기로 구분합니다. 글꼴은 Gothic A1 하나. 화면에 나오는 1,057자만 남겨 스타일과 같이 보내므로(`site/typecut.py`) 글자가 늦게 바뀌며 화면이 밀리지 않습니다. 길은 한 줄로 편 띠 그림(`site/sketch.py`)으로 먼저 보여 줍니다.
+`site/assets/style.css`: 색은 스쿨존에 있는 것만(흰 바탕·검정·스쿨존 노랑·아스팔트, 빨강은 위험 상위 3%에만). 그라데이션·그림자·둥근 카드·이모지 없이 굵은 선과 글자 크기로 구분합니다. 글꼴은 Gothic A1 하나. 화면에 나오는 1,058자만 남겨 스타일과 같이 보내므로(`site/typecut.py`) 글자가 늦게 바뀌며 화면이 밀리지 않습니다. 길은 한 줄로 편 띠 그림(`site/sketch.py`)으로 먼저 보여 줍니다.
 
 ```css
 :root{
