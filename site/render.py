@@ -222,11 +222,11 @@ def main():
 
     metas = []
 
-    def emit(path, tpl, meta, crumbs, **ctx):
-        """페이지 한 장. meta = page_meta 의 (제목, 설명, 공유 그림 세 줄) — 페이지마다 다르다."""
+    def emit(path, tpl, meta, crumbs, art=None, **ctx):
+        """페이지 한 장. meta = page_meta 의 (제목, 설명, 공유 그림 세 줄) — 페이지마다 다르다. art = 공유 그림에 넣을 그림(길, 사진)."""
         title, desc, og_lines = meta
         og = hashlib.sha1(path.encode()).hexdigest()[:12]
-        ogs.append((og, og_lines)); metas.append((path, title, desc))
+        ogs.append((og, og_lines, art)); metas.append((path, title, desc))
         ld = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": i + 1, "name": n, "item": SITE + u} for i, (n, u) in enumerate(crumbs)]}
         html = env.get_template(tpl).render(title=title, desc=desc, path=path, og=og, crumbs=crumbs,
@@ -235,6 +235,17 @@ def main():
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(html, encoding="utf-8")
         pages.append(path)
+
+    def og_walks(pairs):
+        """공유 그림(site/share_image.py)에 넣을 길: 정문을 원점으로 한 m 좌표와 구간 단계. pairs = [(학원, 길)]. 정문은 길의 두 끝 가운데 학원에서 먼 쪽."""
+        out = []
+        for p, r in pairs:
+            ln = r["shortLine"]; kx = 111320.0 * math.cos(math.radians(p["lat"])); ky = 110540.0
+            far = lambda q: math.hypot((q[0] - p["lon"]) * kx, (q[1] - p["lat"]) * ky)
+            if far(ln[0]) < far(ln[-1]):
+                ln = ln[::-1]
+            out.append([[round((q[0] - ln[0][0]) * kx), round((q[1] - ln[0][1]) * ky), q[2]] for q in ln])
+        return {"lines": out}
 
     W = F["walks"]; A = F["groups"]["all"]
     head = {"walks": W["n"], "through": pct(W["through3"], W["n"]), "unsig": pct(W["unsig"], W["n"]),
@@ -278,7 +289,7 @@ def main():
         best = min(p["routes"], key=lambda r: r["short"]["len"]) if p["routes"] else None
         emit(f"/e/{p['slug']}/", "place.html", M.place(p, best),
              [("학원 가는 길", "/"), (p["regionLabel"], f"/r/{p['region']}/"), (p["name"], f"/e/{uq(p['slug'])}/")],
-             p=p, qs=p["qs"], region=regions[p["region"]])
+             art=og_walks([(p, best)]) if best else None, p=p, qs=p["qs"], region=regions[p["region"]])
 
     # GROV-3D 전국 화면의 점: [학원 id, 이름, 위도, 경도, 이번 주에 부른 AI 수, 종목, 가장 가까운 학교 id]
     json.dump({"week": week, "places": [[p["pid"], p["name"], p["lat"], p["lon"], len(p["models"]), "·".join(p["leaves"]),
@@ -321,7 +332,7 @@ def main():
              M.school(meta["name"], school_where(meta["address"]) or regions[reg]["label"], len(lst), hot,
                       f"{near_p['name']}({near_r['short']['min']}분)", beyond),
              [("학원 가는 길", "/"), (regions[reg]["label"], f"/r/{reg}/"), (meta["name"], f"/s/{sid}/")],
-             s=meta, rows=lst, hot=hot, beyond=beyond, zs=zs, w=M.school_words(len(lst), hot, beyond, F["zone"]["m"]),
+             art=og_walks([t for t in lst if not t[1].get("round")] or lst), s=meta, rows=lst, hot=hot, beyond=beyond, zs=zs, w=M.school_words(len(lst), hot, beyond, F["zone"]["m"]),
              churnLine=M.churn_words(len(lst), sum(1 for p, _ in lst if p["new"]), sum(1 for p, _ in lst if p["steady"])), spots=sp, region=regions[reg], mini=mini, fan=fan([t for t in lst if not t[1].get("round")] or lst, sp["spots"][0] if sp and sp["spots"] else None), longest=max(r["short"]["len"] for _, r in lst), nNew=sum(1 for p, _ in lst if p["new"]), nSteady=sum(1 for p, _ in lst if p["steady"]),
              leafs=sorted({l for p, _ in lst for l in p["leaves"]}),
              askedOf=[m for m in models if any(m in p["models"] for p, _ in lst)])      # 이 학교 근처 학원을 이번 주 부른 AI
@@ -422,7 +433,7 @@ def main():
     gaps = [dict(g, label=regions[g["region"]]["label"]) for g in F.get("gaps", []) if g["region"] in regions]
     exHot = hot_runs(exr["shortLine"]) if exr else 0
     emit("/", "home.html", M.home(head, len(models)),
-         [("학원 가는 길", "/")], ex=ex, exr=exr, exq=ex["qs"][0], exn=len(schools.get(exr["school"], [])) if exr else 0, exHot=exHot, exBand=band(ex, exr) if exr else "",
+         [("학원 가는 길", "/")], art={"photo": True}, ex=ex, exr=exr, exq=ex["qs"][0], exn=len(schools.get(exr["school"], [])) if exr else 0, exHot=exHot, exBand=band(ex, exr) if exr else "",
          regs=reg_rows, quick=quick, newCount=sum(1 for p in places if p["new"]),
          z=F.get("z"), gaps=gaps,
          gapsMore=[g for g in gaps if g["gap"] > max(0, (head["top3"] or 0) - (head["baseTop3"] or 0))][:3] if (head["top3"] or 0) > (head["baseTop3"] or 0) else [],

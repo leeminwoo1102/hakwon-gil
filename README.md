@@ -84,7 +84,7 @@ mkdir -p /tmp/srv && ln -sfn "$PWD/dist" /tmp/srv/hakwon-gil && python -m http.s
 
 ## 따로 열리는 주소와 페이지별 제목 · 설명 · 공유 그림
 
-브랜드(학원) 2,299 · 질문 175 · 카테고리(종목) 5 · 지역 56 · 학교 1,254쪽이 저마다 따로 열리는 정적 HTML입니다(`sitemap.xml`). 제목·설명·공유 그림은 `site/page_meta.py`가 그 페이지의 숫자로 만들고(겹침 0건), 배포 뒤 Actions가 종류마다 3개씩 실제로 열어 HTTP 200·제목·canonical·공유 그림을 확인합니다(`tests/live_check.py` → `docs/live-report.md`, 22개 모두 열림). 첫 화면 입력 칸에 학원 이름이나 “천안 피아노학원”이라고 넣어도 아래 브랜드·질문 주소로 갑니다.
+브랜드(학원) 2,299 · 질문 175 · 카테고리(종목) 5 · 지역 56 · 학교 1,254쪽이 저마다 따로 열리는 정적 HTML입니다(`sitemap.xml`). 제목·설명·공유 그림은 `site/page_meta.py`가 그 페이지의 숫자로 만들고(겹침 0건), 학교·학원의 공유 그림에는 그 길의 그림을 넣습니다(`site/share_image.py`). 배포 뒤 Actions가 종류마다 3개씩 실제로 열어 HTTP 200·제목·canonical·공유 그림을 확인합니다(`tests/live_check.py` → `docs/live-report.md`, 22개 모두 열림).
 
 | 종류 | 주소 | `<title>` | `og:image` |
 |---|---|---|---|

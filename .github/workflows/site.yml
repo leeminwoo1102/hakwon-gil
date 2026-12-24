@@ -78,6 +78,9 @@ jobs:
       - name: GROV-3D 화면 점검 (길이 그려지는지, 원본 링크, 첫 화면에 쓰는 그림 찍기)
         if: steps.week.outputs.deploy == 'true'
         run: python tests/view3d_check.py --base /${{ github.event.repository.name }} --shot dist/3d/preview.jpg
+      - name: 첫 화면의 공유 그림을 방금 찍은 GROV-3D 화면으로 다시 그리기
+        if: steps.week.outputs.deploy == 'true'
+        run: python site/share_image.py --home
       - uses: actions/upload-pages-artifact@v3
         if: steps.week.outputs.deploy == 'true'
         with:
