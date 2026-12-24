@@ -126,7 +126,7 @@
   if (sv && box) {
     box.hidden = false;
     box.innerHTML = '<b>저장한 학교: <a href="' + B + '/s/' + sv.id + '/">' + esc(sv.name) + '</a></b><p class="state" id="svState">이번 주 목록과 견주는 중입니다…</p>' +
-      '<p><a class="btn" href="' + B + '/s/' + sv.id + '/next.ics">다음 측정일 달력에 넣기</a></p>';
+      '<p><a class="btn" href="' + B + '/s/' + sv.id + '/next.ics">측정일 달력에 넣기</a></p>';
     HG.getJSON(B + '/data/s/' + sv.id + '.json').then(function (d) {
       var old = {}; (sv.pids || []).forEach(function (p) { old[p] = 1; });
       var fresh = d.places.filter(function (p) { return !old[p[0]]; });
@@ -213,28 +213,35 @@
 
 /* ===== 4. 목록 고르기 (학교 페이지) ===== */
 /* 학교 페이지: 고른 조건에 따라 학원 목록이 바뀐다.
-   종목(칩) · 순서(가까운 순 / 위험 구간 짧은 순 / AI가 많이 부른 순) · 성인 대상 빼기 · 4주 만에 처음 불린 곳만 · 4주 내내 불린 곳만.
+   종목(칩) · AI(그 AI의 답에 이번 주 나온 곳만. 고른 AI는 기기에 기억해 다른 학교에서도 그대로) · 순서(가까운 순 / 위험 구간 짧은 순 / AI가 많이 부른 순)
+   · 성인 대상 빼기 · 4주 만에 처음 불린 곳만 · 4주 내내 불린 곳만.
    조건에 맞는 곳이 없으면 그렇게 알린다. ‘이 학교 저장’은 이번 주 목록을 기기에 기억해 다음 주에 새 학원만 알려 준다. */
 (function () {
   'use strict';
   var HG = window.HG, $ = HG.$, $$ = HG.$$;
   var rows = $('#rows'), filters = $('#filters'); if (!rows || !filters) return;
   filters.hidden = false;
-  var items = $$('li', rows), leaf = '', count = $('#count');
+  var items = $$('li', rows), leaf = '', count = $('#count'), ai = $('#ai');
+  var mine = HG.store('hg.ai');                              /* 지난번에 고른 AI: 이 학교 근처에서도 부른 AI일 때만 되살린다 */
+  if (mine && $$('option', ai).some(function (o) { return o.value === mine; })) ai.value = mine;
   function apply() {
-    var key = $('#sort').value, hide = $('#adult').checked, n = 0;
+    var key = $('#sort').value, hide = $('#adult').checked, who = ai.value, n = 0;
     items.sort(function (a, b) { return key === 'ai' ? b.dataset.ai - a.dataset.ai || a.dataset.len - b.dataset.len : a.dataset[key] - b.dataset[key] || a.dataset.len - b.dataset.len; });
     items.forEach(function (li) {
-      var ok = (!leaf || (leaf === '@new' ? li.dataset.new === '1' : leaf === '@steady' ? li.dataset.steady === '1' : li.dataset.leaf.split(' ').indexOf(leaf) >= 0)) && !(hide && li.dataset.adult === '1');
+      var ok = (!leaf || (leaf === '@new' ? li.dataset.new === '1' : leaf === '@steady' ? li.dataset.steady === '1' : li.dataset.leaf.split(' ').indexOf(leaf) >= 0)) && !(hide && li.dataset.adult === '1')
+        && (!who || li.dataset.m.split(' ').indexOf(who) >= 0);
       li.hidden = !ok; if (ok) n++; rows.appendChild(li);
     });
     count.className = 'state';
-    count.textContent = n ? n + '곳을 보여 드립니다.' : '고른 조건에 맞는 학원이 없습니다. 종목을 ‘전체’로 바꾸거나 ‘성인 대상’ 빼기를 풀어 보세요.';
+    count.textContent = n ? (who ? '‘' + ai.options[ai.selectedIndex].dataset.name + '’ 답에 이번 주 나온 ' : '') + n + '곳을 보여 드립니다.'
+      : '고른 조건에 맞는 학원이 없습니다. 종목과 AI를 ‘전체’로 바꾸거나 ‘성인 대상’ 빼기를 풀어 보세요.';
   }
   $$('.chip', filters).forEach(function (c) {
     c.addEventListener('click', function () { $$('.chip', filters).forEach(function (x) { x.classList.toggle('on', x === c); }); leaf = c.dataset.leaf; apply(); });
   });
-  $('#sort').addEventListener('change', apply); $('#adult').addEventListener('change', apply); apply();
+  $('#sort').addEventListener('change', apply); $('#adult').addEventListener('change', apply);
+  ai.addEventListener('change', function () { HG.store('hg.ai', ai.value); apply(); });
+  apply();
 
   var save = $('#save'); if (!save) return;
   var cur = HG.store('hg.school');

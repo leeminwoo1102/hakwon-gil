@@ -58,11 +58,12 @@ def region_label(slug, r):
 
 
 def next_ics(sid, name, day, week):
-    """학교마다 달력 파일 하나: 새 주 측정이 들어오는 날 아침에 이 학교 페이지를 다시 보라는 하루짜리 일정."""
+    """학교마다 달력 파일 하나: 새 주 측정이 들어오는 날 아침에 이 학교 페이지를 다시 보라는 일정. 다음 측정일부터 8주 동안 주마다 되풀이된다.
+    UID 가 학교마다 하나라서, 다음에 다시 넣어도 일정이 겹쳐 쌓이지 않고 바뀐다."""
     url = f"{SITE}/s/{sid}/"
     lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//hakwon-gil//KO", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
-             f"UID:{sid}-{day:%Y%m%d}@hakwon-gil", f"DTSTAMP:{week.replace('-', '')}T000000Z",
-             f"DTSTART;VALUE=DATE:{day:%Y%m%d}", f"DTEND;VALUE=DATE:{day + datetime.timedelta(days=1):%Y%m%d}",
+             f"UID:{sid}@hakwon-gil", f"DTSTAMP:{week.replace('-', '')}T000000Z", f"SEQUENCE:{datetime.date.fromisoformat(week).toordinal() // 7}",
+             f"DTSTART;VALUE=DATE:{day:%Y%m%d}", f"DTEND;VALUE=DATE:{day + datetime.timedelta(days=1):%Y%m%d}", "RRULE:FREQ=WEEKLY;COUNT=8",
              f"SUMMARY:학원 가는 길 · {name} 새 측정 보기",
              f"DESCRIPTION:AI가 추천하는 학원은 매주 바뀝니다. {name}에서 걸어갈 수 있는 학원 가운데 새로 불린 곳과 가는 길을 확인하세요. {url}",
              f"URL:{url}", "BEGIN:VALARM", "ACTION:DISPLAY", f"DESCRIPTION:학원 가는 길 · {name} 새 측정 보기", "TRIGGER:PT9H", "END:VALARM",
@@ -296,7 +297,8 @@ def main():
                       f"{near_p['name']}({near_r['short']['min']}분)", beyond),
              [("학원 가는 길", "/"), (regions[reg]["label"], f"/r/{reg}/"), (meta["name"], f"/s/{sid}/")],
              s=meta, rows=lst, hot=hot, beyond=beyond, zs=zs, spots=sp, region=regions[reg], mini=mini, longest=max(r["short"]["len"] for _, r in lst), nNew=sum(1 for p, _ in lst if p["new"]), nSteady=sum(1 for p, _ in lst if p["steady"]),
-             leafs=sorted({l for p, _ in lst for l in p["leaves"]}))
+             leafs=sorted({l for p, _ in lst for l in p["leaves"]}),
+             askedOf=[m for m in models if any(m in p["models"] for p, _ in lst)])      # 이 학교 근처 학원을 이번 주 부른 AI
     json.dump({"week": week, "schools": index}, open(DIST / "data/schools.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 
     # ---- 먼저 고칠 자리: 전국에서 길이 가장 많이 겹치는 칸
