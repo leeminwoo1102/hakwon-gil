@@ -390,6 +390,9 @@
       cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
       lv.push(Math.max(pts[i][2], pts[i - 1][2]));
     }
+    /* 그려 둔 선은 모퉁이를 줄여 실제 걷는 거리보다 조금 짧다. 길 요약의 길이(R.m)에 맞춰 늘려서, 다른 화면과 같은 미터로 센다 */
+    var sum = R.m && R.m[which === 'short' ? 0 : 1], raw = cum[cum.length - 1];
+    if (sum && sum.len && raw) for (i = 0; i < cum.length; i++) cum[i] *= sum.len / raw;
     total = cum[cum.length - 1];
     var html = '', run = 0, hot = 0, runs = 0, far = null;
     for (i = 0; i < lv.length; i++) {
@@ -412,7 +415,7 @@
     bFlip.textContent = back ? '학교에서 학원으로' : '학원에서 학교로';
     last = ''; prev = 0;
     show('idle', (back ? '학원 문 앞' : '정문') + '에서 ‘걷기 시작’을 누르세요',
-      '길 ' + Math.round(total) + 'm 가운데 위험 상위 3% 구간은 ' + (runs ? runs + '곳, 모두 ' + Math.round(hot) + 'm입니다.' : '없습니다.'));
+      '길 ' + Math.round(total) + 'm 가운데 위험 상위 3% 구간은 ' + (runs ? runs + '곳, 모두 ' + (sum && sum.l3 ? sum.l3 : Math.round(hot)) + 'm입니다.' : '없습니다.'));
   }
 
   /* 길 위에서 내게 가장 가까운 점: [걸어온 거리 m, 길에서 떨어진 거리 m]. 길이 겹치는 곳에서는 방금 있던 자리에 가까운 쪽을 고른다 */
@@ -421,7 +424,7 @@
     for (var i = 0; i < pts.length - 1; i++) {
       var ax = pts[i][0], ay = pts[i][1], dx = pts[i + 1][0] - ax, dy = pts[i + 1][1] - ay, L2 = dx * dx + dy * dy;
       var t = L2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2)) : 0;
-      var off = Math.hypot(x - (ax + t * dx), y - (ay + t * dy)), s = cum[i] + t * Math.sqrt(L2);
+      var off = Math.hypot(x - (ax + t * dx), y - (ay + t * dy)), s = cum[i] + t * (cum[i + 1] - cum[i]);
       var cost = off + Math.min(15, Math.abs(s - prev) * 0.05);
       if (!best || cost < best[2]) best = [s, off, cost];
     }
