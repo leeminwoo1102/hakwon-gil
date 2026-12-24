@@ -95,6 +95,17 @@ def spot_ask(school, sid, t, week):
             "※ 위험도는 모델 추정이며 실제 사고 건수가 아닙니다.")
 
 
+def spot_ask_top(t, week):
+    """전국에서 길이 가장 많이 겹치는 자리 한 곳의 건의 글 (‘먼저 고칠 자리’ 화면의 ‘건의 문구 복사’)."""
+    who = ", ".join(f"{s[1]} {s[2]}개" for s in t["schools"][:4])
+    return (f"[보행 안전 검토 요청] {t['where']}의 이 자리(위도 {t['lat']}, 경도 {t['lon']}, "
+            f"https://map.kakao.com/link/map/{t['lat']},{t['lon']})는 보행사고 위험 추정 상위 3% 구간입니다. "
+            f"초등학교 정문에서 주변 학원으로 걸어가는 가장 짧은 길 {t['walks']}개가 이곳을 지납니다({who}). "
+            f"‘학원 가는 길’ {SITE}/spots/ 의 계산이고 {week} 주 기준입니다. "
+            "횡단 안전시설, 보행 신호, 방호울타리, 등하원 시간 교통지도를 현장 확인 뒤 검토해 주시기 바랍니다. "
+            "※ 위험도는 모델 추정이며 실제 사고 건수가 아닙니다.")
+
+
 def report_meta(metas, week):
     """제목·설명이 페이지마다 다른지 세어 site/pages-report.md 에 적는다 (겹치면 빌드 로그에도 찍는다)."""
     kinds = [("/e/", "학원(브랜드)"), ("/s/", "학교"), ("/q/", "질문"), ("/r/", "지역"), ("/c/", "종목(카테고리)")]
@@ -304,7 +315,7 @@ def main():
 
     # ---- 먼저 고칠 자리: 전국에서 길이 가장 많이 겹치는 칸
     emit("/spots/", "spots.html", M.spots(SP["stats"], SP["top"]), [("학원 가는 길", "/"), ("먼저 고칠 자리", "/spots/")],
-         top=[dict(t, schools=[s for s in t["schools"] if s[0] in SP["schools"] or s[0] in schools]) for t in SP["top"]], sp=SP["stats"])
+         top=[dict(t, schools=[s for s in t["schools"] if s[0] in SP["schools"] or s[0] in schools], ask=spot_ask_top(t, week)) for t in SP["top"]], sp=SP["stats"])
 
     # ---- question pages
     q_rows = []
