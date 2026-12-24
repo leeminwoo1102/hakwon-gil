@@ -2,14 +2,14 @@
 {% block main %}
 {{ m.crumbsNav(crumbs) }}
 <h1>{{ s.name }}에서 걸어갈 수 있는 AI 추천 학원 {{ rows|length }}곳</h1>
-<p class="lede">정문에서 걸어서 1.2km 안. 이 가운데 <b>{{ hot }}곳</b>은 가장 짧은 길이 사고 위험 상위 3% 구간을 지납니다.</p>
+<p class="lede">정문에서 걸어서 1.2km 안. {{ w.hotLede|safe }}</p>
 <div class="overview">
 {# 이 학교에서 가는 길 전부를 한 장에: 어느 쪽 길에 위험 구간이 몰려 있는지 목록을 읽기 전에 보인다. 동그라미는 아래 목록의 그 학원 줄로 간다 #}
 <figure class="fanbox">{{ fan|safe }}
   <figcaption><span><i class="k gate"></i>정문</span> <span><i class="k door"></i>학원(누르면 아래 그 줄로)</span> <span><i class="k l3"></i>가는 길의 사고 위험 상위 3% 구간</span> <span><i class="k z"></i>정문에서 {{ zone.m }}m</span>{% if spots and spots.spots %} <span><i class="k spot"></i>길이 가장 많이 겹치는 위험 칸</span>{% endif %}</figcaption>
 </figure>
 <div class="pair">
-  <div><b class="num">{{ rows|length }}곳 중 {{ beyond }}곳</b><span>정문에서 직선 {{ zone.m }}m 밖에 있는 학원. 어린이보호구역을 지정하는 범위({{ zone.m }}m, 필요하면 500m) 바깥입니다.</span></div>
+  <div><b class="num">{{ w.zoneNum }}</b><span>{{ w.zoneText }} 어린이보호구역을 지정하는 범위({{ zone.m }}m, 필요하면 500m) {{ '바깥' if beyond else '안쪽' }}입니다.</span></div>
   {% if zs and zs[0] >= 100 and zs[2] >= 100 %}<div><b class="num">{{ pct(zs[1], zs[0]) }}% → {{ pct(zs[3], zs[2]) }}%</b><span>가장 짧은 길에서 사고 위험 상위 3% 구간이 차지하는 비율, {{ zone.m }}m 안 → 밖. 전국은 {{ zone.inShare }}% → {{ zone.outShare }}%.</span></div>{% endif %}
 </div>
 </div>
@@ -17,12 +17,12 @@
 <p id="since" class="saved" role="status" hidden></p>
 <p class="act trio"><button type="button" class="btn pri" id="save" data-sid="{{ s.id }}" data-name="{{ s.name }}">이 학교 저장</button>
 <a class="btn" href="{{ base }}/s/{{ s.id }}/next.ics" title="{{ nextUpdate }}부터 8주 동안, 측정일 아침 9시에 알림">측정일 달력에 넣기</a>
-<button type="button" class="btn" data-send="{{ s.name }}에서 걸어갈 수 있는 AI 추천 학원 {{ rows|length }}곳 중 {{ beyond }}곳이 정문 {{ zone.m }}m 밖에 있습니다. {{ hot }}곳은 가는 길에 사고 위험 상위 3% 구간이 있습니다.">이 결과 보내기</button></p>
-<p class="fine">AI 답은 주마다 바뀝니다. 이 {{ rows|length }}곳 중 {{ nNew }}곳은 최근 4주 만에 처음 불렸고, {{ nSteady }}곳은 같은 AI가 4주 내내 불렀습니다. 저장하면 다음 측정({{ nextUpdate }} 무렵) 뒤 달라진 곳을 첫 화면 맨 위와 여기서 알려 드리고, 달력에 넣으면 8주 동안 측정일 아침에 알림이 옵니다.</p>
+<button type="button" class="btn" data-send="{{ s.name }}에서 걸어갈 수 있는 {{ w.zoneSay }} {{ w.hotSay }}">이 결과 보내기</button></p>
+<p class="fine">AI 답은 주마다 바뀝니다. {{ churnLine }} 저장하면 다음 측정({{ nextUpdate }} 무렵) 뒤 달라진 곳을 첫 화면 맨 위와 여기서 알려 드리고, 달력에 넣으면 8주 동안 측정일 아침에 알림이 옵니다.</p>
 {# 고르는 칸과 ‘성인 대상’ 줄은 처음부터 스크립트가 만들 모습 그대로 둔다: 스크립트가 늦게 돌아도 목록이 밀리지 않는다 #}
 <noscript><style>#filters,#count{display:none}#rows li[hidden]{display:grid!important}</style></noscript>
 <div class="filters" id="filters">
-  <div class="chips" role="group" aria-label="종목"><button type="button" class="chip on" data-leaf="">전체</button>{% for l in leafs %}<button type="button" class="chip" data-leaf="{{ l }}">{{ l }}</button>{% endfor %}<button type="button" class="chip" data-leaf="@new">4주 만에 처음 불린 곳</button><button type="button" class="chip" data-leaf="@steady">4주 내내 불린 곳</button></div>
+  <div class="chips" role="group" aria-label="종목"><button type="button" class="chip on" data-leaf="">전체</button>{% for l in leafs %}<button type="button" class="chip" data-leaf="{{ l }}">{{ l }}</button>{% endfor %}{% if nNew %}<button type="button" class="chip" data-leaf="@new">4주 만에 처음 불린 곳</button>{% endif %}{% if nSteady %}<button type="button" class="chip" data-leaf="@steady">4주 내내 불린 곳</button>{% endif %}</div>
   <label>AI <select id="ai"><option value="">{{ nModels }}곳 전체</option>{% for id in askedOf %}{% set maker = {'openai': 'OpenAI', 'anthropic': 'Anthropic', 'google': 'Google'}.get(id.split('/')[0]) %}<option value="{{ id }}" data-name="{{ models[id] }}">{{ models[id] }}{% if maker %} · {{ maker }}{% endif %}</option>{% endfor %}</select></label>
   <label>순서 <select id="sort"><option value="len">가까운 순</option><option value="l3">위험 구간 짧은 순</option><option value="ai">AI가 많이 부른 순</option></select></label>
   <label><input type="checkbox" id="adult" checked> 성인 대상으로 보이는 곳 빼기</label>

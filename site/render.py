@@ -239,7 +239,8 @@ def main():
     W = F["walks"]; A = F["groups"]["all"]
     head = {"walks": W["n"], "through": pct(W["through3"], W["n"]), "unsig": pct(W["unsig"], W["n"]),
             "hasSafer": W["hasSafer"], "extra": W["saferExtraMedian"], "cut": W["saferCutsL3Median"],
-            "named": A["named"], "located": A["located"], "locatedPct": pct(A["located"], A["named"]),
+            # named·locatedNames 는 이름 수(부른 이름의 몇 %에 위치를 붙였나), located 는 곳 수(한 질문에서 여러 이름으로 불린 같은 곳은 한 번)
+            "named": A["named"], "located": A["located"], "locatedNames": A.get("locatedNames", A["located"]), "locatedPct": pct(A.get("locatedNames", A["located"]), A["named"]),
             "top3": pct(A["top3"], A["located"]), "baseTop3": pct(A["baseTop3"], A["base"]), "base": A["base"],
             "schools": len(schools), "places": len(places)}
     leaf_rows = []
@@ -250,6 +251,15 @@ def main():
             leaf_rows.append({"leaf": lf, "ko": ko, "located": g["located"], "named": g["named"], "top3": pct(g["top3"], g["located"]),
                               "base": g["base"], "baseTop3": pct(g["baseTop3"], g["base"])})
     wl = ROOT / "work/weeks.json"                                          # 읽은 주의 기록 (pipeline/weekly.py 의 remember)
+    # 문장이 데이터를 앞질러 가지 않게: ‘AI 여러 곳이 함께 부를수록 위험하다’ 같은 말은 그 주의 숫자가 그럴 때만 쓴다 (templates 의 ct.dir, gapsMore, leafLow …)
+    def leaning(rows, z):
+        up = z >= 2 and rows[-1]["share"] > rows[0]["share"]; down = z <= -2 and rows[-1]["share"] < rows[0]["share"]
+        steps = list(zip(rows, rows[1:]))
+        return {"dir": 1 if up else -1 if down else 0,
+                "mono": all(a["share"] <= b["share"] for a, b in steps) if up else all(a["share"] >= b["share"] for a, b in steps)}
+    env.globals.update(ct=leaning(F["byCount"], F["countTrendZ"]),
+                       leafLow=[r["ko"] for r in leaf_rows if r["top3"] is not None and r["top3"] < r["baseTop3"]],
+                       leafHigh=[r["ko"] for r in leaf_rows if r["top3"] is not None and r["top3"] > r["baseTop3"]])
     env.globals.update(head=head, leafRows=leaf_rows, status=status, weeksLog=json.load(open(wl)) if wl.exists() else [])
     env.globals.update(zone=F["zone"], RS=json.load(open(ROOT / "inputs/research.json", encoding="utf-8")))   # 연구 요약값과 300m 안팎 비교
 
@@ -283,7 +293,8 @@ def main():
             continue
         lst = schools.get(sid, [])
         lon, lat = T4326.transform(*sid_xy[sid])
-        index.append([sid, meta["name"], " ".join((meta["address"] or "").split()[:2]), round(lat, 4), round(lon, 4), len(lst)])
+        index.append([sid, meta["name"], " ".join((meta["address"] or "").split()[:2]) or (regions[lst[0][0]["region"]]["label"] if lst else ""),   # 주소가 빈 학교는 측정 지역 이름으로
+                      round(lat, 4), round(lon, 4), len(lst)])
         if not lst:
             continue
         lst.sort(key=lambda t: t[1]["short"]["len"])
@@ -307,13 +318,15 @@ def main():
         (DIST / f"s/{sid}").mkdir(parents=True, exist_ok=True)
         (DIST / f"s/{sid}/next.ics").write_bytes(next_ics(sid, meta["name"], nxt, week))
         emit(f"/s/{sid}/", "school.html",
-             M.school(meta["name"], school_where(meta["address"]), len(lst), hot,
+             M.school(meta["name"], school_where(meta["address"]) or regions[reg]["label"], len(lst), hot,
                       f"{near_p['name']}({near_r['short']['min']}분)", beyond),
              [("학원 가는 길", "/"), (regions[reg]["label"], f"/r/{reg}/"), (meta["name"], f"/s/{sid}/")],
-             s=meta, rows=lst, hot=hot, beyond=beyond, zs=zs, spots=sp, region=regions[reg], mini=mini, fan=fan([t for t in lst if not t[1].get("round")] or lst, sp["spots"][0] if sp and sp["spots"] else None), longest=max(r["short"]["len"] for _, r in lst), nNew=sum(1 for p, _ in lst if p["new"]), nSteady=sum(1 for p, _ in lst if p["steady"]),
+             s=meta, rows=lst, hot=hot, beyond=beyond, zs=zs, w=M.school_words(len(lst), hot, beyond, F["zone"]["m"]),
+             churnLine=M.churn_words(len(lst), sum(1 for p, _ in lst if p["new"]), sum(1 for p, _ in lst if p["steady"])), spots=sp, region=regions[reg], mini=mini, fan=fan([t for t in lst if not t[1].get("round")] or lst, sp["spots"][0] if sp and sp["spots"] else None), longest=max(r["short"]["len"] for _, r in lst), nNew=sum(1 for p, _ in lst if p["new"]), nSteady=sum(1 for p, _ in lst if p["steady"]),
              leafs=sorted({l for p, _ in lst for l in p["leaves"]}),
              askedOf=[m for m in models if any(m in p["models"] for p, _ in lst)])      # 이 학교 근처 학원을 이번 주 부른 AI
     json.dump({"week": week, "schools": index}, open(DIST / "data/schools.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    env.globals.update(nSchoolsAll=len(index))      # 찾을 수 있는 학교 수 (계산 방법 화면)
 
     # ---- 먼저 고칠 자리: 전국에서 길이 가장 많이 겹치는 칸
     emit("/spots/", "spots.html", M.spots(SP["stats"], SP["top"]), [("학원 가는 길", "/"), ("먼저 고칠 자리", "/spots/")],
@@ -353,6 +366,17 @@ def main():
         emit(f"/c/{lr['leaf']}/", "category.html", M.category(lr),
              [("학원 가는 길", "/"), (lr["ko"], f"/c/{lr['leaf']}/")], lr=lr, qs=qs)
     emit("/c/", "categories.html", M.categories_index(), [("학원 가는 길", "/"), ("종목", "/c/")])
+
+    # 첫 화면 입력 칸(app.js 2)이 학교 이름 말고도 알아듣는 것: 학원 이름, AI에게 물은 말(“일산 미술학원”), 지역, 종목.
+    #   places  [이름, 주소의 slug, 지역, 종목, 이번 주에 부른 AI 수]
+    #   qs      [질문 slug, GenRank.com 이 AI에게 물은 말에서 ‘추천해 줘’를 뺀 것, 위치를 찾은 학원 수, 지역 이름]
+    #   regions [지역 slug, 이름, 학교 수] · leaves [종목 slug, 이름, AI가 부른 곳 수, 같은 뜻으로 치는 말]
+    json.dump({"week": week,
+               "places": [[p["name"], p["slug"], p["regionLabel"], "·".join(p["leaves"]), len(p["models"])] for p in places],
+               "qs": [[x["q"]["slug"], re.sub(r"\s*추천해 줘$", "", x["q"]["text"]), x["f"]["located"], x["label"]] for x in q_rows],
+               "regions": [[x["slug"], x["label"], x["schools"]] for x in reg_rows],
+               "leaves": [[lr["leaf"], lr["ko"], lr["located"], ["피아노학원"] if lr["ko"] == "음악학원" else []] for lr in leaf_rows]},
+              open(DIST / "data/places.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 
     # ---- home, about
     # 첫 화면의 ‘이번 주 실제 길 하나’ = 첫 화면에서 눌러 보는 ‘미리 걸어 보기’ = 같이 걷기(/go/)가 주소 없이 열렸을 때의 길 = 첫 화면 3D 그림의 길.
@@ -401,8 +425,10 @@ def main():
          [("학원 가는 길", "/")], ex=ex, exr=exr, exq=ex["qs"][0], exn=len(schools.get(exr["school"], [])) if exr else 0, exHot=exHot, exBand=band(ex, exr) if exr else "",
          regs=reg_rows, quick=quick, newCount=sum(1 for p in places if p["new"]),
          z=F.get("z"), gaps=gaps,
+         gapsMore=[g for g in gaps if g["gap"] > max(0, (head["top3"] or 0) - (head["baseTop3"] or 0))][:3] if (head["top3"] or 0) > (head["baseTop3"] or 0) else [],
+         gapsRev=[g for g in gaps if g["gap"] < 0][-2:],
          byCount=F["byCount"], byModel=F["byModel"], trendZ=F["countTrendZ"], top=F["byCount"][-1], one=F["byCount"][0],
-         strict={"rows": F["byCountOne"], "z": F["countTrendZOne"], "merged": F["merged"]} if F.get("byCountOne") else None,   # 합친 이름을 빼고 다시 센 값
+         strict={"rows": F["byCountOne"], "z": F["countTrendZOne"], "merged": F["merged"], "dir": leaning(F["byCountOne"], F["countTrendZOne"])["dir"]} if F.get("byCountOne") else None,   # 합친 이름을 빼고 다시 센 값
          churn=F["churn"], sp=SP["stats"], spTop=SP["top"][0])
     emit("/go/", "go.html", M.go(), [("학원 가는 길", "/"), ("같이 걷기", "/go/")], ex=ex, exr=exr)
     emit("/about/", "about.html", M.about(),
@@ -412,7 +438,8 @@ def main():
     urls = "".join(f"<url><loc>{SITE}{quote(p)}</loc><lastmod>{week}</lastmod></url>" for p in pages + ["/3d/"])   # /3d/ 는 view3d/assemble.py 가 만든다
     (DIST / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>', encoding="utf-8")
     (DIST / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
-    (DIST / "404.html").write_text(env.get_template("404.html").render(title="찾는 주소가 없습니다 | 학원 가는 길", desc="주소가 바뀌었거나 이번 주 측정에서 빠진 곳입니다.", path="/404.html", og="none", crumbs=[], jsonld="{}"), encoding="utf-8")
+    (DIST / "404.html").write_text(env.get_template("404.html").render(title="찾는 주소가 없습니다 | 학원 가는 길", desc="주소가 바뀌었거나 이번 주 측정에서 빠진 곳입니다.", path="/404.html", og="none", crumbs=[], jsonld="{}",
+                                                                      lostRegions=json.dumps({k: v["label"] for k, v in regions.items()}, ensure_ascii=False)), encoding="utf-8")
     (DIST / ".nojekyll").write_text("")
     json.dump(ogs, open(ROOT / "work/og.json", "w", encoding="utf-8"), ensure_ascii=False)
     report_meta(metas, week)

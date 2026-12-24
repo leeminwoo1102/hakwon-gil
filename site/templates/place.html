@@ -3,6 +3,8 @@
 {{ m.crumbsNav(crumbs) }}
 <h1>{{ p.name }} 가는 길</h1>
 <p class="lede">{{ p.regionLabel }} · {{ p.leaves|join(' · ') }}{% if p.adult %} · 답의 맥락상 성인 대상으로 보이는 곳{% endif %}</p>
+{# 이름으로 찾아 들어온 사람이 첫 화면에서 바로 자기 학교의 길로 내려가게: 걸어갈 수 있는 학교와 그 길의 숫자 #}
+{% if p.routes %}<p class="jump"><b>어느 학교에서 걸어가나요</b><span class="regs">{% for r in p.routes %}<a href="#s-{{ r.school }}" data-sid="{{ r.school }}">{{ r.schoolName }} <small>{{ r.short.min }}분 · 위험 구간 {% if r.short.l3 %}{{ r.short.l3 }}m{% else %}없음{% endif %}</small></a>{% endfor %}</span></p>{% endif %}
 
 <section>
   <h2>AI가 이 이름을 부른 기록</h2>

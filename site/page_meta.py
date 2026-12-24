@@ -31,12 +31,65 @@ def place(p, best):
     return title, desc, [p["name"], f"{where} · {kind}", line3]
 
 
+def school_words(n, hot, beyond, zone=300):
+    """학교 한 곳의 숫자를 문장으로. 0곳·전부·1곳뿐일 때 ‘1곳 중 0곳은’ 같은 말이 나오지 않게 여기서 한 번만 정한다.
+    (학교 화면의 큰 숫자와 설명, 보내는 문장, 제목 아래 설명, 공유 그림이 모두 이 값을 쓴다)"""
+    w = {}
+    if n == 1:                      # 걸어갈 학원이 한 곳뿐인 학교
+        side = "밖" if beyond else "안"
+        w["zoneNum"] = f"{zone}m {side}"
+        w["zoneText"] = f"이 학원은 정문에서 직선 {zone}m {side}에 있습니다."
+        w["zoneSay"] = f"AI 추천 학원 1곳이 정문 {zone}m {side}에 있습니다."
+        w["zoneCard"] = f"AI 추천 학원 1곳 · 정문 {zone}m {side}"
+        w["hotLede"] = "이 학원으로 가는 가장 짧은 길은 사고 위험 상위 3% 구간을 " + ("<b>지납니다</b>." if hot else "지나지 않습니다.")
+        w["hotSay"] = "가는 길에 사고 위험 상위 3% 구간이 " + ("있습니다." if hot else "없습니다.")
+        w["hotCard"] = "가는 길에 위험 상위 3% 구간 " + ("있음" if hot else "없음")
+        return w
+    if beyond in (0, n):
+        side = "밖" if beyond else "안"
+        w["zoneNum"] = f"{n}곳 모두"
+        w["zoneText"] = f"정문에서 직선 {zone}m {side}에 있습니다."
+        w["zoneSay"] = f"AI 추천 학원 {n}곳이 모두 정문 {zone}m {side}에 있습니다."
+        w["zoneCard"] = f"AI 추천 학원 {n}곳 모두 정문 {zone}m {side}"
+    else:
+        w["zoneNum"] = f"{n}곳 중 {beyond}곳"
+        w["zoneText"] = f"정문에서 직선 {zone}m 밖에 있는 학원."
+        w["zoneSay"] = f"AI 추천 학원 {n}곳 중 {beyond}곳이 정문 {zone}m 밖에 있습니다."
+        w["zoneCard"] = f"AI 추천 학원 {n}곳 중 {beyond}곳이 정문 {zone}m 밖"
+    if hot == 0:
+        w["hotLede"] = "가장 짧은 길이 사고 위험 상위 3% 구간을 지나는 곳은 없습니다."
+        w["hotSay"] = "가는 길에 사고 위험 상위 3% 구간이 있는 곳은 없습니다."
+        w["hotCard"] = "가는 길에 위험 상위 3% 구간이 있는 곳 없음"
+    elif hot == n:
+        w["hotLede"] = f"<b>{n}곳 모두</b> 가장 짧은 길이 사고 위험 상위 3% 구간을 지납니다."
+        w["hotSay"] = f"{n}곳 모두 가는 길에 사고 위험 상위 3% 구간이 있습니다."
+        w["hotCard"] = f"{n}곳 모두 가는 길에 위험 상위 3% 구간"
+    else:
+        w["hotLede"] = f"이 가운데 <b>{hot}곳</b>은 가장 짧은 길이 사고 위험 상위 3% 구간을 지납니다."
+        w["hotSay"] = f"{hot}곳은 가는 길에 사고 위험 상위 3% 구간이 있습니다."
+        w["hotCard"] = f"{hot}곳은 가는 길에 위험 상위 3% 구간"
+    return w
+
+
+def churn_words(n, new, steady):
+    """학교 화면: 이 학교의 학원 가운데 4주 만에 처음 불린 곳과 같은 AI가 4주 내내 부른 곳."""
+    if n == 1:
+        return "이 1곳은 " + ("최근 4주 만에 처음 불렸습니다." if new else "같은 AI가 4주 내내 불렀습니다." if steady
+                           else "최근 4주 동안 불린 주도 있고 불리지 않은 주도 있습니다.")
+    if not new and not steady:
+        return f"이 {n}곳은 최근 4주 동안 불린 주도 있고 불리지 않은 주도 있습니다."
+    a = f"{new}곳은 최근 4주 만에 처음 불렸고" if new else "최근 4주 만에 처음 불린 곳은 없고"
+    b = f"{steady}곳은 같은 AI가 4주 내내 불렀습니다." if steady else "같은 AI가 4주 내내 부른 곳은 없습니다."
+    return f"이 {n}곳 중 {a}, {b}"
+
+
 def school(name, where, n, hot, nearest, beyond):
     """/s/{학교}/ — 학교 한 곳에서 걸어갈 수 있는 학원 목록."""
-    title = _t(f"{name}({where})에서 걸어가는 AI 추천 학원 {n}곳")
-    desc = (f"{where} {name} 정문에서 1.2km 안, 이번 주 AI가 이름 부른 학원 {n}곳 중 {beyond}곳이 정문 300m 밖에 있습니다. "
-            f"{hot}곳은 가는 길에 사고 위험 상위 3% 구간이 있습니다. 가장 가까운 곳은 {nearest}.")
-    return title, desc, [name, f"AI 추천 학원 {n}곳 중 {beyond}곳이 정문 300m 밖", f"{hot}곳은 가는 길에 위험 상위 3% 구간"]
+    w = school_words(n, hot, beyond)
+    title = _t(f"{name}({where})에서 걸어가는 AI 추천 학원 {n}곳" if where else f"{name}에서 걸어가는 AI 추천 학원 {n}곳")      # 주소가 비어 있는 학교도 있다
+    desc = (f"{where} {name} 정문에서 1.2km 안, 이번 주 AI가 이름 부른 {w['zoneSay'].replace('AI 추천 ', '')} "
+            f"{w['hotSay']} 가장 가까운 곳은 {nearest}.").lstrip()
+    return title, desc, [name, w["zoneCard"], w["hotCard"]]
 
 
 def go():
@@ -49,17 +102,17 @@ def go():
 
 def question(q, label, named, f):
     """/q/{질문}/ — AI에게 물은 말 하나."""
-    title = _t(f"“{q['text']}” AI가 부른 {q['leafKo']} {named}곳의 가는 길")
-    desc = (f"{label} {q['leafKo']}: AI {q['answers']}곳의 답에 나온 {named}곳 중 위치를 찾은 {f['located']}곳. "
+    title = _t(f"“{q['text']}” AI가 부른 {q['leafKo']} {f['located']}곳의 가는 길" if f["located"] else f"“{q['text']}” AI가 부른 {q['leafKo']} 이름 {named}개")
+    desc = (f"{label} {q['leafKo']}: AI {q['answers']}곳의 답에 나온 이름 {named}개 중 위치를 찾은 {f['located']}곳. "
             f"문 앞 75m 안에 사고 위험 상위 3% 격자가 있는 곳은 {f['top3']}곳입니다.")
-    return title, desc, [f"“{q['text']}”", f"AI가 부른 {q['leafKo']} {named}곳",
+    return title, desc, [f"“{q['text']}”", f"AI가 부른 {q['leafKo']} 이름 {named}개",
                          f"문 앞이 위험 상위 3%인 곳 {f['top3']}곳 / 위치 찾은 {f['located']}곳"]
 
 
 def region(label, g, n_schools, top3, base_top3):
     """/r/{지역}/ — 측정 지역 하나."""
     title = _t(f"{label} AI 추천 학원 가는 길 - 초등학교 {n_schools}곳 기준")
-    desc = (f"{label}에서 이번 주 AI가 이름 부른 학원 {g.get('named', 0)}곳 중 위치를 찾은 {g.get('located', 0)}곳의 문 앞 보행 위험과, "
+    desc = (f"{label}에서 이번 주 AI가 부른 학원 이름 {g.get('named', 0)}개 중 위치를 찾은 {g.get('located', 0)}곳의 문 앞 보행 위험과, "
             f"초등학교 {n_schools}곳 정문에서 걷는 길.")
     return title, desc, [label, f"AI가 부른 학원 {g.get('located', 0)}곳의 가는 길", f"문 앞 위험 상위 3%: {top3}% (전체 학원 {base_top3}%)"]
 

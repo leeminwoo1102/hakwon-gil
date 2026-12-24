@@ -2,7 +2,7 @@
 {% block main %}
 {{ m.crumbsNav(crumbs) }}
 <h1>“{{ q.text }}”</h1>
-<p class="lede">AI {{ q.answers }}곳이 이번 주 이 질문에 이름 부른 {{ q.leafKo }}은 {{ named }}곳. 그중 위치를 찾은 {{ f.located }}곳의 문 앞과 가는 길입니다.</p>
+<p class="lede">AI {{ q.answers }}곳이 이번 주 이 질문에 부른 {{ q.leafKo }} 이름은 {{ named }}개. 그중 위치를 찾은 {{ f.located }}곳의 문 앞과 가는 길입니다.</p>
 <ol class="facts">
   <li><b class="num">{{ f.top3 }} / {{ f.located }}곳</b><span>문 앞 75m 안에 사고 위험 상위 3% 격자가 있는 곳{% if row.top3 is not none %} ({{ row.top3 }}%){% endif %}. {{ row.label }}의 {{ q.leafKo }} 전체 {{ '{:,}'.format(f.base) }}곳에서는 {{ row.baseTop3 if row.baseTop3 is not none else '–' }}%입니다.</span></li>
 </ol>

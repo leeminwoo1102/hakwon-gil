@@ -2,10 +2,10 @@
 {% block main %}
 {{ m.crumbsNav(crumbs) }}
 <h1>종목별: AI가 부른 학원의 문 앞</h1>
-<p class="lede">태권도장은 AI가 부른 곳이 전체보다 덜 위험한 자리에 있고, 미술·음악학원은 반대입니다.</p>
+<p class="lede">문 앞 75m 안에 사고 위험 상위 3% 격자가 있는 비율을, AI가 부른 곳과 같은 지역 전체 학원으로 나란히 놓았습니다.{% if leafLow %} AI가 부른 곳이 전체보다 낮은 종목은 {{ leafLow|join(', ') }}{% if leafHigh %}, 높은 종목은 {{ leafHigh|join(', ') }}{% endif %}입니다.{% elif leafHigh %} 다섯 종목 모두 AI가 부른 곳이 전체보다 높습니다.{% endif %}</p>
 <table class="tbl stack">
-  <thead><tr><th scope="col">종목</th><th scope="col">AI가 부른 곳</th><th scope="col">위치를 찾은 곳</th><th scope="col">문 앞 상위 3%: AI가 부른 곳 대 전체</th></tr></thead>
-  <tbody>{% for r in leafRows %}<tr><th scope="row"><a href="{{ base }}/c/{{ r.leaf }}/">{{ r.ko }}</a> <small>{{ m.category(r.leaf) }}</small></th><td data-label="AI가 부른 곳">{{ '{:,}'.format(r.named) }}곳</td><td data-label="위치를 찾은 곳">{{ '{:,}'.format(r.located) }}곳</td><td data-label="문 앞 상위 3%">{{ m.vs(r.top3, r.baseTop3) }}</td></tr>{% endfor %}</tbody>
+  <thead><tr><th scope="col">종목</th><th scope="col">AI가 부른 이름</th><th scope="col">위치를 찾은 곳</th><th scope="col">문 앞 상위 3%: AI가 부른 곳 대 전체</th></tr></thead>
+  <tbody>{% for r in leafRows %}<tr><th scope="row"><a href="{{ base }}/c/{{ r.leaf }}/">{{ r.ko }}</a> <small>{{ m.category(r.leaf) }}</small></th><td data-label="AI가 부른 이름">{{ '{:,}'.format(r.named) }}개</td><td data-label="위치를 찾은 곳">{{ '{:,}'.format(r.located) }}곳</td><td data-label="문 앞 상위 3%">{{ m.vs(r.top3, r.baseTop3) }}</td></tr>{% endfor %}</tbody>
 </table>
 {{ m.src(m.gr('/c/services-education', 'GenRank.com ‘교육 서비스’ 카테고리 페이지')) }}
 {% endblock %}

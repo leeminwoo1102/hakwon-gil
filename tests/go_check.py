@@ -17,6 +17,7 @@
   - 걷지 않고 미리 보기                      끝까지 가서 ‘도착했습니다’, 도중에 빨간 판이 위험 구간 수만큼 켜진다
   - 끝까지 걸으면                            그 길의 ‘아이와 같이 걸어 봤다’에 표시되고(학원 화면의 체크), 걷던 길을 기기에 기억한다
   - 다시 온 사람의 첫 화면                    저장한 학교의 이번 주 변화와 걷던 길(‘다시 걷기’)이 학교 찾기보다 위에 나온다
+  - 이번 주 자료에서 빠진 학원                걷기 시작할 때 그 길을 기기에 기억한다 → 그 학원이 AI 답에서 빠져 자료가 없어도 기억해 둔 길로 안내한다
   - 첫 화면의 ‘이 길 미리 걸어 보기’           누르기 전에는 길 자료를 받지 않고 미리 그린 띠만 보인다 → 누르면 그 자리에서 끝까지 따라가며 같은 알림과 말이 나온다
   - 휴대폰 화면                              390px·360px 에서 가로 넘침 없음, 누르는 것 44px 이상
   - 스크립트 오류 0건                         같이 걷기 화면과, 같은 app.js 를 쓰는 첫 화면·계산 방법·학교·학원 화면에서
@@ -135,6 +136,7 @@ def main():
         need = ["걷기 알림을 시작합니다.", "지금 사고 위험 구간입니다.", "도착했습니다."] + (["미터 앞부터 사고 위험 구간입니다."] if s0 > 45 else [])
         check("말로 알림", all(any(n in t for t in said) for n in need), " / ".join(said))
         todo = json.loads(pg.evaluate("localStorage.getItem('hg.todo')") or "{}"); last = json.loads(pg.evaluate("localStorage.getItem('hg.last')") or "{}")
+        route = json.loads(pg.evaluate("localStorage.getItem('hg.route')") or "{}")      # 걷기 시작할 때 기억한 길 (아래 4-1 에서 본다)
         check("끝까지 걸으면", "walked" in todo.get(f"{pid}.{sid}", []) and last.get("p") == pid and "표시해 두었습니다" in pg.inner_text("#goState"),
               f"{pg.inner_text('#goState')} · 기억한 길: {last.get('from', '')} → {last.get('to', '')}")
         pg.goto(f"{base}/e/{place_slug}/", wait_until="load"); pg.wait_for_timeout(400)
@@ -198,6 +200,18 @@ def main():
         ctx = b.new_context(viewport={"width": 390, "height": 844}); pg = ctx.new_page()
         pg.goto(f"{base}/go/?p=nope&s=nope"); pg.wait_for_selector("#goRetry", timeout=20000)
         check("없는 주소", "불러오지 못했습니다" in pg.inner_text("#goNow"), pg.inner_text("#goNow") + " · 다시 시도 버튼")
+        ctx.close()
+        # ---- 4-1. 기억해 둔 길: AI 답은 주마다 바뀐다. 걷던 학원이 이번 주 자료에서 빠져 주소의 자료가 없어도, 기기에 기억해 둔 길로 안내한다
+        d = json.load(open(dist / f"data/p/{pid}.json", encoding="utf-8")); r = [x for x in d["routes"] if x["school"] == sid][0]
+        old = {"p": "gone000000", "s": sid, "d": {"name": d["name"], "lat": d["lat"], "lon": d["lon"], "week": "2026-12-13", "url": d["url"], "qs": d["qs"][:1], "routes": [r]}}
+        ctx = b.new_context(viewport={"width": 390, "height": 844})
+        ctx.add_init_script("localStorage.setItem('hg.route', %s)" % json.dumps(json.dumps(old, ensure_ascii=False)))
+        pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
+        pg.goto(f"{base}/go/?p=gone000000&s={sid}"); pg.wait_for_selector("#goStart:not([disabled])", timeout=20000)
+        st = pg.inner_text("#goState"); end = pg.inner_text("#goEnd")
+        check("이번 주 자료에서 빠진 학원", route.get("p") == pid and bool(route.get("d", {}).get("routes")) and "기억해 둔 길(2026-12-13 주 측정)로 안내합니다" in st
+              and abs(int(end.rstrip("m")) - W["len"]) <= 3 and pg.locator("#goRoad i").count() >= 3,
+              f"걷기 시작하면 그 길을 기기에 기억(길 {len(route.get('d', {}).get('routes', [{}])[0].get('short', []))}점) → 자료가 없는 주소(/go/?p=gone000000)를 열면: {st} 띠 {end}")
         ctx.close()
         # ---- 5. 이 화면의 스크립트가 다른 화면에서 오류를 내지 않는다 (app.js 는 모든 화면이 같이 쓴다)
         ctx = b.new_context(viewport={"width": 390, "height": 844}); pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))

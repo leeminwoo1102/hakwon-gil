@@ -1,8 +1,9 @@
 /* 학원 가는 길 · app.js — 브라우저에서 도는 것 전부 (API 키는 여기 없다: 읽는 파일은 모두 미리 만든 JSON).
 
-   1. 공통      fetch 15초 제한, localStorage, 측정 주가 9일 넘게 묵으면 맨 위 알림
-   2. 학교 찾기  다시 온 사람에게는 저장한 학교의 새 학원과 지난번 걷던 길을 먼저 · 화면에 알리는 상태 — 불러오는 중 · 느림(3.5초 뒤 “평소보다 느립니다”) · 실패(“다시 시도” 버튼) ·
-                맞는 학교 없음(빈 결과) · 걸어갈 거리에 학원 없음 · 위치 권한 거부 · 5km 안에 학교 없음
+   1. 공통      fetch 15초 제한, localStorage, 측정 주가 9일 넘게 묵으면 맨 위 알림, 없는 주소(지난주에만 있던 학원)에서는 그 지역의 이번 주 목록으로
+   2. 학교 찾기  학교 이름 · 학원 이름 · AI에게 물은 말 · 지역·종목 · AI에게 받은 답을 통째로 붙여 넣기 · 다시 온 사람에게는 저장한 학교의 새 학원과 지난번 걷던 길을 먼저
+                화면에 알리는 상태 — 불러오는 중 · 느림(3.5초 뒤 “평소보다 느립니다”) · 실패(“다시 시도” 버튼) ·
+                맞는 학교·학원 없음(빈 결과) · 걸어갈 거리에 학원 없음(→ 자료가 있는 가까운 학교) · 위치 권한 거부 · 5km 안에 학교 없음(→ 지역 목록)
    3. 이제 할 일 물어볼 것 복사 · 보내기 · 이 길만 인쇄 · 해 본 것 체크(학교 목록에 ‘확인 2/3’)
    4. 목록 고르기 종목 · 순서 · 성인 대상 빼기 · 처음 불린 곳 → 조건에 맞는 학원이 없으면 그렇게 알림 · 학교 저장
    5. 3D 지도    정문에서 학원까지 따라 걷기 — 느림(4초) · 실패(“다시 시도” 버튼, 약도와 표는 그대로)
@@ -45,6 +46,20 @@
     rest.rel = 'stylesheet'; rest.href = HG.B + '/assets/fonts/fonts.css';
     if (own) own.parentNode.insertBefore(rest, own);
   });
+  /* 없는 주소(404.html). AI 답은 주마다 바뀌어서, 지난주에 있던 학원 주소(/e/이름-지역/)가 이번 주에는 없을 수 있다.
+     주소에서 학원 이름과 지역을 읽어 왜 없는지 알리고, 그 지역의 이번 주 목록으로 잇는다 */
+  var lost = HG.$('#lost');
+  if (lost) {
+    try {
+      var gone = (decodeURIComponent(location.pathname).match(/\/e\/([^\/]+)\/?$/) || [])[1], regs = JSON.parse(lost.dataset.regions), hit = '';
+      if (gone) Object.keys(regs).forEach(function (r) { if (gone.slice(-r.length - 1) === '-' + r && r.length > hit.length) hit = r; });
+      if (hit) {
+        lost.textContent = '‘' + gone.slice(0, -hit.length - 1).replace(/-/g, ' ') + '’: 이번 주(' + HG.WEEK + ' 주 측정) AI 답에는 이 이름이 나오지 않았습니다. AI 답은 주마다 바뀌어서, 지난주에 있던 학원이 이번 주에는 빠질 수 있습니다.';
+        HG.$$('#lostAct .pri').forEach(function (b) { b.classList.remove('pri'); });
+        HG.$('#lostAct').insertAdjacentHTML('afterbegin', '<a class="btn pri" href="' + HG.B + '/r/' + hit + '/">' + HG.esc(regs[hit]) + '의 이번 주 학원 보기</a> ');
+      }
+    } catch (e) {}
+  }
   /* 오래된 측정 주 알림: 주간 갱신이 9일 넘게 반영되지 않았을 때 */
   var el = HG.$('#stale');
   if (el && HG.WEEK) {
@@ -54,15 +69,22 @@
 })();
 
 /* ===== 2. 학교 찾기와 상태 알림 (첫 화면) ===== */
-/* 첫 화면: 학교 찾기, 내 위치에서 가까운 학교, 다시 온 사람에게는 저장한 학교의 새 학원과 지난번 같이 걷던 길.
-   화면에 알리는 상태: 불러오는 중 · 느림(3.5초) · 실패(다시 시도 버튼) · 맞는 학교 없음 ·
-   걸어갈 거리에 학원 없음 · 위치 권한 거부 · 5km 안에 학교 없음 */
+/* 첫 화면의 입력 칸 하나가 받는 것: 학교 이름, AI가 추천한 학원 이름, AI에게 물은 말(“일산 미술학원”), 지역·종목 이름, AI에게 받은 답을 통째로 붙여 넣은 글.
+   그 밖에 내 위치에서 가까운 학교, 다시 온 사람에게는 저장한 학교의 새 학원과 지난번 같이 걷던 길.
+   화면에 알리는 상태: 불러오는 중 · 느림(3.5초) · 실패(다시 시도 버튼) · 맞는 학교·학원 없음 ·
+   걸어갈 거리에 학원 없음(자료가 있는 가까운 학교를 대신 보여 줌) · 위치 권한 거부 · 5km 안에 학교 없음(지역 목록으로) */
 (function () {
   'use strict';
   var HG = window.HG, $ = HG.$, esc = HG.esc, B = HG.B;
   var q = $('#q'); if (!q) return;
-  var state = $('#findState'), hits = $('#hits'), DATA = null, loading = null;
+  var state = $('#findState'), hits = $('#hits'), DATA = null, loading = null, placesP = null;
+  var HINT = state.textContent;      /* 처음 안내 문장은 HTML 에 있는 그대로 (site/templates/home.html) */
   var norm = function (s) { return s.replace(/\s+/g, '').replace(/초등학교$/, '초').toLowerCase(); };
+  /* 학원 이름과 붙여 넣은 글을 견줄 때: 띄어쓰기와 괄호·점을 빼고 견준다 */
+  var flat = function (s) { return s.replace(/[\s·\-()（）\[\]'’‘“”".,:*#]/g, '').toLowerCase(); };
+  var COMMON = /^(미술|수학|영어|음악|피아노|태권도|어)?(학원|교습소|도장|체육관)?$/;      /* 이름이 종목 낱말뿐이면 글 속 낱말과 헷갈리므로 붙여 넣은 글에서는 찾지 않는다 */
+  var wa = function (w) { var c = w.trim().slice(-1); return c >= '가' && c <= '힣' ? ((c.charCodeAt(0) - 0xAC00) % 28 ? '과' : '와') : '와(과)'; };      /* 받침에 맞춘 조사 */
+  var far = function (d) { return d >= 1000 ? (d / 1000).toFixed(1) + 'km' : Math.round(d) + 'm'; };
   function say(text, err) { state.className = err ? 'state err' : 'state'; state.textContent = text; }
 
   function load() {
@@ -72,7 +94,10 @@
     var slow = setTimeout(function () { say('학교 목록이 평소보다 느립니다. 조금만 기다려 주세요…'); }, 3500);
     loading = HG.getJSON(B + '/data/schools.json').then(function (d) {
       clearTimeout(slow);
-      DATA = d.schools.map(function (s) { return { id: s[0], name: s[1], where: s[2], lat: s[3], lon: s[4], n: s[5], k: norm(s[1]) }; });
+      DATA = d.schools.map(function (s) {
+        var full = flat(s[1]), core = full.replace(/^(서울|부산|대구|인천|광주|대전|울산|세종)/, '');      /* ‘대전둔산초등학교’를 글에서는 ‘둔산초등학교’로 쓴다 */
+        return { id: s[0], name: s[1], where: s[2], lat: s[3], lon: s[4], n: s[5], k: norm(s[1]), full: full, core: core !== full && core.length >= 5 ? core : '' };
+      });
       return DATA;
     }).catch(function (e) {
       clearTimeout(slow); loading = null;
@@ -83,28 +108,110 @@
     });
     return loading;
   }
-  function show(list, note) {
-    hits.innerHTML = list.map(function (s) {
-      var href = s.n ? B + '/s/' + s.id + '/' : '#';
-      return '<li><a href="' + href + '"' + (s.n ? '' : ' data-empty="' + esc(s.name) + '"') + '><span><b>' + esc(s.name) + '</b> <small>' + esc(s.where) + (s.d ? ' · ' + Math.round(s.d) + 'm' : '') + '</small></span><small>' + (s.n ? 'AI 추천 학원 ' + s.n + '곳' : '걸어갈 거리에 없음') + '</small></a></li>';
-    }).join('');
-    say(note);
+  /* 학교 이름 말고도 알아듣는 것의 목록: 이번 주 AI가 부른 학원 이름, AI에게 물은 말(“일산 미술학원”), 지역, 종목.
+     학교 목록과 따로 읽는다: 못 읽어도 학교 찾기는 그대로 되고, 다음에 칠 때 다시 읽는다 */
+  function loadPlaces() {
+    if (!placesP) placesP = HG.getJSON(B + '/data/places.json').then(function (d) {
+      var stem = function (w) { return flat(w).replace(/(학원|장)$/, ''); }, key = function (w) { return flat(w).replace(/(.{2,})[구시군]$/, '$1'); };
+      return {
+        places: d.places.map(function (p) {
+          /* core: ‘창조의아침미술학원 일산캠퍼스’ → ‘창조의아침미술학원’ (AI 답에는 지점 이름이 다르게 적히는 일이 많다) · rk: 지역 이름의 끝 낱말 ‘경기 일산’ → ‘일산’ */
+          var core = flat(p[0].replace(/[（(].*$/, '').replace(/\s+\S*(캠퍼스|브랜치|지점|분원|센터|점|관)$/, ''));
+          return { name: p[0], url: B + '/e/' + encodeURIComponent(p[1]) + '/', where: p[2], leaf: p[3], ai: p[4], k: flat(p[0]), core: core, rk: key(p[2].split(' ').pop()) };
+        }),
+        /* GenRank.com 이 AI에게 물은 말 그대로: “일산 미술학원 추천해 줘” → 지역 낱말 ‘일산’ + 종목 낱말 ‘미술’(음악은 ‘피아노’로 물었다) */
+        qs: (d.qs || []).map(function (q) {
+          var w = q[1].split(' '), kind = w.pop();
+          return { url: B + '/q/' + q[0] + '/', name: '“' + q[1] + ' 추천해 줘”', tag: 'AI에게 물은 말', right: '학원 ' + q[2] + '곳', label: q[3], kind: kind, rk: key(w.join('')), stems: [stem(kind)].concat(kind === '피아노학원' ? ['음악'] : []) };
+        }),
+        regions: (d.regions || []).map(function (g) { return { url: B + '/r/' + g[0] + '/', name: g[1], tag: '지역', right: '학교 ' + g[2] + '곳', k: flat(g[1]) }; }),
+        leaves: (d.leaves || []).map(function (l) { return { url: B + '/c/' + l[0] + '/', name: l[1], tag: '종목', right: 'AI가 부른 ' + l[2] + '곳', keys: [l[1]].concat(l[3] || []).map(flat) }; })
+      };
+    }).catch(function () { placesP = null; return { places: [], qs: [], regions: [], leaves: [] }; });
+    return placesP;
   }
+  function around(la, lo) {          /* 그 자리에서 가까운 순서로 (거리 d, m) */
+    var kx = 111320 * Math.cos(la * Math.PI / 180);
+    return DATA.map(function (s) { return Object.assign({}, s, { d: Math.hypot((s.lon - lo) * kx, (s.lat - la) * 110540) }); })
+      .sort(function (a, b) { return a.d - b.d; });
+  }
+  function row(s) {
+    if (s.tag) return '<li><a href="' + s.url + '"><span><b>' + esc(s.name) + '</b> <small>' + s.tag + '</small></span><small>' + s.right + '</small></a></li>';      /* 물은 말 · 지역 · 종목 */
+    if (s.url) return '<li><a href="' + s.url + '"><span><b>' + esc(s.name) + '</b> <small>학원 · ' + esc(s.where) + ' · ' + esc(s.leaf) + '</small></span><small>AI ' + s.ai + '곳이 부름</small></a></li>';
+    var href = s.n ? B + '/s/' + s.id + '/' : '#';
+    return '<li><a href="' + href + '"' + (s.n ? '' : ' data-empty="' + esc(s.id) + '"') + '><span><b>' + esc(s.name) + '</b> <small>' + esc(s.where) + (s.d ? ' · ' + far(s.d) : '') + '</small></span><small>' + (s.n ? 'AI 추천 학원 ' + s.n + '곳' : '걸어갈 거리에 없음') + '</small></a></li>';
+  }
+  function show(list, note) { hits.innerHTML = list.map(row).join(''); say(note); }
   function run() {
-    var v = norm(q.value);
-    if (v.length < 2) { hits.innerHTML = ''; say('학교 이름을 두 글자 이상 넣으면 바로 찾습니다.'); return; }
-    load().then(function (D) {
-      var m = D.filter(function (s) { return s.k.indexOf(v) >= 0; }).sort(function (a, b) { return (b.n > 0) - (a.n > 0) || a.name.length - b.name.length; });
-      if (!m.length) { hits.innerHTML = ''; say('“' + q.value + '”와 맞는 초등학교가 없습니다. ‘○○초’처럼 이름 앞부분만 넣어 보세요.'); return; }
-      show(m.slice(0, 8), m.length > 8 ? m.length + '곳 중 8곳입니다. 이름을 더 넣으면 줄어듭니다.' : m.length + '곳을 찾았습니다.');
+    var raw = q.value, v = norm(raw);
+    if (v.length < 2) { hits.innerHTML = ''; say(HINT); return; }
+    Promise.all([load(), loadPlaces()]).then(function (r) {
+      /* 넣은 글이 길면(12자 이상) AI에게 받은 답을 붙여 넣은 것으로 보고, 그 글 안에 나오는 학교·학원 이름을 찾는다 */
+      var X = r[1], f = flat(raw), pasted = f.length >= 12, inText = 0, where = '', top = [], byWord = false;
+      var byName = function (a, b) { return (b.n > 0) - (a.n > 0) || a.name.length - b.name.length; };
+      var m = r[0].filter(function (s) { return s.k.indexOf(v) >= 0 || (pasted && (f.indexOf(s.full) >= 0 || (s.core && f.indexOf(s.core) >= 0))); }).sort(byName);
+      var a = f.length < 2 ? [] : X.places.filter(function (p) {
+        p.here = pasted && f.indexOf(p.rk) >= 0;                           /* 붙여 넣은 글에 그 학원의 지역 이름이 나오는가 */
+        if (p.k.indexOf(f) >= 0) return true;
+        if (!pasted || COMMON.test(p.core)) return false;
+        if ((p.k.length >= 4 && f.indexOf(p.k) >= 0) || (p.here && p.core.length >= 4 && f.indexOf(p.core) >= 0)) { inText++; return true; }
+        return false;
+      });
+      /* 붙여 넣은 글에 지역 이름이 있으면 그 지역 학원만 남긴다 (이름이 같은 다른 지역 지점을 걸러 낸다) */
+      if (inText && a.some(function (p) { return p.here; })) {
+        a = a.filter(function (p) { return p.here; }); inText = a.length;
+        if (a.every(function (p) { return p.rk === a[0].rk; })) where = a[0].rk + ' ';
+      }
+      a.sort(function (x, y) { return y.ai - x.ai || x.name.length - y.name.length; });
+      if (f.length >= 2) {
+        /* AI에게 물은 말: 지역 낱말과 종목 낱말이 함께 있으면(“일산 미술학원 추천해 줘”) 그 질문의 화면. ‘부산 해운대 미술학원’은 더 좁은 지역(해운대)의 질문만 */
+        var asked = X.qs.filter(function (x) { return f.indexOf(x.rk) >= 0 && x.stems.some(function (t) { return f.indexOf(t) >= 0; }); });
+        top = asked.filter(function (x) { return !asked.some(function (y) { return y !== x && y.kind === x.kind && y.label !== x.label && (' ' + y.label + ' ').indexOf(' ' + x.label + ' ') >= 0; }); }).slice(0, 2);
+        var each = raw.trim().split(/\s+/).map(flat).filter(function (t) { return t.length >= 2; });
+        if (!pasted && !top.length && !(a.length && each.length > 1)) {     /* 물은 말이 아니면 낱말마다 지역 이름, 종목 이름과 견준다 (“제주 태권도”, “강남”). 여러 낱말이 학원 이름 하나로 맞았으면(“아임파인아트 미술”) 견주지 않는다 */
+          var regs = X.regions.filter(function (g) { return each.some(function (t) { return g.k.indexOf(t) >= 0; }); });
+          top = (regs.length > 2 ? [{ url: B + '/r/', name: raw.trim() + ' 지역 ' + regs.length + '곳', tag: '지역 목록', right: '목록에서 고르기' }] : regs)
+            .concat(X.leaves.filter(function (l) { return each.some(function (t) { return l.keys.some(function (k) { return k.indexOf(t) === 0; }); }); }));
+        }
+      }
+      if (!m.length && !a.length) {      /* “둔산초 미술학원”처럼 여러 낱말을 넣었으면 낱말 하나씩 학교 이름과 견준다 (긴 글이나 지역·질문으로 알아들은 글에서는 ‘○○초’로 끝나는 낱말만) */
+        var toks = raw.trim().split(/\s+/), words = toks.map(norm).filter(function (t) { return t.length >= 2 && (!(pasted || top.length) || /초$/.test(t)); });
+        if (words.length && (pasted || toks.length > 1)) { m = r[0].filter(function (s) { return words.some(function (t) { return s.k.indexOf(t) >= 0; }); }).sort(byName); byWord = m.length > 0; }
+      }
+      if (!m.length && !a.length && !top.length) {
+        hits.innerHTML = '';
+        say(pasted ? '넣은 글에서 초등학교나 이번 주 AI가 부른 학원 이름을 찾지 못했습니다. 학교 이름 앞부분만 넣어 보세요.'
+          : '“' + raw + '”' + wa(raw) + ' 맞는 초등학교나 학원이 없습니다. ‘○○초’처럼 이름 앞부분만 넣어 보세요.');
+        return;
+      }
+      var room = 8 - top.length, ms = m.slice(0, room - Math.min(a.length, inText ? 6 : 3)), ps = a.slice(0, room - ms.length), cut = ms.length < m.length || ps.length < a.length;
+      var parts = [], nq = top.filter(function (t) { return t.stems; }).length;
+      if (nq) parts.push('AI에게 물은 말 ' + nq + '개');
+      var nl = top.filter(function (t) { return t.tag === '종목'; }).length, ng = top.length - nq - nl;
+      if (ng) parts.push('지역 ' + ng + '곳');
+      if (nl) parts.push('종목 ' + nl + '개');
+      if (a.length && inText) parts.push(where + '학원 ' + a.length + '곳');
+      if (m.length) parts.push('학교 ' + m.length + '곳');
+      if (a.length && !inText) parts.push('학원 ' + a.length + '곳');
+      var found = parts.length === 1 && m.length ? m.length + '곳' : parts.join(', ');
+      var kinds = byWord ? top.filter(function (t) { return t.tag === '종목'; }) : [];      /* “둔산초 미술학원”: 학교가 먼저, 종목은 그 아래 */
+      show(top.filter(function (t) { return kinds.indexOf(t) < 0; }).concat(inText ? ps.concat(ms) : ms.concat(kinds, ps)),      /* 붙여 넣은 답에서는 학원이 먼저 */
+        (parts.length === 1 && m.length && cut ? m.length + '곳 중 ' + ms.length + '곳입니다.' : (inText ? '넣은 글에서 ' : '') + found + (/개$/.test(found) ? '를' : '을') + ' 찾았습니다.' + (cut ? ' 위에서부터 ' + (top.length + ms.length + ps.length) + '줄입니다.' : '')) +
+        (cut && !inText ? ' 이름을 더 넣으면 줄어듭니다.' : ''));
     }).catch(function () {});
   }
   q.addEventListener('input', run);
-  q.addEventListener('focus', function () { load().catch(function () {}); }, { once: true });
+  q.addEventListener('focus', function () { load().catch(function () {}); loadPlaces(); }, { once: true });
+  /* 걸어갈 거리에 학원이 없는 학교를 누르면: 막다른 길로 두지 않고, 자료가 있는 가까운 학교를 보여 준다 */
   hits.addEventListener('click', function (e) {
-    var a = e.target.closest('a[data-empty]'); if (!a) return;
+    var a = e.target.closest('a[data-empty]'); if (!a || !DATA) return;
     e.preventDefault();
-    say(a.dataset.empty + ': 정문에서 1.2km 안에 이번 주 AI가 이름 부른 학원 가운데 위치를 찾은 곳이 없습니다. 측정 지역 밖이거나, AI가 부른 곳이 멀리 있습니다.');
+    var me = DATA.filter(function (s) { return s.id === a.dataset.empty; })[0]; if (!me) return;
+    var near = around(me.lat, me.lon).filter(function (s) { return s.n && s.d <= 10000; }).slice(0, 4);
+    var why = me.name + ': 정문에서 1.2km 안에 이번 주 AI가 이름 부른 학원 가운데 위치를 찾은 곳이 없습니다. ';
+    if (near.length) { show(near, why + '자료가 있는 가까운 학교 ' + near.length + '곳입니다.'); return; }
+    hits.innerHTML = ''; state.className = 'state';
+    state.innerHTML = esc(why) + '10km 안에도 자료가 있는 학교가 없습니다. GenRank.com이 이번 주에 잰 <a href="' + B + '/r/">지역 목록</a>에서 골라 보세요.';
   });
 
   /* 내 위치에서 가까운 학교 (좌표는 기기 밖으로 나가지 않는다) */
@@ -112,11 +219,15 @@
     if (!navigator.geolocation) { say('이 브라우저는 위치를 알려 주지 않습니다. 학교 이름으로 찾아 주세요.', true); return; }
     say('위치를 확인하는 중입니다…');
     navigator.geolocation.getCurrentPosition(function (pos) {
-      load().then(function (D) {
-        var la = pos.coords.latitude, lo = pos.coords.longitude, kx = 111320 * Math.cos(la * Math.PI / 180);
-        var m = D.map(function (s) { return Object.assign({}, s, { d: Math.hypot((s.lon - lo) * kx, (s.lat - la) * 110540) }); })
-          .sort(function (a, b) { return a.d - b.d; }).slice(0, 5);
-        if (m[0].d > 5000) { hits.innerHTML = ''; say('5km 안에 자료가 있는 초등학교가 없습니다.'); return; }
+      load().then(function () {
+        var all = around(pos.coords.latitude, pos.coords.longitude);
+        var m = all.filter(function (s) { return s.n && s.d <= 5000; }).slice(0, 5);
+        if (!m.length) {
+          hits.innerHTML = ''; state.className = 'state';
+          state.innerHTML = '5km 안에 자료가 있는 초등학교가 없습니다. GenRank.com이 이번 주에 잰 <a href="' + B + '/r/">지역 목록</a>에서 골라 보세요.';
+          return;
+        }
+        if (!all[0].n) m = [all[0]].concat(m.slice(0, 4));      /* 가장 가까운 학교에 자료가 없으면 그 사실도 함께 보여 준다 */
         show(m, '가까운 초등학교 ' + m.length + '곳입니다. 위치는 이 기기 안에서만 썼습니다.');
       }).catch(function () {});
     }, function () { say('위치를 받지 못했습니다. 권한을 허용하거나 학교 이름으로 찾아 주세요.', true); }, { timeout: 8000 });
@@ -214,6 +325,9 @@
     var t = document.createElement('span'); t.className = 'done'; t.textContent = n >= 3 ? '확인 끝' : '확인 ' + n + '/3';
     $('.nm', li).after(t);
   });
+  /* 학원 화면 맨 위의 ‘어느 학교에서 걸어가나요’: 저장한 학교가 그 가운데 있으면 노랗게 표시한다 (자리는 그대로 — 화면이 밀리지 않게) */
+  var sv = HG.store('hg.school'), mine = sv && $('.jump a[data-sid="' + sv.id + '"]');
+  if (mine) { mine.classList.add('mine'); mine.title = '저장한 학교'; }
 })();
 
 /* ===== 4. 목록 고르기 (학교 페이지) ===== */
@@ -371,6 +485,7 @@
    ‘미리 보기’는 같은 계산에 가상의 위치를 넣어, 걷지 않고도 알림이 어디서 울리는지 보여 준다.
    첫 화면의 ‘이번 주 실제 길 하나’에도 같은 판이 있다(#go[data-lazy]): 띠는 미리 그려 두고, ‘이 길 미리 걸어 보기’를 누를 때 길을 읽어 바로 따라간다.
    걸은 길은 기기에 기억한다 — 다음에 첫 화면을 열면 ‘이 길 다시 걷기’가 맨 위에 나오고(hg.last), 끝까지 걸으면 그 길의 ‘아이와 같이 걸어 봤다’에 표시한다(hg.todo).
+   길의 좌표도 함께 기억한다(hg.route): 다음 주에 AI가 그 학원을 부르지 않아 자료가 빠졌거나 길 위에서 연결이 끊겨도, 기억해 둔 길로 계속 안내한다.
    화면에 알리는 상태 — 길 불러오는 중 · 실패(다시 시도) · 걸어갈 길 없음 · 위치 권한 거부 · 위치 부정확(오차 50m 넘음) · 길에서 40m 넘게 벗어남 */
 (function () {
   'use strict';
@@ -533,7 +648,10 @@
     board.scrollIntoView({ block: 'start' });               /* 걷는 동안에는 판이 화면 맨 위에 오게 */
     watch = navigator.geolocation.watchPosition(function (g) {
       var n = locate(g.coords.longitude * kx, g.coords.latitude * ky);
-      if (!kept && n[1] <= 500) { kept = true; HG.store('hg.last', { p: pid, s: sid, from: R.name, to: P.name }); }   /* 이 길 근처에서 걷기 시작했으면 기억한다: 첫 화면의 ‘이 길 다시 걷기’ */
+      if (!kept && n[1] <= 500) {                           /* 이 길 근처에서 걷기 시작했으면 기억한다: 첫 화면의 ‘이 길 다시 걷기’, 그리고 그 길 자체(다음 주에 이 학원이 AI 답에서 빠져도, 연결이 끊겨도 걷게) */
+        kept = true; HG.store('hg.last', { p: pid, s: sid, from: R.name, to: P.name });
+        HG.store('hg.route', { p: pid, s: sid, d: { name: P.name, lat: P.lat, lon: P.lon, week: P.week, url: P.url, qs: (P.qs || []).slice(0, 1), routes: [R] } });
+      }
       say('위치 오차 ±' + Math.round(g.coords.accuracy) + 'm · 위치는 이 기기 안에서만 씁니다.' + (navigator.vibrate ? '' : ' 이 기기는 진동 대신 소리로 알립니다.'));
       if (step(n[0], n[1], g.coords.accuracy) === 'done') { stop(true); walked(); }
     }, function (e) {
@@ -564,29 +682,40 @@
 
   if (bFlip) bFlip.addEventListener('click', function () { stop(); back = !back; build(); say(''); });
 
+  function use(d) {                                        /* 받은(또는 기기에 기억해 둔) 학원 자료로 판과 띠를 채운다 */
+    P = d; kx = 111320 * Math.cos(P.lat * Math.PI / 180);
+    R = d.routes.filter(function (r) { return r.school === sid; })[0] || d.routes[0];
+    if (!R) { show('idle', '이 학원에는 걸어갈 수 있는 초등학교가 없습니다', '정문에서 1.2km 안에 있는 학교만 길을 계산합니다.'); return false; }
+    sid = R.school;
+    if (pick) pick.innerHTML = '<button type="button" class="chip on" data-r="short">가장 짧은 길 ' + R.m[0].len + 'm</button>' +
+      (R.safe ? '<button type="button" class="chip" data-r="safe">돌아가는 길 ' + R.m[1].len + 'm</button>' : '');
+    if (pick && R.safe) {
+      pick.addEventListener('click', function (e) {
+        var c = e.target.closest('[data-r]'); if (!c) return;
+        HG.$$('.chip', pick).forEach(function (x) { x.classList.toggle('on', x === c); });
+        stop(); which = c.dataset.r; build(); say('');
+      });
+    }
+    var brand = $('#goBrand'), more = $('#goMore');
+    if (brand && d.qs && d.qs[0]) brand.innerHTML = ' · 브랜드 페이지 <a href="https://www.genrank.com/ko-kr/e/' + encodeURIComponent(d.qs[0].brand) + '" rel="noopener">genrank.com/ko-kr/e/' + HG.esc(d.qs[0].brand) + '</a>';
+    if (more) more.href = d.url + '#s-' + sid;
+    [bStart, bDemo, bFlip].forEach(function (b) { if (b) b.disabled = false; });
+    build();
+    return true;
+  }
   function load(then) {
     show('idle', '길을 불러오는 중입니다…', '');
     HG.getJSON(B + '/data/p/' + encodeURIComponent(pid) + '.json').then(function (d) {
-      P = d; kx = 111320 * Math.cos(P.lat * Math.PI / 180);
-      R = d.routes.filter(function (r) { return r.school === sid; })[0] || d.routes[0];
-      if (!R) { show('idle', '이 학원에는 걸어갈 수 있는 초등학교가 없습니다', '정문에서 1.2km 안에 있는 학교만 길을 계산합니다.'); return; }
-      sid = R.school;
-      if (pick) pick.innerHTML = '<button type="button" class="chip on" data-r="short">가장 짧은 길 ' + R.m[0].len + 'm</button>' +
-        (R.safe ? '<button type="button" class="chip" data-r="safe">돌아가는 길 ' + R.m[1].len + 'm</button>' : '');
-      if (pick && R.safe) {
-        pick.addEventListener('click', function (e) {
-          var c = e.target.closest('[data-r]'); if (!c) return;
-          HG.$$('.chip', pick).forEach(function (x) { x.classList.toggle('on', x === c); });
-          stop(); which = c.dataset.r; build(); say('');
-        });
+      if (use(d) && then) then();
+    }).catch(function (e) {
+      /* 걷던 길은 기기에 기억해 둔다(hg.route). AI 답은 주마다 바뀌어서 이번 주에 이 학원이 빠졌거나, 길 위에서 연결이 끊겨도 그 길로 계속 안내한다 */
+      var old = HG.store('hg.route');
+      if (old && old.p === pid && old.s === sid && old.d && use(old.d)) {
+        say((/HTTP 404/.test(String(e && e.message)) ? '이번 주 AI 답에는 이 학원이 없어 새 자료가 없습니다. ' : '연결이 없어 새 자료를 받지 못했습니다. ') +
+          '지난번에 걸으며 기억해 둔 길(' + old.d.week + ' 주 측정)로 안내합니다.');
+        if (then) then();
+        return;
       }
-      var brand = $('#goBrand'), more = $('#goMore');
-      if (brand && d.qs && d.qs[0]) brand.innerHTML = ' · 브랜드 페이지 <a href="https://www.genrank.com/ko-kr/e/' + encodeURIComponent(d.qs[0].brand) + '" rel="noopener">genrank.com/ko-kr/e/' + HG.esc(d.qs[0].brand) + '</a>';
-      if (more) more.href = d.url + '#s-' + sid;
-      [bStart, bDemo, bFlip].forEach(function (b) { if (b) b.disabled = false; });
-      build();
-      if (then) then();
-    }).catch(function () {
       show('idle', '길을 불러오지 못했습니다', '연결을 확인해 주세요.');
       if (voice) speechSynthesis.cancel();
       bDemo.disabled = lazy ? false : bDemo.disabled;

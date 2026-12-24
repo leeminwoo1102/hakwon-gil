@@ -2,6 +2,7 @@
 """work/routes.json + inputs -> work/facts.json : 엮은 데이터에서 나온 사실과 그 분모.
 
  - AI가 부른 학원의 문 앞 등급 대 같은 지역·같은 종목의 상가 등록부 전체 학원 (전체, 종목별, 지역별, 질문별)
+   학원은 곳으로 센다: 한 질문의 답에서 이름 여러 개로 불린 같은 곳은 한 번(located). 이름으로 센 값은 locatedNames 에 따로 둔다
  - AI 몇 곳이 함께 불렀는지에 따라 (1곳, 2곳, 3곳, 4곳 이상) · 어느 AI가 불렀는지에 따라
    (여러 이름을 한 자리로 합친 곳을 빼고도 같은 경향인지 따로 센다: byCountOne)
  - 학교 정문에서 걷는 길: 위험 상위 3% 구간을 지나는 비율, 돌아가면 줄어드는 길이
@@ -98,10 +99,14 @@ def main():
     lv = door_levels(cells, x, y)
     sido = np.array([r[0] for r in rows]); sgg = np.array([r[1] for r in rows]); sub = np.array([r[2] for r in rows])
 
-    named = collections.defaultdict(list)      # question slug -> door levels of located academies
+    # 질문 slug -> 위치를 찾은 학원의 문 앞 등급. 한 질문의 답에서 이름 여러 개로 불린 같은 곳은 한 번만 센다(학원 수 = 곳 수).
+    # names 는 위치를 찾은 ‘이름’ 수: “부른 이름의 몇 %에 위치를 붙였나”에만 쓴다.
+    named = collections.defaultdict(list); names = collections.Counter()
     for p in R["places"]:
         for v in p["venues"]:
-            named[v["question"]].append(p["door"])
+            names[v["question"]] += 1
+        for qslug in dict.fromkeys(v["question"] for v in p["venues"]):
+            named[qslug].append(p["door"])
     per_q, tot = {}, collections.Counter()
     agg = collections.defaultdict(collections.Counter)   # by leaf / by region
     for q in snap["questions"]:
@@ -113,7 +118,7 @@ def main():
         base = lv[m]
         nm = named.get(q["slug"], [])
         asked = sum(1 for e in q["entities"] if e["models"])
-        rec = {"named": asked, "located": len(nm), "top3": sum(1 for d in nm if d == 3),
+        rec = {"named": asked, "locatedNames": names[q["slug"]], "located": len(nm), "top3": sum(1 for d in nm if d == 3),
                "top7": sum(1 for d in nm if d >= 2), "base": int(len(base)), "baseTop3": int((base == 3).sum()),
                "baseTop7": int((base >= 2).sum())}
         per_q[q["slug"]] = rec
