@@ -17,6 +17,7 @@
   5. 그 뒤 API가 다시 답함         알림을 지운다 (종료 코드 5)
   6. 새 주를 받다가 하루 한도 초과  받은 데까지만 두고 저장한 주는 바꾸지 않는다 (종료 코드 2)
   7. 다음 날 다시 실행             이미 받은 질문은 건너뛰고 남은 것만 받아 새 주로 바꾼다 (종료 코드 0)
+  3-1. 새 주를 읽으면 답 글에서 가는 길을 말한 답도 다시 센다 (pipeline/said.py → work/said.json: 낱말별 답 수와 옮겨 적을 문장만, 답 글은 저장하지 않음)
   + 모든 호출이 Authorization 머리말로 키를 보내고, 주소에는 키가 없다
 """
 import datetime, functools, http.server, json, os, pathlib, shutil, subprocess, sys, tempfile, threading
@@ -77,7 +78,13 @@ class Api:
                         if api.served >= api.quota:
                             return self.send(429, {"code": "QUOTA_EXCEEDED"}, {"Retry-After": "1", "X-Quota-Remaining": "0"})
                         api.served += 1
-                    return self.send(200, {"week_start": api.week, "question": {"slug": slug}, "models": [], "responses": [], "entities": []})
+                    # 답 글: AI 두 곳이 답하고 한 곳은 빈 답. 모든 질문의 첫 답은 학원 차 이야기, 새 주의 첫 질문 하나에만 걸어 보라는 말과 횡단보도가 나온다
+                    talk = "아이가 걸어갈 때 위험 요소는 없는지 직접 걸어보시는 것이 좋습니다. 큰길의 횡단보도를 한 번 건넙니다." if api.week == NEW and slug == api.slugs[0] else "수업은 주 2회입니다. 진도보다 기초를 봅니다."
+                    return self.send(200, {"week_start": api.week, "question": {"slug": slug, "text": "점검용 질문"},
+                                           "models": [{"model_id": "t/a", "name": "가짜 AI 가"}, {"model_id": "t/b", "name": "가짜 AI 나"}, {"model_id": "t/c", "name": "가짜 AI 다"}],
+                                           "responses": [{"model_id": "t/a", "status": "ok", "response_text": "**셔틀** 차량 운행 여부를 확인하세요.", "entities": []},
+                                                         {"model_id": "t/b", "status": "ok", "response_text": talk, "entities": []},
+                                                         {"model_id": "t/c", "status": "empty", "response_text": "", "entities": []}], "entities": []})
                 return self.send(404, {"code": "NOT_FOUND"})
         return H
 
@@ -90,8 +97,8 @@ def main():
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     top = pathlib.Path(tempfile.mkdtemp())
     (top / "pipeline").mkdir(); (top / "work").mkdir()
-    for f in ("weekly.py", "fetch_genrank.py"):
-        shutil.copy(ROOT / "pipeline" / f, top / "pipeline" / f)                # 점검하는 코드는 저장소의 것 그대로
+    for f in ("weekly.py", "fetch_genrank.py", "said.py"):
+        shutil.copy(ROOT / "pipeline" / f, top / "pipeline" / f)                # 점검하는 코드는 저장소의 것 그대로 (said.py: 답 글에서 가는 길을 말한 답 세기)
     (top / "pipeline/build_snapshot.py").write_text(STUB)                       # 계산 단계의 대역: 받은 응답의 측정 주를 저장한 주로 옮겨 적는다
     for f in ("geocode.py", "routes.py", "spots.py", "facts.py"):
         (top / "pipeline" / f).write_text("")
@@ -111,6 +118,7 @@ def main():
         return r.returncode, r.stdout.strip().splitlines()[-1] if r.stdout.strip() else r.stderr.strip()[-120:]
 
     week = lambda: json.loads((work / "snapshot.json").read_text())["week"]
+    talk = lambda: json.loads((work / "said.json").read_text(encoding="utf-8")) if (work / "said.json").exists() else None
     status = lambda: json.loads((work / "status.json").read_text())
     got = lambda w: len(list((top / "raw" / w / "q").glob("*.json"))) if (top / "raw" / w / "q").exists() else 0
     n = len(slugs); rows = []; bad = 0
@@ -136,6 +144,11 @@ def main():
     check("3. 새 주, 월요일", f"API {len(api.calls)}건(확인 1 + 지역 목록 1 + 질문 {n}) · 종료 코드 {rc}",
           rc == 0 and len(api.calls) == n + 2 and week() == NEW and got(NEW) == n and status()["ok"] and status()["received"] == n and log[-1]["week"] == NEW and len(log) == 2,
           f"raw/{NEW}/ 에 응답 {got(NEW)}개, 저장한 주 {week()}, 읽은 기록 {' → '.join(x['week'] for x in log)}")
+    t = talk() or {"all": {}, "quotes": []}
+    check("3-1. 새 주의 답 글에서 가는 길을 다시 셈", f"`pipeline/said.py`: 답 {t.get('answers')}편(빈 답 {n}편은 빼고), 셔틀·차량 {t['all'].get('car')}편, 걸어 보라 {t['all'].get('tryit')}편, 건너는 곳 {t['all'].get('spot')}편, 걸어서 {t['all'].get('walk')}편",
+          t.get("week") == NEW and t.get("answers") == 2 * n and t["all"].get("car") == n and t["all"].get("tryit") == 1 and t["all"].get("spot") == 1 and t["all"].get("safe") == 1
+          and t["all"].get("walk") == 1 and len(t["quotes"]) == 1 and "**" not in json.dumps(t, ensure_ascii=False) and "수업은 주 2회" not in json.dumps(t, ensure_ascii=False),
+          f"work/said.json 의 주 {t.get('week')} · 옮겨 적을 문장 {len(t['quotes'])}개만 남기고 답 글은 저장하지 않음 · ‘진도보다’의 ‘도보’는 세지 않음")
     # 4. API가 답하지 않음
     reset(); api.week = NEW; api.fail = 500
     rc, said = run("2026-12-28")

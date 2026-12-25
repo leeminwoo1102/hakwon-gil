@@ -137,6 +137,11 @@ def main():
     F = json.load(open(ROOT / "work/facts.json", encoding="utf-8"))
     SP = json.load(open(ROOT / "work/spots.json", encoding="utf-8"))      # 먼저 고칠 자리 (pipeline/spots.py)
     week = snap["week"]; regions = snap["regions"]
+    # AI가 ‘가는 길’을 말한 방식 (pipeline/said.py): 답 글에서 낱말을 센 값. 저장해 둔 주와 다른 주의 값이면 쓰지 않는다
+    sd = ROOT / "work/said.json"
+    SAID = json.load(open(sd, encoding="utf-8")) if sd.exists() else None
+    if SAID and (SAID.get("week") != week or not SAID.get("answers")):
+        SAID = None
     sp = ROOT / "work/status.json"
     status = json.load(open(sp)) if sp.exists() else {"at": week, "asked": 0, "received": 0, "notFound": 0, "ok": True, "lastHttp": 200, "tried": None}
     for slug, r in regions.items():
@@ -205,6 +210,15 @@ def main():
     env.globals.update(nextUpdate=f"{nxt.month}월 {nxt.day}일")
     env.globals.update(video=VIDEO, videoLen=VIDEO_LEN, base=BASE, site=SITE, GR=GR, week=week, weekLabel=week_label(week), LEVEL=LEVEL, uq=uq, pct=pct,
                        models=models, nModels=len(models), built=datetime.date.today().isoformat())
+    if SAID:
+        q_text0 = {q["slug"]: q["text"] for q in snap["questions"]}
+        for c in SAID["quotes"]:
+            c["modelName"] = models.get(c["model"], c["model"]); c["ask"] = q_text0.get(c["question"], c.get("ask") or "")
+        bm = SAID["byModel"]
+        SAID["top"] = max(bm, key=lambda r: r["safe"]) if bm and max(r["safe"] for r in bm) else None       # 길의 안전을 가장 많이 말한 AI
+        SAID["none"] = [r["name"] for r in bm if not r["safe"]]                                               # 한 편도 말하지 않은 AI
+        SAID["q"] = {s: dict(zip(["answers"] + SAID["kinds"], v)) for s, v in SAID["byQuestion"].items()}
+    env.globals.update(said=SAID)
     keep = ROOT / "work/_og_keep"
     if (DIST / "og").exists() and os.environ.get("KEEP_OG"):
         shutil.move(str(DIST / "og"), str(keep))
@@ -356,7 +370,8 @@ def main():
         q_rows.append(row)
         emit(f"/q/{q['slug']}/", "question.html", M.question(q, rl, len(named), f),
              [("학원 가는 길", "/"), (rl, f"/r/{q['region']}/"), (q["leafKo"], f"/q/{q['slug']}/")],
-             q=q, f=f, ps=ps, missing=missing, named=len(named), row=row, region=regions[q["region"]])
+             q=q, f=f, ps=ps, missing=missing, named=len(named), row=row, region=regions[q["region"]],
+             sq=SAID["q"].get(q["slug"]) if SAID else None)
 
     # ---- region pages
     reg_rows = []
@@ -432,8 +447,20 @@ def main():
     quick = sorted(best_by_sido.values(), key=lambda q: -q["n"])[:6]
     gaps = [dict(g, label=regions[g["region"]]["label"]) for g in F.get("gaps", []) if g["region"] in regions]
     exHot = hot_runs(exr["shortLine"]) if exr else 0
-    emit("/", "home.html", M.home(head, len(models)),
-         [("학원 가는 길", "/")], art={"photo": True}, ex=ex, exr=exr, exq=ex["qs"][0], exn=len(schools.get(exr["school"], [])) if exr else 0, exHot=exHot, exBand=band(ex, exr) if exr else "",
+    # 첫 화면의 ‘AI에게 받은 답 예시 넣어 보기’: 이번 주 그 질문에 AI가 부른 학원 이름 셋으로 이 사이트가 지은 한 문장(실제 AI 답 글이 아니다).
+    # 누르면 입력 칸에 들어가, 붙여 넣은 글에서 학원을 찾아 주는 것을 글자를 치지 않고 볼 수 있다
+    sample = ""
+    if exr:
+        ask = ex["qs"][0]["text"].replace(" 추천해 줘", "")
+        seen, names = set(), []
+        for p in [ex] + sorted(q_places.get(ex["qs"][0]["slug"], []), key=lambda p: (-len(p["models"]), p["name"])):
+            k = re.sub(r"\W", "", p["name"])
+            if p["routes"] and not p["adult"] and len(k) >= 5 and k not in seen and len(names) < 3:
+                seen.add(k); names.append(p["name"])
+        if len(names) >= 2:
+            sample = f"{ask}으로는 {', '.join(names[:-1])}, {eul(names[-1])} 추천합니다."
+    emit("/", "home.html", M.home(head, len(models), SAID),
+         [("학원 가는 길", "/")], art={"photo": True}, ex=ex, exr=exr, exq=ex["qs"][0], exn=len(schools.get(exr["school"], [])) if exr else 0, exHot=exHot, exBand=band(ex, exr) if exr else "", sample=sample,
          regs=reg_rows, quick=quick, newCount=sum(1 for p in places if p["new"]),
          z=F.get("z"), gaps=gaps,
          gapsMore=[g for g in gaps if g["gap"] > max(0, (head["top3"] or 0) - (head["baseTop3"] or 0))][:3] if (head["top3"] or 0) > (head["baseTop3"] or 0) else [],

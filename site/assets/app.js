@@ -79,6 +79,9 @@
   var q = $('#q'); if (!q) return;
   var state = $('#findState'), hits = $('#hits'), DATA = null, loading = null, placesP = null;
   var HINT = state.textContent;      /* 처음 안내 문장은 HTML 에 있는 그대로 (site/templates/home.html) */
+  /* 좁은 휴대폰에서는 입력 칸 옆에 ‘내 위치’ 버튼이 있어 보기 글이 잘린다. 칸이 좁으면 학교 이름 하나만 보기로 둔다 */
+  var fit = function () { if (q.clientWidth) q.placeholder = q.clientWidth < 250 ? '예: 둔산초' : '예: 둔산초, 일산 미술학원'; };
+  fit(); window.addEventListener('resize', fit);
   var norm = function (s) { return s.replace(/\s+/g, '').replace(/초등학교$/, '초').toLowerCase(); };
   /* 학원 이름과 붙여 넣은 글을 견줄 때: 띄어쓰기와 괄호·점을 빼고 견준다 */
   var flat = function (s) { return s.replace(/[\s·\-()（）\[\]'’‘“”".,:*#]/g, '').toLowerCase(); };
@@ -201,6 +204,12 @@
     }).catch(function () {});
   }
   q.addEventListener('input', run);
+  /* ‘AI에게 받은 답 예시 넣어 보기’: 이번 주 AI가 부른 학원 이름으로 지은 한 문장을 입력 칸에 넣어, 붙여 넣은 글에서 학원을 찾는 것을 바로 보여 준다 */
+  var sample = $('#sample');
+  if (sample) sample.addEventListener('click', function () {
+    q.value = sample.dataset.text; run();
+    $('#find').scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
   q.addEventListener('focus', function () { load().catch(function () {}); loadPlaces(); }, { once: true });
   /* 걸어갈 거리에 학원이 없는 학교를 누르면: 막다른 길로 두지 않고, 자료가 있는 가까운 학교를 보여 준다 */
   hits.addEventListener('click', function (e) {

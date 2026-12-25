@@ -6,6 +6,7 @@
 <ol class="facts">
   <li><b class="num">{{ f.top3 }} / {{ f.located }}곳</b><span>문 앞 75m 안에 사고 위험 상위 3% 격자가 있는 곳{% if row.top3 is not none %} ({{ row.top3 }}%){% endif %}. {{ row.label }}의 {{ q.leafKo }} 전체 {{ '{:,}'.format(f.base) }}곳에서는 {{ row.baseTop3 if row.baseTop3 is not none else '–' }}%입니다.</span></li>
 </ol>
+{% if sq and sq.answers %}<p class="saidq"><b>이 질문의 답에서 가는 길 이야기</b> 답한 AI {{ sq.answers }}곳 가운데 셔틀·차량을 말한 곳 {{ sq.car }}곳, ‘동선’을 말한 곳 {{ sq.route }}곳, 길의 안전을 말한 곳 {{ sq.safe }}곳{% if sq.spot %}, 횡단보도·신호등처럼 건너는 곳을 말한 곳 {{ sq.spot }}곳입니다.{% else %}입니다. 횡단보도나 신호등을 말한 답은 없습니다.{% endif %} 아래 학원마다 가장 가까운 초등학교에서 걷는 길을 볼 수 있습니다. <a href="{{ base }}/#said">전국 {{ '{:,}'.format(said.answers) }}편에서 센 값</a></p>{% endif %}
 {{ m.src(m.question(q.slug, q.text) ~ ' · ' ~ m.rank(q.leaf, q.region, row.label, q.leafKo)) }}
 <h2>위치를 찾은 {{ ps|length }}곳</h2>
 {% if not ps %}<p class="state">이 질문에서는 상호명으로 위치를 가릴 수 있는 학원이 없었습니다. 아래 이름은 GenRank.com에서 확인할 수 있습니다.</p>{% endif %}

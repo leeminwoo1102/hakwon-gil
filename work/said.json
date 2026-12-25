@@ -1,0 +1,1754 @@
+{
+"week": "2026-12-20",
+"questions": 175,
+"answers": 1048,
+"all": {
+"car": 309,
+"route": 125,
+"walk": 41,
+"safe": 26,
+"spot": 0,
+"tryit": 1
+},
+"byModel": [
+{
+"id": "google/gemini-3.5-flash-lite",
+"name": "Gemini 3.5 Flash-Lite",
+"answers": 175,
+"car": 40,
+"route": 60,
+"walk": 10,
+"safe": 21,
+"spot": 0,
+"tryit": 1
+},
+{
+"id": "serpapi/google-ai-overview",
+"name": "Google AI Overviews",
+"answers": 173,
+"car": 69,
+"route": 43,
+"walk": 23,
+"safe": 4,
+"spot": 0,
+"tryit": 0
+},
+{
+"id": "anthropic/claude-haiku-5.5",
+"name": "Claude Haiku 5.5",
+"answers": 175,
+"car": 65,
+"route": 15,
+"walk": 1,
+"safe": 1,
+"spot": 0,
+"tryit": 0
+},
+{
+"id": "serpapi/naver-ai-mode",
+"name": "Naver AI Tab",
+"answers": 175,
+"car": 95,
+"route": 5,
+"walk": 1,
+"safe": 0,
+"spot": 0,
+"tryit": 0
+},
+{
+"id": "openai/gpt-6-luna",
+"name": "GPT-6 Luna",
+"answers": 175,
+"car": 30,
+"route": 2,
+"walk": 6,
+"safe": 0,
+"spot": 0,
+"tryit": 0
+},
+{
+"id": "serpapi/naver-ai-overview",
+"name": "Naver AI Briefing",
+"answers": 175,
+"car": 10,
+"route": 0,
+"walk": 0,
+"safe": 0,
+"spot": 0,
+"tryit": 0
+}
+],
+"byLeaf": [
+{
+"id": "services-fitness-martial-arts",
+"name": "태권도장",
+"answers": 130,
+"car": 99,
+"route": 14,
+"walk": 6,
+"safe": 14,
+"spot": 0,
+"tryit": 1
+},
+{
+"id": "services-education-art",
+"name": "미술학원",
+"answers": 240,
+"car": 32,
+"route": 37,
+"walk": 8,
+"safe": 7,
+"spot": 0,
+"tryit": 0
+},
+{
+"id": "services-education-english",
+"name": "영어학원",
+"answers": 324,
+"car": 106,
+"route": 36,
+"walk": 14,
+"safe": 3,
+"spot": 0,
+"tryit": 0
+},
+{
+"id": "services-education-math",
+"name": "수학학원",
+"answers": 288,
+"car": 61,
+"route": 25,
+"walk": 7,
+"safe": 1,
+"spot": 0,
+"tryit": 0
+},
+{
+"id": "services-education-music",
+"name": "음악학원",
+"answers": 66,
+"car": 11,
+"route": 13,
+"walk": 6,
+"safe": 1,
+"spot": 0,
+"tryit": 0
+}
+],
+"byQuestion": {
+"services-education-art--busan": [
+6,
+1,
+2,
+0,
+0,
+0,
+0
+],
+"services-education-art--busan-haeundae": [
+6,
+0,
+1,
+1,
+0,
+0,
+0
+],
+"services-education-art--changwon": [
+6,
+0,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-art--cheonan": [
+6,
+0,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-art--cheongju": [
+6,
+1,
+1,
+1,
+0,
+0,
+0
+],
+"services-education-art--chuncheon": [
+6,
+1,
+1,
+1,
+1,
+0,
+0
+],
+"services-education-art--daegu": [
+6,
+0,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-art--daegu-suseong": [
+6,
+0,
+2,
+0,
+0,
+0,
+0
+],
+"services-education-art--daejeon": [
+6,
+0,
+1,
+0,
+1,
+0,
+0
+],
+"services-education-art--gangneung": [
+6,
+1,
+2,
+0,
+0,
+0,
+0
+],
+"services-education-art--gg-ansan": [
+6,
+0,
+2,
+0,
+0,
+0,
+0
+],
+"services-education-art--gg-anyang": [
+6,
+2,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-art--gg-bucheon": [
+6,
+0,
+3,
+0,
+0,
+0,
+0
+],
+"services-education-art--gg-bundang": [
+6,
+0,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-art--gg-dongtan": [
+6,
+1,
+3,
+0,
+1,
+0,
+0
+],
+"services-education-art--gg-gimpo": [
+6,
+2,
+0,
+1,
+1,
+0,
+0
+],
+"services-education-art--gg-ilsan": [
+6,
+1,
+2,
+0,
+0,
+0,
+0
+],
+"services-education-art--gg-namyangju": [
+6,
+0,
+1,
+1,
+1,
+0,
+0
+],
+"services-education-art--gg-pyeongtaek": [
+6,
+1,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-art--gg-suwon": [
+6,
+2,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-art--gg-uijeongbu": [
+6,
+1,
+2,
+0,
+1,
+0,
+0
+],
+"services-education-art--gimhae": [
+6,
+0,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-art--gumi": [
+6,
+3,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-art--gwangju": [
+6,
+2,
+1,
+0,
+1,
+0,
+0
+],
+"services-education-art--iksan": [
+6,
+0,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-art--incheon": [
+6,
+0,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-art--incheon-songdo": [
+6,
+1,
+2,
+0,
+0,
+0,
+0
+],
+"services-education-art--jeonju": [
+6,
+3,
+2,
+0,
+0,
+0,
+0
+],
+"services-education-art--jinju": [
+6,
+0,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-art--mokpo": [
+6,
+0,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-art--sejong": [
+6,
+1,
+1,
+1,
+0,
+0,
+0
+],
+"services-education-art--seoul-gangnam": [
+6,
+0,
+0,
+1,
+0,
+0,
+0
+],
+"services-education-art--seoul-nowon": [
+6,
+0,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-art--seoul-songpa": [
+6,
+1,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-art--seoul-yangcheon": [
+6,
+1,
+0,
+1,
+0,
+0,
+0
+],
+"services-education-art--suncheon": [
+6,
+0,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-art--ulsan": [
+6,
+1,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-art--wonju": [
+6,
+1,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-art--yangsan": [
+6,
+3,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-art--yeosu": [
+6,
+1,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-english--asan": [
+6,
+1,
+1,
+1,
+0,
+0,
+0
+],
+"services-education-english--busan": [
+6,
+0,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-english--busan-haeundae": [
+6,
+1,
+1,
+1,
+0,
+0,
+0
+],
+"services-education-english--busan-seomyeon": [
+6,
+0,
+0,
+2,
+0,
+0,
+0
+],
+"services-education-english--changwon": [
+6,
+2,
+2,
+0,
+0,
+0,
+0
+],
+"services-education-english--cheonan": [
+6,
+1,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-english--cheongju": [
+6,
+3,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-english--chuncheon": [
+6,
+3,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-english--daegu": [
+6,
+1,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-english--daegu-suseong": [
+6,
+2,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-english--daejeon": [
+6,
+2,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-english--gangneung": [
+6,
+2,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-english--gg-ansan": [
+6,
+2,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-english--gg-anyang": [
+6,
+3,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-english--gg-bucheon": [
+6,
+2,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-english--gg-bundang": [
+6,
+1,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-english--gg-dongtan": [
+6,
+3,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-english--gg-gimpo": [
+6,
+3,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-english--gg-gunpo": [
+6,
+2,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-english--gg-guri": [
+6,
+3,
+1,
+1,
+0,
+0,
+0
+],
+"services-education-english--gg-gwangmyeong": [
+6,
+3,
+0,
+1,
+0,
+0,
+0
+],
+"services-education-english--gg-hanam": [
+6,
+3,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-english--gg-ilsan": [
+6,
+2,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-english--gg-namyangju": [
+6,
+2,
+1,
+1,
+1,
+0,
+0
+],
+"services-education-english--gg-paju": [
+6,
+2,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-english--gg-pyeongtaek": [
+6,
+2,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-english--gg-suwon": [
+6,
+2,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-english--gg-uijeongbu": [
+6,
+1,
+1,
+0,
+1,
+0,
+0
+],
+"services-education-english--gg-yongin": [
+6,
+4,
+2,
+1,
+0,
+0,
+0
+],
+"services-education-english--gimhae": [
+6,
+2,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-english--gumi": [
+6,
+3,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-english--gwangju": [
+6,
+1,
+2,
+0,
+0,
+0,
+0
+],
+"services-education-english--gwangju-sangmu": [
+6,
+0,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-english--iksan": [
+6,
+2,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-english--incheon": [
+6,
+2,
+1,
+1,
+0,
+0,
+0
+],
+"services-education-english--incheon-bupyeong": [
+6,
+0,
+1,
+1,
+0,
+0,
+0
+],
+"services-education-english--incheon-songdo": [
+6,
+3,
+1,
+2,
+0,
+0,
+0
+],
+"services-education-english--jeju": [
+6,
+3,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-english--jeonju": [
+6,
+3,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-english--jinju": [
+6,
+3,
+2,
+0,
+0,
+0,
+0
+],
+"services-education-english--mokpo": [
+6,
+2,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-english--pohang": [
+6,
+2,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-english--sejong": [
+6,
+2,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-english--seoul-gangnam": [
+6,
+1,
+0,
+1,
+0,
+0,
+0
+],
+"services-education-english--seoul-jongno": [
+6,
+0,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-english--seoul-mapo": [
+6,
+2,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-english--seoul-seodaemun": [
+6,
+0,
+0,
+1,
+0,
+0,
+0
+],
+"services-education-english--seoul-songpa": [
+6,
+3,
+2,
+0,
+0,
+0,
+0
+],
+"services-education-english--seoul-yangcheon": [
+6,
+3,
+2,
+0,
+0,
+0,
+0
+],
+"services-education-english--suncheon": [
+6,
+4,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-english--ulsan": [
+6,
+2,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-english--wonju": [
+6,
+3,
+1,
+0,
+1,
+0,
+0
+],
+"services-education-english--yangsan": [
+6,
+1,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-english--yeosu": [
+6,
+1,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-math--asan": [
+6,
+1,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-math--busan": [
+6,
+1,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-math--busan-haeundae": [
+6,
+1,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-math--changwon": [
+6,
+1,
+0,
+1,
+0,
+0,
+0
+],
+"services-education-math--cheonan": [
+6,
+2,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-math--cheongju": [
+6,
+2,
+2,
+0,
+0,
+0,
+0
+],
+"services-education-math--chuncheon": [
+6,
+2,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-math--daegu": [
+6,
+0,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-math--daegu-suseong": [
+6,
+1,
+1,
+0,
+1,
+0,
+0
+],
+"services-education-math--daejeon": [
+6,
+2,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-math--gangneung": [
+6,
+2,
+1,
+1,
+0,
+0,
+0
+],
+"services-education-math--gg-ansan": [
+6,
+0,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-math--gg-anyang": [
+6,
+3,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-math--gg-bucheon": [
+6,
+0,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-math--gg-bundang": [
+6,
+1,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-math--gg-dongtan": [
+6,
+1,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-math--gg-gimpo": [
+6,
+2,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-math--gg-gunpo": [
+6,
+0,
+0,
+1,
+0,
+0,
+0
+],
+"services-education-math--gg-guri": [
+6,
+2,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-math--gg-gwangmyeong": [
+6,
+2,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-math--gg-hanam": [
+6,
+0,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-math--gg-ilsan": [
+6,
+1,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-math--gg-namyangju": [
+6,
+2,
+0,
+2,
+0,
+0,
+0
+],
+"services-education-math--gg-pyeongtaek": [
+6,
+1,
+1,
+1,
+0,
+0,
+0
+],
+"services-education-math--gg-suwon": [
+6,
+1,
+2,
+0,
+0,
+0,
+0
+],
+"services-education-math--gg-uijeongbu": [
+6,
+2,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-math--gimhae": [
+6,
+2,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-math--gumi": [
+6,
+2,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-math--gwangju": [
+6,
+1,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-math--gwangju-sangmu": [
+6,
+1,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-math--iksan": [
+6,
+1,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-math--incheon": [
+6,
+1,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-math--incheon-songdo": [
+6,
+2,
+2,
+0,
+0,
+0,
+0
+],
+"services-education-math--jeju": [
+6,
+2,
+2,
+0,
+0,
+0,
+0
+],
+"services-education-math--jeonju": [
+6,
+1,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-math--mokpo": [
+6,
+2,
+0,
+1,
+0,
+0,
+0
+],
+"services-education-math--pohang": [
+6,
+1,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-math--sejong": [
+6,
+2,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-math--seoul-gangnam": [
+6,
+1,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-math--seoul-mapo": [
+6,
+2,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-math--seoul-seocho": [
+6,
+1,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-math--seoul-songpa": [
+6,
+0,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-math--seoul-yangcheon": [
+6,
+2,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-math--suncheon": [
+6,
+1,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-math--ulsan": [
+6,
+1,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-math--wonju": [
+6,
+0,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-math--yangsan": [
+6,
+1,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-math--yeosu": [
+6,
+1,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-music--busan": [
+6,
+1,
+2,
+0,
+0,
+0,
+0
+],
+"services-education-music--cheonan": [
+6,
+0,
+1,
+0,
+0,
+0,
+0
+],
+"services-education-music--daegu": [
+6,
+1,
+2,
+0,
+0,
+0,
+0
+],
+"services-education-music--daejeon": [
+6,
+0,
+1,
+1,
+0,
+0,
+0
+],
+"services-education-music--gg-ansan": [
+6,
+2,
+1,
+2,
+0,
+0,
+0
+],
+"services-education-music--gg-dongtan": [
+6,
+1,
+1,
+1,
+0,
+0,
+0
+],
+"services-education-music--gg-namyangju": [
+6,
+3,
+1,
+1,
+1,
+0,
+0
+],
+"services-education-music--gg-suwon": [
+6,
+0,
+2,
+1,
+0,
+0,
+0
+],
+"services-education-music--incheon-songdo": [
+6,
+2,
+0,
+0,
+0,
+0,
+0
+],
+"services-education-music--jeonju": [
+6,
+1,
+2,
+0,
+0,
+0,
+0
+],
+"services-education-music--ulsan": [
+6,
+0,
+0,
+0,
+0,
+0,
+0
+],
+"services-fitness-martial-arts--asan": [
+6,
+5,
+0,
+1,
+1,
+0,
+0
+],
+"services-fitness-martial-arts--busan": [
+6,
+3,
+1,
+0,
+1,
+0,
+0
+],
+"services-fitness-martial-arts--chuncheon": [
+6,
+4,
+2,
+1,
+0,
+0,
+0
+],
+"services-fitness-martial-arts--daegu": [
+6,
+4,
+1,
+0,
+1,
+0,
+0
+],
+"services-fitness-martial-arts--daejeon": [
+6,
+6,
+1,
+0,
+1,
+0,
+0
+],
+"services-fitness-martial-arts--gangneung": [
+6,
+4,
+0,
+0,
+1,
+0,
+0
+],
+"services-fitness-martial-arts--gg-ansan": [
+6,
+5,
+0,
+1,
+0,
+0,
+0
+],
+"services-fitness-martial-arts--gg-bucheon": [
+6,
+5,
+1,
+0,
+1,
+0,
+0
+],
+"services-fitness-martial-arts--gg-dongtan": [
+6,
+5,
+1,
+0,
+1,
+0,
+0
+],
+"services-fitness-martial-arts--gg-gimpo": [
+6,
+6,
+0,
+1,
+0,
+0,
+0
+],
+"services-fitness-martial-arts--gg-pyeongtaek": [
+6,
+6,
+1,
+0,
+0,
+0,
+0
+],
+"services-fitness-martial-arts--gg-suwon": [
+6,
+5,
+1,
+0,
+1,
+0,
+0
+],
+"services-fitness-martial-arts--gg-yongin": [
+6,
+5,
+2,
+1,
+1,
+0,
+1
+],
+"services-fitness-martial-arts--gwangju": [
+6,
+4,
+0,
+0,
+1,
+0,
+0
+],
+"services-fitness-martial-arts--incheon": [
+5,
+3,
+1,
+0,
+1,
+0,
+0
+],
+"services-fitness-martial-arts--incheon-songdo": [
+5,
+4,
+0,
+1,
+0,
+0,
+0
+],
+"services-fitness-martial-arts--jeonju": [
+6,
+4,
+0,
+0,
+0,
+0,
+0
+],
+"services-fitness-martial-arts--sejong": [
+6,
+4,
+0,
+0,
+1,
+0,
+0
+],
+"services-fitness-martial-arts--seoul-yangcheon": [
+6,
+4,
+1,
+0,
+0,
+0,
+0
+],
+"services-fitness-martial-arts--ulsan": [
+6,
+4,
+1,
+0,
+1,
+0,
+0
+],
+"services-fitness-martial-arts--wonju": [
+6,
+5,
+0,
+0,
+1,
+0,
+0
+],
+"services-fitness-martial-arts--yangsan": [
+6,
+4,
+0,
+0,
+0,
+0,
+0
+]
+},
+"kinds": [
+"car",
+"route",
+"walk",
+"safe",
+"spot",
+"tryit"
+],
+"words": {
+"car": "셔틀, 차량 운행, 차량 운영, 차량 지원, 통학 차량, 통학 버스, 학원 차량, 등하원 차량, 픽업, 승하차",
+"route": "동선",
+"walk": "도보, 걸어서, 걸어가·걸어갈·걸어 다닐·걸어 보, 걷는, 걸을",
+"safe": "한 문장 안에 ‘안전’이나 ‘위험’과, 길을 가리키는 낱말(동선, 통학, 등하원, 등하교, 등원, 하원, 하교, 귀가, 혼자 다니, 오가, 도보, 걸어 …)이 함께 나옴",
+"spot": "횡단보도, 신호등, 건널목, 보호구역, 스쿨존, 교통사고, 찻길, 육교",
+"tryit": "직접 걸어, 걸어 보"
+},
+"quotes": [
+{
+"kind": "tryit",
+"model": "google/gemini-3.5-flash-lite",
+"question": "services-fitness-martial-arts--gg-yongin",
+"ask": "용인 태권도장 추천해 줘",
+"text": "평일 하교 동선 직접 확인하기: 용인은 도로가 넓거나 등하원 길이 복잡할 수 있으므로, 수업 시간에 맞춰 아이가 걸어갈 때 위험 요소는 없는지 직접 걸어보시는 것이 좋습니다."
+},
+{
+"kind": "safe",
+"model": "google/gemini-3.5-flash-lite",
+"question": "services-education-english--gg-uijeongbu",
+"ask": "의정부 영어학원 추천해 줘",
+"text": "아이가 혼자 다니기 안전하고 동선이 편리한 곳 위주로 추려보세요."
+},
+{
+"kind": "safe",
+"model": "google/gemini-3.5-flash-lite",
+"question": "services-education-english--gg-namyangju",
+"ask": "다산 영어학원 추천해 줘",
+"text": "아이가 혼자 다니기 안전하고 동선이 편리한 곳을 우선순위에 두시는 것이 좋습니다."
+}
+]
+}

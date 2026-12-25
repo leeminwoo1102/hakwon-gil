@@ -121,6 +121,17 @@ def main():
         leaked = [x["text"] for x in h if "/e/" in x["href"] and reg not in x["text"]]
         check("붙여 넣은 AI 답", "넣은 글에서" in st and len(found) == len(picks) >= 1 and not leaked,
               f"{len(answer)}자짜리 답({word}, {' · '.join(p[0] for p in picks)}) → {st} {len(picks)}곳 중 {len(found)}곳을 찾음 · 이름이 같은 다른 지역 {len(elsewhere)}곳은 걸러 냄(섞여 나온 줄 {len(leaked)}개)")
+        # 첫 화면의 ‘AI에게 받은 답 예시 넣어 보기’: 글자를 치지 않고 한 번 눌러, 붙여 넣은 글에서 학원을 찾는 것을 본다
+        pg.fill("#q", ""); n_btn = pg.locator("#sample").count()
+        if n_btn:
+            sample = pg.get_attribute("#sample", "data-text"); pg.click("#sample")
+            pg.wait_for_function("document.querySelectorAll('#hits li').length > 0", timeout=15000); pg.wait_for_timeout(250)
+            st, h = pg.inner_text("#findState"), pg.evaluate(HITS)
+            names = [x["text"].split(" 학원 ·")[0] for x in h if "/e/" in x["href"]]
+            check("‘AI에게 받은 답 예시 넣어 보기’", "넣은 글에서" in st and len(names) >= 2 and all(n in sample for n in names) and pg.input_value("#q") == sample,
+                  f"누르면 입력 칸에 ‘{sample}’ → {st} ({' · '.join(names)})")
+        else:
+            check("‘AI에게 받은 답 예시 넣어 보기’", False, "버튼이 없음")
         st, h = ask(f"{stem}초 미술학원")
         check("“학교 + 종목”", any(x["href"].endswith(f"/s/{top[0]}/") for x in h), f"‘{stem}초 미술학원’ → {' / '.join(x['text'] for x in h[:2]) if h else '없음'}")
         # ---- AI에게 물은 말 · 지역 · 종목 (GenRank.com 이 실제로 물은 질문에서 고른다)

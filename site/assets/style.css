@@ -35,14 +35,15 @@ a:hover{text-decoration-thickness:3px;text-decoration-color:var(--sign)}
 b,strong,th{font-weight:700}
 small{font-size:13px}                      /* nothing on screen goes below 13px */
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-.hook :focus-visible,.shot :focus-visible,.mapbox :focus-visible,footer :focus-visible{outline-color:var(--sign)}
+.hook :focus-visible,.quote :focus-visible,.shot :focus-visible,.mapbox :focus-visible,footer :focus-visible{outline-color:var(--sign)}
 h1{font-size:clamp(28px,6.8vw,46px);line-height:1.16;letter-spacing:-.045em;margin:var(--s2) 0 var(--s4);font-weight:900;text-wrap:balance}
 h2{font-size:23px;line-height:1.3;letter-spacing:-.03em;margin:var(--s6) 0 var(--s3);padding-top:14px;border-top:4px solid var(--ink);font-weight:900;text-wrap:balance}
+.nb{white-space:nowrap}   /* a quoted word and its particle stay on one line: ‘횡단보도’는 */
 h3{font-size:19px;letter-spacing:-.02em;margin:0 0 var(--s2);font-weight:900}
 h4{font-size:15px;margin:20px 0 var(--s1);font-weight:700}
 p{margin:0 0 var(--s3)}
 .lede{font-size:19px;max-width:34em}
-.find+.lede{margin-top:var(--s4)}          /* first screen: the two sentences come after the search, not before it */
+.find+.lede,.quick+.lede{margin-top:var(--s4)}          /* first screen: the two sentences come after the search, not before it */
 .crumbs{font-size:14px;color:var(--mute)}.crumbs a{color:var(--mute)}
 .fine{font-size:14px;color:var(--mute)}
 .src{font-size:13.5px;color:var(--mute);margin:10px 0 14px}
@@ -76,8 +77,10 @@ footer a{color:#fff}
 .find{margin:var(--s5) 0 var(--s2);padding:18px var(--s4) var(--s4);background:var(--sign);border:3px solid var(--ink)}
 .find label{display:block;font-weight:900;font-size:18px;margin-bottom:6px}
 .find .row{display:flex;flex-wrap:wrap;gap:var(--s2)}
-.find input{flex:1 1 220px;font:inherit;font-size:19px;padding:var(--s3);border:2px solid var(--ink);border-radius:0;background:#fff;min-width:0;min-height:52px}
+.find input{flex:1 1 150px;font:inherit;font-size:19px;padding:var(--s3);border:2px solid var(--ink);border-radius:0;background:#fff;min-width:0;min-height:52px}
 .find .state{color:var(--ink);margin-top:6px}
+.find input::placeholder{text-overflow:ellipsis}
+#near{flex:0 0 auto}
 /* the browser's own clear button is blue; draw it in ink so the yellow sign keeps to its three colours */
 .find input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;width:24px;height:24px;margin-left:8px;cursor:pointer;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 5l14 14M19 5L5 19' stroke='%23000' stroke-width='3'/%3E%3C/svg%3E") center/18px no-repeat}
 .hits{list-style:none;margin:0;padding:0;background:#fff}
@@ -87,7 +90,7 @@ footer a{color:#fff}
 .hits a:hover,.hits a:focus{background:var(--ink);color:#fff}
 .hits a:hover small,.hits a:focus small{color:#fff}
 .hits small{color:var(--mute);white-space:nowrap}
-.quick{margin:var(--s3) 0 0;font-size:15px}
+.quick{margin:var(--s4) 0 0;font-size:15px}
 .quick b{display:block;font-size:14px;margin-bottom:6px}
 .hook{margin:14px 0 var(--s2);padding:14px var(--s4);background:var(--road);color:#fff;font-size:16px}
 .hook b:first-child{display:block;font-size:14px;color:var(--sign)}
@@ -103,7 +106,9 @@ footer a{color:#fff}
 .rows .fresh{background:var(--sign);padding:0 4px}
 .regs{display:flex;flex-wrap:wrap;gap:6px}
 .regs a{border:2px solid var(--ink);padding:5px 10px;text-decoration:none;background:#fff;font-size:15px;min-height:var(--tap);display:inline-flex;flex-wrap:wrap;align-items:center;gap:0 6px;word-break:keep-all}
-.regs a:hover{background:var(--ink);color:#fff}.regs a:hover small{color:#fff}.regs small{color:var(--mute)}
+.regs a:hover{background:var(--ink);color:#fff}
+.regs button{font:inherit;font-size:15px;font-weight:700;border:2px solid var(--ink);border-radius:0;padding:5px 10px;background:var(--sign);color:var(--ink);min-height:var(--tap);cursor:pointer;word-break:keep-all}
+.regs button:hover{background:var(--ink);color:#fff}.regs a:hover small{color:#fff}.regs small{color:var(--mute)}
 .jump{margin:var(--s4) 0 0;font-size:15px}.jump b{display:block;margin-bottom:6px}
 .regs a.mine{background:var(--sign)}.regs a.mine small{color:var(--ink)}          /* the school this visitor saved */
 
@@ -133,6 +138,14 @@ footer a{color:#fff}
 .lv{display:inline-block;padding:1px var(--s2);border:2px solid var(--ink);font-weight:700;font-size:15px;margin-right:6px;white-space:nowrap}
 .lv3{background:var(--hot);color:#fff;border-color:var(--hot)}.lv2{background:var(--warm)}.lv1{background:var(--sign)}.lv0{background:#fff}
 
+/* what the AI answers say about the way: counts per AI, then one sentence copied as it was said, set in asphalt */
+.tbl.said td,.tbl.said thead th+th{text-align:right;width:17%}.tbl.said th small{display:block}
+.tbl .sum th,.tbl .sum td{border-top:3px solid var(--ink);border-bottom:0;font-weight:900}
+.tbl .zero{background:var(--sign);padding:0 6px}
+.quote{margin:var(--s4) 0;padding:var(--s4);background:var(--road);color:#fff}
+.quote blockquote{margin:0;font-size:clamp(18px,4.9vw,23px);font-weight:700;line-height:1.5;letter-spacing:-.02em;word-break:keep-all}
+.quote figcaption{margin-top:10px;font-size:13.5px;line-height:1.55;color:#d9dbdf;overflow-wrap:anywhere}.quote a{color:#fff}
+.saidq{font-size:15.5px}.saidq b{display:block;font-weight:900}
 /* where the school zone ends: distance from the school entrance against accident level, bars around 1.0 */
 .curve{width:100%;border-collapse:collapse;font-size:15px;margin:var(--s3) 0 var(--s2);font-variant-numeric:tabular-nums}
 .curve caption{text-align:left;font-weight:900;font-size:17px;letter-spacing:-.02em;padding-bottom:var(--s2)}
@@ -238,7 +251,15 @@ select{font:inherit;padding:6px;border:2px solid var(--ink);border-radius:0;back
   body{font-size:16.5px}
   main{padding-top:20px}.home .find{margin-top:var(--s4)}   /* the school field sits high on the first screen */
   .band{gap:0 12px}.logo{font-size:20px}.band nav{gap:0 11px;font-size:14px}
-  .find .row .btn,.act .btn{flex:1 1 100%}          /* full-width actions, stacked */
+  @media (max-width:380px){.band{gap:0 10px}.logo{font-size:19px}.band nav{gap:0 9px;font-size:13.5px}}   /* 360px phones: the band stays one row, so the first screen starts 44px higher */
+  /* the first screen on a phone: title, school field, then one real walk and its button, all before the fold */
+  .home h1{margin-bottom:var(--s3)}.home .find{padding-top:14px}
+  .hero .try .ln{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}   /* the caption above already says which walk; the lane label stays for screen readers */
+  .hero .try .lane.zl .track{padding-top:20px}
+  .quick .regs a:nth-of-type(n+5){display:none}     /* four schools to jump to; the region list at the foot has the rest */
+  .act .btn{flex:1 1 100%}                          /* full-width actions, stacked */
+  #near span{display:none}                          /* beside the field the button says ‘내 위치’; its full name is in aria-label */
+  @media (max-width:340px){.find input{flex-basis:100%}#near{flex:1 1 100%}#near span{display:inline}}
   .act.trio .btn{flex:1 1 calc(50% - 4px);padding-left:8px;padding-right:8px}
   .act.trio .btn.pri{flex-basis:100%}
   @media (max-width:340px){.act.trio .btn{flex-basis:100%}}   /* the narrowest phones: one action per row, no label breaks in two */
@@ -281,7 +302,8 @@ select{font:inherit;padding:6px;border:2px solid var(--ink);border-radius:0;back
   .home main>section:not(.hero)>h2{grid-column:1;grid-row:1/span 60;align-self:start;position:sticky;top:var(--s4);margin:0;padding:0;border:0;font-size:28px;line-height:1.25}
   .home main>.hero{max-width:none;display:grid;grid-template-columns:minmax(0,13fr) minmax(0,11fr);gap:0 40px;align-items:start}
   .hero>*{grid-column:1}
-  .hero>.shot{grid-column:2;grid-row:1/span 8;margin-top:var(--s2)}
+  .hero>.side{grid-column:2;grid-row:1/span 9;display:flex;flex-direction:column}
+  .side>.shot{order:-1;margin-top:var(--s2)}.side>.hook{margin-top:var(--s4)}
 }
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 
@@ -296,7 +318,11 @@ select{font:inherit;padding:6px;border:2px solid var(--ink);border-radius:0;back
 .board.near{background:var(--sign)}
 .board.hot{background:var(--hot);border-color:var(--hot);color:#fff}
 .board.off{background:var(--road);border-color:var(--road);color:#fff}
-.try{margin:var(--s3) 0 var(--s2)}.try .board{margin-top:0;min-height:168px}.try .act{margin:10px 0 0}   /* the same board on the first screen: one walk to try without leaving */
+.try{margin:var(--s4) 0 var(--s2)}.try .act{margin:10px 0 0}   /* the same board on the first screen: one walk to try with one press, no typing */
+.try .cap{margin:0 0 var(--s2);font-size:15px;line-height:1.5}.try .cap b{font-weight:900}
+.try .board{margin:0 0 6px;min-height:0;padding:var(--s3) var(--s4)}.try .board:not(.idle){min-height:132px}
+.try .board.idle b{font-size:clamp(22px,6.2vw,30px)}.try .board span{font-size:16px}
+.try .strip{margin-bottom:var(--s2)}.try .opt small{white-space:normal}.try .src{margin-bottom:0}
 .who{min-height:3.1em;margin:var(--s3) 0 0;font-size:19px;font-weight:900;letter-spacing:-.02em;line-height:1.5}   /* two lines kept free: the names arrive with the data */
 #goRoad{height:26px}
 #goLane{min-height:1.5em}

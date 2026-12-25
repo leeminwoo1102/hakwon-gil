@@ -48,7 +48,7 @@ MEASURE = r"""() => {
 }"""
 
 TRACE = r"""() => {
-  const pick = ['header.band', 'h1', '.find label', '#q', '#near', '.quick b', '.quick .regs a', '.hero .lede', '.hero .hook', '.hero .again', '.shot', '#example h2', '#example > p', '#go .board', '#goRoad', '#goDemo', '.walk h3', '.walk .sk', '.walk .cmp', '.walk .tips', '.next li', '.todo', '#zone h2', '#facts h2'];
+  const pick = ['header.band', 'h1', '.find label', '#q', '#near', '#findState', '.try .cap', '#go .board', '#goRoad', '#goDemo', '.quick b', '.quick .regs button', '.quick .regs a', '.hero .lede', '.hero .hook', '.hero .again', '.shot', '#example h2', '#example > p', '.walk h3', '.walk .sk', '.walk .cmp', '.walk .tips', '.next li', '.todo', '#said h2', '.tbl.said', '.quote blockquote', '#zone h2', '#facts h2'];
   const out = [];
   for (const s of pick) {
     const e = document.querySelector(s); if (!e) continue;
@@ -85,7 +85,7 @@ LAYOUT = r"""() => {
   const r = s => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(), c = getComputedStyle(e);
     return { x: Math.round(b.left), y: Math.round(b.top + scrollY), w: Math.round(b.width), h: Math.round(b.height), fs: parseFloat(c.fontSize), fw: c.fontWeight }; };
   const cols = s => { const e = document.querySelector(s); if (!e) return 1; const c = getComputedStyle(e); return c.display === 'grid' ? c.gridTemplateColumns.split(' ').length : 1; };
-  return { vw: innerWidth, vh: innerHeight, pad: Math.round(document.querySelector('h1').getBoundingClientRect().left), h1: r('h1'), find: r('#find'), q: r('#q'), near: r('#near'), quick: r('.quick .regs a'),
+  return { vw: innerWidth, vh: innerHeight, pad: Math.round(document.querySelector('h1').getBoundingClientRect().left), h1: r('h1'), find: r('#find'), q: r('#q'), near: r('#near'), quick: r('.quick .regs > *'),
            lede: r('.hero .lede'), shot: r('.shot'), board: r('#go .board'), demo: r('#goDemo'), sk: r('.walk .sk'), cmp: r('.walk .cmp'), walkCols: cols('.walk'), pairCols: cols('.pair'), factCols: cols('.facts li') };
 }"""
 
@@ -152,6 +152,10 @@ def main():
                     if L["q"]["y"] + L["q"]["h"] > 0.6 * h or L["q"]["y"] > L["lede"]["y"] or L["q"]["y"] < L["h1"]["y"]:
                         bad.append(f"학교 입력 칸이 한 줄 설명 바로 아래, 화면 높이의 60% 안에 있지 않음 (입력 칸 y {L['q']['y']}, 설명 문단 y {L['lede']['y']}, 화면 높이 {h})")
                     m["qEnd"] = round(100 * (L["q"]["y"] + L["q"]["h"]) / h)
+                    # 글자를 치지 않고 한 번 누르는 ‘이 길 미리 걸어 보기’: 입력 칸 바로 아래에 있고, 390·360px 화면에서는 스크롤하지 않고 보여야 한다
+                    if not L["demo"] or L["demo"]["y"] < L["q"]["y"] or L["demo"]["y"] > L["lede"]["y"] or (w >= 360 and L["demo"]["y"] + L["demo"]["h"] > h):
+                        bad.append(f"‘이 길 미리 걸어 보기’가 입력 칸 아래 첫 화면 안에 있지 않음 (버튼 y {L['demo'] and L['demo']['y']}, 화면 높이 {h})")
+                    m["demoEnd"] = round(100 * (L["demo"]["y"] + L["demo"]["h"]) / h) if L["demo"] else None
                     if w == 390: lay[390] = L
                 if w == 390:                                          # 그려진 화면의 꾸밈: 화면 종류마다 한 번
                     st = pg.evaluate(STYLE); st.update(page=name); style.append(st)
@@ -200,15 +204,16 @@ def main():
             f"| 한 줄 설명 `h1` | y {P['h1']['y']}, 폭 {P['h1']['w']}, {P['h1']['fs']:g}px·{P['h1']['fw']}, 높이 {P['h1']['h']} | y {D['h1']['y']}, 폭 {D['h1']['w']}, {D['h1']['fs']:g}px·{D['h1']['fw']}, 높이 {D['h1']['h']} |",
             f"| 학교 입력 칸 `#q` | y {P['q']['y']} (화면 높이의 {round(100 * (P['q']['y'] + P['q']['h']) / P['vh'])}% 안), 폭 {P['q']['w']} × 높이 {P['q']['h']}, 글자 {P['q']['fs']:g}px | y {D['q']['y']}, 폭 {D['q']['w']} × 높이 {D['q']['h']} |",
             f"| ‘내 위치에서 가까운 학교’ | {side(P)}, 폭 {P['near']['w']} × 높이 {P['near']['h']} | {side(D)}, 폭 {D['near']['w']} |",
-            f"| 바로 보기 첫 줄 | y {P['quick']['y']}, 높이 {P['quick']['h']} | y {D['quick']['y']}, 높이 {D['quick']['h']} |",
-            f"| 설명 두 문장 `.lede` | 학교 찾기 아래 y {P['lede']['y']}, {P['lede']['fs']:g}px | 학교 찾기 아래 y {D['lede']['y']}, {D['lede']['fs']:g}px |",
+            f"| 글자를 치지 않고 해 보기 첫 줄 | y {P['quick']['y']}, 높이 {P['quick']['h']} | y {D['quick']['y']}, 높이 {D['quick']['h']} |",
+            f"| 설명 두 문장 `.lede` | 미리 걸어 보기 아래 y {P['lede']['y']}, {P['lede']['fs']:g}px | 미리 걸어 보기 아래 y {D['lede']['y']}, {D['lede']['fs']:g}px |",
             f"| GROV-3D 그림 `.shot` | {shot(P)} | {shot(D)} |",
-            f"| 미리 걸어 보기 판 | 폭 {P['board']['w']}, 버튼 폭 {P['demo']['w']} × 높이 {P['demo']['h']} | 폭 {D['board']['w']}, 버튼 폭 {D['demo']['w']} |",
+            f"| ‘이 길 미리 걸어 보기’ 버튼 `#goDemo` | 입력 칸 아래 y {P['demo']['y']} (화면 높이의 {round(100 * (P['demo']['y'] + P['demo']['h']) / P['vh'])}% 안), 폭 {P['demo']['w']} × 높이 {P['demo']['h']}, 판 폭 {P['board']['w']} | 입력 칸 아래 y {D['demo']['y']} (화면 높이의 {round(100 * (D['demo']['y'] + D['demo']['h']) / D['vh'])}% 안), 폭 {D['demo']['w']}, 판 폭 {D['board']['w']} |",
             f"| 길 카드 `.walk` | {P['walkCols']}열: 띠 → 약도(폭 {P['sk']['w']}) → 비교표(폭 {P['cmp']['w']}) | {D['walkCols']}열: 약도(폭 {D['sk']['w']}) 옆에 비교표(폭 {D['cmp']['w']}) |",
             f"| 숫자 두 개 `.pair` · 발견 `.facts` | {P['pairCols']}열 · {P['factCols']}열 | {D['pairCols']}열 · 숫자 옆에 문장({D['factCols']}열) |"]
     out += ["", "## 첫 화면이 390px 에서 놓이는 순서", "",
-            f"위에서부터의 위치(y), 높이, 폭, 글자 크기·굵기입니다. 한 줄 설명 바로 아래가 학교 입력 칸이고(y {P['q']['y']}), 화면 높이 {P['vh']}px 안에 입력 칸, ‘내 위치’ 버튼, 바로 보기가 들어옵니다. 설명 문단은 그 아래입니다. "
-            + "입력 칸의 아래 끝은 " + ", ".join(f"{m['w']}×{m['h']} 화면에서 높이의 {m['qEnd']}%" for m in rows if m["page"] == "첫 화면" and "qEnd" in m) + " 자리입니다.", "",
+            f"위에서부터의 위치(y), 높이, 폭, 글자 크기·굵기입니다. 한 줄 설명 바로 아래가 학교 입력 칸이고(y {P['q']['y']}), 그 아래가 이번 주 실제 길 하나의 띠와 ‘이 길 미리 걸어 보기’ 버튼입니다(y {P['demo']['y']}). 화면 높이 {P['vh']}px 안에 입력 칸, ‘내 위치’ 버튼, 길 띠, 그 버튼이 들어옵니다. 설명 문단은 그 아래입니다. "
+            + "입력 칸의 아래 끝은 " + ", ".join(f"{m['w']}×{m['h']} 화면에서 높이의 {m['qEnd']}%" for m in rows if m["page"] == "첫 화면" and "qEnd" in m) + " 자리이고, "
+            + "‘이 길 미리 걸어 보기’ 버튼의 아래 끝은 " + ", ".join(f"{m['w']}×{m['h']}에서 {m['demoEnd']}%" for m in rows if m["page"] == "첫 화면" and m.get("demoEnd")) + " 자리입니다.", "",
             "| y | 높이 | 폭 | 글자 | 무엇 | 내용 |", "|---|---|---|---|---|---|"]
     for t in trace:
         out.append(f"| {t['y']} | {t['h']} | {t['w']} | {t['font']} · {t['weight']} | `{t['s']}` | {t['text']} |")

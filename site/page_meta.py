@@ -125,11 +125,20 @@ def category(lr):
     return title, desc, [lr["ko"], f"AI가 부른 곳 {lr['top3']}% · 전체 {lr['baseTop3']}%", "문 앞 75m 안 사고 위험 상위 3% 격자"]
 
 
-def home(head, n_models):
+def home(head, n_models, said=None):
+    """첫 화면. said = AI 답 글에서 센 값(pipeline/said.py): 있으면 설명과 공유 그림의 셋째 줄에 쓴다."""
     title = f"{SITE_NAME} - AI가 추천한 학원까지 아이가 걷는 길의 위험 구간"
-    desc = (f"아이 학교를 고르면 이번 주 AI {n_models}곳이 이름 부른 학원까지 걷는 길을 50m 단위로 보여 주고, 걸을 때는 위험 구간 30m 앞에서 휴대폰이 말로 알립니다. "
-            f"길 {head['walks']:,}개 중 {head['through']}%가 사고 위험 상위 3% 구간을 지납니다.")
-    return title, desc, [SITE_NAME, "AI가 추천한 학원까지, 아이가 걷는 길", f"길 {head['walks']:,}개 중 {head['through']}%가 위험 상위 3% 구간을 지납니다"]
+    walks = f"길 {head['walks']:,}개 중 {head['through']}%가 사고 위험 상위 3% 구간을 지납니다"
+    if said:
+        n, spot = said["answers"], said["all"]["spot"]
+        told = f"이번 주 AI 답 {n:,}편 가운데 횡단보도나 신호등을 말한 답은 " + ("한 편도 없습니다" if not spot else f"{spot}편입니다")
+        desc = (f"아이 학교를 고르면 이번 주 AI {n_models}곳이 이름 부른 학원까지 걷는 길의 사고 위험 구간을 50m 단위로 보여 주고, 걸을 때는 30m 앞에서 휴대폰이 말로 알립니다. "
+                f"{told}. {walks}.")
+        line3 = f"AI 답 {n:,}편에 ‘횡단보도’는 " + ("한 번도 없습니다" if not spot else f"{spot}편에만 나옵니다")
+    else:
+        desc = (f"아이 학교를 고르면 이번 주 AI {n_models}곳이 이름 부른 학원까지 걷는 길을 50m 단위로 보여 주고, 걸을 때는 위험 구간 30m 앞에서 휴대폰이 말로 알립니다. {walks}.")
+        line3 = walks.replace("사고 위험", "위험")
+    return title, desc, [SITE_NAME, "AI가 추천한 학원까지, 아이가 걷는 길", line3]
 
 
 def regions_index(n):
