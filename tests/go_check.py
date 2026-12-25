@@ -194,7 +194,7 @@ def main():
         check("첫 화면의 ‘이 길 미리 걸어 보기’", before["req"] == 0 and before["segs"] >= 3 and len(got) == 1 and seen[-1] == "done" and seen.count("hot") == len(W["runs"])
               and "near" in seen and any("미터 앞부터 사고 위험 구간입니다" in t for t in said) and any("도착했습니다" in t for t in said) and "미리 보기가 끝났습니다" in state
               and pg.locator("#goRoad i").count() == before["segs"],
-              f"누르기 전: 길 자료 요청 {before['req']}건, 미리 그린 띠 {before['segs']}칸, ‘{before['idle']}’ → 누른 뒤: 요청 {len(got)}건, {' → '.join(seen)} · 읽은 문장 {len(said)}개 · {state}")
+              f"누르기 전: 길 자료 요청 {before['req']}건, 미리 그린 띠 {before['segs']}칸, ‘{before['idle']}’ → 누른 뒤: 요청 {len(got)}건, {' → '.join(seen)} · 읽은 문장 {len(said)}개, 첫 알림 ‘{next((t for t in said if '앞부터' in t), '')}’ · {state}")
         ctx.close()
         # ---- 3-3. 알림을 말하는 동안에는 미리 보기의 걸음이 멈춘다 (빠르게 따라가도 문장이 다음 알림에 잘리지 않게)
         ctx = b.new_context(viewport={"width": 390, "height": 844})

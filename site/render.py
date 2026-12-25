@@ -11,6 +11,7 @@ import page_meta as M
 import typecut
 from sketch import sketch, strip, mini, band, fan, advice
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
+from markupsafe import Markup
 from pyproj import Transformer
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -219,6 +220,7 @@ def main():
         SAID["none"] = [r["name"] for r in bm if not r["safe"]]                                               # 한 편도 말하지 않은 AI
         SAID["q"] = {s: dict(zip(["answers"] + SAID["kinds"], v)) for s, v in SAID["byQuestion"].items()}
     env.globals.update(said=SAID)
+    env.globals.update(cssText=Markup((ROOT / "site/assets/style.css").read_text(encoding="utf-8")))   # 첫 화면과 같이 걷기 화면은 HTML 안에 넣는다 (base.html)
     keep = ROOT / "work/_og_keep"
     if (DIST / "og").exists() and os.environ.get("KEEP_OG"):
         shutil.move(str(DIST / "og"), str(keep))
