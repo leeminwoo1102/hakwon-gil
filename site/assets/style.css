@@ -293,7 +293,7 @@ select{font:inherit;padding:6px;border:2px solid var(--ink);border-radius:0;back
   .next li{grid-template-columns:28px max-content max-content minmax(0,1fr)}   /* the two actions of a step side by side */
   .next span{grid-column:2/-1}.next span+.btn{grid-column:2}.next .btn+.btn{grid-column:3}
 }
-@media (min-width:1180px){                       /* first screen on a desk: the question on the left, the walk in 3D on the right */
+@media (min-width:1180px){                       /* first screen on a desk: the school field on the left, one real walk to press and its 3D view on the right */
   .home{--edge:max(32px,calc(50vw - 580px))}
   .home main{max-width:none;margin:0;padding-left:var(--edge);padding-right:var(--edge)}
   /* below the first screen: each part is a heading on the left and its content on the right, under one full-width rule */
@@ -301,9 +301,13 @@ select{font:inherit;padding:6px;border:2px solid var(--ink);border-radius:0;back
   .home main>section:not(.hero)>*{grid-column:2}
   .home main>section:not(.hero)>h2{grid-column:1;grid-row:1/span 60;align-self:start;position:sticky;top:var(--s4);margin:0;padding:0;border:0;font-size:28px;line-height:1.25}
   .home main>.hero{max-width:none;display:grid;grid-template-columns:minmax(0,13fr) minmax(0,11fr);gap:0 40px;align-items:start}
-  .hero>*{grid-column:1}
-  .hero>.side{grid-column:2;grid-row:1/span 9;display:flex;flex-direction:column}
-  .side>.shot{order:-1;margin-top:var(--s2)}.side>.hook{margin-top:var(--s4)}
+  /* left: the promise and the school field · right: one real walk to press, then the same walk in 3D. Both actions sit in the first screen of a laptop */
+  .hero>*,.side>*{grid-column:1}
+  .hero>.side{display:contents}
+  .hero>h1{grid-row:1}.hero>.saved{grid-row:2}.hero>.find{grid-row:3}.hero>.quick{grid-row:4}.hero>.lede{grid-row:5}.side>.hook{grid-row:6}.side>.again{grid-row:7}.side>.src{grid-row:8}
+  .hero>.try{grid-column:2;grid-row:1/span 4;margin-top:var(--s2)}
+  .side>.shot{grid-column:2;grid-row:5/span 4;margin-top:var(--s4)}
+  .quick .regs a:nth-of-type(n+4){display:none}   /* beside the walk: the sample answer and three schools, two rows */
 }
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 

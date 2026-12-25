@@ -178,6 +178,9 @@ def main():
         D = lay[1280]
         if wide_over > 0 or D["walkCols"] < 2 or D["shot"]["x"] <= D["find"]["x"] + D["find"]["w"] or abs(D["near"]["y"] - D["q"]["y"]) > 4:
             fails.append(f"1280px 첫 화면: 두 열 배치가 아님 (가로 넘침 {wide_over}px, 길 카드 {D['walkCols']}열, 3D 그림 x {D['shot']['x']}, 버튼 y {D['near']['y']} / 입력 칸 y {D['q']['y']})")
+        # 책상 화면: 왼쪽 열에 학교 입력 칸, 오른쪽 열에 ‘이 길 미리 걸어 보기’. 둘 다 노트북 화면 높이(660px) 안에 보여야 한다
+        if D["demo"]["x"] <= D["find"]["x"] + D["find"]["w"] or D["demo"]["y"] + D["demo"]["h"] > 660 or D["q"]["y"] + D["q"]["h"] > 660:
+            fails.append(f"1280px 첫 화면: 입력 칸과 ‘이 길 미리 걸어 보기’가 660px 안에 나란히 있지 않음 (버튼 x {D['demo']['x']} y {D['demo']['y']}, 입력 칸 y {D['q']['y']})")
         pg.close()
         b.close()
     srv.shutdown(); shutil.rmtree(top, ignore_errors=True)
@@ -196,18 +199,19 @@ def main():
                    f"{m['bodyFont']:g}px · {m['lineHeight']} | {m['minFont']:g}px | 약 {m['charsPerLine']}자 | {m['sidePad']:g}px | {m['walkCols'] or 1} | {m['offType'] or '없음'} · {m['fontFiles']}개 |")
     P, D = lay[390], lay[1280]
     side = lambda L: "입력 칸 아래 한 줄 전체" if L["near"]["y"] > L["q"]["y"] + 4 else f"입력 칸 오른쪽 같은 줄(x {L['near']['x']})"
-    shot = lambda L: f"오른쪽 열 x {L['shot']['x']}, 폭 {L['shot']['w']} (학교 찾기와 나란히 y {L['shot']['y']})" if L["shot"]["x"] > L["find"]["x"] + L["find"]["w"] else f"글 아래 y {L['shot']['y']}, 화면 끝에서 끝까지 폭 {L['shot']['w']}"
+    shot = lambda L: f"오른쪽 열 x {L['shot']['x']}, 폭 {L['shot']['w']} (미리 걸어 보기 아래 y {L['shot']['y']})" if L["shot"]["x"] > L["find"]["x"] + L["find"]["w"] else f"글 아래 y {L['shot']['y']}, 화면 끝에서 끝까지 폭 {L['shot']['w']}"
+    demo = lambda L: ("입력 칸 옆 오른쪽 열" if L["demo"]["x"] > L["find"]["x"] + L["find"]["w"] else "입력 칸 아래") + f" y {L['demo']['y']} (화면 높이의 {round(100 * (L['demo']['y'] + L['demo']['h']) / L['vh'])}% 안)"
     out += ["", "## 같은 첫 화면이 폭에 따라 놓이는 자리 (390px ↔ 1280px)", "",
-            "브라우저에 그려진 요소의 자리(px)를 잰 값입니다. 휴대폰에서는 한 열로 쌓이고, 넓은 화면에서는 학교 찾기 옆에 3D 그림이, 약도 옆에 비교표가 옵니다.", "",
+            "브라우저에 그려진 요소의 자리(px)를 잰 값입니다. 휴대폰에서는 한 열로 쌓이고, 넓은 화면에서는 학교 찾기 옆에 ‘이 길 미리 걸어 보기’와 3D 그림이, 약도 옆에 비교표가 옵니다.", "",
             "| 무엇 | 390×844 (휴대폰) | 1280×800 (책상) |", "|---|---|---|",
             f"| 좌우 여백 | {P['pad']}px | {D['pad']}px |",
             f"| 한 줄 설명 `h1` | y {P['h1']['y']}, 폭 {P['h1']['w']}, {P['h1']['fs']:g}px·{P['h1']['fw']}, 높이 {P['h1']['h']} | y {D['h1']['y']}, 폭 {D['h1']['w']}, {D['h1']['fs']:g}px·{D['h1']['fw']}, 높이 {D['h1']['h']} |",
             f"| 학교 입력 칸 `#q` | y {P['q']['y']} (화면 높이의 {round(100 * (P['q']['y'] + P['q']['h']) / P['vh'])}% 안), 폭 {P['q']['w']} × 높이 {P['q']['h']}, 글자 {P['q']['fs']:g}px | y {D['q']['y']}, 폭 {D['q']['w']} × 높이 {D['q']['h']} |",
             f"| ‘내 위치에서 가까운 학교’ | {side(P)}, 폭 {P['near']['w']} × 높이 {P['near']['h']} | {side(D)}, 폭 {D['near']['w']} |",
             f"| 글자를 치지 않고 해 보기 첫 줄 | y {P['quick']['y']}, 높이 {P['quick']['h']} | y {D['quick']['y']}, 높이 {D['quick']['h']} |",
-            f"| 설명 두 문장 `.lede` | 미리 걸어 보기 아래 y {P['lede']['y']}, {P['lede']['fs']:g}px | 미리 걸어 보기 아래 y {D['lede']['y']}, {D['lede']['fs']:g}px |",
+            f"| 설명 두 문장 `.lede` | 미리 걸어 보기 아래 y {P['lede']['y']}, {P['lede']['fs']:g}px | 학교 찾기 아래 y {D['lede']['y']}, {D['lede']['fs']:g}px |",
             f"| GROV-3D 그림 `.shot` | {shot(P)} | {shot(D)} |",
-            f"| ‘이 길 미리 걸어 보기’ 버튼 `#goDemo` | 입력 칸 아래 y {P['demo']['y']} (화면 높이의 {round(100 * (P['demo']['y'] + P['demo']['h']) / P['vh'])}% 안), 폭 {P['demo']['w']} × 높이 {P['demo']['h']}, 판 폭 {P['board']['w']} | 입력 칸 아래 y {D['demo']['y']} (화면 높이의 {round(100 * (D['demo']['y'] + D['demo']['h']) / D['vh'])}% 안), 폭 {D['demo']['w']}, 판 폭 {D['board']['w']} |",
+            f"| ‘이 길 미리 걸어 보기’ 버튼 `#goDemo` | {demo(P)}, 폭 {P['demo']['w']} × 높이 {P['demo']['h']}, 판 폭 {P['board']['w']} | {demo(D)}, 폭 {D['demo']['w']}, 판 폭 {D['board']['w']} |",
             f"| 길 카드 `.walk` | {P['walkCols']}열: 띠 → 약도(폭 {P['sk']['w']}) → 비교표(폭 {P['cmp']['w']}) | {D['walkCols']}열: 약도(폭 {D['sk']['w']}) 옆에 비교표(폭 {D['cmp']['w']}) |",
             f"| 숫자 두 개 `.pair` · 발견 `.facts` | {P['pairCols']}열 · {P['factCols']}열 | {D['pairCols']}열 · 숫자 옆에 문장({D['factCols']}열) |"]
     out += ["", "## 첫 화면이 390px 에서 놓이는 순서", "",

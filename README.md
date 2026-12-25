@@ -64,8 +64,8 @@ mkdir -p /tmp/srv && ln -sfn "$PWD/dist" /tmp/srv/hakwon-gil && python -m http.s
 | 한 줄 설명 | 28px·900, 폭 358 | 46px·900, 폭 607 |
 | 학교 입력 칸 | y 255(화면 높이의 37% 안), 폭 232 × 높이 60 | y 354, 폭 368 × 높이 60 |
 | ‘내 위치’ 버튼 | 입력 칸 오른쪽 같은 줄(x 275) | 입력 칸 오른쪽 같은 줄 |
-| ‘이 길 미리 걸어 보기’ | y 632(화면 높이의 80% 안), 폭 358 × 높이 44 | y 745(화면 높이의 99% 안) |
-| GROV-3D 그림 | 글 아래, 화면 끝에서 끝까지(폭 390) | 학교 찾기 옆 오른쪽 열(폭 513) |
+| ‘이 길 미리 걸어 보기’ | 입력 칸 아래 y 632(화면 높이의 80% 안), 폭 358 × 높이 44 | 입력 칸 옆 오른쪽 열 y 341(화면 높이의 48% 안) |
+| GROV-3D 그림 | 글 아래, 화면 끝에서 끝까지(폭 390) | 오른쪽 열, 미리 걸어 보기 아래(폭 513) |
 | 길 카드 | 1열: 띠 → 약도 → 비교표 | 2열: 약도 옆에 비교표 |
 | 좌우 여백 | 16px | 60px |
 
@@ -89,7 +89,9 @@ h2{font-size:23px;line-height:1.3;letter-spacing:-.03em;margin:var(--s6) 0 var(-
 @media (max-width:520px){
   body{font-size:16.5px}
 }
-@media (min-width:1180px){ /* first screen on a desk: the question on the left, the walk in 3D on the right */
+@media (min-width:1180px){ /* first screen on a desk: the school field on the left, one real walk to press and its 3D view on the right */
+  .home main>.hero{max-width:none;display:grid;grid-template-columns:minmax(0,13fr) minmax(0,11fr);gap:0 40px;align-items:start}
+  .hero>.try{grid-column:2;grid-row:1/span 4;margin-top:var(--s2)}
   .home main>section:not(.hero){display:grid;grid-template-columns:minmax(0,4fr) minmax(0,9fr) … }
 }
 ```
