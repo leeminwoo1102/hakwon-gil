@@ -15,8 +15,10 @@
   - 그려진 화면에 흔한 꾸밈이 없다               브라우저가 계산한 스타일을 요소마다 읽어 센다: 그라데이션, 그림자, 흐림(유리) 효과, 둥근 상자,
                                                한쪽에만 색 띠를 두른 상자, 이모지 → 모두 0 이어야 한다. 화면에 실제로 쓰인 색도 적는다
 그리고 첫 화면을 390px 와 1280px 에서 재어, 같은 요소가 폭에 따라 어디로 가는지(한 열 ↔ 두 열) 적는다.
+또 첫 화면(/)과 같이 걷기 화면(/go/)은 꾸밈 규칙을 HTML 안에 넣는데, 머리(head)에는 첫 화면에 쓰는 규칙만 있고 전체 규칙은 HTML 끝에 있다(site/critical.py).
+머리의 규칙만으로도 처음 보이는 화면이 한 픽셀도 다르지 않은지, HTML 끝의 규칙을 뺀 화면과 찍어서 견준다.
 """
-import argparse, collections, datetime, functools, http.server, json, os, pathlib, shutil, sys, tempfile, threading
+import argparse, collections, datetime, functools, hashlib, http.server, io, json, os, pathlib, re, shutil, sys, tempfile, threading
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "site"))
@@ -90,6 +92,35 @@ LAYOUT = r"""() => {
 }"""
 
 
+HEAD_ONLY = [("/", 390, 844), ("/", 360, 740), ("/", 320, 640), ("/", 768, 1024), ("/", 1280, 800), ("/go/", 390, 844), ("/go/", 1280, 800)]
+
+
+def head_only(b, url):
+    """머리의 꾸밈 규칙만으로 그린 첫 화면 == 전체 규칙으로 그린 첫 화면 인가. [(주소, 폭, 높이, 머리 규칙 글자 수, 본문이 시작하는 자리(바이트), 다른 곳)]"""
+    out = []
+    for path, w, h in HEAD_ONLY:
+        shots, info = [], {}
+        for cut in (False, True):
+            ctx = b.new_context(viewport={"width": w, "height": h}, locale="ko-KR", device_scale_factor=1)
+            pg = ctx.new_page()
+            def handler(route, cut=cut):
+                r = route.fetch(); html = r.body().decode("utf-8")
+                info.update(head=len(re.search(r"<style>(.*?)</style>", html, flags=re.S).group(1)), body=len(html[:html.index("<body")].encode("utf-8")),
+                            rest=bool(re.search(r'<style id="rest">', html)))
+                route.fulfill(response=r, body=re.sub(r'<style id="rest">.*?</style>', "", html, flags=re.S) if cut else html)
+            pg.route(url + path, handler)
+            pg.goto(url + path, wait_until="load"); pg.evaluate("document.fonts.ready"); pg.wait_for_timeout(600)
+            shots.append(pg.screenshot()); ctx.close()
+        diff = None
+        if hashlib.sha256(shots[0]).digest() != hashlib.sha256(shots[1]).digest():
+            from PIL import Image, ImageChops
+            box = ImageChops.difference(Image.open(io.BytesIO(shots[0])).convert("RGB"), Image.open(io.BytesIO(shots[1])).convert("RGB")).getbbox()
+            diff = f"x {box[0]}–{box[2]}, y {box[1]}–{box[3]}" if box else None
+        if not info.get("rest"): diff = "HTML 끝에 전체 규칙(<style id=\"rest\">)이 없음"
+        out.append((path, w, h, info.get("head", 0), info.get("body", 0), diff))
+    return out
+
+
 def serve(dist, base):
     top = pathlib.Path(tempfile.mkdtemp())
     os.symlink(dist, top / base.strip("/"))
@@ -113,7 +144,7 @@ def main():
         exe = None
     if not exe:
         print("mobile_check: no browser here — skipped"); return 0
-    import typecut
+    import typecut, critical
     have = typecut.loaded(pathlib.Path(a.dist))                       # 화면 글꼴에 든 글자
     absent = set(json.loads((pathlib.Path(a.dist) / "assets/type.json").read_text(encoding="utf-8"))["notInFont"])   # Gothic A1 에 아예 없는 글자(한자 몇 자)
     srv, url, top = serve(a.dist, a.base)
@@ -182,6 +213,10 @@ def main():
         if D["demo"]["x"] <= D["find"]["x"] + D["find"]["w"] or D["demo"]["y"] + D["demo"]["h"] > 660 or D["q"]["y"] + D["q"]["h"] > 660:
             fails.append(f"1280px 첫 화면: 입력 칸과 ‘이 길 미리 걸어 보기’가 660px 안에 나란히 있지 않음 (버튼 x {D['demo']['x']} y {D['demo']['y']}, 입력 칸 y {D['q']['y']})")
         pg.close()
+        heads = head_only(b, url)                                         # 머리의 규칙만으로 그린 첫 화면
+        for path, w, h, n, at, diff in heads:
+            if diff: fails.append(f"{w}×{h} {path}: 머리의 꾸밈 규칙만으로 그린 첫 화면이 다름 ({diff}) — site/critical.py 의 이름 목록에 빠진 것이 있음")
+            if at > 16000: fails.append(f"{path}: 본문이 HTML 의 {at:,}바이트째에서야 시작함 (16,000 안이어야 함)")
         b.close()
     srv.shutdown(); shutil.rmtree(top, ignore_errors=True)
 
@@ -189,7 +224,7 @@ def main():
     out = ["# 휴대폰 화면 자동 점검", "",
            "`tests/mobile_check.py` 가 만든 파일입니다. 만든 화면을 Chrome 에 휴대폰 크기로 띄워 잰 값이고, 배포 전에 GitHub Actions 에서 같은 점검이 돕니다(어기면 배포하지 않음).", "",
            f"- 잰 날: {datetime.date.today().isoformat()} · 측정 주 {week} 데이터로 만든 화면",
-           f"- 결과: **{'모두 통과' if not fails else str(len(fails)) + '건 어김'}** ({len(rows)}개 화면 × 조건 8가지, 그리고 1280px 첫 화면의 두 열 배치)",
+           f"- 결과: **{'모두 통과' if not fails else str(len(fails)) + '건 어김'}** ({len(rows)}개 화면 × 조건 8가지, 1280px 첫 화면의 두 열 배치, 머리의 꾸밈 규칙만으로 그린 첫 화면 {len(heads)}가지)",
            f"- 글꼴: 화면 글꼴(`assets/type.css`)에 든 글자 {len(have):,}자. 화면마다 그 밖의 글자가 없는지, 글꼴 파일을 따로 받지 않는지 봅니다. "
            f"검색 칸에 화면에 없는 글자(‘뷁’)를 쳤을 때 받은 글꼴 조각: {typed}개", "",
            "| 폭 | 화면 | 가로 넘침 | 누르는 것 (개수 · 가장 낮은 높이) | 본문 글자 · 줄 간격 | 가장 작은 글자 | 한 줄 글자 수 | 좌우 여백 | 열 | 화면 글꼴 밖 글자 · 따로 받은 글꼴 파일 |",
@@ -221,6 +256,14 @@ def main():
             "| y | 높이 | 폭 | 글자 | 무엇 | 내용 |", "|---|---|---|---|---|---|"]
     for t in trace:
         out.append(f"| {t['y']} | {t['h']} | {t['w']} | {t['font']} · {t['weight']} | `{t['s']}` | {t['text']} |")
+    full = len(critical.plain((ROOT / "site/assets/style.css").read_text(encoding="utf-8")))
+    out += ["", "## 머리의 꾸밈 규칙만으로 그린 첫 화면", "",
+            f"첫 화면(`/`)과 같이 걷기 화면(`/go/`)은 꾸밈 규칙을 HTML 안에 넣어 요청 한 번으로 그립니다. 머리(`<head>`)에는 첫 화면에 보이는 것의 규칙만 두고(`site/critical.py` 가 고름), "
+            f"전체 규칙 {full:,}자는 같은 HTML 의 맨 끝에 둡니다. 그래서 한 줄 설명과 학교 입력 칸이 HTML 앞쪽에 옵니다. "
+            "아래는 HTML 끝의 규칙을 뺀 화면과 그대로 둔 화면을 같은 크기로 찍어 픽셀을 견준 결과입니다. 한 픽셀이라도 다르면 배포하지 않습니다.", "",
+            "| 화면 | 크기 | 머리의 규칙 | 본문이 시작하는 자리 | 처음 보이는 화면 |", "|---|---|---|---|---|"]
+    for path, w, h, n, at, diff in heads:
+        out.append(f"| `{path}` | {w}×{h} | {n:,}자 | HTML 의 {at:,}바이트째 | {'다름: ' + diff if diff else '전체 규칙으로 그린 것과 같음'} |")
     NAME = {"#ffffff": "흰색", "#000000": "검정", "#ffd400": "스쿨존 노랑", "#1e2023": "아스팔트", "#de2016": "빨강(위험 상위 3%)", "#ff8b00": "주황(상위 7%)",
             "#55595f": "회색 글자", "#d2d5d9": "가는 선", "#f1f2f4": "칸 바탕", "#d9dbdf": "아스팔트 위 글자", "#2a2d31": "지도 자리"}
     fill, ink = collections.Counter(), collections.Counter()

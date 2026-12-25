@@ -18,10 +18,11 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#ffd400">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23ffd400'/%3E%3Cpath d='M6 25V11l10-5 10 5v14' fill='none' stroke='%23000' stroke-width='3'/%3E%3Cpath d='M16 25v-8' stroke='%23de2016' stroke-width='4'/%3E%3C/svg%3E">
-{# 첫 화면과 같이 걷기 화면은 꾸밈 규칙(site/assets/style.css)을 HTML 안에 넣는다: 요청 한 번으로 그려지고, 길 위에서 연결이 나빠도 꾸밈이 깨지지 않는다.
+{# 첫 화면과 같이 걷기 화면은 꾸밈 규칙(site/assets/style.css)을 HTML 안에 넣어 요청 한 번으로 그린다(길 위에서 연결이 나빠도 꾸밈이 깨지지 않게).
+   머리에는 첫 화면에 보이는 것의 규칙만(site/critical.py 가 고른다), 전체 규칙은 이 HTML 맨 끝에 둔다: 본문이 HTML 앞쪽에 오게.
    다른 화면은 같은 파일을 따로 받는다(여기서 미리 받아 둔다). #}
 {% if path in ("/", "/go/") %}<style>
-{{ cssText }}</style>
+{{ cssFirst }}</style>
 <link rel="prefetch" href="{{ base }}/assets/style.css">
 {% else %}<link rel="stylesheet" href="{{ base }}/assets/style.css">
 {% endif %}<link rel="stylesheet" href="{{ base }}/assets/type.css" id="type">
@@ -53,6 +54,8 @@ try{Promise.all(['400','700','900'].map(function(w){return d.fonts.load(w+' 1em 
   <p>보행 위험: GROV 50m 격자(이민우) · 길: © OpenStreetMap contributors (ODbL) · 학원 위치: 소상공인시장진흥공단 상가(상권)정보 · 학교 정문: 행정안전부 위치정보요약DB</p>
   <p>위험 등급은 모델이 추정한 값이고 실제 사고 건수가 아닙니다. AI가 이름을 부른 횟수는 품질이나 인기 순위가 아닙니다. GenRank.com은 여기 나온 어떤 학원도 추천하거나 보증하지 않습니다. <a href="{{ base }}/about/">계산 방법과 한계</a></p>
 </footer>
-<script src="{{ base }}/assets/app.js" defer></script>
+{% if path in ("/", "/go/") %}<style id="rest">
+{{ cssText }}</style>
+{% endif %}<script src="{{ base }}/assets/app.js" defer></script>
 </body>
 </html>

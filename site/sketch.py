@@ -118,8 +118,26 @@ def sketch(place, route, w=340, h=210):
     sx, sy = lines[0][0][0], lines[0][0][1]; ex, ey = lines[0][-1][0], lines[0][-1][1]
     if math.hypot(ex - sx, ey - sy) > ZONE_M - 60:          # 정문에서 300m 원: 길이 그 근처까지 갈 때만 그린다
         out.insert(1, f'<circle class="zone" cx="{X(sx)}" cy="{Y(sy)}" r="{round(ZONE_M * s, 1)}"/>')
-    out.append(f'<rect class="gate" x="{X(sx) - 5}" y="{Y(sy) - 5}" width="10" height="10"/><text x="{X(sx) + 8}" y="{Y(sy) + 4}">학교 정문</text>')
-    out.append(f'<circle class="door" cx="{X(ex)}" cy="{Y(ey)}" r="6"/><text x="{X(ex) + 9}" y="{Y(ey) + 4}">학원</text>')
+    # 이름 자리: 표식의 오른쪽 · 왼쪽 · 위 · 아래 가운데, 그림 안에 다 들어가고 길을 가장 덜 가리는 곳에 적는다
+    dots = []                                               # 길 위의 점(약 5px 마다): 이름이 덮으면 안 되는 것
+    for ln in lines:
+        for a, b in zip(ln, ln[1:]):
+            ax, ay, bx, by = X(a[0]), Y(a[1]), X(b[0]), Y(b[1]); n = max(1, int(math.hypot(bx - ax, by - ay) / 5))
+            dots += [(ax + (bx - ax) * i / n, ay + (by - ay) * i / n) for i in range(n + 1)]
+
+    def name(x, y, t, wide, other):
+        mid = min(max(x, 2 + wide / 2), w - 2 - wide / 2)
+        spots = [("start", x + 9, y + 4, x + 9, y - 7), ("end", x - 9, y + 4, x - 9 - wide, y - 7),
+                 ("middle", mid, y - 11, mid - wide / 2, y - 21), ("middle", mid, y + 20, mid - wide / 2, y + 10)]
+        best = None
+        for k, (anchor, tx, ty, left, top) in enumerate(spots):
+            if left < 2 or left + wide > w - 2 or top < 2 or top + 13 > h - 2: continue
+            hit = sum(1 for dx, dy in dots + [other] * 40 if left - 3 <= dx <= left + wide + 3 and top - 3 <= dy <= top + 16 and math.hypot(dx - x, dy - y) > 8)
+            if best is None or hit < best[0]: best = (hit, anchor, tx, ty)
+        _, anchor, tx, ty = best or (0, "end", x - 9, y + 4)
+        return f'<text x="{round(tx, 1)}" y="{round(ty, 1)}"' + ("" if anchor == "start" else f' text-anchor="{anchor}"') + f'>{t}</text>'
+    out.append(f'<rect class="gate" x="{X(sx) - 5}" y="{Y(sy) - 5}" width="10" height="10"/>' + name(X(sx), Y(sy), "학교 정문", 50, (X(ex), Y(ey))))
+    out.append(f'<circle class="door" cx="{X(ex)}" cy="{Y(ey)}" r="6"/>' + name(X(ex), Y(ey), "학원", 23, (X(sx), Y(sy))))
     bar = 100 * s
     out.append(f'<path class="scale" d="M10,{h - 10}h{round(bar, 1)}"/><text class="sc" x="10" y="{h - 14}">100m</text></svg>')
     return "".join(out)
