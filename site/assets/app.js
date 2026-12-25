@@ -508,6 +508,7 @@
   var P, R, which = 'short', back = false;           /* 학원 자료 · 고른 학교의 길 · 가장 짧은 길/돌아가는 길 · 하원길(학원 → 학교) */
   var kx, ky = 110540, pts, cum, lv, total, hotAll, me, watch = null, timer = null, last = '', prev = 0, audio = null, lock = null;
   var voice = !!(window.speechSynthesis && window.SpeechSynthesisUtterance), kept = false;
+  var FAST = lazy ? 16 : 8, spokeAt = 0;             /* 미리 보기의 빠르기(첫 화면은 16배, 같이 걷기 화면은 8배) · 마지막으로 말을 시작한 때 */
 
   function say(t, err) { state.textContent = t; state.className = 'state' + (err ? ' err' : ''); }
   function show(kind, head, tail) { board.className = 'board ' + kind; now.textContent = head; sub.textContent = tail || ''; }
@@ -620,7 +621,7 @@
   /* 말로 알림: 진동과 소리만으로는 무슨 알림인지 알 수 없어, 같은 내용을 한 문장으로 읽는다. 끄면 기기에 기억한다 */
   function speak(t) {
     if (!voice || !bSay || !bSay.checked) return;
-    try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(t); u.lang = 'ko-KR'; speechSynthesis.speak(u); } catch (e) { voice = false; }
+    try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(t); u.lang = 'ko-KR'; speechSynthesis.speak(u); spokeAt = Date.now(); } catch (e) { voice = false; }
   }
   if (bSay) {
     if (!voice) bSay.closest('p').hidden = true;
@@ -677,10 +678,12 @@
   });
   function demo() {
     var s = 0;
-    say('미리 보기: 실제 걸음의 8배 빠르기로 길을 따라갑니다. 진동과 소리, 말도 실제와 같은 자리에서 납니다.'); bDemo.textContent = '미리 보기 멈춤';
+    say('미리 보기: 실제 걸음의 ' + FAST + '배 빠르기로 길을 따라갑니다. 진동과 소리, 말도 실제와 같은 자리에서 나고, 말하는 동안은 잠깐 멈춥니다.'); bDemo.textContent = '미리 보기 멈춤';
     board.scrollIntoView({ block: bStart ? 'start' : 'nearest' });
     timer = setInterval(function () {
-      s = Math.min(total, s + 0.96);                       /* 초속 1.2m × 8배, 0.1초마다 */
+      /* 알림을 말하는 동안에는 걸음을 멈춘다: 빠르게 따라가도 문장이 다음 알림에 잘리지 않게 (길어도 7초) */
+      if (voice && bSay && bSay.checked && speechSynthesis.speaking && Date.now() - spokeAt < 7000) return;
+      s = Math.min(total, s + 0.12 * FAST);                /* 초속 1.2m × 빠르기, 0.1초마다 */
       if (step(s, 0, 5) === 'done') {
         stop(true);
         if (bStart) say('미리 보기가 끝났습니다. 실제로 걸을 때는 정문에서 ‘걷기 시작’을 누르세요.');

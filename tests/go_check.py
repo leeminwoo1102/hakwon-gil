@@ -196,6 +196,18 @@ def main():
               and pg.locator("#goRoad i").count() == before["segs"],
               f"누르기 전: 길 자료 요청 {before['req']}건, 미리 그린 띠 {before['segs']}칸, ‘{before['idle']}’ → 누른 뒤: 요청 {len(got)}건, {' → '.join(seen)} · 읽은 문장 {len(said)}개 · {state}")
         ctx.close()
+        # ---- 3-3. 알림을 말하는 동안에는 미리 보기의 걸음이 멈춘다 (빠르게 따라가도 문장이 다음 알림에 잘리지 않게)
+        ctx = b.new_context(viewport={"width": 390, "height": 844})
+        ctx.add_init_script("""window.__said = []; window.__talk = false; window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+          Object.defineProperty(window, 'speechSynthesis', { value: { speak: u => window.__said.push(u.text), cancel() {}, get speaking() { return window.__talk; } }, configurable: true });""")
+        pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
+        pg.goto(f"{base}/", wait_until="load"); pg.wait_for_timeout(600)
+        pg.click("#goDemo"); pg.wait_for_function("document.querySelector('#goRoad .me') && parseFloat(document.querySelector('#goRoad .me').style.left) > 1", timeout=15000)
+        at = lambda: pg.evaluate("parseFloat(document.querySelector('#goRoad .me').style.left)")
+        pg.evaluate("window.__talk = true"); pg.wait_for_timeout(250); a1 = at(); pg.wait_for_timeout(700); a2 = at()
+        pg.evaluate("window.__talk = false"); pg.wait_for_timeout(700); a3 = at()
+        check("말하는 동안에는 걸음을 멈춤", a1 == a2 and a3 > a2, f"말하는 0.7초 동안 길 위의 자리 {a1}% → {a2}% (그대로), 말이 끝난 뒤 0.7초 {a3}%")
+        ctx.close()
         # ---- 4. 없는 학원
         ctx = b.new_context(viewport={"width": 390, "height": 844}); pg = ctx.new_page()
         pg.goto(f"{base}/go/?p=nope&s=nope"); pg.wait_for_selector("#goRetry", timeout=20000)

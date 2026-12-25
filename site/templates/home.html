@@ -23,7 +23,7 @@
     <div class="board idle" id="goBoard" role="status" aria-live="assertive"><b id="goNow">정문에서 학원까지 {{ exr.short.len }}m</b><span id="goSub">사고 위험 상위 3% 구간 {{ exHot }}곳, 모두 {{ exr.short.l3 }}m</span></div>
     <div class="strip"><div class="lane zl"><span class="ln" id="goLane">가장 짧은 길 · 학교에서 학원으로</span><div class="track"><div class="road" id="goRoad" style="--w:1">{{ exBand|safe }}</div><span class="end" id="goEnd">{{ exr.short.len }}m</span></div></div></div>
     <p class="act"><button type="button" class="btn pri" id="goDemo">이 길 미리 걸어 보기</button><a class="btn" href="{{ base }}/go/?p={{ ex.pid }}&amp;s={{ exr.school }}">정문에서 실제로 걷기</a></p>
-    <p class="opt"><label><input type="checkbox" id="goSay" checked> 말로도 알립니다</label> <small>누르면 8배 빠르기로 따라가며, 위험 구간 30m 앞에서 휴대폰이 진동하고 말합니다</small></p>
+    <p class="opt"><label><input type="checkbox" id="goSay" checked> 말로도 알립니다</label> <small>누르면 실제 걸음의 16배 빠르기로 따라가며, 위험 구간 30m 앞에서 휴대폰이 진동하고 말합니다</small></p>
     <p class="state" id="goState" role="status"></p>
     {{ m.src(m.u('/q/' ~ exq.slug, '질문 페이지') ~ ' · ' ~ m.u('/e/' ~ uq(exq.eslug), '브랜드 페이지') ~ ' · 길과 위험 등급은 이 사이트의 계산') }}
   </div>
