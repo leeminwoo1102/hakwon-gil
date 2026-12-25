@@ -20,7 +20,8 @@ DIST = ROOT / "dist"
 SITE = os.environ.get("SITE_URL", "https://example.github.io/hakwon-gil").rstrip("/")
 BASE = os.environ.get("BASE_PATH", "/" + SITE.split("/", 3)[3] if SITE.count("/") > 2 else "").rstrip("/")
 GR = "https://www.genrank.com/ko-kr"
-VIDEO, VIDEO_LEN = "https://youtu.be/fc6cQzbu978", "1분 9초"      # 시연 영상. 원본 파일은 저장소에 두지 않는다
+VIDEO, VIDEO_LEN = "https://youtu.be/srdOtGeLd-o", "46초"      # 시연 영상(세로). 원본 파일은 저장소에 두지 않는다
+VIDEO_FULL, VIDEO_FULL_LEN = "https://youtu.be/fc6cQzbu978", "1분 9초"      # 학교 화면, 3D 지도, 먼저 고칠 자리까지 본 앞선 영상(가로)
 LEVEL = M.LEVEL
 SIDO_SHORT = {"서울특별시": "서울", "부산광역시": "부산", "대구광역시": "대구", "인천광역시": "인천", "광주광역시": "광주",
               "대전광역시": "대전", "울산광역시": "울산", "세종특별자치시": "세종", "경기도": "경기", "강원특별자치도": "강원",
@@ -210,7 +211,7 @@ def main():
     env.filters["urldecode"] = lambda s: __import__("urllib.parse").parse.unquote(s)
     nxt = datetime.date.fromisoformat(week) + datetime.timedelta(days=8)      # 새 주 측정이 이 사이트에 들어오는 날 무렵
     env.globals.update(nextUpdate=f"{nxt.month}월 {nxt.day}일")
-    env.globals.update(video=VIDEO, videoLen=VIDEO_LEN, base=BASE, site=SITE, GR=GR, week=week, weekLabel=week_label(week), LEVEL=LEVEL, uq=uq, pct=pct,
+    env.globals.update(video=VIDEO, videoLen=VIDEO_LEN, videoFull=VIDEO_FULL, videoFullLen=VIDEO_FULL_LEN, base=BASE, site=SITE, GR=GR, week=week, weekLabel=week_label(week), LEVEL=LEVEL, uq=uq, pct=pct,
                        models=models, nModels=len(models), built=datetime.date.today().isoformat())
     if SAID:
         q_text0 = {q["slug"]: q["text"] for q in snap["questions"]}

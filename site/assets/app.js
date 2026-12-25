@@ -310,6 +310,22 @@
     q.value = sample.dataset.text; run();
     $('#find').scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   });
+  /* ‘복사한 AI 답 붙여 넣기’: AI 앱에서 답을 복사해 온 사람이 입력 칸을 길게 누르지 않고 한 번에 넣는다. 읽은 글은 이 기기 안에서만 견준다.
+     클립보드 읽기를 지원하지 않는 브라우저에서는 버튼을 숨기고, 허용하지 않았거나 복사해 둔 글이 없으면 그렇게 알린다 */
+  var pasteBtn = $('#paste');
+  if (pasteBtn) {
+    if (!navigator.clipboard || !navigator.clipboard.readText) pasteBtn.hidden = true;
+    else pasteBtn.addEventListener('click', function () {
+      navigator.clipboard.readText().then(function (t) {
+        t = (t || '').replace(/\s+/g, ' ').trim();
+        if (t.length < 2) { hits.innerHTML = ''; order([]); say('복사해 둔 글이 없습니다. AI의 답을 복사한 다음 다시 눌러 주세요.'); return; }
+        orderSchool = ''; q.value = t.slice(0, 4000); run();
+        $('#find').scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      }, function () {
+        say('붙여 넣기를 허용하지 않았습니다. 입력 칸을 길게 눌러 붙여 넣어 주세요.', true); q.focus();
+      });
+    });
+  }
   q.addEventListener('focus', function () { load().catch(function () {}); loadPlaces(); }, { once: true });
   /* 걸어갈 거리에 학원이 없는 학교를 누르면: 막다른 길로 두지 않고, 자료가 있는 가까운 학교를 보여 준다 */
   hits.addEventListener('click', function (e) {

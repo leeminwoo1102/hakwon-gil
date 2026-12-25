@@ -12,6 +12,7 @@
   - 학원 이름              AI 2곳 이상이 부른 학원 이름 → 그 학원 화면으로 가는 줄
   - 같은 이름의 여러 지점   여러 지역에 있는 이름 → 지역이 적힌 줄이 지역 수만큼
   - 붙여 넣은 AI 답        한 지역 학원 3곳의 이름이 든 글 → 그 3곳을 모두 찾고, 이름이 같은 다른 지역 지점은 걸러 낸다
+  - 복사한 답 붙여 넣기     클립보드에 둔 답을 버튼 한 번으로 넣는다 · 복사해 둔 글이 없으면 알린다
   - 걷는 길로 다시 줄 세우기  붙여 넣은 답의 학원을, 고른 학교 정문에서 가장 짧은 길의 위험 상위 3% 구간이 짧은 순서로 · 다른 학교를 누르면 그 학교의 길로 · 길 자료를 못 받으면 ‘다시 시도’
   - “학교 + 종목”          “○○초 미술학원” → 그 학교
   - AI에게 물은 말         GenRank.com 이 AI에게 물은 말(“일산 미술학원 추천해 줘”)을 그대로 넣으면 그 질문의 화면이 맨 위
@@ -95,7 +96,7 @@ def main():
     with sync_playwright() as pw:
         b = pw.chromium.launch(executable_path=chrome, args=["--no-sandbox"])
         errs = []; got = []
-        ctx = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, permissions=["geolocation"],
+        ctx = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, permissions=["geolocation", "clipboard-read", "clipboard-write"],
                             geolocation={"latitude": top[3], "longitude": top[4]})
         pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.on("request", lambda r: got.append(r.url) if "/data/" in r.url else None)
@@ -124,6 +125,17 @@ def main():
         leaked = [x["text"] for x in h if "/e/" in x["href"] and reg not in x["text"]]
         check("붙여 넣은 AI 답", "넣은 글에서" in st and len(found) == len(picks) >= 1 and not leaked,
               f"{len(answer)}자짜리 답({word}, {' · '.join(p[0] for p in picks)}) → {st} {len(picks)}곳 중 {len(found)}곳을 찾음 · 이름이 같은 다른 지역 {len(elsewhere)}곳은 걸러 냄(섞여 나온 줄 {len(leaked)}개)")
+        # ‘복사한 AI 답 붙여 넣기’: 같은 답을 클립보드에 두고 버튼을 누른다 · 복사해 둔 글이 없으면 그렇게 알린다
+        if pg.locator("#paste").count():
+            pg.fill("#q", ""); pg.evaluate("t => navigator.clipboard.writeText(t)", answer); pg.click("#paste")
+            pg.wait_for_function("document.querySelectorAll('#hits li').length > 0", timeout=15000); pg.wait_for_timeout(250)
+            st, h = pg.inner_text("#findState"), pg.evaluate(HITS)
+            found2 = [p for p in picks if any(p[0] in x["text"] and p[2] in x["text"] for x in h)]
+            pg.evaluate("() => navigator.clipboard.writeText(' ')"); pg.click("#paste"); pg.wait_for_timeout(400); no_clip = pg.inner_text("#findState")
+            check("‘복사한 AI 답 붙여 넣기’", "넣은 글에서" in st and len(found2) == len(picks) and "복사해 둔 글이 없습니다" in no_clip,
+                  f"클립보드의 {len(answer)}자짜리 답 → {st} · 빈 클립보드 → {no_clip}")
+        else:
+            check("‘복사한 AI 답 붙여 넣기’", False, "버튼이 없음")
         # 첫 화면의 ‘AI에게 받은 답 예시 넣어 보기’: 글자를 치지 않고 한 번 눌러, 붙여 넣은 글에서 학원을 찾는 것을 본다
         pg.fill("#q", ""); n_btn = pg.locator("#sample").count()
         if n_btn:

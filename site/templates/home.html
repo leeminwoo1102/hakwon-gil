@@ -30,7 +30,7 @@
     {{ m.src(m.u('/q/' ~ exq.slug, '질문 페이지') ~ ' · ' ~ m.u('/e/' ~ uq(exq.eslug), '브랜드 페이지') ~ ' · 길과 위험 등급은 이 사이트의 계산') }}
   </div>
   {% endif %}
-  <p class="quick"><b>글자를 치지 않고 해 보기</b><span class="regs">{% if sample %}<button type="button" id="sample" data-text="{{ sample }}" data-school="{{ exr.school }}">AI에게 받은 답 예시 넣어 보기</button>{% endif %}{% for q in quick %}<a href="{{ base }}/s/{{ q.id }}/">{{ q.name }} <small>{{ q.where }} · {{ q.n }}곳</small></a>{% endfor %}</span></p>
+  <p class="quick"><b>글자를 치지 않고 해 보기</b><span class="regs"><button type="button" id="paste">복사한 AI 답 붙여 넣기</button>{% if sample %}<button type="button" id="sample" data-text="{{ sample }}" data-school="{{ exr.school }}">AI에게 받은 답 예시 넣어 보기</button>{% endif %}{% for q in quick %}<a href="{{ base }}/s/{{ q.id }}/">{{ q.name }} <small>{{ q.where }} · {{ q.n }}곳</small></a>{% endfor %}</span></p>
   <p class="lede">학교를 고르면 이번 주 AI {{ nModels }}곳이 이름 부른 학원마다, 정문에서 걷는 길의 사고 위험 구간이 50m 단위로 나옵니다. 아이와 그 길을 실제로 걸을 때도 같은 자리에서 휴대폰이 진동하고 “30미터 앞부터 사고 위험 구간입니다”라고 말합니다.</p>
   <div class="side">
     {% if said %}<p class="hook"><b>AI의 답에 없는 것</b> 이번 주 AI {{ nModels }}곳이 학원 추천 질문 {{ said.questions }}개에 내놓은 답 <b>{{ '{:,}'.format(said.answers) }}편</b> 가운데 {{ said.all.car }}편이 셔틀·차량을, {{ said.all.route }}편이 ‘동선’을 말합니다. {% if said.all.spot == 0 %}<span class="nb">‘횡단보도’와</span> <span class="nb">‘신호등’은</span> <b>한 번도</b> 나오지 않습니다.{% else %}횡단보도·신호등처럼 길에서 건너는 곳을 말한 답은 <b>{{ said.all.spot }}편</b>입니다.{% endif %} 그 답에 나온 학원까지 걷는 길 {{ '{:,}'.format(head.walks) }}개 가운데 <b>{{ head.through }}%</b>는 사고 위험 상위 3% 구간을 지납니다. <a href="#said">AI가 가는 길을 말한 방식</a> · <a href="#facts">이번 주 데이터가 말하는 것</a></p>

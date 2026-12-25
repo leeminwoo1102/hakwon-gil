@@ -2,7 +2,7 @@
 
 AI가 추천한 학원까지 아이가 걷는 길의 사고 위험 구간을 보여 주고, 그 길을 걸을 때는 30m 앞에서 휴대폰이 진동과 말로 알리는 웹 서비스. 학원 이름은 GenRank.com API로 받은 이번 주 AI 6곳의 답에서, 길의 위험은 전국 50m 보행 위험 격자(GROV, 만든 사람의 연구)에서 온다.
 
-[서비스](https://leeminwoo1102.github.io/hakwon-gil/) · [시연 영상 1분 9초](https://youtu.be/fc6cQzbu978) · 쇼츠 [하나](https://youtube.com/shorts/tes7kgGzpbA) [둘](https://youtube.com/shorts/XsJSrlsxF9k) · GenRank.com 개발·영상 공모전 2027 개발 트랙
+[서비스](https://leeminwoo1102.github.io/hakwon-gil/) · [시연 영상 46초](https://youtu.be/srdOtGeLd-o) · [앞선 영상 1분 9초](https://youtu.be/fc6cQzbu978) · 쇼츠 [하나](https://youtube.com/shorts/tes7kgGzpbA) [둘](https://youtube.com/shorts/XsJSrlsxF9k) · GenRank.com 공모전 2027 개발 트랙
 
 [![‘이 길 미리 걸어 보기’를 누른 첫 화면](docs/demo.gif)](https://leeminwoo1102.github.io/hakwon-gil/)
 
@@ -68,7 +68,7 @@ if live == have and not force:
 | 여백 | 4·8·12·16·24·48px 여섯 단계. 묶음 사이 48px, 묶음은 4px 검은 선으로 가름 |
 | 누르는 곳과 폭 | 높이 44px 이상, 학교 입력 칸 60px. 320px부터 한 열, 1180px부터 첫 화면 두 열 |
 | 첫 화면 순서 | 한 줄 설명 → 학교 입력 칸 → 이번 주 실제 길의 띠 → ‘이 길 미리 걸어 보기’. 390×844에서 밀지 않고 보인다 |
-| 쓰지 않는 것 | 그라데이션, 그림자, 유리, 둥근 상자, 한쪽 색 띠 카드, 이모지. 그려진 요소 4,772개의 계산된 스타일로 세어 0 |
+| 쓰지 않는 것 | 그라데이션, 그림자, 유리, 둥근 상자, 한쪽 색 띠 카드, 이모지. 그려진 요소 4,773개의 계산된 스타일로 세어 0 |
 
 390·360·320px 화면 24개를 재서 가로 넘침 0, 가장 낮은 버튼 44px. Lighthouse 휴대폰 성능 99~100, 접근성·권장 사항·검색 100. 어기면 배포하지 않는다 (`tests/mobile_check.py` → `docs/mobile-report.md`).
 
@@ -95,7 +95,7 @@ if live == have and not force:
 | 걸어갈 학원이 없는 학교 | 정문에서 1.2km 안에 이번 주 AI가 이름 부른 학원이 없습니다. 자료가 있는 가까운 학교 4곳입니다. |
 | 지난주에만 있던 주소 | 이번 주 AI 답에는 이 이름이 나오지 않았습니다. [그 지역의 이번 주 학원 보기] |
 
-위치 권한, 길에서 벗어남, 지도 실패까지 전부: [docs/details.md](docs/details.md#안-될-때-화면에-나오는-말). `tests/find_check.py`(27가지), `tests/go_check.py`(21가지)가 이 일들을 일부러 만들어 나온 말을 견준다.
+위치 권한, 길에서 벗어남, 지도 실패까지 전부: [docs/details.md](docs/details.md#안-될-때-화면에-나오는-말). `tests/find_check.py`(28가지), `tests/go_check.py`(21가지)가 이 일들을 일부러 만들어 나온 말을 견준다.
 
 ## 자료와 도구
 
