@@ -4,7 +4,7 @@ name: site
 #                   나왔으면 지역 질문 175개를 다시 읽어 계산(학원 위치 · 걷는 길 · 답 글에서 가는 길을 말한 답 수) → work/*.json 커밋(읽은 주는 work/weeks.json 에 기록) → 화면 다시 만들어 배포
 #                   API 키는 저장소 Secret GENRANK_API_KEY 에서만 읽는다. 없으면 저장한 주를 그대로 둔다.
 # 배포 전 점검   -> 주간 갱신(가짜 API) · 휴대폰 화면 · 첫 화면 입력 칸 · 같이 걷기 · GROV-3D 화면. 하나라도 어기면 배포하지 않는다
-# 배포 뒤 점검   -> 배포된 주소를 종류마다(학원·질문·종목·지역·학교) 실제로 열어 본다
+# 배포 뒤 점검   -> 배포된 주소를 종류마다(학원·질문·종목·지역·학교) 실제로 열어 본다 · 새 주 측정이 들어온 배포면 바뀐 주소를 검색엔진에 알린다(IndexNow)
 on:
   push:
     branches: [main]
@@ -98,3 +98,6 @@ jobs:
       - uses: actions/checkout@v4
       - name: 배포된 주소 열어 보기 (학원·질문·종목·지역·학교 주소를 종류마다 3개씩 — HTTP 200, 제목, canonical, 공유 그림, 출처 표기)
         run: python3 tests/live_check.py "${{ steps.deployment.outputs.page_url }}"
+      - name: 바뀐 주소를 검색엔진에 알리기 (IndexNow — Naver · Bing. 새 주 측정이 들어온 배포와 손으로 돌린 배포, 커밋 글에 [indexnow] 가 있는 배포에서만)
+        if: github.event_name != 'push' || contains(github.event.head_commit.message, '[indexnow]')
+        run: python3 tools/indexnow.py "${{ steps.deployment.outputs.page_url }}"

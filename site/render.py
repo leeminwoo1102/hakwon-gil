@@ -479,6 +479,8 @@ def main():
     (DIST / "404.html").write_text(env.get_template("404.html").render(title="찾는 주소가 없습니다 | 학원 가는 길", desc="주소가 바뀌었거나 이번 주 측정에서 빠진 곳입니다.", path="/404.html", og="none", crumbs=[], jsonld="{}",
                                                                       lostRegions=json.dumps({k: v["label"] for k, v in regions.items()}, ensure_ascii=False)), encoding="utf-8")
     (DIST / ".nojekyll").write_text("")
+    key = (ROOT / "site/indexnow.key").read_text().strip()               # 검색엔진에 바뀐 주소를 알릴 때(tools/indexnow.py) 쓰는 공개 열쇠 파일
+    (DIST / f"{key}.txt").write_text(key)
     json.dump(ogs, open(ROOT / "work/og.json", "w", encoding="utf-8"), ensure_ascii=False)
     report_meta(metas, week)
     t = typecut.build(DIST)                                                # 화면에 나온 글자만 담은 글꼴 → assets/type.css

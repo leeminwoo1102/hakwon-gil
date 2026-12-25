@@ -13,7 +13,9 @@
 - **GROV-3D** https://leeminwoo1102.github.io/hakwon-gil/3d/ — 만든 사람이 먼저 만든 전국 보행 위험 3D 지도(Three.js)에 이번 주 ‘AI가 부른 학원’ 2,299곳과 걷는 두 길을 얹었습니다(`view3d/overlay.js`).
 - **먼저 고칠 자리** https://leeminwoo1102.github.io/hakwon-gil/spots/ — AI 추천 학원으로 가는 길이 가장 많이 겹치는 위험 칸(50m)을 찾아 ‘건의 문구 복사 → 안전신문고’로 잇습니다. 길이 4개 이상인 학교 390곳 중 207곳은 길의 절반 이상이 한 칸에 모입니다(`pipeline/spots.py`).
 
-[![GROV-3D 화면](view3d/preview.jpg)](https://leeminwoo1102.github.io/hakwon-gil/3d/)
+| 첫 화면에서 한 번 누르면 (2026-12-20 주의 길, 2배 빠르게 돌린 그림) | 같은 길을 GROV-3D에서 |
+|---|---|
+| [![첫 화면의 ‘이 길 미리 걸어 보기’: 길을 따라가며 판이 30m 앞에서 노랑, 위험 구간에서 빨강으로 바뀐다](docs/demo.gif)](https://leeminwoo1102.github.io/hakwon-gil/) | [![GROV-3D 화면](view3d/preview.jpg)](https://leeminwoo1102.github.io/hakwon-gil/3d/) |
 
 ## 이번 주(2026-12-20 주 측정) 데이터에서 나온 것
 
@@ -98,7 +100,7 @@ h2{font-size:23px;line-height:1.3;letter-spacing:-.03em;margin:var(--s6) 0 var(-
 
 ## 따로 열리는 주소와 페이지별 제목 · 설명 · 공유 그림
 
-브랜드(학원) 2,299 · 질문 175 · 카테고리(종목) 5 · 지역 56 · 학교 1,254쪽이 저마다 따로 열리는 정적 HTML입니다(`sitemap.xml`). 제목·설명·공유 그림은 `site/page_meta.py`가 그 페이지의 숫자로 만들고(겹침 0건), 학교·학원의 공유 그림에는 그 길의 그림을 넣습니다(`site/share_image.py`). 배포 뒤 Actions가 종류마다 3개씩 실제로 열어 HTTP 200·제목·canonical·공유 그림을 확인합니다(`tests/live_check.py` → `docs/live-report.md`, 22개 모두 열림).
+브랜드(학원) 2,299 · 질문 175 · 카테고리(종목) 5 · 지역 56 · 학교 1,254쪽이 저마다 따로 열리는 정적 HTML입니다(`sitemap.xml`). 제목·설명·공유 그림은 `site/page_meta.py`가 그 페이지의 숫자로 만들고(겹침 0건), 학교·학원의 공유 그림에는 그 길의 그림을 넣습니다(`site/share_image.py`). 배포 뒤 Actions가 종류마다 3개씩 실제로 열어 HTTP 200·제목·canonical·공유 그림을 확인하고(`tests/live_check.py` → `docs/live-report.md`, 22개 모두 열림), 새 주 측정이 들어온 배포면 바뀐 주소를 IndexNow로 Naver·Bing에 알립니다(`tools/indexnow.py`).
 
 | 종류 | 주소 | `<title>` | `og:image` |
 |---|---|---|---|
@@ -180,7 +182,7 @@ SAFE, WAY = re.compile(r"안전|위험"), re.compile(WAYW)
 
 ## 폴더
 
-`pipeline/` API 읽기와 계산(fetch_genrank → build_snapshot → said → geocode → routes → spots → facts, 묶어서 weekly) · `site/` 화면(render.py, page_meta.py, sketch.py, share_image.py, typecut.py, templates/, assets/) · `typeface/` 글꼴 원본과 라이선스 · `view3d/` GROV-3D 화면(overlay.js·overlay.css = GenRank 측정값과 길을 엔진에 얹는 코드, assemble.py, pack/ = 빌드된 엔진과 공개 데이터, README.md) · `work/` 저장한 주간 데이터 · `inputs/` 보행 그래프·상가 정보·학교 정문·GROV 연구 요약값(research.json) · `tests/` 주간 갱신·첫 화면 입력 칸·휴대폰 화면·같이 걷기·3D 화면·Lighthouse 점검과 배포된 주소 열어 보기 · `tools/` 입력 자료를 만든 한 번짜리 스크립트
+`pipeline/` API 읽기와 계산(fetch_genrank → build_snapshot → said → geocode → routes → spots → facts, 묶어서 weekly) · `site/` 화면(render.py, page_meta.py, sketch.py, share_image.py, typecut.py, templates/, assets/) · `typeface/` 글꼴 원본과 라이선스 · `view3d/` GROV-3D 화면(overlay.js·overlay.css = GenRank 측정값과 길을 엔진에 얹는 코드, assemble.py, pack/ = 빌드된 엔진과 공개 데이터, README.md) · `work/` 저장한 주간 데이터 · `inputs/` 보행 그래프·상가 정보·학교 정문·GROV 연구 요약값(research.json) · `tests/` 주간 갱신·첫 화면 입력 칸·휴대폰 화면·같이 걷기·3D 화면·Lighthouse 점검과 배포된 주소 열어 보기 · `tools/` 입력 자료를 만든 한 번짜리 스크립트와 검색엔진에 바뀐 주소 알리기(indexnow.py)
 
 ## 데이터와 조건
 
