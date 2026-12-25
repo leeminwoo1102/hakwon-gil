@@ -48,9 +48,11 @@ jobs:
           case $rc in
             0) git add work/status.json work/snapshot.json work/said.json work/venues.json work/routes.json work/spots.json work/facts.json work/weeks.json
                git commit -m "data: GenRank.com week $(python -c "import json;print(json.load(open('work/snapshot.json'))['week'])")" || true
+               git pull --rebase origin main      # 읽는 사이에 main 에 새 커밋이 들어왔어도 데이터 커밋을 그 위에 올린다
                git push; echo "deploy=true" >> "$GITHUB_OUTPUT" ;;
             2|5) git add work/status.json     # 2 = 다 못 읽음: 지난 주 데이터 유지, 화면 위에 알림 · 5 = 알림 지움
                git commit -m "data: GenRank.com API read status" || true
+               git pull --rebase origin main
                git push; echo "deploy=true" >> "$GITHUB_OUTPUT" ;;
             3|4) echo "deploy=${{ github.event_name == 'workflow_dispatch' }}" >> "$GITHUB_OUTPUT" ;;   # 같은 주 · 일요일이라 미룸
             *) exit $rc ;;

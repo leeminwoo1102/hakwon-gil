@@ -68,17 +68,17 @@ def main():
         par = regions.get(r.get("parent_id") or "", None)
         out_regions[rslug] = {"name": r["name_ko"], "level": r["level"], "parent": par["slug"] if par else None,
                               "parentName": par["name_ko"] if par else None, "aliases": r.get("aliases", [])}
-        for m in d["models"]:
-            models[m["model_id"]] = m["name"]
+        for m in d.get("models") or []:
+            models[m["model_id"]] = m.get("name") or m["model_id"]
         weeks[d["week_start"]] += 1
         ent = {e["id"]: {"id": e["id"], "slug": e["slug"], "name": e["name"], "models": [], "rank": None,
-                         "m4": 0, "t4": 0, "hints": [], "ctx": ""} for e in d["entities"]}
+                         "m4": 0, "t4": 0, "hints": [], "ctx": ""} for e in d.get("entities") or []}
         ok = 0
-        for resp in d["responses"]:
-            if resp["status"] != "ok":
+        for resp in d.get("responses") or []:
+            if resp.get("status") != "ok":
                 continue
             ok += 1
-            for e in resp["entities"]:
+            for e in resp.get("entities") or []:
                 x = ent.setdefault(e["id"], {"id": e["id"], "slug": e["slug"], "name": e["name"], "models": [],
                                              "rank": None, "m4": 0, "t4": 0, "hints": [], "ctx": ""})
                 if resp["model_id"] not in x["models"]:
@@ -92,7 +92,8 @@ def main():
                 if ctx and len(x["ctx"]) < 300:
                     x["ctx"] = (x["ctx"] + " " + ctx).strip()[:400]
         trials = collections.Counter()
-        for c in d["cells_4w"]["cells"]:
+        cells4 = d.get("cells_4w") or {}                  # 최근 4주 표가 빠진 응답도 그 주의 답만으로 읽는다
+        for c in cells4.get("cells") or []:
             x = ent.get(c["entity_id"])
             if x is None:
                 continue
@@ -112,8 +113,8 @@ def main():
             ents.append(x)
         ents.sort(key=lambda x: (-len(x["models"]), -x["m4"], x["name"]))
         questions.append({"slug": q["slug"], "leaf": leaf, "leafKo": LEAF_KO[leaf], "region": rslug, "text": q["text"],
-                          "week": d["week_start"], "answers": ok, "from": d["cells_4w"]["from_week"],
-                          "to": d["cells_4w"]["to_week"], "entities": ents})
+                          "week": d["week_start"], "answers": ok, "from": cells4.get("from_week") or d["week_start"],
+                          "to": cells4.get("to_week") or d["week_start"], "entities": ents})
     week = weeks.most_common(1)[0][0]
     snap = {"week": week, "models": models, "regions": out_regions, "questions": questions}
     os.makedirs(ROOT / "work", exist_ok=True)

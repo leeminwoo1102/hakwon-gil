@@ -1,6 +1,6 @@
 /* 학원 가는 길 · app.js — 브라우저에서 도는 것 전부 (API 키는 여기 없다: 읽는 파일은 모두 미리 만든 JSON).
 
-   1. 공통      fetch 15초 제한, localStorage, 측정 주가 9일 넘게 묵으면 맨 위 알림, 없는 주소(지난주에만 있던 학원)에서는 그 지역의 이번 주 목록으로
+   1. 공통      fetch 15초 제한, localStorage, 측정 주가 9일 넘게 묵으면 맨 위 알림, 없는 주소(지난주에만 있던 학원·학교·질문)에서는 이번 주에 갈 곳으로
    2. 학교 찾기  학교 이름 · 학원 이름 · AI에게 물은 말 · 지역·종목 · AI에게 받은 답을 통째로 붙여 넣기 · 다시 온 사람에게는 저장한 학교의 새 학원과 지난번 걷던 길을 먼저
                 화면에 알리는 상태 — 불러오는 중 · 느림(3.5초 뒤 “평소보다 느립니다”) · 실패(“다시 시도” 버튼) ·
                 맞는 학교·학원 없음(빈 결과) · 걸어갈 거리에 학원 없음(→ 자료가 있는 가까운 학교) · 위치 권한 거부 · 5km 안에 학교 없음(→ 지역 목록)
@@ -46,17 +46,38 @@
     rest.rel = 'stylesheet'; rest.href = HG.B + '/assets/fonts/fonts.css';
     if (own) own.parentNode.insertBefore(rest, own);
   });
-  /* 없는 주소(404.html). AI 답은 주마다 바뀌어서, 지난주에 있던 학원 주소(/e/이름-지역/)가 이번 주에는 없을 수 있다.
-     주소에서 학원 이름과 지역을 읽어 왜 없는지 알리고, 그 지역의 이번 주 목록으로 잇는다 */
+  /* 없는 주소(404.html). AI 답은 주마다 바뀌어서, 지난주에 있던 주소가 이번 주에는 없을 수 있다.
+     학원(/e/이름-지역/): 주소에서 이름과 지역을 읽어 왜 없는지 알리고, 그 지역의 이번 주 목록으로 잇는다.
+     학교(/s/번호/): 걸어갈 거리에서 이름 불린 학원이 없어진 주. 학교 이름을 찾아 알리고, 자료가 있는 가까운 학교로 잇는다.
+     질문(/q/종목--지역/): 이번 주에 재지 않은 질문. 물은 말 전부와 그 지역으로 잇는다 */
   var lost = HG.$('#lost');
   if (lost) {
     try {
-      var gone = (decodeURIComponent(location.pathname).match(/\/e\/([^\/]+)\/?$/) || [])[1], regs = JSON.parse(lost.dataset.regions), hit = '';
+      var path = decodeURIComponent(location.pathname), regs = JSON.parse(lost.dataset.regions), hit = '';
+      var gone = (path.match(/\/e\/([^\/]+)\/?$/) || [])[1], sid = (path.match(/\/s\/([^\/]+)(\/|$)/) || [])[1], asked = (path.match(/\/q\/([^\/]+)\/?$/) || [])[1];
+      var lead = function (html) {            /* 이 주소에 맞는 갈 곳을 맨 앞에, 굵은 버튼으로 */
+        HG.$$('#lostAct .pri').forEach(function (b) { b.classList.remove('pri'); });
+        HG.$('#lostAct').insertAdjacentHTML('afterbegin', html + ' ');
+      };
       if (gone) Object.keys(regs).forEach(function (r) { if (gone.slice(-r.length - 1) === '-' + r && r.length > hit.length) hit = r; });
       if (hit) {
         lost.textContent = '‘' + gone.slice(0, -hit.length - 1).replace(/-/g, ' ') + '’: 이번 주(' + HG.WEEK + ' 주 측정) AI 답에는 이 이름이 나오지 않았습니다. AI 답은 주마다 바뀌어서, 지난주에 있던 학원이 이번 주에는 빠질 수 있습니다.';
-        HG.$$('#lostAct .pri').forEach(function (b) { b.classList.remove('pri'); });
-        HG.$('#lostAct').insertAdjacentHTML('afterbegin', '<a class="btn pri" href="' + HG.B + '/r/' + hit + '/">' + HG.esc(regs[hit]) + '의 이번 주 학원 보기</a> ');
+        lead('<a class="btn pri" href="' + HG.B + '/r/' + hit + '/">' + HG.esc(regs[hit]) + '의 이번 주 학원 보기</a>');
+      } else if (sid) {
+        HG.getJSON(HG.B + '/data/schools.json').then(function (d) {
+          var me = d.schools.filter(function (s) { return s[0] === sid; })[0]; if (!me) return;      /* [번호, 이름, 시군구, 위도, 경도, 학원 수] */
+          lost.textContent = '‘' + me[1] + '’: 이번 주(' + HG.WEEK + ' 주 측정) AI가 이름 부른 학원 가운데 이 학교 정문에서 걸어갈 거리(1.2km)에 위치를 찾은 곳이 없습니다. AI 답은 주마다 바뀌어서, 지난주에 있던 학교 화면이 이번 주에는 빠질 수 있습니다.';
+          var kx = 111320 * Math.cos(me[3] * Math.PI / 180);
+          var near = d.schools.filter(function (s) { return s[5]; }).map(function (s) { return { s: s, d: Math.hypot((s[4] - me[4]) * kx, (s[3] - me[3]) * 110540) }; })
+            .filter(function (x) { return x.d <= 10000; }).sort(function (a, b) { return a.d - b.d; }).slice(0, 3);
+          if (near.length) lead(near.map(function (x, i) {
+            return '<a class="btn' + (i ? '' : ' pri') + '" href="' + HG.B + '/s/' + x.s[0] + '/">' + HG.esc(x.s[1]) + ' · ' + (x.d >= 1000 ? (x.d / 1000).toFixed(1) + 'km' : Math.round(x.d) + 'm') + ' · ' + x.s[5] + '곳</a>';
+          }).join(' '));
+        }).catch(function () {});
+      } else if (asked) {
+        var rg = asked.split('--')[1];
+        lost.textContent = '이번 주(' + HG.WEEK + ' 주 측정)에는 GenRank.com이 이 질문을 재지 않았거나 주소가 바뀌었습니다.';
+        lead('<a class="btn pri" href="' + HG.B + '/q/">AI에게 물은 말 전부 보기</a>' + (regs[rg] ? ' <a class="btn" href="' + HG.B + '/r/' + rg + '/">' + HG.esc(regs[rg]) + '의 이번 주 학원 보기</a>' : ''));
       }
     } catch (e) {}
   }
@@ -257,7 +278,23 @@
       var fresh = d.places.filter(function (p) { return !old[p[0]]; });
       $('#svState').textContent = d.week === sv.week ? '저장한 주(' + sv.week + ')와 같은 측정분입니다. 새 주 측정이 나오면 이 자리에 새로 불린 학원이 뜹니다. 지금 걸어갈 수 있는 학원 ' + d.places.length + '곳.'
         : (fresh.length ? '저장한 뒤 새로 불린 학원 ' + fresh.length + '곳: ' + fresh.slice(0, 4).map(function (p) { return p[1]; }).join(', ') + (fresh.length > 4 ? ' 외' : '') : '저장한 뒤 새로 불린 학원은 없습니다. 지금 ' + d.places.length + '곳.');
-    }).catch(function () { $('#svState').className = 'state err'; $('#svState').textContent = '이번 주 목록을 불러오지 못했습니다. 학교 이름을 눌러 직접 확인해 주세요.'; });
+    }).catch(function (e) {
+      var st = $('#svState');
+      if (!/HTTP 404/.test(String(e && e.message))) { st.className = 'state err'; st.textContent = '이번 주 목록을 불러오지 못했습니다. 학교 이름을 눌러 직접 확인해 주세요.'; return; }
+      /* 저장한 학교의 화면이 이번 주에는 없다: AI 답이 바뀌어, 걸어갈 거리에서 이름 불린 학원이 없어진 주. 죽은 링크를 두지 않고 자료가 있는 가까운 학교로 잇는다 */
+      var had = (sv.pids || []).length, act = $('.act', box);
+      $('b', box).textContent = '저장한 학교: ' + sv.name;
+      st.textContent = '이번 주(' + HG.WEEK + ' 주 측정) AI가 이름 부른 학원 가운데 ' + sv.name + ' 정문에서 걸어갈 거리에 있는 곳이 없습니다.' +
+        (had ? ' 저장한 주(' + sv.week + ')에는 ' + had + '곳이었습니다.' : '') + ' AI 답은 주마다 바뀌어 다음 측정에 다시 나올 수 있습니다.';
+      act.innerHTML = '';
+      load().then(function (all) {
+        if (!q.value) say(HINT);
+        var me = all.filter(function (s) { return s.id === sv.id; })[0]; if (!me) return;
+        act.innerHTML = around(me.lat, me.lon).filter(function (s) { return s.n && s.d <= 10000; }).slice(0, 3).map(function (s, i) {
+          return '<a class="btn' + (i ? '' : ' pri') + '" href="' + B + '/s/' + s.id + '/">' + esc(s.name) + ' · ' + far(s.d) + ' · ' + s.n + '곳</a>';
+        }).join('');
+      }).catch(function () {});
+    });
   }
 })();
 

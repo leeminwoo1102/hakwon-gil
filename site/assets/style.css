@@ -324,6 +324,7 @@ select{font:inherit;padding:6px;border:2px solid var(--ink);border-radius:0;back
 .board.off{background:var(--road);border-color:var(--road);color:#fff}
 .try{margin:var(--s4) 0 var(--s2)}.try .act{margin:10px 0 0}   /* the same board on the first screen: one walk to try with one press, no typing */
 .try .cap{margin:0 0 var(--s2);font-size:15px;line-height:1.5}.try .cap b{font-weight:900}
+@media (max-width:400px){.try .cap{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}}   /* a week with a long academy name must not push the one-touch button below the first screen */
 .try .board{margin:0 0 6px;min-height:0;padding:var(--s3) var(--s4)}.try .board:not(.idle){min-height:132px}
 .try .board.idle b{font-size:clamp(22px,6.2vw,30px)}.try .board span{font-size:16px}
 .try .strip{margin-bottom:var(--s2)}.try .opt small{white-space:normal}.try .src{margin-bottom:0}

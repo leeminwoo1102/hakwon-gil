@@ -445,7 +445,10 @@ def main():
                  and r["safe"]["unsig"] <= r["short"]["unsig"] and r["short"]["len"] <= 1.6 * r.get("crow", 0)]
     if not cands:
         cands = [(0, len(p["models"]), p["name"], p, p["routes"][0]) for p in places if p["routes"]]
-    _, _, _, ex, exr = max(cands, key=lambda t: t[:3])
+    # 첫 화면의 길 소개 줄(.try .cap)은 360px 화면에서 네 줄을 넘지 않아야 ‘이 길 미리 걸어 보기’ 버튼이 첫 화면 안에 남는다:
+    # 물은 말 + 학원 이름 + 학교 이름이 38자 안인 길을 먼저 고른다 (그런 길이 없는 주에는 그대로 고르고, 줄 수는 style.css 가 넷으로 묶는다)
+    brief = [c for c in cands if c[4] and len(c[3]["qs"][0]["text"]) + len(c[3]["name"]) + len(sch_meta[c[4]["school"]]["name"]) <= 38]
+    _, _, _, ex, exr = max(brief or cands, key=lambda t: t[:3])
     best_by_sido = {}
     for sid, lst in schools.items():
         lab = regions[lst[0][0]["region"]]["label"]

@@ -20,6 +20,8 @@
   - 내 위치                학교 정문 좌표를 주면 그 학교가 맨 위 · 독도에서는 ‘5km 안에 없음’과 지역 목록 · 권한이 없으면 그렇게 알림
   - 목록을 못 읽으면       ‘다시 시도’ 버튼 → 누르면 이어서 찾는다 · 학원 목록만 못 읽어도 학교 찾기는 된다
   - 없어진 학원 주소       지난주에만 있던 학원의 주소로 들어오면, 이번 주 답에 없다는 것과 그 지역의 이번 주 목록을 보여 준다
+  - 없어진 학교 · 질문 주소 지난주에는 화면이 있던 학교의 주소로 들어오면, 그 학교 이름과 까닭, 자료가 있는 가까운 학교 · 이번 주에 재지 않은 질문이면 물은 말 전부와 그 지역
+  - 다시 온 사람           지난 측정 주에 저장한 학교: 새로 불린 학원 수와 이름 · 그 학교의 화면이 이번 주에 없으면 까닭과 가까운 학교(죽은 링크 없음)
   - 스크립트 오류 0건
 브라우저가 없으면 건너뛴다(종료 코드 0).
 """
@@ -189,6 +191,42 @@ def main():
         why = pg.inner_text("#lost"); first = pg.locator("#lostAct a").first
         check("없어진 학원 주소", "‘지난주에만 있던 학원’" in why and "이번 주" in why and (first.get_attribute("href") or "").endswith(f"/r/{rslug}/") and "이번 주 학원 보기" in first.inner_text(),
               f"/e/지난주에만-있던-학원-{rslug}/ → {why} [{first.inner_text()}]")
+        ctx.close()
+        # ---- 없는 주소: 지난주에는 화면이 있던 학교(이번 주에는 걸어갈 거리에 이름 불린 학원이 없다)와 이번 주에 재지 않은 질문
+        has = {s[0] for s in with_data}
+        ctx = b.new_context(viewport={"width": 390, "height": 844}); pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
+        ctx.add_init_script("if (location.pathname.endsWith('/404.html')) history.replaceState(null, '', location.pathname.replace('404.html', 's/%s/'))" % empty[0])
+        pg.goto(f"{base}/404.html", wait_until="load")
+        pg.wait_for_function("document.querySelector('#lost').innerText.indexOf('걸어갈 거리') >= 0 && document.querySelectorAll('#lostAct a').length > 2", timeout=15000)
+        why = pg.inner_text("#lost"); links = pg.evaluate("() => [...document.querySelectorAll('#lostAct a')].map(a => [a.getAttribute('href'), a.innerText, a.classList.contains('pri')])")
+        near = [l for l in links if re.search(r"/s/[^/]+/$", l[0])]
+        check("없어진 학교 주소", empty[1] in why and "이번 주" in why and near and links[0] == near[0] and links[0][2] and all(l[0].rstrip("/").split("/")[-1] in has for l in near),
+              f"/s/{empty[0]}/ → {why} [{' / '.join(l[1] for l in near)}]")
+        ctx.close()
+        ctx = b.new_context(viewport={"width": 390, "height": 844}); pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
+        ctx.add_init_script("if (location.pathname.endsWith('/404.html')) history.replaceState(null, '', location.pathname.replace('404.html', 'q/services-education-art--%s/'))" % rslug)
+        pg.goto(f"{base}/404.html", wait_until="load"); pg.wait_for_timeout(400)
+        why = pg.inner_text("#lost"); links = pg.evaluate("() => [...document.querySelectorAll('#lostAct a')].map(a => [a.getAttribute('href'), a.innerText])")
+        check("없어진 질문 주소", "이 질문을 재지 않았거나" in why and links[0][0].endswith("/q/") and links[1][0].endswith(f"/r/{rslug}/"), f"/q/services-education-art--{rslug}/ (없는 주소로 열어 봄) → {why} [{links[0][1]} / {links[1][1]}]")
+        ctx.close()
+        # ---- 다시 온 사람: 지난 측정 주에 학교를 저장해 둔 사람이 이번 주에 첫 화면을 열 때
+        mine = json.load(open(dist / f"data/s/{top[0]}.json", encoding="utf-8"))["places"]       # [학원 번호, 이름, …]
+        kept = [p[0] for p in mine[: len(mine) // 2]]; fresh = len(mine) - len(kept)
+        saved = lambda sid, name, pids: "try { localStorage.setItem('hg.school', JSON.stringify(%s)) } catch (e) {}" % json.dumps({"id": sid, "name": name, "week": "2026-12-13", "pids": pids, "names": []}, ensure_ascii=False)
+        ctx = b.new_context(viewport={"width": 390, "height": 844}); pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
+        ctx.add_init_script(saved(top[0], top[1], kept))
+        pg.goto(f"{base}/", wait_until="load"); pg.wait_for_function("document.querySelector('#svState') && document.querySelector('#svState').innerText.indexOf('견주는 중') < 0", timeout=15000)
+        st = pg.inner_text("#svState")
+        check("저장한 학교에 새로 불린 학원", f"저장한 뒤 새로 불린 학원 {fresh}곳" in st and mine[len(kept)][1] in st, f"{top[1]}를 2026-12-13 주에 {len(kept)}곳으로 저장해 둔 사람 → {st}")
+        ctx.close()
+        ctx = b.new_context(viewport={"width": 390, "height": 844}); pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
+        ctx.add_init_script(saved(empty[0], empty[1], ["a", "b", "c"]))
+        pg.goto(f"{base}/", wait_until="load")
+        pg.wait_for_function("document.querySelector('#svState') && document.querySelector('#svState').innerText.indexOf('걸어갈 거리') >= 0 && document.querySelectorAll('#saved .act a').length > 0", timeout=15000)
+        st = pg.inner_text("#svState"); links = pg.evaluate("() => [...document.querySelectorAll('#saved a')].map(a => [a.getAttribute('href'), a.innerText])")
+        hint = pg.inner_text("#findState")
+        check("저장한 학교의 화면이 이번 주에 없으면", empty[1] in st and "3곳이었습니다" in st and links and all(re.search(r"/s/([^/]+)/$", l[0]) and re.search(r"/s/([^/]+)/$", l[0]).group(1) in has for l in links) and "두 글자" in hint,
+              f"{empty[1]}를 저장해 둔 사람 → {st} [{' / '.join(l[1] for l in links)}] · 죽은 링크 {sum(1 for l in links if empty[0] in l[0])}개")
         ctx.close()
         check("스크립트 오류", not errs, f"{len(errs)}건")
         b.close()
