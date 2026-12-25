@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% import "_m.html" as m %}{% import "_walk.html" as w %}
 {# 첫 화면. 순서: 한 줄 설명 → (다시 온 사람이면 저장한 학교의 이번 주 변화) → 학교 찾기 → 이번 주 실제 길 하나(글자를 치지 않고 한 번 눌러 미리 걸어 보기)
    → 다른 학교 바로 보기 → 무엇이 나오는지 두 문장 → AI의 답에 없는 것(답 글에서 센 낱말) → 다시 올 때 → GROV-3D에서 본 이번 주 길(넓은 화면에서는 오른쪽)
-   → 그 길의 자세한 결과와 ‘이제 할 일’ → AI가 가는 길을 말한 방식(표와 옮겨 적은 한 문장) → 보호구역이 끝나는 곳 → 이번 주 숫자 → 지역.
+   → AI가 가는 길을 말한 방식(표와 옮겨 적은 한 문장) → 그 길의 자세한 결과와 ‘이제 할 일’ → 보호구역이 끝나는 곳 → 이번 주 숫자 → 지역.
    한 줄 설명 바로 아래가 학교 입력 칸, 그 아래가 눌러 보는 길이다: 설명을 읽지 않고도 학교 이름을 넣거나 버튼 하나를 누를 수 있게. #}
 {% block main %}
 <section class="hero">
@@ -42,18 +42,6 @@
   </div>
 </section>
 
-{% if exr %}
-<section id="example">
-  <h2>학교를 고르면 학원마다 나오는 화면</h2>
-  <p>위에서 미리 걸어 본 길입니다. <a href="{{ base }}/q/{{ exq.slug }}/">“{{ exq.text }}”</a>에 이번 주 AI {{ nModels }}곳 중 <b>{{ exq.models|length }}곳</b>({{ m.ai(exq.models) }})이 <a href="{{ ex.url }}">{{ ex.name }}</a>{{ (ex.name|eul)[ex.name|length:] }} 답에 넣었습니다. <a href="{{ exr.schoolUrl }}">{{ exr.schoolName }}</a> 아이가 정문에서 걸어가는 길을 이렇게 보여 줍니다: 띠 그림, 약도, 돌아가는 길과의 비교, 학원에 물어볼 것, 이제 할 일.</p>
-  {{ m.src(m.u('/e/' ~ uq(exq.eslug), '브랜드 페이지') ~ ' · ' ~ m.u('/q/' ~ exq.slug, '질문 페이지') ~ ' · 길과 위험 등급은 이 사이트의 계산') }}
-  {{ w.legend() }}
-  {{ w.walk(ex, exr) }}
-  {{ w.mapbox() }}
-  <p class="fine">같은 학교의 다른 학원: <a href="{{ exr.schoolUrl }}">{{ exr.schoolName }} {{ exn }}곳</a></p>
-</section>
-{% endif %}
-
 {% if said %}{% set A = said.all %}{% set sq = said.quotes[0] if said.quotes else none %}
 <section id="said">
   <h2>{% if A.spot == 0 %}AI 답 {{ '{:,}'.format(said.answers) }}편에 <span class="nb">‘횡단보도’는</span> 한 번도 나오지 않습니다{% else %}AI 답 {{ '{:,}'.format(said.answers) }}편 가운데 길에서 건너는 곳을 말한 답은 {{ A.spot }}편입니다{% endif %}</h2>
@@ -72,6 +60,18 @@
   </figure>
   <p>{% if sq.kind == 'tryit' %}이번 주 답 가운데 부모에게 직접 걸어 보라고 한 답은 {{ A.tryit }}편입니다. 이 사이트는 그 걸음보다 먼저 볼 것을 보여 줍니다. 학교 정문에서 그 학원까지 길의 어디가 사고 위험 상위 3% 구간인지, 덜 위험하게 도는 길이 있는지, 신호 없는 횡단보도를 몇 번 건너는지입니다.{% else %}어느 길이 안전한지는 답에 없습니다. 이 사이트는 학교 정문에서 그 학원까지 길의 어디가 사고 위험 상위 3% 구간인지, 덜 위험하게 도는 길이 있는지, 신호 없는 횡단보도를 몇 번 건너는지 보여 줍니다.{% endif %}</p>{% endif %}
   <p>AI가 틀린 것은 아닙니다. 물은 것이 학원이고, AI는 아이가 어느 학교에서 출발하는지 모릅니다. 그래서 그다음 질문을 여기서 받습니다. <a href="#find">아이 학교 이름을 넣으면</a> AI가 부른 학원마다 걷는 길이 나옵니다.</p>
+</section>
+{% endif %}
+
+{% if exr %}
+<section id="example">
+  <h2>학교를 고르면 학원마다 나오는 화면</h2>
+  <p>위에서 미리 걸어 본 길입니다. <a href="{{ base }}/q/{{ exq.slug }}/">“{{ exq.text }}”</a>에 이번 주 AI {{ nModels }}곳 중 <b>{{ exq.models|length }}곳</b>({{ m.ai(exq.models) }})이 <a href="{{ ex.url }}">{{ ex.name }}</a>{{ (ex.name|eul)[ex.name|length:] }} 답에 넣었습니다. <a href="{{ exr.schoolUrl }}">{{ exr.schoolName }}</a> 아이가 정문에서 걸어가는 길을 이렇게 보여 줍니다: 띠 그림, 약도, 돌아가는 길과의 비교, 학원에 물어볼 것, 이제 할 일.</p>
+  {{ m.src(m.u('/e/' ~ uq(exq.eslug), '브랜드 페이지') ~ ' · ' ~ m.u('/q/' ~ exq.slug, '질문 페이지') ~ ' · 길과 위험 등급은 이 사이트의 계산') }}
+  {{ w.legend() }}
+  {{ w.walk(ex, exr) }}
+  {{ w.mapbox() }}
+  <p class="fine">같은 학교의 다른 학원: <a href="{{ exr.schoolUrl }}">{{ exr.schoolName }} {{ exn }}곳</a></p>
 </section>
 {% endif %}
 

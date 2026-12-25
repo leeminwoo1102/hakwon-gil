@@ -48,7 +48,7 @@ MEASURE = r"""() => {
 }"""
 
 TRACE = r"""() => {
-  const pick = ['header.band', 'h1', '.find label', '#q', '#near', '#findState', '.try .cap', '#go .board', '#goRoad', '#goDemo', '.quick b', '.quick .regs button', '.quick .regs a', '.hero .lede', '.hero .hook', '.hero .again', '.shot', '#example h2', '#example > p', '.walk h3', '.walk .sk', '.walk .cmp', '.walk .tips', '.next li', '.todo', '#said h2', '.tbl.said', '.quote blockquote', '#zone h2', '#facts h2'];
+  const pick = ['header.band', 'h1', '.find label', '#q', '#near', '#findState', '.try .cap', '#go .board', '#goRoad', '#goDemo', '.quick b', '.quick .regs button', '.quick .regs a', '.hero .lede', '.hero .hook', '.hero .again', '.shot', '#said h2', '.tbl.said', '.quote blockquote', '#example h2', '#example > p', '.walk h3', '.walk .sk', '.walk .cmp', '.walk .tips', '.next li', '.todo', '#zone h2', '#facts h2'];
   const out = [];
   for (const s of pick) {
     const e = document.querySelector(s); if (!e) continue;
