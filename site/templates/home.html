@@ -53,7 +53,7 @@
     <tr class="sum"><th scope="row">모두 <small>{{ '{:,}'.format(said.answers) }}편</small></th><td>{{ A.car }}</td><td>{{ A.route }}</td><td><b>{{ A.safe }}</b></td><td><b{% if A.spot == 0 %} class="zero"{% endif %}>{{ A.spot }}</b></td></tr></tbody>
   </table>
   <p>길의 안전은 한 문장에 ‘안전’이나 ‘위험’이 통학·등하원·동선·도보 같은 낱말과 함께 나온 답입니다. 모두 {{ A.safe }}편({{ pct(A.safe, said.answers) }}%){% if said.top %}이고, 그중 {{ said.top.safe }}편이 {{ said.top.name }} 한 곳의 답입니다{% else %}입니다{% endif %}.{% if said.none %} {{ said.none|join(', ') }}의 답에는 한 편도 없습니다.{% endif %} 같은 질문이라도 어느 AI에게 묻느냐에 따라 길 이야기를 듣기도 하고 못 듣기도 합니다.</p>
-  <p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ m.u('/r', '지역 질문 ' ~ said.questions ~ '개의 AI 답, 지역 목록') }} · 낱말을 센 값은 이 사이트의 계산 · <a href="{{ base }}/about/#said">센 낱말과 규칙</a></p>
+  <p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ m.u('/r', '지역 질문 ' ~ said.questions ~ '개의 AI 답, 지역 목록') }} · 낱말을 센 값은 이 사이트의 계산 · <a href="{{ base }}/about/#said">센 낱말과 규칙</a> · <a href="{{ base }}/q/">물은 말 {{ said.questions }}개마다 보기</a></p>
   {% if sq %}<figure class="quote">
     <blockquote>“{{ sq.text }}”</blockquote>
     <figcaption>{{ sq.modelName }} · <a href="{{ base }}/q/{{ sq.question }}/">“{{ sq.ask }}”</a>에 답하며 · 출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ m.u('/q/' ~ sq.question, '질문 페이지') }}</figcaption>

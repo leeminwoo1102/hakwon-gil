@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block main %}
+{{ m.crumbsNav(crumbs) }}
+<h1>AI에게 물은 말 {{ rows|length }}개</h1>
+<p class="lede">GenRank.com이 매주 AI {{ nModels }}곳에 똑같이 묻는 학원 추천 질문입니다. 질문마다 이번 주에 이름이 나온 학원 수와, 그 답이 가는 길을 어떻게 말했는지 적었습니다. 질문을 누르면 그 질문에 나온 학원과 문 앞의 보행 위험이 나옵니다.</p>
+<table class="tbl stack">
+  <thead><tr><th scope="col">물은 말</th><th scope="col">지역</th><th scope="col">AI가 부른 학원</th><th scope="col">가는 길을 말한 답</th></tr></thead>
+  <tbody>{% for x in rows %}{% set sq = sqs.get(x.q.slug) %}<tr><th scope="row"><a href="{{ x.url }}">“{{ x.q.text }}”</a></th><td data-label="지역"><a href="{{ base }}/r/{{ x.q.region }}/">{{ x.label }}</a></td><td data-label="AI가 부른 학원">{{ x.named }}곳 <small class="nb">위치를 찾은 곳 {{ x.f.located }}</small></td><td data-label="가는 길을 말한 답">{% if sq and sq.answers %}답 {{ sq.answers }}편 중 <span class="nb">셔틀·차량 {{ sq.car }}</span> · <span class="nb">‘동선’ {{ sq.route }}</span> · <span class="nb">길의 안전 {{ sq.safe }}</span>{% if sq.spot %} · <span class="nb">건너는 곳 {{ sq.spot }}</span>{% endif %}{% else %}–{% endif %}</td></tr>{% endfor %}</tbody>
+</table>
+<p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ m.gr('/c/services-education', 'GenRank.com ‘교육 서비스’ 카테고리 페이지') }} · 질문마다의 GenRank.com 질문 페이지는 각 질문 화면에 있습니다 · 가는 길을 말한 답 수는 이 사이트의 계산(<a href="{{ base }}/about/#said">센 낱말과 규칙</a>)</p>
+{% endblock %}

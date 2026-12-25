@@ -162,7 +162,7 @@ def main():
             pages = [("첫 화면", "/"), ("학교", school[len(a.base):]), ("학원(길)", place[len(a.base):].split("#")[0]), ("지역", region[len(a.base):])]
             pg.goto(url + pages[3][1], wait_until="load")
             pages.append(("질문", pg.locator("table.tbl tbody th a").first.get_attribute("href")[len(a.base):]))
-            pages += [("같이 걷기", "/go/"), ("먼저 고칠 자리", "/spots/")]
+            pages += [("같이 걷기", "/go/"), ("먼저 고칠 자리", "/spots/"), ("물은 말 전부", "/q/")]
             for name, path in pages:
                 del files[:]
                 pg.goto(url + path, wait_until="load"); pg.wait_for_timeout(400)

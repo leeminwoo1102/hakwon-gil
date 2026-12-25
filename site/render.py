@@ -370,12 +370,16 @@ def main():
         missing = [e for e in named if (q["slug"], e["id"]) not in located]
         rl = regions[q["region"]]["label"]
         row = {"q": q, "f": f, "label": rl, "top3": pct(f["top3"], f["located"]), "baseTop3": pct(f["baseTop3"], f["base"]),
-               "url": f"{BASE}/q/{q['slug']}/"}
+               "url": f"{BASE}/q/{q['slug']}/", "named": len(named)}
         q_rows.append(row)
         emit(f"/q/{q['slug']}/", "question.html", M.question(q, rl, len(named), f),
              [("학원 가는 길", "/"), (rl, f"/r/{q['region']}/"), (q["leafKo"], f"/q/{q['slug']}/")],
              q=q, f=f, ps=ps, missing=missing, named=len(named), row=row, region=regions[q["region"]],
              sq=SAID["q"].get(q["slug"]) if SAID else None)
+
+    # 물은 말 전부를 한 표로: 질문마다 따로 열리는 주소로 가는 길목
+    emit("/q/", "questions.html", M.questions_index(len(q_rows), len(models)), [("학원 가는 길", "/"), ("AI에게 물은 말", "/q/")],
+         rows=sorted(q_rows, key=lambda x: (x["label"], x["q"]["leafKo"])), sqs=SAID["q"] if SAID else {})
 
     # ---- region pages
     reg_rows = []
