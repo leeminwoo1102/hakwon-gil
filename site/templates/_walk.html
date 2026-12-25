@@ -1,5 +1,5 @@
 {# 길 하나를 보여 주는 조각 — 학원 페이지의 길마다, 그리고 첫 화면의 ‘이번 주 실제 길 하나’에 쓴다.
-   정보 순서: 길 띠 그림(정문에서 학원까지를 한 줄로 펴서 어디가 위험한지) → 약도 → 숫자 비교(가장 짧은 길 대 돌아가는 길) → 이 길이라면 물어볼 것 → 이제 할 일(버튼 4단계) → 해 본 것 체크.
+   정보 순서: 길 띠 그림(정문에서 학원까지를 한 줄로 펴서 어디가 위험한지) → 약도 → 숫자 비교(가장 짧은 길 대 돌아가는 길) → 위험 구간마다 실제 거리를 여는 로드뷰 링크 → 이 길이라면 물어볼 것 → 이제 할 일(버튼 4단계) → 해 본 것 체크.
    버튼 동작은 site/assets/app.js 의 3(이제 할 일), 5(3D 지도), 6(같이 걷기: 걸으면서 알림, /go/). ‘GROV-3D에서 크게 보기’는 같은 길을 /3d/ 화면(view3d/)에서 연다. #}
 {% macro walk(p, r) -%}
 <article class="walk" id="s-{{ r.school }}" data-url="{{ p.url }}#s-{{ r.school }}">
@@ -15,6 +15,8 @@
     <tr><th scope="row">횡단보도</th><td>{{ r.short.cross }}번, 신호 없는 곳 {{ r.short.unsig }}번</td>{% if r.get('safe') %}<td>{{ r.safe.cross }}번, 신호 없는 곳 {{ r.safe.unsig }}번</td>{% endif %}</tr>
     </tbody>
   </table>
+  {% if r.hot %}<h4>위험 구간이 실제로 어떤 길인지</h4>
+  <ul class="hots">{% for h in r.hot %}<li><span><i class="k l3"></i>정문에서 {{ h.at }}m 지점부터 <b>{{ h.len }}m</b></span><a class="btn" href="https://map.kakao.com/link/roadview/{{ h.lat }},{{ h.lon }}" rel="noopener">이 구간 로드뷰로 보기</a></li>{% endfor %}</ul>{% endif %}
   <h4>이 길이라면 물어볼 것</h4>
   <ul class="tips">{% for t in r.tips %}<li>{{ t }}</li>{% endfor %}</ul>
   <h4>이제 할 일</h4>

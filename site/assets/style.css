@@ -1,8 +1,13 @@
-/* 학원 가는 길 — one stylesheet, written phone-first.
-   Look: the school zone itself. White paper, black ink, school-zone yellow paint, asphalt for the dark blocks,
-   and one red kept for the top 3 % of risk. Every colour is a road material at full strength: no tints, gradients,
-   shadows, rounded cards, glass or emoji. One typeface (Gothic A1, the heavy gothic of road signs) in three weights.
+/* 학원 가는 길 화면 규칙. 스쿨존에서 가져옴: 노란 바탕의 검은 글자, 아스팔트, 위험 구간에만 쓰는 빨강.
+   색      바탕 #ffffff, 글자 #000000, 스쿨존 노랑 #ffd400(맨 위 띠, 학교 찾기 상자), 아스팔트 #1e2023(알림판, 바닥글).
+           빨강 #de2016 은 사고 위험 상위 3% 구간에만, 주황 #ff8b00 은 상위 7% 에만
+   글꼴    Gothic A1 하나, 굵기 400·700·900. 화면에 나오는 글자만 잘라 넣음(site/typecut.py)
+   크기    한 줄 설명 28~46, 소제목 23, 본문 17(휴대폰 16.5)에 줄 간격 1.7, 입력 칸 19, 가장 작은 글자 13
+   여백    4·8·12·16·24·48 여섯 단계. 묶음 사이 48, 묶음은 4px 검은 선으로 가름
+   누르는 곳은 높이 44 이상, 학교 입력 칸 60. 폭 320부터 한 열, 760부터 길 카드 두 열, 1180부터 첫 화면 두 열
+   쓰지 않는 것: 그라데이션, 그림자, 유리(흐림), 둥근 상자, 한쪽 색 띠 카드, 이모지 */
 
+/* one stylesheet, written phone-first:
    1. Tokens          2. Base type         3. Header band and footer
    4. Search (first screen)                5. Facts and tables
    6. Lists of academies                   7. A walk: band, sketch, comparison, next steps
@@ -90,6 +95,15 @@ footer a{color:#fff}
 .hits a:hover,.hits a:focus{background:var(--ink);color:#fff}
 .hits a:hover small,.hits a:focus small{color:#fff}
 .hits small{color:var(--mute);white-space:nowrap}
+.order{margin:var(--s3) 0}                                   /* a pasted AI answer, re-ordered by the walk from the child's school */
+.order .oh{margin:0 0 var(--s2)}.order .oh b{font-size:18px;font-weight:900}
+.order .regs{align-items:center}.order .regs>b{flex:1 1 100%;font-size:15px}
+.order .regs button.on{background:var(--ink);color:#fff}.order .regs button.on small{color:#fff}
+.hits.ord{margin-top:var(--s2)}.hits.ord a{display:block}.hits.ord a>span{display:grid;gap:2px}
+.hits.ord small{white-space:normal}.hits.ord small b{color:var(--hot)}
+.hits.ord a:hover small b,.hits.ord a:focus small b{color:#fff}
+.hits.ord .off{background:var(--field)}.hits.ord .off b{font-weight:700}
+.order .src{color:var(--ink);margin:var(--s2) 0 0}
 .quick{margin:var(--s4) 0 0;font-size:15px}
 .quick b{display:block;font-size:14px;margin-bottom:6px}
 .hook{margin:14px 0 var(--s2);padding:14px var(--s4);background:var(--road);color:#fff;font-size:16px}
@@ -231,6 +245,8 @@ select{font:inherit;padding:6px;border:2px solid var(--ink);border-radius:0;back
 .k.z{width:0;border:0;border-left:2px dashed var(--ink);height:16px;margin:0 9px 0 4px;vertical-align:-3px}
 .k.safe{height:0;border:0;border-top:3px dotted var(--ink);vertical-align:middle}
 .tips{margin:var(--s1) 0 10px;padding-left:20px}.tips li{margin-bottom:6px}
+.hots{list-style:none;margin:var(--s1) 0 10px;padding:0;border-top:1px solid var(--rule)}   /* each top-3 % stretch of the walk, with a link that opens that stretch of street */
+.hots li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s1) var(--s3);padding:var(--s2) 0;border-bottom:1px solid var(--rule)}
 .steps{padding-left:22px}.steps li{margin-bottom:10px}
 .next{list-style:none;margin:6px 0 0;padding:0;counter-reset:n;border-top:3px solid var(--ink)}
 .next li{counter-increment:n;display:grid;grid-template-columns:28px minmax(0,1fr);gap:2px var(--s2);padding:10px 0;border-bottom:1px solid var(--rule);align-items:center}
@@ -264,6 +280,7 @@ select{font:inherit;padding:6px;border:2px solid var(--ink);border-radius:0;back
   .act.trio .btn.pri{flex-basis:100%}
   @media (max-width:340px){.act.trio .btn{flex-basis:100%}}   /* the narrowest phones: one action per row, no label breaks in two */
   .next .btn{justify-self:stretch}
+  .hots .btn{flex:1 1 100%}
   .tbl.cmp th[scope=row]{width:34%}                 /* the comparison keeps its 3 columns, labels wrap */
   .tbl th,.tbl td{padding-right:6px}
   /* list tables (regions, questions, classes): on a phone each row becomes a block — the name, then its numbers in one line with their column names */
@@ -288,7 +305,7 @@ select{font:inherit;padding:6px;border:2px solid var(--ink);border-radius:0;back
   .overview{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:0 var(--s5);align-items:start;margin:var(--s4) 0 var(--s2)}   /* school page: the sheet of walks beside its two numbers */
   .overview .fanbox{margin:0}.overview .pair{grid-template-columns:minmax(0,1fr);margin:0}
   .walk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 var(--s5)}
-  .walk>h3,.walk>.strip,.walk>.act,.walk>.next,.walk>.todo,.walk>h4,.walk>.tips{grid-column:1/-1}
+  .walk>h3,.walk>.strip,.walk>.act,.walk>.next,.walk>.todo,.walk>h4,.walk>.tips,.walk>.hots{grid-column:1/-1}
   .walk>.sk{margin:0;align-self:start}
   .next li{grid-template-columns:28px max-content max-content minmax(0,1fr)}   /* the two actions of a step side by side */
   .next span{grid-column:2/-1}.next span+.btn{grid-column:2}.next .btn+.btn{grid-column:3}
@@ -312,7 +329,7 @@ select{font:inherit;padding:6px;border:2px solid var(--ink);border-radius:0;back
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 
 /* 11. Print: one walk per sheet to take to the consultation -------------------------------- */
-@media print{.printing .walk:not(.print-me),.printing main>section:not(.print-sec),.printing h1~p,.printing .legend,.printing .print-sec>p,.printing .print-sec>h2{display:none}.band nav,.act,.find,.filters,.mapbox,.shot,.next .btn,footer{display:none}.walk{break-inside:avoid}body{background:#fff}}
+@media print{.printing .walk:not(.print-me),.printing main>section:not(.print-sec),.printing h1~p,.printing .legend,.printing .print-sec>p,.printing .print-sec>h2{display:none}.band nav,.act,.find,.filters,.mapbox,.shot,.next .btn,.hots .btn,footer{display:none}.walk{break-inside:avoid}body{background:#fff}}
 
 /* 12. Walk-along (/go/): one board that says where you are on the walk, readable at arm's length */
 .board{display:flex;flex-direction:column;justify-content:center;min-height:182px;margin:var(--s4) 0 var(--s3);scroll-margin-top:var(--s3);padding:var(--s4);border:4px solid var(--ink);background:#fff}

@@ -10,7 +10,7 @@ import numpy as np
 import page_meta as M
 import typecut
 import critical
-from sketch import sketch, strip, mini, band, fan, advice
+from sketch import sketch, strip, mini, band, fan, advice, hots
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 from markupsafe import Markup
 from pyproj import Transformer
@@ -185,7 +185,7 @@ def main():
                                  key=lambda t: (-t[1], t[0]))} for v in p["venues"]]
         p["steady"] = len({m for v in p["venues"] for m, k in v.get("w4", {}).items() if k[1] == 4 and k[0] == 4 and m in v["models"]})
         for r in p["routes"]:
-            r["svg"] = sketch(p, r); r["strip"] = strip(p, r); r["tips"] = advice(r)
+            r["svg"] = sketch(p, r); r["strip"] = strip(p, r); r["tips"] = advice(r); r["hot"] = hots(p, r)
             r["schoolUrl"] = f"{BASE}/s/{r['school']}/"
         places.append(p)
     by_pid = {p["pid"]: p for p in places}
@@ -402,11 +402,11 @@ def main():
     emit("/c/", "categories.html", M.categories_index(), [("학원 가는 길", "/"), ("종목", "/c/")])
 
     # 첫 화면 입력 칸(app.js 2)이 학교 이름 말고도 알아듣는 것: 학원 이름, AI에게 물은 말(“일산 미술학원”), 지역, 종목.
-    #   places  [이름, 주소의 slug, 지역, 종목, 이번 주에 부른 AI 수]
+    #   places  [이름, 주소의 slug, 지역, 종목, 이번 주에 부른 AI 수, 길 자료(data/p/…json)의 번호]
     #   qs      [질문 slug, GenRank.com 이 AI에게 물은 말에서 ‘추천해 줘’를 뺀 것, 위치를 찾은 학원 수, 지역 이름]
     #   regions [지역 slug, 이름, 학교 수] · leaves [종목 slug, 이름, AI가 부른 곳 수, 같은 뜻으로 치는 말]
     json.dump({"week": week,
-               "places": [[p["name"], p["slug"], p["regionLabel"], "·".join(p["leaves"]), len(p["models"])] for p in places],
+               "places": [[p["name"], p["slug"], p["regionLabel"], "·".join(p["leaves"]), len(p["models"]), p["pid"]] for p in places],
                "qs": [[x["q"]["slug"], re.sub(r"\s*추천해 줘$", "", x["q"]["text"]), x["f"]["located"], x["label"]] for x in q_rows],
                "regions": [[x["slug"], x["label"], x["schools"]] for x in reg_rows],
                "leaves": [[lr["leaf"], lr["ko"], lr["located"], ["피아노학원"] if lr["ko"] == "음악학원" else []] for lr in leaf_rows]},
@@ -459,12 +459,13 @@ def main():
     gaps = [dict(g, label=regions[g["region"]]["label"]) for g in F.get("gaps", []) if g["region"] in regions]
     exHot = hot_runs(exr["shortLine"]) if exr else 0
     # 첫 화면의 ‘AI에게 받은 답 예시 넣어 보기’: 이번 주 그 질문에 AI가 부른 학원 이름 셋으로 이 사이트가 지은 한 문장(실제 AI 답 글이 아니다).
-    # 누르면 입력 칸에 들어가, 붙여 넣은 글에서 학원을 찾아 주는 것을 글자를 치지 않고 볼 수 있다
+    # 누르면 입력 칸에 들어가, 붙여 넣은 글에서 학원을 찾아 그 학교에서 걷는 길로 다시 줄 세우는 것을 글자를 치지 않고 볼 수 있다
     sample = ""
     if exr:
         ask = ex["qs"][0]["text"].replace(" 추천해 줘", "")
         seen, names = set(), []
-        for p in [ex] + sorted(q_places.get(ex["qs"][0]["slug"], []), key=lambda p: (-len(p["models"]), p["name"])):
+        walkable = lambda p: any(r["school"] == exr["school"] and not r.get("round") for r in p["routes"])      # 첫 화면의 그 학교에서 걸어갈 수 있는 학원을 먼저: 누르면 한 학교에서 걷는 길로 줄 세운 것이 바로 보인다
+        for p in [ex] + sorted(q_places.get(ex["qs"][0]["slug"], []), key=lambda p: (not walkable(p), -len(p["models"]), p["name"])):
             k = re.sub(r"\W", "", p["name"])
             if p["routes"] and not p["adult"] and len(k) >= 5 and k not in seen and len(names) < 3:
                 seen.add(k); names.append(p["name"])

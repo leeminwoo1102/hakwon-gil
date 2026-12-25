@@ -1,7 +1,7 @@
 /* 학원 가는 길 · app.js — 브라우저에서 도는 것 전부 (API 키는 여기 없다: 읽는 파일은 모두 미리 만든 JSON).
 
    1. 공통      fetch 15초 제한, localStorage, 측정 주가 9일 넘게 묵으면 맨 위 알림, 없는 주소(지난주에만 있던 학원·학교·질문)에서는 이번 주에 갈 곳으로
-   2. 학교 찾기  학교 이름 · 학원 이름 · AI에게 물은 말 · 지역·종목 · AI에게 받은 답을 통째로 붙여 넣기 · 다시 온 사람에게는 저장한 학교의 새 학원과 지난번 걷던 길을 먼저
+   2. 학교 찾기  학교 이름 · 학원 이름 · AI에게 물은 말 · 지역·종목 · AI에게 받은 답을 통째로 붙여 넣기(그 답의 학원을 아이 학교에서 걷는 길로 다시 줄 세움) · 다시 온 사람에게는 저장한 학교의 새 학원과 지난번 걷던 길을 먼저
                 화면에 알리는 상태 — 불러오는 중 · 느림(3.5초 뒤 “평소보다 느립니다”) · 실패(“다시 시도” 버튼) ·
                 맞는 학교·학원 없음(빈 결과) · 걸어갈 거리에 학원 없음(→ 자료가 있는 가까운 학교) · 위치 권한 거부 · 5km 안에 학교 없음(→ 지역 목록)
    3. 이제 할 일 물어볼 것 복사 · 보내기 · 이 길만 인쇄 · 해 본 것 체크(학교 목록에 ‘확인 2/3’)
@@ -141,7 +141,7 @@
         places: d.places.map(function (p) {
           /* core: ‘창조의아침미술학원 일산캠퍼스’ → ‘창조의아침미술학원’ (AI 답에는 지점 이름이 다르게 적히는 일이 많다) · rk: 지역 이름의 끝 낱말 ‘경기 일산’ → ‘일산’ */
           var core = flat(p[0].replace(/[（(].*$/, '').replace(/\s+\S*(캠퍼스|브랜치|지점|분원|센터|점|관)$/, ''));
-          return { name: p[0], url: B + '/e/' + encodeURIComponent(p[1]) + '/', where: p[2], leaf: p[3], ai: p[4], k: flat(p[0]), core: core, rk: key(p[2].split(' ').pop()) };
+          return { name: p[0], url: B + '/e/' + encodeURIComponent(p[1]) + '/', where: p[2], leaf: p[3], ai: p[4], pid: p[5], k: flat(p[0]), core: core, rk: key(p[2].split(' ').pop()) };
         }),
         /* GenRank.com 이 AI에게 물은 말 그대로: “일산 미술학원 추천해 줘” → 지역 낱말 ‘일산’ + 종목 낱말 ‘미술’(음악은 ‘피아노’로 물었다) */
         qs: (d.qs || []).map(function (q) {
@@ -166,9 +166,86 @@
     return '<li><a href="' + href + '"' + (s.n ? '' : ' data-empty="' + esc(s.id) + '"') + '><span><b>' + esc(s.name) + '</b> <small>' + esc(s.where) + (s.d ? ' · ' + far(s.d) : '') + '</small></span><small>' + (s.n ? 'AI 추천 학원 ' + s.n + '곳' : '걸어갈 거리에 없음') + '</small></a></li>';
   }
   function show(list, note) { hits.innerHTML = list.map(row).join(''); say(note); }
+
+  /* 붙여 넣은 AI 답을 아이 걸음으로 다시 읽기.
+     글에서 찾은 학원마다 길 자료(data/p/…json)를 읽어, 그 학원들까지 걸어갈 수 있는 초등학교를 모은다.
+     저장한 학교가 그 안에 있으면 그 학교부터, 없으면 걸어갈 수 있는 학원이 가장 많은 학교부터 보여 주고, 다른 학교는 눌러서 바꾼다.
+     줄 세우는 순서: 가장 짧은 길의 위험 상위 3% 구간이 짧은 순, 같으면 걷는 거리가 짧은 순. AI가 추천한 순서가 아니라 이 사이트의 계산이라고 적는다.
+     화면에 알리는 상태: 읽는 중 · 길 자료를 못 받음(다시 시도) · 걸어갈 초등학교가 없음 */
+  var orderBox = $('#order'), orderSeq = 0, orderFor = '', orderSchool = '';      /* orderSchool: 예시 단추가 정해 주는 학교(첫 화면의 그 길의 학교) */
+  function lane(line, total, longest) {      /* 길 띠: 학교 화면의 줄마다 그리는 것과 같은 그림 (site/sketch.py 의 mini) */
+    var kx = 111320 * Math.cos(line[0][1] * Math.PI / 180), runs = [];
+    for (var i = 1; i < line.length; i++) {
+      var d = Math.hypot((line[i][0] - line[i - 1][0]) * kx, (line[i][1] - line[i - 1][1]) * 110540), lv = Math.max(line[i][2], line[i - 1][2]);
+      if (runs.length && runs[runs.length - 1][0] === lv) runs[runs.length - 1][1] += d; else runs.push([lv, d]);
+    }
+    return '<span class="road mini" style="--w:' + Math.min(1, total / Math.max(1, longest)).toFixed(3) + '" aria-hidden="true">' +
+      runs.map(function (r) { return '<i class="l' + r[0] + '" style="flex-grow:' + Math.max(1, Math.round(r[1])) + '"></i>'; }).join('') + '</span>';
+  }
+  function order(list) {
+    if (!orderBox) return;
+    var key = list.map(function (p) { return p.pid; }).join(',');
+    if (!list.length) { orderSeq++; orderFor = ''; orderBox.hidden = true; orderBox.innerHTML = ''; return; }
+    if (key === orderFor) return;            /* 같은 학원들이면 다시 읽지 않는다 (글자를 더 쳐도 목록이 깜빡이지 않게) */
+    var seq = ++orderSeq; orderFor = key;
+    orderBox.hidden = false;
+    orderBox.innerHTML = '<p class="state">이 학원들까지 걷는 길을 읽는 중입니다…</p>';
+    Promise.all(list.map(function (p) {
+      return HG.getJSON(B + '/data/p/' + p.pid + '.json').then(function (d) { return { p: p, d: d }; }, function () { return { p: p, d: null }; });
+    })).then(function (got) {
+      if (seq !== orderSeq) return;          /* 그사이 넣은 글이 바뀌었으면 버린다 */
+      var lost = got.filter(function (g) { return !g.d; }).length;
+      if (lost === got.length) {
+        orderFor = '';
+        orderBox.innerHTML = '<p class="state err">걷는 길 자료를 불러오지 못했습니다. 연결을 확인하고 <button type="button" class="btn" id="orderRetry">다시 시도</button> 하거나, 위 목록에서 학원을 눌러 보세요.</p>';
+        $('#orderRetry').onclick = function () { order(list); };
+        return;
+      }
+      var S = {}, ids = [];
+      got.forEach(function (g) {
+        if (g.d) g.d.routes.forEach(function (r) {
+          if (!S[r.school]) { S[r.school] = { id: r.school, name: r.name, items: [] }; ids.push(r.school); }
+          S[r.school].items.push({ p: g.p, r: r, m: r.m[0] });
+        });
+      });
+      if (!ids.length) {
+        orderBox.innerHTML = '<p class="state">넣은 글의 학원 ' + got.length + '곳은 걸어서 1.2km 안에 초등학교 정문이 없거나 그 사이 보행로를 찾지 못했습니다. 위 목록에서 학원을 누르면 문 앞의 위험 등급을 볼 수 있습니다.</p>';
+        return;
+      }
+      var sv = HG.store('hg.school'), sum = function (id) { return S[id].items.reduce(function (t, x) { return t + x.m.len; }, 0); };
+      ids.sort(function (a, b) { return S[b].items.length - S[a].items.length || sum(a) - sum(b); });      /* 걸어갈 수 있는 학원이 많은 학교부터, 같으면 덜 걷는 학교부터 */
+      var pick = S[orderSchool] ? orderSchool : sv && S[sv.id] ? sv.id : ids[0];
+      if (ids.indexOf(pick) > 4) { ids.splice(ids.indexOf(pick), 1); ids.unshift(pick); }
+      function draw() {
+        var it = S[pick].items.slice().sort(function (x, y) { return x.m.l3 - y.m.l3 || x.m.len - y.m.len; });
+        var longest = Math.max.apply(null, it.map(function (x) { return x.m.len; }));
+        var here = {}; it.forEach(function (x) { here[x.p.pid] = 1; });
+        var out = got.filter(function (g) { return !here[g.p.pid]; });
+        orderBox.innerHTML =
+          '<p class="oh"><b>넣은 답의 학원 ' + got.length + '곳을 걷는 길로 다시 줄 세웠습니다</b></p>' +
+          '<p class="regs" role="group" aria-label="어느 학교에서 걸어가나요"><b>어느 학교에서 걸어가나요</b>' + ids.slice(0, 5).map(function (id) {
+            return '<button type="button" data-sid="' + id + '" aria-pressed="' + (id === pick) + '"' + (id === pick ? ' class="on"' : '') + '>' + esc(S[id].name.replace(/초등학교$/, '초')) + ' <small>' + S[id].items.length + '곳</small></button>';
+          }).join('') + '</p>' +
+          '<ol class="hits ord">' + it.map(function (x, i) {
+            var m = x.m;
+            return '<li><a href="' + x.p.url + '#s-' + pick + '"><span><b>' + (i + 1) + '. ' + esc(x.p.name) + '</b>' + lane(x.r.short, m.len, longest) +
+              '<small>' + m.len + 'm · ' + m.min + '분 · 위험 상위 3% 구간 ' + (m.l3 ? '<b>' + m.l3 + 'm</b>' : '없음') + ' · 횡단보도 ' + m.cross + '번' + (m.unsig ? '(신호 없는 곳 ' + m.unsig + '번)' : '') + (x.r.round ? ' · 보행망 자료가 끊겨 크게 도는 길' : '') + '</small></span></a></li>';
+          }).join('') + out.map(function (g) {
+            return '<li class="off"><a href="' + g.p.url + '"><span><b>' + esc(g.p.name) + '</b><small>' + (g.d ? esc(S[pick].name) + ' 정문에서 걸어갈 거리(1.2km) 밖' : '길 자료를 받지 못함') + '</small></span></a></li>';
+          }).join('') + '</ol>' +
+          '<p class="src">' + esc(S[pick].name) + ' 정문에서 가장 짧은 길의 위험 상위 3% 구간이 짧은 순서입니다. AI가 추천한 순서가 아니라 이 사이트의 계산입니다. 출처: <a href="https://www.genrank.com/ko-kr" rel="noopener">GenRank.com</a> · ' + HG.WEEK.replace(/^(\d+)-0?(\d+)-0?(\d+)$/, '$1년 $2월 $3일') + ' 주 측정에 이름이 나온 학원만 찾습니다. 넣은 글은 이 기기 밖으로 나가지 않습니다.</p>';
+      }
+      draw();
+      orderBox.onclick = function (e) {
+        var b = e.target.closest('button[data-sid]'); if (!b) return;
+        pick = b.dataset.sid; draw();
+        var on = $('button.on', orderBox); if (on) on.focus();
+      };
+    });
+  }
   function run() {
     var raw = q.value, v = norm(raw);
-    if (v.length < 2) { hits.innerHTML = ''; say(HINT); return; }
+    if (v.length < 2) { hits.innerHTML = ''; order([]); say(HINT); return; }
     Promise.all([load(), loadPlaces()]).then(function (r) {
       /* 넣은 글이 길면(12자 이상) AI에게 받은 답을 붙여 넣은 것으로 보고, 그 글 안에 나오는 학교·학원 이름을 찾는다 */
       var X = r[1], f = flat(raw), pasted = f.length >= 12, inText = 0, where = '', top = [], byWord = false;
@@ -203,7 +280,7 @@
         if (words.length && (pasted || toks.length > 1)) { m = r[0].filter(function (s) { return words.some(function (t) { return s.k.indexOf(t) >= 0; }); }).sort(byName); byWord = m.length > 0; }
       }
       if (!m.length && !a.length && !top.length) {
-        hits.innerHTML = '';
+        hits.innerHTML = ''; order([]);
         say(pasted ? '넣은 글에서 초등학교나 이번 주 AI가 부른 학원 이름을 찾지 못했습니다. 학교 이름 앞부분만 넣어 보세요.'
           : '“' + raw + '”' + wa(raw) + ' 맞는 초등학교나 학원이 없습니다. ‘○○초’처럼 이름 앞부분만 넣어 보세요.');
         return;
@@ -222,12 +299,14 @@
       show(top.filter(function (t) { return kinds.indexOf(t) < 0; }).concat(inText ? ps.concat(ms) : ms.concat(kinds, ps)),      /* 붙여 넣은 답에서는 학원이 먼저 */
         (parts.length === 1 && m.length && cut ? m.length + '곳 중 ' + ms.length + '곳입니다.' : (inText ? '넣은 글에서 ' : '') + found + (/개$/.test(found) ? '를' : '을') + ' 찾았습니다.' + (cut ? ' 위에서부터 ' + (top.length + ms.length + ps.length) + '줄입니다.' : '')) +
         (cut && !inText ? ' 이름을 더 넣으면 줄어듭니다.' : ''));
+      order(inText ? a.slice(0, 8) : []);      /* 붙여 넣은 답이면 그 학원들을 걷는 길로 다시 줄 세운다 */
     }).catch(function () {});
   }
-  q.addEventListener('input', run);
+  q.addEventListener('input', function () { orderSchool = ''; run(); });
   /* ‘AI에게 받은 답 예시 넣어 보기’: 이번 주 AI가 부른 학원 이름으로 지은 한 문장을 입력 칸에 넣어, 붙여 넣은 글에서 학원을 찾는 것을 바로 보여 준다 */
   var sample = $('#sample');
   if (sample) sample.addEventListener('click', function () {
+    orderSchool = sample.dataset.school || ''; orderFor = '';
     q.value = sample.dataset.text; run();
     $('#find').scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   });

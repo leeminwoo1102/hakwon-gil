@@ -12,6 +12,7 @@
   - 학원 이름              AI 2곳 이상이 부른 학원 이름 → 그 학원 화면으로 가는 줄
   - 같은 이름의 여러 지점   여러 지역에 있는 이름 → 지역이 적힌 줄이 지역 수만큼
   - 붙여 넣은 AI 답        한 지역 학원 3곳의 이름이 든 글 → 그 3곳을 모두 찾고, 이름이 같은 다른 지역 지점은 걸러 낸다
+  - 걷는 길로 다시 줄 세우기  붙여 넣은 답의 학원을, 고른 학교 정문에서 가장 짧은 길의 위험 상위 3% 구간이 짧은 순서로 · 다른 학교를 누르면 그 학교의 길로 · 길 자료를 못 받으면 ‘다시 시도’
   - “학교 + 종목”          “○○초 미술학원” → 그 학교
   - AI에게 물은 말         GenRank.com 이 AI에게 물은 말(“일산 미술학원 추천해 줘”)을 그대로 넣으면 그 질문의 화면이 맨 위
   - 지역 이름 · 종목 이름   “일산” → 그 지역 화면 · “태권도” → 그 종목 화면
@@ -100,7 +101,7 @@ def main():
         pg.on("request", lambda r: got.append(r.url) if "/data/" in r.url else None)
         pg.goto(f"{base}/", wait_until="load"); pg.wait_for_timeout(500)
         hint = pg.inner_text("#findState")
-        check("처음 화면", "두 글자" in hint and "붙여 넣어도" in hint and not got, f"‘{hint}’ · 누르기 전 목록 요청 {len(got)}건")
+        check("처음 화면", "두 글자" in hint and "붙여 넣으면" in hint and not got, f"‘{hint}’ · 누르기 전 목록 요청 {len(got)}건")
 
         def ask(text):
             pg.fill("#q", text); pg.wait_for_function("document.querySelector('#findState').innerText.indexOf('불러오는 중') < 0", timeout=15000); pg.wait_for_timeout(250)
@@ -134,6 +135,28 @@ def main():
                   f"누르면 입력 칸에 ‘{sample}’ → {st} ({' · '.join(names)})")
         else:
             check("‘AI에게 받은 답 예시 넣어 보기’", False, "버튼이 없음")
+        # 붙여 넣은 답의 학원을 아이 학교에서 걷는 길로 다시 줄 세운다: 예시의 학교가 골라져 있고, 위험 상위 3% 구간이 짧은 순서이며, 다른 학교를 누르면 그 학교의 길로 바뀐다
+        if n_btn:
+            ORD = """() => ({on: (document.querySelector('#order button.on') || {}).dataset ? document.querySelector('#order button.on').dataset.sid : '',
+                             chips: [...document.querySelectorAll('#order button[data-sid]')].map(b => b.dataset.sid),
+                             rows: [...document.querySelectorAll('#order ol.ord li:not(.off) a')].map(a => ({href: a.getAttribute('href'), text: a.innerText.replace(/\\s+/g, ' ')})),
+                             off: document.querySelectorAll('#order ol.ord li.off').length, note: (document.querySelector('#order .src') || {}).innerText || ''})"""
+            pg.wait_for_function("document.querySelectorAll('#order ol.ord li').length > 0", timeout=15000)
+            o = pg.evaluate(ORD); want = pg.get_attribute("#sample", "data-school")
+            l3 = [0 if "구간 없음" in r["text"] else int(re.search(r"위험 상위 3% 구간 (\d+)m", r["text"]).group(1)) for r in o["rows"]]
+            ok = o["on"] == want and len(o["rows"]) >= 2 and l3 == sorted(l3) and all(r["href"].endswith("#s-" + want) for r in o["rows"]) and "출처: GenRank.com" in o["note"] and "이 사이트의 계산" in o["note"]
+            first = f"{o['rows'][0]['text']}" if o["rows"] else "없음"
+            other = next((c for c in o["chips"] if c != want), None); changed = ""
+            if other:
+                pg.click(f"#order button[data-sid='{other}']"); pg.wait_for_timeout(200); o2 = pg.evaluate(ORD)
+                ok = ok and o2["on"] == other and all(r["href"].endswith("#s-" + other) for r in o2["rows"])
+                changed = f" · 다른 학교를 누르면 그 학교 정문에서 {len(o2['rows'])}곳, 걸어갈 거리 밖 {o2['off']}곳"
+            check("붙여 넣은 답을 걷는 길로 다시 줄 세우기", ok, f"학원 {len(o['rows'])}곳, 위험 상위 3% 구간 {' → '.join(str(v) + 'm' for v in l3)} 순 · 첫 줄 ‘{first}’{changed}")
+            # 길 자료를 못 받으면 알리고 다시 시도
+            pg.route("**/data/p/*.json", lambda r: r.abort()); pg.fill("#q", ""); pg.click("#sample")
+            pg.wait_for_selector("#order .state.err", timeout=15000); msg = pg.inner_text("#order .state.err")
+            pg.unroute("**/data/p/*.json"); pg.click("#orderRetry"); pg.wait_for_function("document.querySelectorAll('#order ol.ord li').length > 0", timeout=15000)
+            check("걷는 길 자료를 못 받음", "불러오지 못했습니다" in msg and "다시 시도" in msg, f"{msg} → 다시 시도하면 {len(pg.evaluate(ORD)['rows'])}곳이 줄 서서 나옴")
         st, h = ask(f"{stem}초 미술학원")
         check("“학교 + 종목”", any(x["href"].endswith(f"/s/{top[0]}/") for x in h), f"‘{stem}초 미술학원’ → {' / '.join(x['text'] for x in h[:2]) if h else '없음'}")
         # ---- AI에게 물은 말 · 지역 · 종목 (GenRank.com 이 실제로 물은 질문에서 고른다)

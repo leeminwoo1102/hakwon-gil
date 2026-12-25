@@ -52,9 +52,15 @@ def pick(css):
     return "\n".join(keep) + "\n" if keep else ""
 
 
+def rules_note(css):
+    """원본 맨 위의 ‘화면 규칙’ 주석(색, 글꼴, 크기, 여백, 누르는 곳, 쓰지 않는 것). HTML 안의 사본에도 이 주석 하나는 남겨, 소스를 연 사람이 규칙부터 읽게 한다."""
+    m = re.match(r"\s*/\*.*?\*/", css, flags=re.S)
+    return m.group(0).strip() + "\n" if m else ""
+
+
 def first_screen(css):
-    """첫 화면에 쓰는 규칙만, 원본의 순서대로."""
-    return pick(plain(css))
+    """첫 화면에 쓰는 규칙만, 원본의 순서대로. 맨 위에 ‘화면 규칙’ 주석을 둔다."""
+    return rules_note(css) + pick(plain(css))
 
 
 if __name__ == "__main__":

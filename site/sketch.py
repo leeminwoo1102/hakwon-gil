@@ -7,6 +7,7 @@ fan(rows, spot)       학교 한 곳에서 가는 길 전부를 한 장에(학�
                       길이 가장 많이 겹치는 칸. 동그라미는 아래 목록의 그 학원 줄로 가는 링크
 sketch(place, route)  약도 SVG: 위험 격자(상위 3% 빨간 빗금, 7% 주황 빗금), 가장 짧은 길(먹선), 그 길의 상위 3% 구간(빨간 굵은 선),
                       돌아가는 길(점선), 학교 정문(노란 네모), 학원(동그라미), 정문에서 300m 원, 100m 자
+hots(place, route)    가장 짧은 길의 위험 상위 3% 구간마다: 정문에서 몇 m 지점부터 몇 m인지, 그 가운데 자리의 좌표(로드뷰 링크에 쓴다)
 advice(route)         ‘이 길이라면 물어볼 것’: 그 길의 숫자(위험 구간 길이, 신호 없는 횡단 수, 보도 없는 구간, 돌아가면 줄어드는 양)로 만든 문장
 """
 import math
@@ -180,6 +181,38 @@ def fan(rows, spot=None, w=340, h=236):
     unit = 200 if 200 * s <= w * 0.45 else 100
     out.append(f'<path class="scale" d="M10,{h - 10}h{round(unit * s, 1)}"/><text class="sc" x="10" y="{h - 14}">{unit}m</text></svg>')
     return "".join(out)
+
+
+def hots(place, route, most=3):
+    """가장 짧은 길에서 위험 상위 3% 구간을 정문에서 가까운 순서로: [{at: 정문에서 그 구간이 시작하는 곳까지 m, len: 구간 길이 m, lat, lon: 구간 가운데 자리}].
+    10m가 안 되는 토막은 빼고, 많으면 긴 것부터 most 개만 남긴다. 좌표는 그 자리의 실제 거리를 로드뷰로 열어 보는 링크에 쓴다."""
+    line = route["shortLine"]
+    kx = 111320.0 * math.cos(math.radians(place["lat"])); ky = 110540.0
+    runs, cum, cur = [], 0.0, None
+    for a, b in zip(line, line[1:]):
+        d = math.hypot((b[0] - a[0]) * kx, (b[1] - a[1]) * ky)
+        if max(a[2], b[2]) == 3:
+            if cur is None:
+                cur = {"at": cum, "len": 0.0, "parts": []}
+            cur["parts"].append((cur["len"], d, a, b)); cur["len"] += d
+        elif cur is not None:
+            runs.append(cur); cur = None
+        cum += d
+    if cur is not None:
+        runs.append(cur)
+    out = []
+    for r in runs:
+        if r["len"] < 10:
+            continue
+        half = r["len"] / 2
+        for start, d, a, b in r["parts"]:                 # 구간의 한가운데가 놓인 토막을 찾아 그 위의 점을 잡는다
+            if start + d >= half:
+                t = (half - start) / d if d else 0.0
+                lon, lat = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
+                break
+        out.append({"at": int(round(r["at"])), "len": int(round(r["len"])), "lat": round(lat, 6), "lon": round(lon, 6)})
+    out = sorted(sorted(out, key=lambda h: -h["len"])[:most], key=lambda h: h["at"])
+    return out
 
 
 def advice(r):

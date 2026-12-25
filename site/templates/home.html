@@ -12,7 +12,9 @@
     <label for="q">아이가 다니는 초등학교</label>
     <div class="row"><input id="q" name="q" type="search" inputmode="search" placeholder="예: 둔산초, 일산 미술학원" aria-describedby="findState" aria-controls="hits">
     <button type="button" class="btn" id="near" aria-label="내 위치에서 가까운 학교">내 위치<span>에서 가까운 학교</span></button></div>
-    <p id="findState" class="state" role="status">두 글자부터 찾습니다. 학원 이름이나 AI에게 받은 답을 통째로 붙여 넣어도 됩니다.</p>
+    <p id="findState" class="state" role="status">두 글자부터 찾습니다. AI에게 받은 답을 붙여 넣으면 걷는 길로 다시 줄 세웁니다.</p>
+    <!-- AI에게 받은 답을 붙여 넣으면: 그 답의 학원들을 아이 학교에서 걷는 길로 다시 줄 세운 목록이 찾은 목록보다 먼저 (app.js 2 의 order) -->
+    <div id="order" class="order" hidden></div>
     <ul id="hits" class="hits"></ul>
     <noscript><p class="state">이 검색은 스크립트가 필요합니다. 아래 <a href="{{ base }}/r/">지역 목록</a>에서 학교를 고를 수 있습니다.</p></noscript>
   </form>
@@ -28,10 +30,10 @@
     {{ m.src(m.u('/q/' ~ exq.slug, '질문 페이지') ~ ' · ' ~ m.u('/e/' ~ uq(exq.eslug), '브랜드 페이지') ~ ' · 길과 위험 등급은 이 사이트의 계산') }}
   </div>
   {% endif %}
-  <p class="quick"><b>글자를 치지 않고 해 보기</b><span class="regs">{% if sample %}<button type="button" id="sample" data-text="{{ sample }}">AI에게 받은 답 예시 넣어 보기</button>{% endif %}{% for q in quick %}<a href="{{ base }}/s/{{ q.id }}/">{{ q.name }} <small>{{ q.where }} · {{ q.n }}곳</small></a>{% endfor %}</span></p>
+  <p class="quick"><b>글자를 치지 않고 해 보기</b><span class="regs">{% if sample %}<button type="button" id="sample" data-text="{{ sample }}" data-school="{{ exr.school }}">AI에게 받은 답 예시 넣어 보기</button>{% endif %}{% for q in quick %}<a href="{{ base }}/s/{{ q.id }}/">{{ q.name }} <small>{{ q.where }} · {{ q.n }}곳</small></a>{% endfor %}</span></p>
   <p class="lede">학교를 고르면 이번 주 AI {{ nModels }}곳이 이름 부른 학원마다, 정문에서 걷는 길의 사고 위험 구간이 50m 단위로 나옵니다. 아이와 그 길을 실제로 걸을 때도 같은 자리에서 휴대폰이 진동하고 “30미터 앞부터 사고 위험 구간입니다”라고 말합니다.</p>
   <div class="side">
-    {% if said %}<p class="hook"><b>AI의 답에 없는 것</b> 이번 주 AI {{ nModels }}곳이 학원 추천 질문 {{ said.questions }}개에 내놓은 답 <b>{{ '{:,}'.format(said.answers) }}편</b> 가운데 {{ said.all.car }}편이 셔틀·차량을, {{ said.all.route }}편이 ‘동선’을 말합니다. {% if said.all.spot == 0 %}<span class="nb">‘횡단보도’와</span> <span class="nb">‘신호등’은</span> <b>한 번도</b> 나오지 않습니다.{% else %}횡단보도·신호등처럼 길에서 건너는 곳을 말한 답은 <b>{{ said.all.spot }}편</b>입니다.{% endif %} <a href="#said">AI가 가는 길을 말한 방식</a></p>
+    {% if said %}<p class="hook"><b>AI의 답에 없는 것</b> 이번 주 AI {{ nModels }}곳이 학원 추천 질문 {{ said.questions }}개에 내놓은 답 <b>{{ '{:,}'.format(said.answers) }}편</b> 가운데 {{ said.all.car }}편이 셔틀·차량을, {{ said.all.route }}편이 ‘동선’을 말합니다. {% if said.all.spot == 0 %}<span class="nb">‘횡단보도’와</span> <span class="nb">‘신호등’은</span> <b>한 번도</b> 나오지 않습니다.{% else %}횡단보도·신호등처럼 길에서 건너는 곳을 말한 답은 <b>{{ said.all.spot }}편</b>입니다.{% endif %} 그 답에 나온 학원까지 걷는 길 {{ '{:,}'.format(head.walks) }}개 가운데 <b>{{ head.through }}%</b>는 사고 위험 상위 3% 구간을 지납니다. <a href="#said">AI가 가는 길을 말한 방식</a> · <a href="#facts">이번 주 데이터가 말하는 것</a></p>
     {% else %}<p class="hook"><b>이번 주 발견</b> 학교에서 AI가 추천한 학원까지 가는 길의 <b>{{ zone.beyond }}%</b>는 학원이 정문에서 {{ zone.m }}m 밖, 어린이보호구역을 지정하는 범위 바깥에 있습니다. <a href="#zone">거리별로 보기</a></p>{% endif %}
     <p class="again"><b>다음 측정은 {{ nextUpdate }} 무렵</b> AI 답은 매주 바뀝니다. 이번 주 AI가 부른 이름의 {{ '%.1f'|format(100 * churn.onlyNow / churn.pairs) }}%는 그 AI가 지난 3주 동안 부르지 않던 곳이고, 최근 4주 만에 처음 불린 학원이 {{ '{:,}'.format(newCount) }}곳입니다. 학교를 저장해 두면 다음에 열 때 이 화면 맨 위에 새로 불린 학원부터 나옵니다.</p>
     <p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · 카테고리 페이지 {% for r in leafRows %}{% if loop.first %}{{ m.u('/c/' ~ r.leaf, r.ko) }}{% else %} · <a href="{{ GR }}/c/{{ r.leaf }}" rel="noopener">{{ r.ko }}</a>{% endif %}{% endfor %} · 낱말 수와 비율은 이 사이트의 계산</p>
