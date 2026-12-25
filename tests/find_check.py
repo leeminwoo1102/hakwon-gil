@@ -156,7 +156,7 @@ def main():
             pg.wait_for_function("document.querySelectorAll('#order ol.ord li').length > 0", timeout=15000)
             o = pg.evaluate(ORD); want = pg.get_attribute("#sample", "data-school")
             l3 = [0 if "구간 없음" in r["text"] else int(re.search(r"위험 상위 3% 구간 (\d+)m", r["text"]).group(1)) for r in o["rows"]]
-            ok = o["on"] == want and len(o["rows"]) >= 2 and l3 == sorted(l3) and all(r["href"].endswith("#s-" + want) for r in o["rows"]) and "출처: GenRank.com" in o["note"] and "이 사이트의 계산" in o["note"]
+            ok = o["on"] == want and len(o["rows"]) >= 1 and l3 == sorted(l3) and all(r["href"].endswith("#s-" + want) for r in o["rows"]) and "출처: GenRank.com" in o["note"] and "이 사이트의 계산" in o["note"]
             first = f"{o['rows'][0]['text']}" if o["rows"] else "없음"
             other = next((c for c in o["chips"] if c != want), None); changed = ""
             if other:

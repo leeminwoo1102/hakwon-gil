@@ -449,7 +449,11 @@ def main():
     # 첫 화면의 길 소개 줄(.try .cap)은 360px 화면에서 네 줄을 넘지 않아야 ‘이 길 미리 걸어 보기’ 버튼이 첫 화면 안에 남는다:
     # 물은 말 + 학원 이름 + 학교 이름이 38자 안인 길을 먼저 고른다 (그런 길이 없는 주에는 그대로 고르고, 줄 수는 style.css 가 넷으로 묶는다)
     brief = [c for c in cands if c[4] and len(c[3]["qs"][0]["text"]) + len(c[3]["name"]) + len(sch_meta[c[4]["school"]]["name"]) <= 38]
-    _, _, _, ex, exr = max(brief or cands, key=lambda t: t[:3])
+    # 같은 질문의 학원 가운데 그 학교에서 걸어갈 수 있는 곳이 셋은 되는 길을 먼저: 첫 화면의 ‘AI에게 받은 답 예시 넣어 보기’가 한 학교에서 걷는 길로 줄 세운 것을 보여 주려면 견줄 학원이 있어야 한다
+    def peers(c):
+        p, r = c[3], c[4]
+        return min(3, sum(1 for o in q_places.get(p["qs"][0]["slug"], []) if not o["adult"] and any(x["school"] == r["school"] and not x.get("round") for x in o["routes"]))) if r else 0
+    _, _, _, ex, exr = max(brief or cands, key=lambda t: (peers(t),) + t[:3])
     best_by_sido = {}
     for sid, lst in schools.items():
         lab = regions[lst[0][0]["region"]]["label"]
