@@ -106,7 +106,7 @@ def main():
         (sgg, dong), _ = cell_dong[c].most_common(1)[0]
         top.append({"gx": c[0], "gy": c[1], "lat": lat, "lon": lon, "walks": len(w), "places": len({k for _, k in w}),
                     "where": " ".join(t for t in (sgg, dong) if t),
-                    "schools": [[s, meta[s]["name"], n] for s, n in sch.most_common(4) if s in meta]})
+                    "schools": [[s, meta[s]["name"], n] for s, n in sorted(sch.items(), key=lambda t: (-t[1], t[0]))[:4] if s in meta]})   # 수가 같으면 학교 번호 순: 돌릴 때마다 같은 결과
         if len(top) >= TOP:
             break
 

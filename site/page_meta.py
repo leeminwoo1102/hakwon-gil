@@ -21,9 +21,18 @@ def place(p, best):
     title = _t(f"{p['name']} 가는 길 - {where} {kind}")
     if best:
         s = best["short"]
+        v = (best.get("road") or {}).get("v")      # 이 길의 한 줄(site/roadpaint.py 의 verdict): 몇 걸음 돌아가면 무엇이 얼마나 줄어드는가
         desc = (f"{p['name']}: 이번 주 AI {len(p['models'])}곳이 이름 부른 {where} {kind}. {best['schoolName']} 정문에서 {s['min']}분({s['len']}m), "
-                f"사고 위험 상위 3% 구간 {s['l3']}m, 신호 없는 횡단 {s['unsig']}번.")
-        line3 = f"{best['schoolName']}에서 {s['min']}분 · 위험 상위 3% 구간 {s['l3']}m"
+                f"사고 위험 상위 3% 구간 {s['l3']}m, 신호 없는 횡단보도 {s['unsig']}번." + (f" {v['line']}." if v and v["kind"] == "detour" else ""))
+        # 공유 그림: 둘째 줄에 어느 학교에서 몇 분인지, 셋째 줄에 그 길의 한 줄(돌아가는 길이 있으면 가장 크게 줄어드는 것 하나만: 두 줄 안에 들어가게)
+        line2 = f"{best['schoolName']} 정문에서 {s['min']}분 · {where} {kind}"
+        if v and v["kind"] == "detour":
+            g = v["gain"][0]; line3 = f"{v['head'][0]} 돌아가면 {g['what']} {g['a']} → {g['b']}"
+        elif v:
+            line3 = v["line"].split(":")[0] if v["kind"] == "clean" else v["line"]
+        else:
+            line3 = f"위험 상위 3% 구간 {s['l3']}m"
+        return title, desc, [p["name"], line2, line3]
     else:
         desc = (f"{p['name']}: 이번 주 AI {len(p['models'])}곳이 이름 부른 {where} {kind}. 문 앞 75m는 사고 위험 {LEVEL[p['door']]}. "
                 f"걸어갈 거리의 초등학교 정문은 찾지 못했습니다. ({p['addr']})")
@@ -31,10 +40,27 @@ def place(p, best):
     return title, desc, [p["name"], f"{where} · {kind}", line3]
 
 
-def school_words(n, hot, beyond, zone=300):
+def cut_words(n, hot, cut):
+    """위험 구간을 지나는 길(hot개) 가운데 돌아가면 그 구간이 줄어드는 길(cut개)을 한 문장으로. [굵은 글씨가 든 것, 글만 있는 것]"""
+    if not hot:
+        return "", ""
+    if not cut:
+        t = "돌아가서 그 구간을 줄일 길은 찾지 못했습니다."
+    elif hot == 1:
+        t = "돌아가면 그 구간이 줄어듭니다." if n == 1 else "그 길은 돌아가면 그 구간이 줄어듭니다."
+    elif cut == hot:
+        t = f"<b>{cut}곳 모두</b> 돌아가면 그 구간이 줄어듭니다."
+    else:
+        t = f"그 가운데 <b>{cut}곳</b>은 돌아가면 그 구간이 줄어듭니다."
+    return t, t.replace("<b>", "").replace("</b>", "")
+
+
+def school_words(n, hot, beyond, zone=300, cut=0):
     """학교 한 곳의 숫자를 문장으로. 0곳·전부·1곳뿐일 때 ‘1곳 중 0곳은’ 같은 말이 나오지 않게 여기서 한 번만 정한다.
-    (학교 화면의 큰 숫자와 설명, 보내는 문장, 제목 아래 설명, 공유 그림이 모두 이 값을 쓴다)"""
+    (학교 화면의 큰 숫자와 설명, 보내는 문장, 제목 아래 설명, 공유 그림이 모두 이 값을 쓴다)
+    cut = 위험 구간을 지나는 길 가운데 돌아가면 그 구간이 줄어드는 길의 수(pipeline/routes.py 의 gain 1)."""
     w = {}
+    w["cutLede"], w["cutSay"] = cut_words(n, hot, cut)
     if n == 1:                      # 걸어갈 학원이 한 곳뿐인 학교
         side = "밖" if beyond else "안"
         w["zoneNum"] = f"{zone}m {side}"
@@ -83,12 +109,12 @@ def churn_words(n, new, steady):
     return f"이 {n}곳 중 {a}, {b}"
 
 
-def school(name, where, n, hot, nearest, beyond):
+def school(name, where, n, hot, nearest, beyond, cut=0):
     """/s/{학교}/ — 학교 한 곳에서 걸어갈 수 있는 학원 목록."""
-    w = school_words(n, hot, beyond)
+    w = school_words(n, hot, beyond, cut=cut)
     title = _t(f"{name}({where})에서 걸어가는 AI 추천 학원 {n}곳" if where else f"{name}에서 걸어가는 AI 추천 학원 {n}곳")      # 주소가 비어 있는 학교도 있다
     desc = (f"{where} {name} 정문에서 1.2km 안, 이번 주 AI가 이름 부른 {w['zoneSay'].replace('AI 추천 ', '')} "
-            f"{w['hotSay']} 가장 가까운 곳은 {nearest}.").lstrip()
+            f"{w['hotSay']}{' ' + w['cutSay'] if w['cutSay'] else ''} 가장 가까운 곳은 {nearest}.").lstrip()
     return title, desc, [name, w["zoneCard"], w["hotCard"]]
 
 
@@ -127,18 +153,18 @@ def category(lr):
 
 def home(head, n_models, said=None):
     """첫 화면. said = AI 답 글에서 센 값(pipeline/said.py): 있으면 설명과 공유 그림의 셋째 줄에 쓴다."""
-    title = f"{SITE_NAME} - AI가 추천한 학원까지 아이가 걷는 길의 위험 구간"
+    title = f"{SITE_NAME} - AI가 추천한 학원까지, 아이가 몇 걸음 돌아가면 덜 위험한지"
     walks = f"길 {head['walks']:,}개 중 {head['through']}%가 사고 위험 상위 3% 구간을 지납니다"
     if said:
         n, spot = said["answers"], said["all"]["spot"]
         told = f"이번 주 AI 답 {n:,}편 가운데 횡단보도나 신호등을 말한 답은 " + ("한 편도 없습니다" if not spot else f"{spot}편입니다")
-        desc = (f"아이 학교를 고르면 이번 주 AI {n_models}곳이 이름 부른 학원까지 걷는 길의 사고 위험 구간을 50m 단위로 보여 주고, 걸을 때는 30m 앞에서 휴대폰이 말로 알립니다. "
+        desc = (f"아이 학교를 고르면 이번 주 AI {n_models}곳이 이름 부른 학원까지, 정문에서 걷는 길을 그림으로 보여 주고 몇 걸음 돌아가면 위험 구간이 얼마나 줄어드는지 알려 줍니다. "
                 f"{told}. {walks}.")
         line3 = f"AI 답 {n:,}편에 ‘횡단보도’는 " + ("한 번도 없습니다" if not spot else f"{spot}편에만 나옵니다")
     else:
-        desc = (f"아이 학교를 고르면 이번 주 AI {n_models}곳이 이름 부른 학원까지 걷는 길을 50m 단위로 보여 주고, 걸을 때는 위험 구간 30m 앞에서 휴대폰이 말로 알립니다. {walks}.")
+        desc = (f"아이 학교를 고르면 이번 주 AI {n_models}곳이 이름 부른 학원까지, 정문에서 걷는 길을 그림으로 보여 주고 몇 걸음 돌아가면 위험 구간이 얼마나 줄어드는지 알려 줍니다. {walks}.")
         line3 = walks.replace("사고 위험", "위험")
-    return title, desc, [SITE_NAME, "AI가 추천한 학원까지, 아이가 걷는 길", line3]
+    return title, desc, [SITE_NAME, "AI가 추천한 학원까지, 아이가 몇 걸음 돌아가면 덜 위험한지 찾아 줍니다", line3]
 
 
 def regions_index(n):

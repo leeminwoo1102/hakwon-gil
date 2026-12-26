@@ -18,12 +18,16 @@
   - 끝까지 걸으면                            그 길의 ‘아이와 같이 걸어 봤다’에 표시되고(학원 화면의 체크), 걷던 길을 기기에 기억한다
   - 다시 온 사람의 첫 화면                    저장한 학교의 이번 주 변화와 걷던 길(‘다시 걷기’)이 학교 찾기보다 위에 나온다
   - 이번 주 자료에서 빠진 학원                걷기 시작할 때 그 길을 기기에 기억한다 → 그 학원이 AI 답에서 빠져 자료가 없어도 기억해 둔 길로 안내한다
-  - 첫 화면의 ‘이 길 미리 걸어 보기’           누르기 전에는 길 자료를 받지 않고 미리 그린 띠만 보인다 → 누르면 그 자리에서 끝까지 따라가며 같은 알림과 말이 나온다
+  - 첫 화면의 길바닥 그림                     길의 좌표가 HTML 안에 있어 따로 받지 않는다 · 화면을 내리면 아이가 그 자리로 걷고 붉은 구간에서 판이 빨개지며 진동한다
+                                             · 390×844 첫 화면에 첫 붉은 구간이 보인다 · 갈림목의 이름표를 누르면 돌아가는 길로 옮겨 간다
+  - 첫 화면의 ‘미리 걷기’                     누르면 정문에서 학원까지 화면이 따라 내려가며 같은 알림과 말이 나온다 · 말하는 동안에는 걸음을 멈춘다
+  - 학원 화면의 길바닥 그림                   학교마다 그림이 있고 가장 가까운 학교의 길만 펼쳐져 있다 · 주소의 #s-학교 로 들어오면 그 길이 펼쳐진다 · 펼친 그림에서 화면을 내리면 아이가 걷는다
+  - 신호 없는 횡단보도 앞 알림                붉은 구간 밖에 신호 없는 횡단보도가 있는 길을 골라 미리 보기로 따라가면, 그 앞에서 노란 판 ‘신호 없는 횡단보도’와 읽는 문장이 나온다
   - 휴대폰 화면                              390px·360px 에서 가로 넘침 없음, 누르는 것 44px 이상
   - 스크립트 오류 0건                         같이 걷기 화면과, 같은 app.js 를 쓰는 첫 화면·계산 방법·학교·학원 화면에서
 브라우저가 없으면 건너뛴다(종료 코드 0).
 """
-import argparse, datetime, functools, http.server, json, math, os, pathlib, re, sys, tempfile, threading, time
+import argparse, hashlib, datetime, functools, http.server, json, math, os, pathlib, re, sys, tempfile, threading, time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CHROME = [os.environ.get("CHROME", ""), "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"]
@@ -75,7 +79,9 @@ def walk(dist, pid, sid):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("--base", default="/hakwon-gil"); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument("--base", default="/hakwon-gil")
+    ap.add_argument("--shot", default="")      # 첫 화면의 길바닥 그림 윗부분을 이 파일로 찍어 둔다: 첫 화면의 공유 그림(site/share_image.py --home)에 넣는 그림
+    a = ap.parse_args()
     dist = ROOT / "dist"
     chrome = next((c for c in CHROME if c and os.path.exists(c)), None)
     try:
@@ -86,6 +92,20 @@ def main():
         print("go_check: 브라우저나 dist/go/ 가 없어 건너뜁니다"); return 0
     pid, sid = re.search(r'id="go" data-p="([^"]+)" data-s="([^"]*)"', (dist / "go/index.html").read_text(encoding="utf-8")).groups()
     W = walk(dist, pid, sid)
+    # 이번 주의 모든 길(work/routes.json)과 그 학원의 화면 번호: 학원 화면의 그림과 신호 없는 횡단보도 알림을 볼 길을 여기서 고른다
+    routes_all = json.load(open(ROOT / "work/routes.json", encoding="utf-8"))["places"]
+    for q in routes_all:      # 화면 번호는 site/render.py 와 같은 식(이름 주소 | 위도 | 경도 의 해시 앞 10자)
+        q["pid"] = hashlib.sha1(f"{q['venues'][0]['slug']}|{q['lat']}|{q['lon']}".encode()).hexdigest()[:10]; q["name"] = q["venues"][0]["name"]
+        q["pid"] = q["pid"] if (dist / f"data/p/{q['pid']}.json").exists() else ""
+    routes_all = [q for q in routes_all if q["pid"]]
+
+    def lv3(r, a, b):
+        """가장 짧은 길의 a~b m 사이에 위험 상위 3% 구간이 걸치는가(선분마다 True/False)."""
+        line = r["shortLine"]; kx = 111320 * math.cos(math.radians(line[0][1])); cum = 0.0; out = []
+        for p0, p1 in zip(line, line[1:]):
+            d = math.hypot((p1[0] - p0[0]) * kx, (p1[1] - p0[1]) * 110540)
+            out.append(max(p0[2], p1[2]) == 3 and cum < b and cum + d > a); cum += d
+        return out
     place_slug = json.load(open(dist / f"data/p/{pid}.json", encoding="utf-8"))["url"].rstrip("/").rsplit("/", 1)[1]      # 학원 화면 주소의 마지막 마디(이미 % 로 적혀 있다)
     base = serve(dist, a.base); rows = []; bad = 0
 
@@ -175,39 +195,103 @@ def main():
               f"{' → '.join(seen)} (위험 구간 {len(W['runs'])}곳)")
         check("말로 알림을 끄면", pg.evaluate("window.__said.length") == 0 and pg.evaluate("localStorage.getItem('hg.say')") == "false", "미리 보기 동안 읽은 문장 0개 · 끈 것을 기기에 기억")
         ctx.close()
-        # ---- 3-2. 첫 화면의 ‘이 길 미리 걸어 보기’: 누를 때 길을 읽고, 그 자리에서 끝까지 따라간다
-        ctx = b.new_context(viewport={"width": 390, "height": 844}); ctx.add_init_script(SPEECH)
+        # ---- 3-2. 첫 화면의 길바닥 그림(app.js 7): 그림을 움직이는 값이 HTML 안에 있어 따로 받지 않는다. 화면을 내리면 아이가 걷고, ‘미리 걷기’를 누르면 끝까지 따라간다
+        SCENE = """(sel) => { const s = document.querySelector(sel), k = s.querySelector('.kid'), b = s.querySelector('.board'), st = s.nextElementSibling;
+          return {kind: b.className.replace('board ', ''), now: b.querySelector('b').innerText, sub: b.querySelector('span').innerText, state: st ? st.innerText : '',
+                  top: parseFloat(k.style.top), left: parseFloat(k.style.left), tag: k.querySelector('b').innerText}; }"""
+        TO = """([sel, m]) => { const s = document.querySelector(sel + ' .sheet'), r = s.getBoundingClientRect(), R = JSON.parse(document.querySelector(sel).dataset.road), k = r.width / R.w;
+          window.scrollTo(0, r.top + scrollY + (R.y0 + (R.y1 - R.y0) * m / R.short.len) * k - innerHeight * 0.46); }"""      # 가장 짧은 길의 m 지점을 화면 가운데쯤(46%)에 놓는다
+        ctx = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True); ctx.add_init_script(SPEECH)
+        ctx.add_init_script("window.__buzz = []; navigator.vibrate = function (p) { window.__buzz.push(p); return true; };")
         pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
-        got = []; pg.on("request", lambda r: got.append(r.url) if "/data/p/" in r.url else None)
+        got = []; pg.on("request", lambda r: got.append(r.url) if "/data/" in r.url else None)
         pg.goto(f"{base}/", wait_until="load"); pg.wait_for_timeout(600)
-        before = {"req": len(got), "segs": pg.locator("#goRoad i").count(), "idle": pg.inner_text("#goNow")}
-        pg.click("#goDemo"); seen = []
+        road = json.loads(pg.get_attribute("#scene", "data-road")); hots = road["short"]["hot"]
+        first = pg.evaluate("""() => { const hot = [...document.querySelectorAll('#scene .rp-hot')].map(e => e.getBoundingClientRect().top), b = document.querySelector('#scene .board').getBoundingClientRect();
+          return {hot: hot.length, firstHot: Math.round(Math.min(...hot)), boardTop: Math.round(b.top), desc: (document.querySelector('#scene desc') || {textContent: ''}).textContent,
+                  verdict: (document.querySelector('.trip .verdict') || {innerText: ''}).innerText.replace(/\\s+/g, " ")}; }""")
+        before = pg.evaluate(SCENE, "#scene")
+        # 화면을 내려 첫 붉은 구간 한가운데를 화면 가운데쯤에 놓는다 → 아이가 그 자리에 서고 글판이 빨갛게, 진동 한 번
+        pg.evaluate(TO, ["#scene", sum(hots[0]) / 2 if hots else 0]); pg.wait_for_timeout(400)
+        hot = pg.evaluate(SCENE, "#scene"); buzz = pg.evaluate("window.__buzz.length")
+        check("첫 화면: 화면을 내리면 아이가 걷는다", len(hots) == len(W["runs"]) and first["hot"] >= len(hots) and W["school"] in first["desc"] and W["name"] in first["desc"]
+              and "아이가 걷습니다" in before["now"] and before["tag"] == "" and bool(first["verdict"])
+              and (not hots or (hot["kind"] == "hot" and hot["tag"] == "위험 구간" and hot["top"] > before["top"] + 5 and buzz >= 1)) and not got,
+              f"자료 요청 {len(got)}건(그림과 값이 HTML 안에 있음) · 큰 글자 ‘{first['verdict']}’ · 그림의 붉은 구간 {first['hot']}곳 · 처음 ‘{before['now']}’ → 첫 붉은 구간에 서면 ‘{hot['now']}’, 아이 뒤 ‘{hot['tag']}’, 진동 {buzz}번")
+        check("첫 화면: 390×844 에서 첫 붉은 구간이 보인다", (not hots) or first["firstHot"] < first["boardTop"] - 20, f"첫 붉은 구간 위 {first['firstHot']}px · 아래 글판 위 {first['boardTop']}px")
+        if road.get("safe"):      # 갈림목의 이름표를 누르면 아이가 그 길로 옮겨 간다
+            pg.click("#scene .plate[data-r=safe]"); pg.wait_for_timeout(300); k2 = pg.evaluate(SCENE, "#scene")
+            pg.evaluate("window.scrollTo(0, 0)"); pg.wait_for_timeout(300); idle2 = pg.evaluate(SCENE, "#scene")["sub"]
+            pg.click("#scene .plate[data-r=short]"); pg.wait_for_timeout(300)
+            check("첫 화면: 돌아가는 길 고르기", k2["left"] > hot["left"] + 10 and "돌아가는 길" in idle2 and pg.get_attribute("#scene .plate[data-r=short]", "aria-pressed") == "true",
+                  f"아이의 자리(왼쪽에서) {hot['left']}% → {k2['left']}% · 글판 ‘{idle2}’")
+        pg.evaluate("window.scrollTo(0, 0); window.__said.length = 0"); pg.wait_for_timeout(300)
+        pg.click("#scene [data-walk]"); seen = []; y0 = pg.evaluate("scrollY")
         limit = time.time() + max(120, 4 * W["total"] / 9.6)
         while time.time() < limit:
-            g = pg.evaluate(BOARD)
+            g = pg.evaluate(SCENE, "#scene")
             if not seen or seen[-1] != g["kind"]:
                 seen.append(g["kind"])
             if g["kind"] == "done":
                 break
-            pg.wait_for_timeout(150)
-        said = pg.evaluate("window.__said"); state = pg.inner_text("#goState")
-        check("첫 화면의 ‘이 길 미리 걸어 보기’", before["req"] == 0 and before["segs"] >= 3 and len(got) == 1 and seen[-1] == "done" and seen.count("hot") == len(W["runs"])
-              and "near" in seen and any("미터 앞부터 사고 위험 구간입니다" in t for t in said) and any("도착했습니다" in t for t in said) and "미리 보기가 끝났습니다" in state
-              and pg.locator("#goRoad i").count() == before["segs"],
-              f"누르기 전: 길 자료 요청 {before['req']}건, 미리 그린 띠 {before['segs']}칸, ‘{before['idle']}’ → 누른 뒤: 요청 {len(got)}건, {' → '.join(seen)} · 읽은 문장 {len(said)}개, 첫 알림 ‘{next((t for t in said if '앞부터' in t), '')}’ · {state}")
+            pg.wait_for_timeout(120)
+        said = pg.evaluate("window.__said"); state = pg.evaluate(SCENE, "#scene")["state"]; y1 = pg.evaluate("scrollY")
+        check("첫 화면의 ‘미리 걷기’", not got and seen[-1] == "done" and seen.count("hot") == len(hots) and (not hots or "near" in seen)
+              and (not hots or any("미터 앞부터 사고 위험 구간입니다" in t for t in said)) and any("도착했습니다" in t for t in said) and "도착했습니다" in state and y1 > y0 + 300
+              and (not road.get("safe") or "돌아가는 길로 다시 걷기" in state),
+              f"자료 요청 {len(got)}건 · {' → '.join(seen)} · 화면이 따라 내려감 {y0}px → {y1}px · 읽은 문장 {len(said)}개, 첫 알림 ‘{next((t for t in said if '앞부터' in t), '')}’ · {state}")
         ctx.close()
-        # ---- 3-3. 알림을 말하는 동안에는 미리 보기의 걸음이 멈춘다 (빠르게 따라가도 문장이 다음 알림에 잘리지 않게)
+        # ---- 3-3. 알림을 말하는 동안에는 미리 걷기의 걸음이 멈춘다 (빠르게 따라가도 문장이 다음 알림에 잘리지 않게)
         ctx = b.new_context(viewport={"width": 390, "height": 844})
         ctx.add_init_script("""window.__said = []; window.__talk = false; window.SpeechSynthesisUtterance = function (t) { this.text = t; };
           Object.defineProperty(window, 'speechSynthesis', { value: { speak: u => window.__said.push(u.text), cancel() {}, get speaking() { return window.__talk; } }, configurable: true });""")
         pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.goto(f"{base}/", wait_until="load"); pg.wait_for_timeout(600)
-        pg.click("#goDemo"); pg.wait_for_function("document.querySelector('#goRoad .me') && parseFloat(document.querySelector('#goRoad .me').style.left) > 1", timeout=15000)
-        at = lambda: pg.evaluate("parseFloat(document.querySelector('#goRoad .me').style.left)")
+        at = lambda: pg.evaluate("parseFloat(document.querySelector('#scene .kid').style.top)")
+        a0 = at(); pg.click("#scene [data-walk]"); pg.wait_for_function(f"parseFloat(document.querySelector('#scene .kid').style.top) > {a0} + 0.5", timeout=15000)
         pg.evaluate("window.__talk = true"); pg.wait_for_timeout(250); a1 = at(); pg.wait_for_timeout(700); a2 = at()
         pg.evaluate("window.__talk = false"); pg.wait_for_timeout(700); a3 = at()
-        check("말하는 동안에는 걸음을 멈춤", a1 == a2 and a3 > a2, f"말하는 0.7초 동안 길 위의 자리 {a1}% → {a2}% (그대로), 말이 끝난 뒤 0.7초 {a3}%")
+        check("말하는 동안에는 걸음을 멈춤", a1 == a2 and a3 > a2, f"말하는 0.7초 동안 그림 위의 자리 {a1}% → {a2}% (그대로), 말이 끝난 뒤 0.7초 {a3}%")
         ctx.close()
+        # ---- 3-4. 학원 화면: 학교마다 같은 그림이 있다. 가장 가까운 학교의 길만 펼쳐져 있고, 주소의 #s-학교 로 들어오면 그 길이 펼쳐지며, 펼친 그림에서 화면을 내리면 아이가 걷는다
+        many = next(((q, len(q["routes"])) for q in routes_all if len(q["routes"]) >= 2 and any("safe" in r for r in q["routes"][1:])), None)
+        if many:
+            q, n = many; far = next(r for r in q["routes"][1:] if "safe" in r)["school"]
+            slug = json.load(open(dist / f"data/p/{q['pid']}.json", encoding="utf-8"))["url"].rstrip("/").rsplit("/", 1)[1]
+            ctx = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True); ctx.add_init_script(SPEECH)
+            pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
+            pg.goto(f"{base}/e/{slug}/", wait_until="load"); pg.wait_for_timeout(500)
+            opened = pg.evaluate("[...document.querySelectorAll('details.walk')].map(d => d.open)")
+            pg.goto(f"{base}/e/{slug}/#s-{far}", wait_until="load"); pg.wait_for_timeout(600)
+            sel = f"#s-{far} .scene"
+            unfolded = pg.evaluate(f"document.getElementById('s-{far}').open"); k0 = pg.evaluate(SCENE, sel)
+            R2 = json.loads(pg.get_attribute(sel, "data-road"))
+            pg.evaluate(TO, [sel, R2["short"]["len"] * 0.6]); pg.wait_for_timeout(400); k1 = pg.evaluate(SCENE, sel)
+            line = pg.inner_text(f"#s-{far} summary .vl")
+            check("학원 화면의 길바닥 그림", len(opened) == n and opened[0] and not any(opened[1:]) and unfolded and k1["top"] > k0["top"] + 5 and k1["kind"] != "idle" and ("돌아가면" in line or "길만 바꾸면" in line),
+                  f"학교 {n}곳의 길 가운데 처음에는 첫 길만 펼침 → 주소 #s-{far} 로 열면 그 길이 펼쳐짐: ‘{line}’ · 화면을 내리면 아이 자리 {k0['top']}% → {k1['top']}%, 글판 ‘{k1['now']}’")
+            ctx.close()
+        # ---- 3-5. 신호 없는 횡단보도 앞 알림: 붉은 구간 밖에 신호 없는 횡단보도가 있는 길을 골라, 같이 걷기 화면의 미리 보기로 끝까지 따라간다
+        xr = next(((q, r) for q in routes_all for r in q["routes"] if 150 <= r["short"]["len"] <= 450 and not r.get("round")
+                   and any(not x[2] and x[1] <= 30 and x[0] > 40 and not any(lv3(r, x[0] - 20, x[0] + x[1])) for x in r.get("shortX", []))), None)
+        if xr:
+            q, r = xr
+            ctx = b.new_context(viewport={"width": 390, "height": 844}); ctx.add_init_script(SPEECH)
+            pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
+            pg.goto(f"{base}/go/?p={q['pid']}&s={r['school']}"); pg.wait_for_selector("#goDemo:not([disabled])", timeout=20000)
+            pg.click("#goDemo"); seen = []
+            limit = time.time() + max(120, 4 * r["short"]["len"] / 9.6)
+            while time.time() < limit:
+                g = pg.evaluate(BOARD)
+                if not seen or seen[-1][0] != g["kind"]:
+                    seen.append((g["kind"], g["now"]))
+                if g["kind"] == "done":
+                    break
+                pg.wait_for_timeout(100)
+            said = pg.evaluate("window.__said")
+            check("신호 없는 횡단보도 앞 알림", any(k == "cross" for k, _ in seen) and any("신호 없는 횡단보도입니다" in t for t in said) and seen[-1][0] == "done",
+                  f"{r['schoolName']} → {q['name']}({r['short']['len']}m, 신호 없는 횡단보도 {r['short']['unsig']}번): {' → '.join(k for k, _ in seen)} · 글판 ‘{next((t for k, t in seen if k == 'cross'), '')}’ · 읽은 문장 ‘{next((t for t in said if '횡단보도' in t), '')}’")
+            ctx.close()
         # ---- 4. 없는 학원
         ctx = b.new_context(viewport={"width": 390, "height": 844}); pg = ctx.new_page()
         pg.goto(f"{base}/go/?p=nope&s=nope"); pg.wait_for_selector("#goRetry", timeout=20000)
@@ -228,15 +312,22 @@ def main():
         # ---- 5. 이 화면의 스크립트가 다른 화면에서 오류를 내지 않는다 (app.js 는 모든 화면이 같이 쓴다)
         ctx = b.new_context(viewport={"width": 390, "height": 844}); pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
         home = (dist / "index.html").read_text(encoding="utf-8")
-        others = ["/", "/about/", "/spots/", "/r/", "/c/"] + [u[len(a.base):] for u in re.findall(r'<h3><a href="([^"]+)">', home)[:1]] \
+        others = ["/", "/about/", "/spots/", "/r/", "/c/"] + [u[len(a.base):] for u in re.findall(r'href="([^"#]*/s/[^"#]+/)"', home)[:1]] \
             + [u[len(a.base):].split("#")[0] for u in re.findall(r'data-url="([^"]+)"', home)[:1]]
         for u in others:
             pg.goto(base + u, wait_until="load"); pg.wait_for_timeout(500)
         ctx.close()
         check("스크립트 오류", not errs, f"{len(errs)}건 (같이 걷기와 다른 화면 {len(others)}곳)")
+        if a.shot:      # 첫 화면의 길바닥 그림 윗부분(정문, 길바닥 글자, 갈림목, 첫 붉은 구간): 화면에 그려진 그대로 두 배 크기로
+            ctx = b.new_context(viewport={"width": 390, "height": 1500}, device_scale_factor=2, locale="ko-KR"); pg = ctx.new_page()
+            pg.goto(f"{base}/", wait_until="load"); pg.evaluate("document.fonts.ready"); pg.wait_for_timeout(600)
+            box = pg.locator("#scene .sheet").bounding_box()
+            pathlib.Path(a.shot).parent.mkdir(parents=True, exist_ok=True)
+            pg.screenshot(path=a.shot, clip={"x": box["x"] - 14, "y": box["y"], "width": box["width"] + 14, "height": min(box["height"], 540)})      # 왼쪽 14px: 눈금의 걸음 수가 그림 밖으로 조금 나온다
+            ctx.close()
         b.close()
 
-    out = ["# 같이 걷기(/go/)와 첫 화면의 ‘미리 걸어 보기’ 자동 점검", "",
+    out = ["# 같이 걷기(/go/)와 첫 화면의 길바닥 그림 자동 점검", "",
            f"`python tests/go_check.py` 가 {datetime.date.today()} 에 만든 화면(dist/go/)을 Chrome 390×844 에 띄우고, 가짜 위치를 길 위에 놓아 가며 본 결과입니다. 배포 전에 GitHub Actions 에서도 같은 점검이 돕니다(어기면 배포하지 않음). "
            f"본 길: {W['school']} 정문 → {W['name']} (`/go/?p={pid}&s={sid}`), {W['len']}m, 위험 상위 3% 구간 {len(W['runs'])}곳.", "",
            "| 본 것 | 결과 | 값 |", "|---|---|---|"] + rows

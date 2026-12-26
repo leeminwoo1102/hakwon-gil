@@ -102,7 +102,7 @@ def main():
         pg.on("request", lambda r: got.append(r.url) if "/data/" in r.url else None)
         pg.goto(f"{base}/", wait_until="load"); pg.wait_for_timeout(500)
         hint = pg.inner_text("#findState")
-        check("처음 화면", "두 글자" in hint and "붙여 넣으면" in hint and not got, f"‘{hint}’ · 누르기 전 목록 요청 {len(got)}건")
+        check("처음 화면", "두 글자" in hint and "붙여 넣어도" in hint and not got, f"‘{hint}’ · 누르기 전 목록 요청 {len(got)}건")
 
         def ask(text):
             pg.fill("#q", text); pg.wait_for_function("document.querySelector('#findState').innerText.indexOf('불러오는 중') < 0", timeout=15000); pg.wait_for_timeout(250)

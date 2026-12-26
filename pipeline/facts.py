@@ -136,6 +136,13 @@ def main():
          "medianLen": int(np.median([r["short"]["len"] for r in walks])) if walks else 0,
          "saferExtraMedian": int(np.median([r["safe"]["len"] - r["short"]["len"] for r in walks if "safe" in r])) if walks else 0,
          "saferCutsL3Median": int(np.median([r["short"]["l3"] - r["safe"]["l3"] for r in walks if "safe" in r])) if walks else 0}
+    # 돌아가면 위험 상위 3% 구간이 줄어드는 길(routes.py 의 gain 1): 몇 개인지, 얼마나 더 걷고(중앙값) 얼마나 줄어드는지(중앙값), 아예 없어지는 길은 몇 개인지
+    cut = [r for r in walks if r.get("gain") == 1]
+    zero = [r for r in cut if r["safe"]["l3"] == 0]
+    w.update(cutHot=len(cut), cutHotExtraMedian=int(np.median([max(0, r["safe"]["len"] - r["short"]["len"]) for r in cut])) if cut else 0,
+             cutHotMedian=int(np.median([r["short"]["l3"] - r["safe"]["l3"] for r in cut])) if cut else 0,
+             cutHotZero=len(zero), cutHotZeroExtraMedian=int(np.median([max(0, r["safe"]["len"] - r["short"]["len"]) for r in zero])) if zero else 0,
+             lessUnsig=sum(1 for r in walks if r.get("gain") == 2), lessWarm=sum(1 for r in walks if r.get("gain") == 3))
     a = agg["all"]
     p1, n1, p2, n2 = a["top3"] / max(1, a["located"]), a["located"], a["baseTop3"] / max(1, a["base"]), a["base"]
     pp = (a["top3"] + a["baseTop3"]) / max(1, n1 + n2)

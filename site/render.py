@@ -10,7 +10,8 @@ import numpy as np
 import page_meta as M
 import typecut
 import critical
-from sketch import sketch, strip, mini, band, fan, advice, hots
+from sketch import sketch, mini, fan, advice, hots
+import roadpaint
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 from markupsafe import Markup
 from pyproj import Transformer
@@ -20,8 +21,10 @@ DIST = ROOT / "dist"
 SITE = os.environ.get("SITE_URL", "https://example.github.io/hakwon-gil").rstrip("/")
 BASE = os.environ.get("BASE_PATH", "/" + SITE.split("/", 3)[3] if SITE.count("/") > 2 else "").rstrip("/")
 GR = "https://www.genrank.com/ko-kr"
-VIDEO, VIDEO_LEN = "https://youtu.be/srdOtGeLd-o", "46초"      # 시연 영상(세로). 원본 파일은 저장소에 두지 않는다
-VIDEO_FULL, VIDEO_FULL_LEN = "https://youtu.be/fc6cQzbu978", "1분 9초"      # 학교 화면, 3D 지도, 먼저 고칠 자리까지 본 앞선 영상(가로)
+REPO = os.environ.get("REPO_URL", "https://github.com/leeminwoo1102/hakwon-gil").rstrip("/")      # 코드가 있는 곳. 화면 맨 아래에서 잇는다(틀린 길을 알리는 이슈도 여기로). 워크플로가 그 저장소의 주소를 넣어 준다
+VIDEO, VIDEO_LEN = "https://youtu.be/wQIivo-a1j4", "38초"      # 시연 영상(세로): 아이가 걷는 장면으로 시작한다. 원본 파일은 저장소에 두지 않는다. 첫 화면의 영상 칸 그림은 site/assets/film.jpg(이 영상의 첫 장면)
+VIDEO_PREV, VIDEO_PREV_LEN = "https://youtu.be/srdOtGeLd-o", "46초"      # 앞선 영상(세로, 첫 화면을 바꾸기 전): 붙여 넣은 AI 답을 걷는 길로 다시 줄 세우기, 로드뷰
+VIDEO_FULL, VIDEO_FULL_LEN = "https://youtu.be/fc6cQzbu978", "1분 9초"      # 앞선 영상(가로): 학교 화면, 3D 지도, 먼저 고칠 자리
 LEVEL = M.LEVEL
 SIDO_SHORT = {"서울특별시": "서울", "부산광역시": "부산", "대구광역시": "대구", "인천광역시": "인천", "광주광역시": "광주",
               "대전광역시": "대전", "울산광역시": "울산", "세종특별자치시": "세종", "경기도": "경기", "강원특별자치도": "강원",
@@ -186,8 +189,11 @@ def main():
                                  key=lambda t: (-t[1], t[0]))} for v in p["venues"]]
         p["steady"] = len({m for v in p["venues"] for m, k in v.get("w4", {}).items() if k[1] == 4 and k[0] == 4 and m in v["models"]})
         for r in p["routes"]:
-            r["svg"] = sketch(p, r); r["strip"] = strip(p, r); r["tips"] = advice(r); r["hot"] = hots(p, r)
+            r["svg"] = sketch(p, r); r["tips"] = advice(r); r["hot"] = hots(p, r)
             r["schoolUrl"] = f"{BASE}/s/{r['school']}/"
+            # 길바닥 그림(site/roadpaint.py): 학원 페이지의 학교마다 하나. 그림 안의 이름표·눈금과 겹치지 않게 그림마다 다른 id 를 준다
+            r["road"] = roadpaint.paint(p, r, school_url=r["schoolUrl"], ai=len(ms), uid=f'rp-{r["school"]}')
+            r["road"]["svg"] = Markup(r["road"]["svg"])
         places.append(p)
     by_pid = {p["pid"]: p for p in places}
     by_key = {p["key"]: p for p in places}
@@ -211,7 +217,7 @@ def main():
     env.filters["urldecode"] = lambda s: __import__("urllib.parse").parse.unquote(s)
     nxt = datetime.date.fromisoformat(week) + datetime.timedelta(days=8)      # 새 주 측정이 이 사이트에 들어오는 날 무렵
     env.globals.update(nextUpdate=f"{nxt.month}월 {nxt.day}일")
-    env.globals.update(video=VIDEO, videoLen=VIDEO_LEN, videoFull=VIDEO_FULL, videoFullLen=VIDEO_FULL_LEN, base=BASE, site=SITE, GR=GR, week=week, weekLabel=week_label(week), LEVEL=LEVEL, uq=uq, pct=pct,
+    env.globals.update(repo=REPO, video=VIDEO, videoLen=VIDEO_LEN, videoPrev=VIDEO_PREV, videoPrevLen=VIDEO_PREV_LEN, videoFull=VIDEO_FULL, videoFullLen=VIDEO_FULL_LEN, base=BASE, site=SITE, GR=GR, week=week, weekLabel=week_label(week), LEVEL=LEVEL, uq=uq, pct=pct,
                        models=models, nModels=len(models), built=datetime.date.today().isoformat())
     if SAID:
         q_text0 = {q["slug"]: q["text"] for q in snap["questions"]}
@@ -223,7 +229,7 @@ def main():
         SAID["q"] = {s: dict(zip(["answers"] + SAID["kinds"], v)) for s, v in SAID["byQuestion"].items()}
     env.globals.update(said=SAID)
     css = (ROOT / "site/assets/style.css").read_text(encoding="utf-8")
-    env.globals.update(cssFirst=Markup(critical.first_screen(css)), cssText=Markup(critical.plain(css)))   # 첫 화면과 같이 걷기 화면은 HTML 안에 넣는다: 머리에 첫 화면 규칙, 끝에 전체 (base.html, critical.py)
+    env.globals.update(cssFirst={p: Markup(critical.first_screen(css, p)) for p in ("/", "/go/")}, cssText=Markup(critical.plain(css)))   # 첫 화면과 같이 걷기 화면은 HTML 안에 넣는다: 머리에 첫 화면 규칙, 끝에 전체 (base.html, critical.py)
     keep = ROOT / "work/_og_keep"
     if (DIST / "og").exists() and os.environ.get("KEEP_OG"):
         shutil.move(str(DIST / "og"), str(keep))
@@ -269,6 +275,9 @@ def main():
     W = F["walks"]; A = F["groups"]["all"]
     head = {"walks": W["n"], "through": pct(W["through3"], W["n"]), "unsig": pct(W["unsig"], W["n"]),
             "hasSafer": W["hasSafer"], "extra": W["saferExtraMedian"], "cut": W["saferCutsL3Median"],
+            # 위험 구간을 지나는 길 가운데, 돌아가면 그 구간이 줄어드는 길(pipeline/routes.py 의 gain 1): 몇 개, 더 걷는 거리와 줄어드는 구간의 중앙값, 아예 없어지는 길
+            "throughN": W["through3"], "cutN": W.get("cutHot", 0), "cutShare": pct(W.get("cutHot", 0), W["through3"]),
+            "cutExtra": W.get("cutHotExtraMedian", 0), "cutM": W.get("cutHotMedian", 0), "cutZero": W.get("cutHotZero", 0),
             # named·locatedNames 는 이름 수(부른 이름의 몇 %에 위치를 붙였나), located 는 곳 수(한 질문에서 여러 이름으로 불린 같은 곳은 한 번)
             "named": A["named"], "located": A["located"], "locatedNames": A.get("locatedNames", A["located"]), "locatedPct": pct(A.get("locatedNames", A["located"]), A["named"]),
             "top3": pct(A["top3"], A["located"]), "baseTop3": pct(A["baseTop3"], A["base"]), "base": A["base"],
@@ -300,7 +309,11 @@ def main():
                    "cells": p.get("cells", []),
                    "routes": [{"school": r["school"], "name": r["schoolName"], "short": r["shortLine"],
                                "safe": r.get("safeLine"), "m": [r["short"], r.get("safe")],
-                               "crow": r.get("crow", 0), "round": bool(r.get("round"))} for r in p["routes"]],
+                               "crow": r.get("crow", 0), "round": bool(r.get("round")),
+                               # 횡단보도의 자리 [정문에서 m, 건너는 길이 m, 신호 1/0]: 같이 걷기 화면이 신호 없는 횡단보도 앞에서 알리는 데 쓴다
+                               "x": [r.get("shortX", []), r.get("safeX")],
+                               # 그 길의 한 줄(몇 걸음 돌아가면 무엇이 줄어드는지): GROV-3D 화면과 같이 걷기 화면이 그림과 같은 말로 시작한다
+                               "v": r["road"]["v"]["line"]} for r in p["routes"]],
                    # 아래는 GROV-3D 화면(view3d/overlay.js)이 읽는 부분: GenRank.com 주간 측정과 원본 링크
                    "week": week, "url": p["url"], "leaf": "·".join(p["leaves"]), "region": p["regionLabel"],
                    "qs": [{"q": q["slug"], "text": q["text"], "brand": q["eslug"], "w4": q["w4"]} for q in p["qs"]]},
@@ -308,7 +321,7 @@ def main():
         best = min(p["routes"], key=lambda r: r["short"]["len"]) if p["routes"] else None
         emit(f"/e/{p['slug']}/", "place.html", M.place(p, best),
              [("학원 가는 길", "/"), (p["regionLabel"], f"/r/{p['region']}/"), (p["name"], f"/e/{uq(p['slug'])}/")],
-             art=og_walks([(p, best)]) if best else None, p=p, qs=p["qs"], region=regions[p["region"]])
+             art=dict(og_walks([(p, best)]), calm=not best["short"]["l3"]) if best else None, p=p, qs=p["qs"], region=regions[p["region"]])      # calm: 위험 구간을 지나지 않는 길의 한 줄은 빨강으로 적지 않는다
 
     # GROV-3D 전국 화면의 점: [학원 id, 이름, 위도, 경도, 이번 주에 부른 AI 수, 종목, 가장 가까운 학교 id]
     json.dump({"week": week, "places": [[p["pid"], p["name"], p["lat"], p["lon"], len(p["models"]), "·".join(p["leaves"]),
@@ -345,13 +358,17 @@ def main():
         beyond = sum(1 for p, r in lst if r["crow"] >= F["zone"]["m"])      # 정문에서 직선 300m 밖에 있는 학원 수
         zs = F.get("zoneSchools", {}).get(sid)                              # [300m 안 길 m, 그중 상위 3% m, 밖 길 m, 그중 상위 3% m]
         near_p, near_r = lst[0]
+        # 위험 구간을 지나는 길 가운데 돌아가면 그 구간이 줄어드는 길(그 길의 한 줄이 ‘위험 구간’으로 시작하는 것)과, 그중 가장 많이 줄어드는 길
+        cuts = [(p, r) for p, r in lst if r["short"]["l3"] > 0 and r["road"]["v"]["kind"] == "detour" and r["road"]["v"].get("why") == 1]
+        shown = [t for t in cuts if not t[0].get("adult")]
+        best = max(shown, key=lambda t: (t[1]["short"]["l3"] - t[1]["safe"]["l3"], -t[1]["road"]["v"]["extra"])) if shown and len(lst) > 1 else None
         (DIST / f"s/{sid}").mkdir(parents=True, exist_ok=True)
         (DIST / f"s/{sid}/next.ics").write_bytes(next_ics(sid, meta["name"], nxt, week))
         emit(f"/s/{sid}/", "school.html",
              M.school(meta["name"], school_where(meta["address"]) or regions[reg]["label"], len(lst), hot,
-                      f"{near_p['name']}({near_r['short']['min']}분)", beyond),
+                      f"{near_p['name']}({near_r['short']['min']}분)", beyond, len(cuts)),
              [("학원 가는 길", "/"), (regions[reg]["label"], f"/r/{reg}/"), (meta["name"], f"/s/{sid}/")],
-             art=og_walks([t for t in lst if not t[1].get("round")] or lst), s=meta, rows=lst, hot=hot, beyond=beyond, zs=zs, w=M.school_words(len(lst), hot, beyond, F["zone"]["m"]),
+             art=og_walks([t for t in lst if not t[1].get("round")] or lst), s=meta, rows=lst, hot=hot, beyond=beyond, zs=zs, w=M.school_words(len(lst), hot, beyond, F["zone"]["m"], len(cuts)), best=best,
              churnLine=M.churn_words(len(lst), sum(1 for p, _ in lst if p["new"]), sum(1 for p, _ in lst if p["steady"])), spots=sp, region=regions[reg], mini=mini, fan=fan([t for t in lst if not t[1].get("round")] or lst, sp["spots"][0] if sp and sp["spots"] else None), longest=max(r["short"]["len"] for _, r in lst), nNew=sum(1 for p, _ in lst if p["new"]), nSteady=sum(1 for p, _ in lst if p["steady"]),
              leafs=sorted({l for p, _ in lst for l in p["leaves"]}),
              askedOf=[m for m in models if any(m in p["models"] for p, _ in lst)])      # 이 학교 근처 학원을 이번 주 부른 AI
@@ -419,7 +436,7 @@ def main():
     #   AI 2곳 이상이 부른 태권도장·미술·음악학원, 상호명이 그대로 일치, 성인 대상 제외,
     #   걷는 길 350~700m(보행망이 끊겨 크게 도는 길 제외), 위험 상위 3% 구간이 두 군데 이상이고 길의 15~45%,
     #   첫 위험 구간이 정문에서 60m 넘게 떨어져 있어 ‘30m 앞’ 알림이 먼저 울리는 길,
-    #   90m 안쪽으로 돌면 그 구간이 줄고 신호 없는 횡단이 늘지 않는 길 가운데 (줄어드는 위험 구간 − 더 걷는 거리)가 가장 큰 것.
+    #   90m 안쪽으로 돌면 그 구간이 줄고 신호 없는 횡단보도가 늘지 않는 길 가운데 (줄어드는 위험 구간 − 더 걷는 거리)가 가장 큰 것.
     young = {"태권도장", "미술학원", "음악학원"}
 
     def hot_runs(line):
@@ -453,7 +470,13 @@ def main():
     def peers(c):
         p, r = c[3], c[4]
         return min(3, sum(1 for o in q_places.get(p["qs"][0]["slug"], []) if not o["adult"] and any(x["school"] == r["school"] and not x.get("round") for x in o["routes"]))) if r else 0
-    _, _, _, ex, exr = max(brief or cands, key=lambda t: (peers(t),) + t[:3])
+    ranked = sorted(brief or cands, key=lambda t: (peers(t),) + t[:3], reverse=True)
+    # 첫 화면의 길바닥 그림(site/roadpaint.py)은 갈림목 위쪽 빈 자리에 ‘몇 걸음 돌아가면’을 적는다. 순서가 앞선 길 열두 개 가운데, 그 자리가 있고
+    # 돌아가는 길에 위험 구간이 남지 않는 길을 먼저 고른다(없으면 맨 앞의 길 그대로)
+    def roomy(c):
+        return bool(c[4]) and "safe" in c[4] and roadpaint.paint(c[3], c[4])["room"]
+    top12 = ranked[:12]
+    _, _, _, ex, exr = next((c for c in top12 if roomy(c) and c[4]["safe"]["l3"] == 0), next((c for c in top12 if roomy(c)), ranked[0]))
     best_by_sido = {}
     for sid, lst in schools.items():
         lab = regions[lst[0][0]["region"]]["label"]
@@ -462,7 +485,6 @@ def main():
             best_by_sido[k] = {"id": sid, "name": sch_meta[sid]["name"], "where": lab, "n": len(lst)}
     quick = sorted(best_by_sido.values(), key=lambda q: -q["n"])[:6]
     gaps = [dict(g, label=regions[g["region"]]["label"]) for g in F.get("gaps", []) if g["region"] in regions]
-    exHot = hot_runs(exr["shortLine"]) if exr else 0
     # 첫 화면의 ‘AI에게 받은 답 예시 넣어 보기’: 이번 주 그 질문에 AI가 부른 학원 이름 셋으로 이 사이트가 지은 한 문장(실제 AI 답 글이 아니다).
     # 누르면 입력 칸에 들어가, 붙여 넣은 글에서 학원을 찾아 그 학교에서 걷는 길로 다시 줄 세우는 것을 글자를 치지 않고 볼 수 있다
     sample = ""
@@ -476,18 +498,26 @@ def main():
                 seen.add(k); names.append(p["name"])
         if len(names) >= 2:
             sample = f"{ask}으로는 {', '.join(names[:-1])}, {eul(names[-1])} 추천합니다."
-    emit("/", "home.html", M.home(head, len(models), SAID),
-         [("학원 가는 길", "/")], art={"photo": True}, ex=ex, exr=exr, exq=ex["qs"][0], exn=len(schools.get(exr["school"], [])) if exr else 0, exHot=exHot, exBand=band(ex, exr) if exr else "", sample=sample,
-         regs=reg_rows, quick=quick, newCount=sum(1 for p in places if p["new"]),
+    # 첫 화면의 장면: 이번 주 길을 길바닥 그림으로. 그림을 움직이는 값(road.meta)을 그림과 함께 HTML 에 넣는다. 학원 간판은 그 학원 페이지로 이어진다
+    road = None
+    if exr:
+        road = roadpaint.paint(ex, exr, school_url=exr["schoolUrl"], place_url=f'{ex["url"]}#s-{exr["school"]}', ai=len(ex["models"]))
+        road["svg"] = Markup(road["svg"])
+    facts_ctx = dict(
          z=F.get("z"), gaps=gaps,
          gapsMore=[g for g in gaps if g["gap"] > max(0, (head["top3"] or 0) - (head["baseTop3"] or 0))][:3] if (head["top3"] or 0) > (head["baseTop3"] or 0) else [],
          gapsRev=[g for g in gaps if g["gap"] < 0][-2:],
          byCount=F["byCount"], byModel=F["byModel"], trendZ=F["countTrendZ"], top=F["byCount"][-1], one=F["byCount"][0],
          strict={"rows": F["byCountOne"], "z": F["countTrendZOne"], "merged": F["merged"], "dir": leaning(F["byCountOne"], F["countTrendZOne"])["dir"]} if F.get("byCountOne") else None,   # 합친 이름을 빼고 다시 센 값
-         churn=F["churn"], sp=SP["stats"], spTop=SP["top"][0])
+         sp=SP["stats"], spTop=SP["top"][0])
+    emit("/", "home.html", M.home(head, len(models), SAID),
+         [("학원 가는 길", "/")], art={"scene": True, "cap": f'이번 주 길: {exr["schoolName"]} 정문 → {ex["name"]}' if exr else ""}, ex=ex, exr=exr, exq=ex["qs"][0], exn=len(schools.get(exr["school"], [])) if exr else 0, sample=sample,
+         road=road, cutSteps=roadpaint.steps_ko(head["cutExtra"]), nQuestions=len(snap["questions"]),
+         regs=reg_rows, quick=quick, newCount=sum(1 for p in places if p["new"]), churn=F["churn"], **facts_ctx)
     emit("/go/", "go.html", M.go(), [("학원 가는 길", "/"), ("같이 걷기", "/go/")], ex=ex, exr=exr)
     emit("/about/", "about.html", M.about(),
-         [("학원 가는 길", "/"), ("계산 방법", "/about/")], sp=SP["stats"], stats=json.load(open(ROOT / "work/venues.json", encoding="utf-8"))["stats"], merged=F.get("merged"))
+         [("학원 가는 길", "/"), ("계산 방법", "/about/")], stats=json.load(open(ROOT / "work/venues.json", encoding="utf-8"))["stats"], merged=F.get("merged"),
+         cutSteps=roadpaint.steps_ko(head["cutExtra"]), **facts_ctx)
 
     # ---- sitemap, robots, 404
     urls = "".join(f"<url><loc>{SITE}{quote(p)}</loc><lastmod>{week}</lastmod></url>" for p in pages + ["/3d/"])   # /3d/ 는 view3d/assemble.py 가 만든다

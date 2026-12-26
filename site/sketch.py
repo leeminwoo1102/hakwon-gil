@@ -1,14 +1,14 @@
 """길 하나를 그리고 말로 옮기는 함수들 (render.py 가 길마다 부른다).
 
-strip(place, route)   길 띠 그림: 정문에서 학원까지를 한 줄로 펴고 거리에 맞춰 위험 구간을 칠한다(상위 3% 빨강, 7% 주황, 20% 노랑).
-                      세로선은 정문에서 직선 300m(어린이보호구역 지정 기준 거리)를 넘는 지점. 가장 짧은 길과 돌아가는 길을 같은 자로 견준다.
-band(place, route)    ‘미리 걸어 보기’ 판의 길 띠(첫 화면): 스크립트가 길을 읽기 전부터 보이게 미리 그려 둔다. app.js 6 의 build() 와 같은 그림
+mini(place, route, longest)  학교 목록의 한 줄에 놓는 가는 길 띠: 정문에서 학원까지를 한 줄로 펴고 거리에 맞춰 위험 구간을 칠한다(상위 3% 빨강, 7% 주황, 20% 노랑).
+                      세로선은 정문에서 직선 300m(어린이보호구역 지정 기준 거리)를 넘는 지점. 한 학교의 줄은 모두 같은 자를 쓴다
+                      (학원 페이지와 첫 화면의 길 그림은 site/roadpaint.py 의 길바닥 그림이다)
 fan(rows, spot)       학교 한 곳에서 가는 길 전부를 한 장에(학교 화면 맨 위): 정문에서 학원마다 가는 가장 짧은 길, 그 길의 위험 상위 3% 구간, 300m 원,
                       길이 가장 많이 겹치는 칸. 동그라미는 아래 목록의 그 학원 줄로 가는 링크
 sketch(place, route)  약도 SVG: 위험 격자(상위 3% 빨간 빗금, 7% 주황 빗금), 가장 짧은 길(먹선), 그 길의 상위 3% 구간(빨간 굵은 선),
                       돌아가는 길(점선), 학교 정문(노란 네모), 학원(동그라미), 정문에서 300m 원, 100m 자
 hots(place, route)    가장 짧은 길의 위험 상위 3% 구간마다: 정문에서 몇 m 지점부터 몇 m인지, 그 가운데 자리의 좌표(로드뷰 링크에 쓴다)
-advice(route)         ‘이 길이라면 물어볼 것’: 그 길의 숫자(위험 구간 길이, 신호 없는 횡단 수, 보도 없는 구간, 돌아가면 줄어드는 양)로 만든 문장
+advice(route)         ‘이 길이라면 물어볼 것’: 그 길의 숫자(위험 구간 길이, 신호 없는 횡단보도 수, 보도 없는 구간, 돌아가면 줄어드는 양)로 만든 문장
 """
 import math
 
@@ -34,28 +34,6 @@ def _runs(line, kx, ky):
     return runs, cum, far
 
 
-def strip(place, route):
-    """HTML of the walk drawn as one straight band, to scale: where along the way the risky stretches are."""
-    kx = 111320.0 * math.cos(math.radians(place["lat"])); ky = 110540.0
-    lanes = [("가장 짧은 길", route["shortLine"], route["short"])]
-    if "safeLine" in route:
-        lanes.append(("돌아가는 길", route["safeLine"], route["safe"]))
-    made = [(name, m) + _runs(line, kx, ky) for name, line, m in lanes]
-    longest = max(x[3] for x in made) or 1.0
-    said = "; ".join(f"{name} {m['len']}m 가운데 위험 상위 3% 구간 {m['l3']}m" for name, m, *_ in made)
-    out = [f'<div class="strip" role="img" aria-label="{route["schoolName"]} 정문에서 {place["name"]}까지 한 줄로 편 길. {said}">']
-    for i, (name, m, runs, total, far) in enumerate(made):
-        segs = "".join(f'<i class="l{lv}" style="flex-grow:{max(1, round(d))}"></i>' for lv, d in runs)
-        mark = ""
-        if far is not None and total > 0 and far < total - 1:
-            at = 100 * far / total; side = ' class="l"' if at < 14 else ' class="r"' if at > 76 else ""
-            mark = f'<u{side} style="left:{at:.1f}%">{"<em>정문에서 300m</em>" if i == 0 else ""}</u>'
-        out.append(f'<div class="lane{" zl" if mark and i == 0 else ""}"><span class="ln">{name}</span><div class="track"><div class="road" style="--w:{total / longest:.3f}">{segs}{mark}</div>'
-                   f'<span class="end">{m["len"]}m</span></div></div>')
-    out.append('</div>')
-    return "".join(out)
-
-
 def mini(place, route, longest):
     """HTML of the shortest walk as one thin band for a list row. Every row of a school shares the scale (longest = the longest walk in the list),
     so the eye can compare distance and where the risky stretches fall without reading numbers."""
@@ -65,19 +43,6 @@ def mini(place, route, longest):
     mark = f'<u style="left:{100 * far / total:.1f}%"></u>' if far is not None and total > 0 and far < total - 1 else ""
     return (f'<span class="road mini" style="--w:{min(1.0, total / max(1.0, longest)):.3f}" role="img" '
             f'aria-label="가장 짧은 길 {route["short"]["len"]}m 가운데 위험 상위 3% 구간 {route["short"]["l3"]}m">{segs}{mark}</span>')
-
-
-def band(place, route):
-    """Inner HTML of the walk-along band for the shortest walk, drawn at build time: the first screen shows it before any script has read the walk.
-    Same marks as build() in app.js section 6: runs by risk level, the dashed line where the walk passes 300 m from the gate, the dot that walks."""
-    kx = 111320.0 * math.cos(math.radians(place["lat"])); ky = 110540.0
-    runs, total, far = _runs(route["shortLine"], kx, ky)
-    segs = "".join(f'<i class="l{lv}" style="flex-grow:{max(1, round(d))}"></i>' for lv, d in runs)
-    mark = ""
-    if far is not None and 1 < far < total - 1:
-        at = 100 * far / total
-        mark = f'<u class="{"l" if at < 14 else "r" if at > 76 else ""}" style="left:{at:.1f}%"><em>정문에서 300m</em></u>'
-    return segs + mark + '<b class="me" style="left:0%"></b>'
 
 
 def sketch(place, route, w=340, h=210):
@@ -218,25 +183,29 @@ def hots(place, route, most=3):
 def advice(r):
     s, tips = r["short"], []
     if r.get("round"):
-        tips.append(f"보행망 자료로는 이 길이 직선거리({r['crow']}m)의 {s['len'] / max(1, r['crow']):.1f}배로 돌아갑니다. 지도에 없는 통로나 건널목이 있으면 실제로는 더 짧습니다. 아래 숫자는 참고로만 보고 직접 걸어 확인해 보세요.")
+        tips.append(f"보행망 자료로는 이 길이 직선거리({r['crow']}m)의 {s['len'] / max(1, r['crow']):.1f}배로 돌아갑니다. 지도에 없는 통로나 횡단보도가 있으면 실제로는 더 짧습니다. 아래 숫자는 참고로만 보고 직접 걸어 확인해 보세요.")
     if s["l3"] >= 50:
         tips.append(f"가장 짧은 길로는 사고 위험 상위 3% 구간을 {s['l3']}m 걷습니다. 셔틀이 학교 앞에서 서는지, 내리는 곳이 학원 쪽 보도인지 물어보세요.")
     elif s["l3"] > 0:
         tips.append(f"가장 짧은 길에 사고 위험 상위 3% 구간이 {s['l3']}m 있습니다. 짧은 구간이니, 그 자리에서 길을 건너는지 같이 걸으며 확인해 보세요.")
     if s["unsig"]:
-        tips.append(f"신호 없는 횡단보도를 {s['unsig']}번 건넙니다. 하원 때 건널목까지 인솔하는지 물어보세요.")
+        tips.append(f"신호 없는 횡단보도를 {s['unsig']}번 건넙니다. 하원 때 횡단보도까지 인솔하는지 물어보세요.")
     if s["nosw"] >= 30:
         tips.append(f"보도가 없는 큰길 구간이 {s['nosw']}m 있습니다. 아이와 미리 걸어 보고 건너는 지점을 정해 두세요.")
     if "safe" in r:
-        f = r["safe"]; gain = []
+        import roadpaint
+        f = r["safe"]; extra = max(0, f["len"] - s["len"]); gain = []
         if f["l3"] < s["l3"]:
             gain.append(f"위험 상위 3% 구간이 {s['l3']}m에서 {f['l3']}m로")
         if f["unsig"] < s["unsig"]:
-            gain.append(f"신호 없는 횡단이 {s['unsig']}번에서 {f['unsig']}번으로")
+            gain.append(f"신호 없는 횡단보도가 {s['unsig']}번에서 {f['unsig']}번으로")
         if not gain:
             gain.append(f"위험 상위 7% 구간이 {s['l2']}m에서 {f['l2']}m로")
         cost = f" 대신 상위 7% 구간은 {s['l2']}m에서 {f['l2']}m로 늘어납니다." if f["l3"] < s["l3"] and f["l2"] > s["l2"] else ""
-        tips.append(f"{max(0, f['len'] - s['len'])}m 돌아가면 {', '.join(gain)} 줄어듭니다.{cost} 점선 길로 한 번 같이 걸어 보세요.")
+        lead = f"{roadpaint.steps_ko(extra)}({extra}m) 돌아가면" if extra >= 1 else "걷는 거리는 같고 길만 바꾸면"
+        tips.append(f"{lead} {', '.join(gain)} 줄어듭니다.{cost} 돌아가는 길로 한 번 같이 걸어 보세요.")
+    elif s["l3"] > 0:
+        tips.append(f"거리와 위험을 함께 따져 다시 찾아도 이 길이 가장 낫습니다. 위험 구간 {s['l3']}m는 돌아가도 줄지 않으니, 그 구간을 아이와 같이 걸어 보고 건널 곳을 정해 두세요.")
     if not tips:
-        tips.append("가장 짧은 길에 위험 상위 3% 구간과 신호 없는 횡단이 없습니다. 그래도 첫 주는 같이 걸어 보세요.")
+        tips.append("가장 짧은 길에 위험 상위 3% 구간과 신호 없는 횡단보도가 없습니다. 그래도 첫 주는 같이 걸어 보세요.")
     return tips

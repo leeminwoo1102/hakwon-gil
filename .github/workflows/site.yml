@@ -61,6 +61,7 @@ jobs:
         if: steps.week.outputs.deploy == 'true'
         env:
           SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
           python site/render.py
@@ -74,13 +75,13 @@ jobs:
       - name: 첫 화면 입력 칸 점검 (학교 이름 · 학원 이름 · 붙여 넣은 AI 답과 예시 넣어 보기 · 빈 결과 · 학원 없는 학교 · 내 위치 · 물은 말 · 지역 · 종목 · 목록 실패 · 없어진 학원 주소 21가지)
         if: steps.week.outputs.deploy == 'true'
         run: python tests/find_check.py --base /${{ github.event.repository.name }}
-      - name: 같이 걷기와 첫 화면의 ‘미리 걸어 보기’ 점검 (가짜 위치를 길 위에 놓아 가며 21가지)
+      - name: 같이 걷기와 첫 화면의 길바닥 그림 점검 (가짜 위치를 길 위에 놓아 가며 · 화면을 내리면 아이가 걷는지 · 첫 화면의 공유 그림에 넣을 길 그림 찍기)
         if: steps.week.outputs.deploy == 'true'
-        run: python tests/go_check.py --base /${{ github.event.repository.name }}
+        run: python tests/go_check.py --base /${{ github.event.repository.name }} --shot work/_scene.png
       - name: GROV-3D 화면 점검 (길이 그려지는지, 원본 링크, 첫 화면에 쓰는 그림 찍기)
         if: steps.week.outputs.deploy == 'true'
         run: python tests/view3d_check.py --base /${{ github.event.repository.name }} --shot dist/3d/preview.jpg
-      - name: 첫 화면의 공유 그림을 방금 찍은 GROV-3D 화면으로 다시 그리기
+      - name: 첫 화면의 공유 그림을 방금 찍은 길바닥 그림으로 다시 그리기
         if: steps.week.outputs.deploy == 'true'
         run: python site/share_image.py --home
       - uses: actions/upload-pages-artifact@v3

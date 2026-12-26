@@ -8,13 +8,14 @@
   - 누르는 것은 모두 높이 44px 이상              버튼, 칩, 입력 칸, 고르기 상자, 메뉴, 바로 보기 링크, 체크 줄
   - 본문 글자 16px 이상, 가장 작은 글자 13px 이상
   - 한 열로 쌓인다                               길 카드(.walk)가 두 열로 갈라지지 않는다
-  - 첫 화면: 한 줄 설명 바로 아래가 학교 입력 칸이다   입력 칸이 설명 문단보다 위에 있고, 화면 높이의 60% 안에 다 들어온다
+  - 첫 화면: 한 줄 설명 바로 아래가 학교 입력 칸이다   입력 칸이 길 그림보다 위에 있고, 화면 높이의 60% 안에 다 들어온다.
+                                               그 아래가 이번 주 길의 그림이고, ‘미리 걷기’ 버튼은 화면 아래에 붙은 글판에 있어 스크롤하지 않고 보인다
   - ‘이제 할 일’ 버튼은 카드 폭을 다 쓴다
   - 화면의 글자가 모두 화면 글꼴(assets/type.css)에 있고, 글꼴 파일을 따로 받지 않는다   site/typecut.py 가 빠뜨린 글자가 없는지
     (검색 칸에 화면에 없는 글자를 치면 그때 그 글자의 조각을 받는지도 첫 화면에서 한 번 본다)
   - 그려진 화면에 흔한 꾸밈이 없다               브라우저가 계산한 스타일을 요소마다 읽어 센다: 그라데이션, 그림자, 흐림(유리) 효과, 둥근 상자,
                                                한쪽에만 색 띠를 두른 상자, 이모지 → 모두 0 이어야 한다. 화면에 실제로 쓰인 색도 적는다
-그리고 첫 화면을 390px 와 1280px 에서 재어, 같은 요소가 폭에 따라 어디로 가는지(한 열 ↔ 두 열) 적는다.
+그리고 첫 화면을 390px 와 1280px 에서 재어, 같은 요소가 폭에 따라 어디로 가는지(한 열 ↔ 두 열: 왼쪽에 설명과 학교 찾기, 오른쪽에 길 그림) 적는다.
 또 첫 화면(/)과 같이 걷기 화면(/go/)은 꾸밈 규칙을 HTML 안에 넣는데, 머리(head)에는 첫 화면에 쓰는 규칙만 있고 전체 규칙은 HTML 끝에 있다(site/critical.py).
 머리의 규칙만으로도 처음 보이는 화면이 한 픽셀도 다르지 않은지, HTML 끝의 규칙을 뺀 화면과 찍어서 견준다.
 """
@@ -50,7 +51,7 @@ MEASURE = r"""() => {
 }"""
 
 TRACE = r"""() => {
-  const pick = ['header.band', 'h1', '.find label', '#q', '#near', '#findState', '.try .cap', '#go .board', '#goRoad', '#goDemo', '.quick b', '.quick .regs button', '.quick .regs a', '.hero .lede', '.hero .hook', '.hero .again', '.shot', '#said h2', '.tbl.said', '.quote blockquote', '#example h2', '#example > p', '.walk h3', '.walk .sk', '.walk .cmp', '.walk .tips', '.next li', '.todo', '#zone h2', '#facts h2'];
+  const pick = ['header.band', 'h1', '.find label', '#q', '#near', '#findState', '.trip .cap', '#scene .sheet', '.say .verdict', '.say .gain', '.plate', '.plate + .plate', '#scene .board', '#scene [data-walk]', '.trip .key', '.trip .opt', '#example h2', '#example > p', '.walk .hots', '.walk .tips', '.next li', '.todo', '#facts h2', '#facts .lede', '.facts li', '#again h2', '.quick .regs button', '.quick .regs a', '.fold summary'];
   const out = [];
   for (const s of pick) {
     const e = document.querySelector(s); if (!e) continue;
@@ -88,11 +89,16 @@ LAYOUT = r"""() => {
     return { x: Math.round(b.left), y: Math.round(b.top + scrollY), w: Math.round(b.width), h: Math.round(b.height), fs: parseFloat(c.fontSize), fw: c.fontWeight }; };
   const cols = s => { const e = document.querySelector(s); if (!e) return 1; const c = getComputedStyle(e); return c.display === 'grid' ? c.gridTemplateColumns.split(' ').length : 1; };
   return { vw: innerWidth, vh: innerHeight, pad: Math.round(document.querySelector('h1').getBoundingClientRect().left), h1: r('h1'), find: r('#find'), q: r('#q'), near: r('#near'), quick: r('.quick .regs > *'),
-           lede: r('.hero .lede'), shot: r('.shot'), board: r('#go .board'), demo: r('#goDemo'), sk: r('.walk .sk'), cmp: r('.walk .cmp'), walkCols: cols('.walk'), pairCols: cols('.pair'), factCols: cols('.facts li') };
+           scene: r('#scene .sheet'), say: r('.say'), lead: r('.lead'), board: r('#scene .board'), demo: r('#scene [data-walk]'), hots: r('.walk .hots'), next: r('.walk .next'), walkCols: cols('.walk'),
+           hot: [...document.querySelectorAll('#scene .rp-hot')].map(e => Math.round(e.getBoundingClientRect().top + scrollY)).sort((a, b) => a - b)[0] || null };
 }"""
 
 
-HEAD_ONLY = [("/", 390, 844), ("/", 360, 740), ("/", 320, 640), ("/", 768, 1024), ("/", 1280, 800), ("/go/", 390, 844), ("/go/", 1280, 800)]
+HEAD_ONLY = [("/", 390, 844), ("/", 390, 664), ("/", 360, 740), ("/", 320, 640), ("/", 768, 1024), ("/", 1280, 800), ("/go/", 390, 844), ("/go/", 320, 640), ("/go/", 768, 1024), ("/go/", 1280, 800)]
+
+
+LATE = ".lead .film"    # 전체 규칙이 온 뒤에야 나타나는 것(시연 영상 칸. 머리에는 감추는 규칙 하나만 둔다): 견줄 때는 두 화면에서 모두 감추고, 나타나도 학교 입력 칸을 밀지 않는지 따로 잰다
+FIND_BOX = "(() => { const e = document.getElementById('find'); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; })()"
 
 
 def head_only(b, url):
@@ -103,19 +109,26 @@ def head_only(b, url):
         for cut in (False, True):
             ctx = b.new_context(viewport={"width": w, "height": h}, locale="ko-KR", device_scale_factor=1)
             pg = ctx.new_page()
-            def handler(route, cut=cut):
+            def handler(route, request, cut=cut):       # Playwright 는 (route, request) 를 넘긴다: cut 을 둘째 자리에 두면 요청 객체가 들어가 늘 참이 된다
                 r = route.fetch(); html = r.body().decode("utf-8")
                 info.update(head=len(re.search(r"<style>(.*?)</style>", html, flags=re.S).group(1)), body=len(html[:html.index("<body")].encode("utf-8")),
                             rest=bool(re.search(r'<style id="rest">', html)))
                 route.fulfill(response=r, body=re.sub(r'<style id="rest">.*?</style>', "", html, flags=re.S) if cut else html)
             pg.route(url + path, handler)
             pg.goto(url + path, wait_until="load"); pg.evaluate("document.fonts.ready"); pg.wait_for_timeout(600)
+            info["rest" + str(int(cut))] = pg.evaluate("!!document.getElementById('rest')")
+            box0 = pg.evaluate(FIND_BOX)
+            pg.evaluate("s => document.querySelectorAll(s).forEach(e => e.style.setProperty('display', 'none', 'important'))", LATE)
+            if not cut and pg.evaluate(FIND_BOX) != box0: info["moved"] = True
             shots.append(pg.screenshot()); ctx.close()
+        if info.get("rest0") is not True or info.get("rest1") is not False:      # 견주는 두 화면이 정말 ‘전체 규칙 있음’과 ‘없음’인지
+            out.append((path, w, h, info.get("head", 0), info.get("body", 0), "견줄 두 화면을 만들지 못함(전체 규칙을 뺀 화면과 둔 화면이 같음)")); continue
         diff = None
         if hashlib.sha256(shots[0]).digest() != hashlib.sha256(shots[1]).digest():
             from PIL import Image, ImageChops
             box = ImageChops.difference(Image.open(io.BytesIO(shots[0])).convert("RGB"), Image.open(io.BytesIO(shots[1])).convert("RGB")).getbbox()
             diff = f"x {box[0]}–{box[2]}, y {box[1]}–{box[3]}" if box else None
+        if info.get("moved"): diff = "늦게 나타나는 시연 영상 칸이 학교 입력 칸을 밂"
         if not info.get("rest"): diff = "HTML 끝에 전체 규칙(<style id=\"rest\">)이 없음"
         out.append((path, w, h, info.get("head", 0), info.get("body", 0), diff))
     return out
@@ -157,9 +170,11 @@ def main():
             pg.on("request", lambda r: files.append(r.url) if r.url.endswith(".woff2") else None)
             pg.goto(url + "/", wait_until="load"); pg.wait_for_timeout(500)
             school = pg.locator(".quick a").first.get_attribute("href")
+            pg.evaluate("document.querySelector('.fold').open = true")
             place = pg.locator("#example .walk").first.get_attribute("data-url")
             region = pg.locator("main section:last-of-type .regs a").first.get_attribute("href")
             pages = [("첫 화면", "/"), ("학교", school[len(a.base):]), ("학원(길)", place[len(a.base):].split("#")[0]), ("지역", region[len(a.base):])]
+            place_path = pages[2][1]
             pg.goto(url + pages[3][1], wait_until="load")
             pages.append(("질문", pg.locator("table.tbl tbody th a").first.get_attribute("href")[len(a.base):]))
             pages += [("같이 걷기", "/go/"), ("먼저 고칠 자리", "/spots/"), ("물은 말 전부", "/q/")]
@@ -180,12 +195,12 @@ def main():
                 if m["nextWide"] is not None and m["nextWide"] < 0.8: bad.append(f"할 일 버튼 폭 {m['nextWide']:.2f}")
                 if name == "첫 화면":
                     L = pg.evaluate(LAYOUT)
-                    if L["q"]["y"] + L["q"]["h"] > 0.6 * h or L["q"]["y"] > L["lede"]["y"] or L["q"]["y"] < L["h1"]["y"]:
-                        bad.append(f"학교 입력 칸이 한 줄 설명 바로 아래, 화면 높이의 60% 안에 있지 않음 (입력 칸 y {L['q']['y']}, 설명 문단 y {L['lede']['y']}, 화면 높이 {h})")
+                    if L["q"]["y"] + L["q"]["h"] > 0.6 * h or L["q"]["y"] > L["scene"]["y"] or L["q"]["y"] < L["h1"]["y"]:
+                        bad.append(f"학교 입력 칸이 한 줄 설명 바로 아래, 화면 높이의 60% 안에 있지 않음 (입력 칸 y {L['q']['y']}, 길 그림 y {L['scene']['y']}, 화면 높이 {h})")
                     m["qEnd"] = round(100 * (L["q"]["y"] + L["q"]["h"]) / h)
-                    # 글자를 치지 않고 한 번 누르는 ‘이 길 미리 걸어 보기’: 입력 칸 바로 아래에 있고, 390·360px 화면에서는 스크롤하지 않고 보여야 한다
-                    if not L["demo"] or L["demo"]["y"] < L["q"]["y"] or L["demo"]["y"] > L["lede"]["y"] or (w >= 360 and L["demo"]["y"] + L["demo"]["h"] > h):
-                        bad.append(f"‘이 길 미리 걸어 보기’가 입력 칸 아래 첫 화면 안에 있지 않음 (버튼 y {L['demo'] and L['demo']['y']}, 화면 높이 {h})")
+                    # 글자를 치지 않고 한 번 누르는 ‘미리 걷기’: 화면 아래에 붙은 글판에 있어, 어느 크기에서도 스크롤하지 않고 보여야 한다. 그림은 입력 칸 아래에서 시작해 첫 화면 안에 들어와 있어야 한다
+                    if not L["demo"] or L["demo"]["y"] < L["q"]["y"] or L["demo"]["y"] + L["demo"]["h"] > h or L["scene"]["y"] > 0.75 * h:
+                        bad.append(f"‘미리 걷기’와 길 그림이 입력 칸 아래 첫 화면 안에 있지 않음 (버튼 y {L['demo'] and L['demo']['y']}, 그림 y {L['scene']['y']}, 화면 높이 {h})")
                     m["demoEnd"] = round(100 * (L["demo"]["y"] + L["demo"]["h"]) / h) if L["demo"] else None
                     if w == 390: lay[390] = L
                 if w == 390:                                          # 그려진 화면의 꾸밈: 화면 종류마다 한 번
@@ -207,11 +222,28 @@ def main():
         lay[1280] = pg.evaluate(LAYOUT)
         wide_over = pg.evaluate("document.documentElement.scrollWidth - innerWidth")
         D = lay[1280]
-        if wide_over > 0 or D["walkCols"] < 2 or D["shot"]["x"] <= D["find"]["x"] + D["find"]["w"] or abs(D["near"]["y"] - D["q"]["y"]) > 4:
-            fails.append(f"1280px 첫 화면: 두 열 배치가 아님 (가로 넘침 {wide_over}px, 길 카드 {D['walkCols']}열, 3D 그림 x {D['shot']['x']}, 버튼 y {D['near']['y']} / 입력 칸 y {D['q']['y']})")
-        # 책상 화면: 왼쪽 열에 학교 입력 칸, 오른쪽 열에 ‘이 길 미리 걸어 보기’. 둘 다 노트북 화면 높이(660px) 안에 보여야 한다
-        if D["demo"]["x"] <= D["find"]["x"] + D["find"]["w"] or D["demo"]["y"] + D["demo"]["h"] > 660 or D["q"]["y"] + D["q"]["h"] > 660:
-            fails.append(f"1280px 첫 화면: 입력 칸과 ‘이 길 미리 걸어 보기’가 660px 안에 나란히 있지 않음 (버튼 x {D['demo']['x']} y {D['demo']['y']}, 입력 칸 y {D['q']['y']})")
+        if wide_over > 0 or D["scene"]["x"] <= D["find"]["x"] + D["find"]["w"] or abs(D["near"]["y"] - D["q"]["y"]) > 4:
+            fails.append(f"1280px 첫 화면: 두 열 배치가 아님 (가로 넘침 {wide_over}px, 길 그림 x {D['scene']['x']}, 버튼 y {D['near']['y']} / 입력 칸 y {D['q']['y']})")
+        # 책상 화면: 길을 따라 내려가도 왼쪽 열(한 줄 설명과 학교 입력 칸)은 화면에 붙어 있어야 한다
+        pg.evaluate("window.scrollTo(0, 600)"); pg.wait_for_timeout(300)
+        stuck = pg.evaluate("Math.round(document.querySelector('#q').getBoundingClientRect().top)")
+        if not 0 <= stuck <= 400:
+            fails.append(f"1280px 첫 화면: 600px 내려간 뒤 학교 입력 칸이 화면에 붙어 있지 않음 (입력 칸의 화면 y {stuck})")
+        pg.close()
+        # 책상 화면의 학원 페이지: 펼친 길은 왼쪽에 길바닥 그림, 오른쪽에 숫자와 할 일
+        pg = b.new_page(viewport={"width": 1280, "height": 800})
+        pg.goto(url + place_path, wait_until="load"); pg.wait_for_timeout(500)
+        C = pg.evaluate("""() => { const w = document.querySelector('details.walk[open]'), g = w.querySelector('.ground').getBoundingClientRect(), i = w.querySelector('.info').getBoundingClientRect();
+          return {over: document.documentElement.scrollWidth - innerWidth, gx: Math.round(g.left), gw: Math.round(g.width), ix: Math.round(i.left), iw: Math.round(i.width), sameRow: Math.abs(g.top - i.top) < 8}; }""")
+        lay["place"] = C
+        if C["over"] > 0 or not C["sameRow"] or C["ix"] < C["gx"] + C["gw"]:
+            fails.append(f"1280px 학원 화면: 그림과 숫자가 두 열로 놓이지 않음 ({C})")
+        pg.close()
+        pg = b.new_page(viewport={"width": 1280, "height": 660})          # 노트북 화면 높이: 왼쪽 열의 학교 입력 칸과 오른쪽 열의 ‘미리 걷기’가 스크롤하지 않고 함께 보여야 한다
+        pg.goto(url + "/", wait_until="load"); pg.wait_for_timeout(500)
+        N = pg.evaluate(LAYOUT)
+        if N["demo"]["x"] <= N["find"]["x"] + N["find"]["w"] or N["demo"]["y"] + N["demo"]["h"] > 660 or N["q"]["y"] + N["q"]["h"] > 660:
+            fails.append(f"1280×660 첫 화면: 입력 칸과 ‘미리 걷기’가 한 화면에 나란히 있지 않음 (버튼 x {N['demo']['x']} y {N['demo']['y']}, 입력 칸 y {N['q']['y']})")
         pg.close()
         heads = head_only(b, url)                                         # 머리의 규칙만으로 그린 첫 화면
         for path, w, h, n, at, diff in heads:
@@ -234,27 +266,27 @@ def main():
                    f"{m['bodyFont']:g}px · {m['lineHeight']} | {m['minFont']:g}px | 약 {m['charsPerLine']}자 | {m['sidePad']:g}px | {m['walkCols'] or 1} | {m['offType'] or '없음'} · {m['fontFiles']}개 |")
     P, D = lay[390], lay[1280]
     side = lambda L: "입력 칸 아래 한 줄 전체" if L["near"]["y"] > L["q"]["y"] + 4 else f"입력 칸 오른쪽 같은 줄(x {L['near']['x']})"
-    shot = lambda L: f"오른쪽 열 x {L['shot']['x']}, 폭 {L['shot']['w']} (미리 걸어 보기 아래 y {L['shot']['y']})" if L["shot"]["x"] > L["find"]["x"] + L["find"]["w"] else f"글 아래 y {L['shot']['y']}, 화면 끝에서 끝까지 폭 {L['shot']['w']}"
-    demo = lambda L: ("입력 칸 옆 오른쪽 열" if L["demo"]["x"] > L["find"]["x"] + L["find"]["w"] else "입력 칸 아래") + f" y {L['demo']['y']} (화면 높이의 {round(100 * (L['demo']['y'] + L['demo']['h']) / L['vh'])}% 안)"
+    scene = lambda L: f"오른쪽 열 x {L['scene']['x']}, 폭 {L['scene']['w']} × 높이 {L['scene']['h']}" if L["scene"]["x"] > L["find"]["x"] + L["find"]["w"] else f"학교 찾기 아래 y {L['scene']['y']}, 폭 {L['scene']['w']} × 높이 {L['scene']['h']}"
+    demo = lambda L: ("오른쪽 열의 글판" if L["demo"]["x"] > L["find"]["x"] + L["find"]["w"] else "화면 아래에 붙은 글판") + f" y {L['demo']['y']} (화면 높이의 {round(100 * (L['demo']['y'] + L['demo']['h']) / L['vh'])}% 안)"
     out += ["", "## 같은 첫 화면이 폭에 따라 놓이는 자리 (390px ↔ 1280px)", "",
-            "브라우저에 그려진 요소의 자리(px)를 잰 값입니다. 휴대폰에서는 한 열로 쌓이고, 넓은 화면에서는 학교 찾기 옆에 ‘이 길 미리 걸어 보기’와 3D 그림이, 약도 옆에 비교표가 옵니다.", "",
+            "브라우저에 그려진 요소의 자리(px)를 잰 값입니다. 휴대폰에서는 한 열로 쌓이고, 넓은 화면에서는 왼쪽에 한 줄 설명과 학교 찾기가 붙어 있고 오른쪽에서 길 그림이 내려갑니다. 학원 페이지의 펼친 길도 넓은 화면에서는 그림 옆에 숫자와 할 일이 옵니다.", "",
             "| 무엇 | 390×844 (휴대폰) | 1280×800 (책상) |", "|---|---|---|",
             f"| 좌우 여백 | {P['pad']}px | {D['pad']}px |",
             f"| 한 줄 설명 `h1` | y {P['h1']['y']}, 폭 {P['h1']['w']}, {P['h1']['fs']:g}px·{P['h1']['fw']}, 높이 {P['h1']['h']} | y {D['h1']['y']}, 폭 {D['h1']['w']}, {D['h1']['fs']:g}px·{D['h1']['fw']}, 높이 {D['h1']['h']} |",
             f"| 학교 입력 칸 `#q` | y {P['q']['y']} (화면 높이의 {round(100 * (P['q']['y'] + P['q']['h']) / P['vh'])}% 안), 폭 {P['q']['w']} × 높이 {P['q']['h']}, 글자 {P['q']['fs']:g}px | y {D['q']['y']}, 폭 {D['q']['w']} × 높이 {D['q']['h']} |",
             f"| ‘내 위치에서 가까운 학교’ | {side(P)}, 폭 {P['near']['w']} × 높이 {P['near']['h']} | {side(D)}, 폭 {D['near']['w']} |",
-            f"| 글자를 치지 않고 해 보기 첫 줄 | y {P['quick']['y']}, 높이 {P['quick']['h']} | y {D['quick']['y']}, 높이 {D['quick']['h']} |",
-            f"| 설명 두 문장 `.lede` | 미리 걸어 보기 아래 y {P['lede']['y']}, {P['lede']['fs']:g}px | 학교 찾기 아래 y {D['lede']['y']}, {D['lede']['fs']:g}px |",
-            f"| GROV-3D 그림 `.shot` | {shot(P)} | {shot(D)} |",
-            f"| ‘이 길 미리 걸어 보기’ 버튼 `#goDemo` | {demo(P)}, 폭 {P['demo']['w']} × 높이 {P['demo']['h']}, 판 폭 {P['board']['w']} | {demo(D)}, 폭 {D['demo']['w']}, 판 폭 {D['board']['w']} |",
-            f"| 길 카드 `.walk` | {P['walkCols']}열: 띠 → 약도(폭 {P['sk']['w']}) → 비교표(폭 {P['cmp']['w']}) | {D['walkCols']}열: 약도(폭 {D['sk']['w']}) 옆에 비교표(폭 {D['cmp']['w']}) |",
-            f"| 숫자 두 개 `.pair` · 발견 `.facts` | {P['pairCols']}열 · {P['factCols']}열 | {D['pairCols']}열 · 숫자 옆에 문장({D['factCols']}열) |"]
+            f"| 길 그림 `#scene .sheet` | {scene(P)} | {scene(D)} |",
+            f"| 그림의 첫 붉은 구간 | y {P['hot']} (화면 높이 {P['vh']} 안) | y {D['hot']} |",
+            f"| 길바닥의 큰 글자 `.say` | x {P['say']['x']} y {P['say']['y']}, 폭 {P['say']['w']} × 높이 {P['say']['h']} | x {D['say']['x']} y {D['say']['y']}, 폭 {D['say']['w']} × 높이 {D['say']['h']} |" if P["say"] and D["say"] else "| 길바닥의 큰 글자 | 이번 주 길은 갈림목이 정문 가까이에 있어 그림 위에 적음 | 같음 |",
+            f"| ‘미리 걷기’ 버튼 `[data-walk]` | {demo(P)}, 폭 {P['demo']['w']} × 높이 {P['demo']['h']}, 글판 폭 {P['board']['w']} | {demo(D)}, 폭 {D['demo']['w']}, 글판 폭 {D['board']['w']} |",
+            f"| 이 길에서 할 일 `.walk` | {P['walkCols']}열: 로드뷰(폭 {P['hots']['w']}) → 물어볼 것 → 이제 할 일(폭 {P['next']['w']}) | {D['walkCols']}열 틀, 할 일 폭 {D['next']['w']} |" if P["hots"] and P["next"] else f"| 이 길에서 할 일 `.walk` | {P['walkCols']}열 | {D['walkCols']}열 |",
+            f"| 학원 페이지의 펼친 길 `details.walk` | 한 열: 그림 → 숫자 → 할 일 | 두 열: 그림 x {lay['place']['gx']} 폭 {lay['place']['gw']}, 그 옆 숫자와 할 일 x {lay['place']['ix']} 폭 {lay['place']['iw']} |"]
     out += ["", "## 첫 화면이 390px 에서 놓이는 순서", "",
-            f"위에서부터의 위치(y), 높이, 폭, 글자 크기·굵기입니다. 한 줄 설명 바로 아래가 학교 입력 칸이고(y {P['q']['y']}), 그 아래가 이번 주 실제 길 하나의 띠와 ‘이 길 미리 걸어 보기’ 버튼입니다(y {P['demo']['y']}). 화면 높이 {P['vh']}px 안에 입력 칸, ‘내 위치’ 버튼, 길 띠, 그 버튼이 들어옵니다. 설명 문단은 그 아래입니다. "
+            f"위에서부터의 위치(y), 높이, 폭, 글자 크기·굵기입니다. 한 줄 설명 바로 아래가 학교 입력 칸이고(y {P['q']['y']}), 그 아래가 이번 주 길의 그림입니다(y {P['scene']['y']}). 화면 높이 {P['vh']}px 안에 입력 칸, ‘내 위치’ 버튼, 정문과 갈림목, 첫 붉은 구간(y {P['hot']}), 화면 아래에 붙은 글판의 ‘미리 걷기’ 버튼(y {P['demo']['y']})이 들어옵니다. "
             + "입력 칸의 아래 끝은 " + ", ".join(f"{m['w']}×{m['h']} 화면에서 높이의 {m['qEnd']}%" for m in rows if m["page"] == "첫 화면" and "qEnd" in m) + " 자리이고, "
-            + "‘이 길 미리 걸어 보기’ 버튼의 아래 끝은 " + ", ".join(f"{m['w']}×{m['h']}에서 {m['demoEnd']}%" for m in rows if m["page"] == "첫 화면" and m.get("demoEnd")) + " 자리입니다.", "",
+            + "‘미리 걷기’ 버튼의 아래 끝은 " + ", ".join(f"{m['w']}×{m['h']}에서 {m['demoEnd']}%" for m in rows if m["page"] == "첫 화면" and m.get("demoEnd")) + " 자리입니다.", "",
             "| y | 높이 | 폭 | 글자 | 무엇 | 내용 |", "|---|---|---|---|---|---|"]
-    for t in trace:
+    for t in sorted(trace, key=lambda t: t["y"]):      # 화면에 놓인 순서대로
         out.append(f"| {t['y']} | {t['h']} | {t['w']} | {t['font']} · {t['weight']} | `{t['s']}` | {t['text']} |")
     full = len(critical.plain((ROOT / "site/assets/style.css").read_text(encoding="utf-8")))
     out += ["", "## 머리의 꾸밈 규칙만으로 그린 첫 화면", "",
@@ -264,8 +296,8 @@ def main():
             "| 화면 | 크기 | 머리의 규칙 | 본문이 시작하는 자리 | 처음 보이는 화면 |", "|---|---|---|---|---|"]
     for path, w, h, n, at, diff in heads:
         out.append(f"| `{path}` | {w}×{h} | {n:,}자 | HTML 의 {at:,}바이트째 | {'다름: ' + diff if diff else '전체 규칙으로 그린 것과 같음'} |")
-    NAME = {"#ffffff": "흰색", "#000000": "검정", "#ffd400": "스쿨존 노랑", "#1e2023": "아스팔트", "#de2016": "빨강(위험 상위 3%)", "#ff8b00": "주황(상위 7%)",
-            "#55595f": "회색 글자", "#d2d5d9": "가는 선", "#f1f2f4": "칸 바탕", "#d9dbdf": "아스팔트 위 글자", "#2a2d31": "지도 자리"}
+    NAME = {"#ffffff": "흰색", "#000000": "검정", "#ffd400": "스쿨존 노랑", "#26282c": "아스팔트", "#f4f4f0": "길바닥의 흰 칠", "#d4d6d8": "보도", "#de2016": "빨강(위험 상위 3%)", "#ff8b00": "주황(상위 7%)",
+            "#55595f": "회색 글자", "#d2d5d9": "가는 선", "#f1f2f4": "칸 바탕", "#d9dbdf": "아스팔트 위 글자", "#d6d8db": "아스팔트 위 작은 글자", "#c3c6ca": "아스팔트 위 출처 글자", "#a3a6ab": "지운 숫자", "#2a2d31": "지도 자리"}
     fill, ink = collections.Counter(), collections.Counter()
     for st in style:
         fill.update(st["fill"]); ink.update(st["ink"])

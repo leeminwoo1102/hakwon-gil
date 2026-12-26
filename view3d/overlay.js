@@ -215,15 +215,16 @@
     body.appendChild(sub);
 
     if (route) {
+      if (route.v) body.appendChild(el('p', 'hg-verdict', route.v));      /* 길바닥 그림과 같은 한 줄: 몇 걸음 돌아가면 무엇이 줄어드는지 */
       var m = route.m, t = el('table', 'hg-cmp'), safe = m[1];
       row(t.appendChild(el('tr')), ['', key('short', '가장 짧은 길')].concat(safe ? [key('safe', '돌아가는 길')] : []), true);
       row(t.appendChild(el('tr')), ['걷는 거리', m[0].len + 'm · ' + m[0].min + '분'].concat(safe ? [safe.len + 'm · ' + safe.min + '분'] : []));
       row(t.appendChild(el('tr')), ['위험 상위 3% 구간', m[0].l3 + 'm'].concat(safe ? [safe.l3 + 'm'] : []));
       row(t.appendChild(el('tr')), ['위험 상위 7% 구간', m[0].l2 + 'm'].concat(safe ? [safe.l2 + 'm'] : []));
-      row(t.appendChild(el('tr')), ['신호 없는 횡단', m[0].unsig + '번'].concat(safe ? [safe.unsig + '번'] : []));
+      row(t.appendChild(el('tr')), ['신호 없는 횡단보도', m[0].unsig + '번'].concat(safe ? [safe.unsig + '번'] : []));
       body.appendChild(t);
       body.appendChild(legend());
-      if (!safe) body.appendChild(el('p', 'hg-note', '위험 구간이나 신호 없는 횡단이 줄어드는 다른 길은 찾지 못했습니다.'));
+      if (!safe) body.appendChild(el('p', 'hg-note', '위험 구간이나 신호 없는 횡단보도가 줄어드는 다른 길은 찾지 못했습니다.'));
       if (route.round) body.appendChild(el('p', 'hg-note', '보행망 자료로는 이 길이 직선거리의 ' + (m[0].len / Math.max(1, route.crow)).toFixed(1) + '배로 돌아갑니다. 지도에 없는 통로가 있으면 실제로는 더 짧습니다.'));
       var act = el('p', 'hg-act');
       var b1 = el('button', 'hg-btn pri', '길 따라 날기'); b1.type = 'button'; b1.onclick = flyAlong;

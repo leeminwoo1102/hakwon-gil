@@ -1,19 +1,21 @@
 /* 학원 가는 길 · app.js — 브라우저에서 도는 것 전부 (API 키는 여기 없다: 읽는 파일은 모두 미리 만든 JSON).
 
-   1. 공통      fetch 15초 제한, localStorage, 측정 주가 9일 넘게 묵으면 맨 위 알림, 없는 주소(지난주에만 있던 학원·학교·질문)에서는 이번 주에 갈 곳으로
+   1. 공통      fetch 15초 제한 · 화면에 알리는 말(HG.NOTE: 빈 결과, 느린 응답, 받기 실패, 위치)과 알리는 방법(HG.told: 받는 중 → 느림 → 실패와 다시 시도) · localStorage ·
+                측정 주가 9일 넘게 묵으면 맨 위 알림 · 없는 주소(지난주에만 있던 학원·학교·질문)에서는 이번 주에 갈 곳으로
    2. 학교 찾기  학교 이름 · 학원 이름 · AI에게 물은 말 · 지역·종목 · AI에게 받은 답을 통째로 붙여 넣기(그 답의 학원을 아이 학교에서 걷는 길로 다시 줄 세움) · 다시 온 사람에게는 저장한 학교의 새 학원과 지난번 걷던 길을 먼저
                 화면에 알리는 상태 — 불러오는 중 · 느림(3.5초 뒤 “평소보다 느립니다”) · 실패(“다시 시도” 버튼) ·
                 맞는 학교·학원 없음(빈 결과) · 걸어갈 거리에 학원 없음(→ 자료가 있는 가까운 학교) · 위치 권한 거부 · 5km 안에 학교 없음(→ 지역 목록)
    3. 이제 할 일 물어볼 것 복사 · 보내기 · 이 길만 인쇄 · 해 본 것 체크(학교 목록에 ‘확인 2/3’)
    4. 목록 고르기 종목 · 순서 · 성인 대상 빼기 · 처음 불린 곳 → 조건에 맞는 학원이 없으면 그렇게 알림 · 학교 저장
    5. 3D 지도    정문에서 학원까지 따라 걷기 — 느림(4초) · 실패(“다시 시도” 버튼, 약도와 표는 그대로)
-   6. 같이 걷기  실제로 걸을 때 위험 상위 3% 구간 30m 앞과 들어설 때 진동·소리·말 — 위치 권한 거부 · 위치 부정확 · 길에서 벗어남
-                첫 화면의 ‘이 길 미리 걸어 보기’도 같은 계산 (길 자료는 누를 때 읽는다 — 실패하면 “다시 시도” 버튼) */
+   6. 같이 걷기  실제로 걸을 때 위험 상위 3% 구간 30m 앞과 들어설 때, 신호 없는 횡단보도 앞에서 진동·소리·말 — 위치 권한 거부 · 위치 부정확 · 길에서 벗어남
+   7. 길바닥 그림 정문에서 학원까지를 위에서 아래로 편 그림: 화면을 내리면 아이가 그 자리로 걷고, 위험 구간에서 글판이 빨개지며 진동 · ‘미리 걷기’ · 갈림목에서 길 고르기 */
 
 /* ===== 1. 공통 ===== */
 /* 모든 페이지가 먼저 쓰는 작은 공통 부분.
    브라우저에는 API 키가 없다: 여기서 읽는 파일은 전부 미리 만들어 둔 JSON이다.
    - HG.getJSON : 15초 제한을 둔 fetch (느림·실패를 화면에 알리려고)
+   - HG.NOTE    : 화면에 알리는 말(빈 결과 · 느린 응답 · 받기 실패 · 위치), HG.told : 받는 동안 · 느릴 때 · 못 받았을 때를 같은 방식으로 알림
    - HG.store   : localStorage (저장한 학교, 해 본 일). 막혀 있으면 null
    - 측정 주가 9일 넘게 묵었으면 화면 맨 위에 알린다
    - 입력 칸을 누르면 화면에 없는 글자용 글꼴 조각 목록을 받는다 */
@@ -36,6 +38,34 @@
     store: function (k, v) {
       try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; }
     }
+  };
+  /* 화면에 알리는 말은 여기 한곳에 둔다: 빈 결과 · 느린 응답 · 받기 실패 · 위치 · 새 주 측정이 늦을 때.
+     GenRank.com API를 다 못 읽은 주의 알림(받은 수와 HTTP 코드)은 화면을 만들 때 넣는다: site/templates/base.html 의 p.notice */
+  var NOTE = HG.NOTE = {
+    wait: '학교 목록을 불러오는 중입니다…',
+    slow: '학교 목록이 평소보다 느립니다. 조금만 기다려 주세요…',                                  /* 느린 응답: 3.5초 뒤 */
+    fail: '학교 목록을 불러오지 못했습니다. 연결을 확인하고 ',                                        /* 받기 실패: 15초가 지나거나 끊기면, [다시 시도] 버튼과 함께 */
+    none: function (q, wa) { return '“' + q + '”' + wa + ' 맞는 초등학교나 학원이 없습니다. ‘○○초’처럼 이름 앞부분만 넣어 보세요.'; },   /* 빈 결과 */
+    nonePasted: '넣은 글에서 초등학교나 이번 주 AI가 부른 학원 이름을 찾지 못했습니다. 학교 이름 앞부분만 넣어 보세요.',
+    bare: '정문에서 1.2km 안에 이번 주 AI가 이름 부른 학원 가운데 위치를 찾은 곳이 없습니다. ',    /* 학원이 없는 학교: 자료가 있는 가까운 학교를 대신 보여 준다 */
+    where: '위치를 받지 못했습니다. 권한을 허용하거나 학교 이름으로 찾아 주세요.',
+    far: '5km 안에 자료가 있는 초등학교가 없습니다. GenRank.com이 이번 주에 잰 ',
+    filter: '고른 조건에 맞는 학원이 없습니다. 종목과 AI를 ‘전체’로 바꾸거나 ‘성인 대상’ 빼기를 풀어 보세요.',
+    mapWait: '지도를 불러오는 중입니다…',
+    mapSlow: '지도가 평소보다 느립니다. 위 약도와 표는 이미 다 나와 있습니다…',                  /* 4초 뒤 */
+    mapFail: '지도를 불러오지 못했습니다. 위 약도와 표는 그대로 볼 수 있습니다. ',
+    stale: function (week) { return '지금 보이는 AI 답변은 ' + week + ' 주 측정분입니다. 새 주 측정이 아직 반영되지 않았습니다.'; }
+  };
+  /* 받는 동안 · 느릴 때 · 못 받았을 때를 같은 방식으로 알린다: box 에 글을 쓰고, 못 받으면 [다시 시도] 버튼(id)을 붙여 again 을 다시 부른다 */
+  HG.told = function (url, box, words, again, id, slowMs) {
+    box.className = 'state'; box.textContent = words.wait;
+    var slow = setTimeout(function () { box.textContent = words.slow; }, slowMs || 3500);
+    return HG.getJSON(url).then(function (d) { clearTimeout(slow); return d; }, function (e) {
+      clearTimeout(slow); box.className = 'state err';
+      box.innerHTML = words.fail + '<button type="button" class="btn" id="' + id + '">다시 시도</button>' + (words.tail || '');
+      HG.$('#' + id).onclick = again;
+      throw e;
+    });
   };
   /* 글꼴: type.css 에는 이 사이트 화면에 나오는 글자만 들어 있다(site/typecut.py). 검색 칸에는 그 밖의 글자도 칠 수 있으므로,
      입력 칸을 처음 누를 때 나머지 글자 조각의 목록(fonts.css)을 받는다. type.css 앞에 넣어서, 겹치는 글자는 계속 type.css 것을 쓴다. */
@@ -85,7 +115,7 @@
   var el = HG.$('#stale');
   if (el && HG.WEEK) {
     var days = (Date.now() - new Date(HG.WEEK + 'T00:00:00+09:00').getTime()) / 864e5;
-    if (days > 9.5) { el.hidden = false; el.textContent = '지금 보이는 AI 답변은 ' + HG.WEEK + ' 주 측정분입니다. 새 주 측정이 아직 반영되지 않았습니다.'; }
+    if (days > 9.5) { el.hidden = false; el.textContent = NOTE.stale(HG.WEEK); }
   }
 })();
 
@@ -96,7 +126,7 @@
    걸어갈 거리에 학원 없음(자료가 있는 가까운 학교를 대신 보여 줌) · 위치 권한 거부 · 5km 안에 학교 없음(지역 목록으로) */
 (function () {
   'use strict';
-  var HG = window.HG, $ = HG.$, esc = HG.esc, B = HG.B;
+  var HG = window.HG, $ = HG.$, esc = HG.esc, B = HG.B, NOTE = HG.NOTE;
   var q = $('#q'); if (!q) return;
   var state = $('#findState'), hits = $('#hits'), DATA = null, loading = null, placesP = null;
   var HINT = state.textContent;      /* 처음 안내 문장은 HTML 에 있는 그대로 (site/templates/home.html) */
@@ -114,22 +144,14 @@
   function load() {
     if (DATA) return Promise.resolve(DATA);
     if (loading) return loading;
-    say('학교 목록을 불러오는 중입니다…');
-    var slow = setTimeout(function () { say('학교 목록이 평소보다 느립니다. 조금만 기다려 주세요…'); }, 3500);
-    loading = HG.getJSON(B + '/data/schools.json').then(function (d) {
-      clearTimeout(slow);
+    /* 받는 동안 · 3.5초 넘게 느릴 때 · 못 받았을 때(다시 시도)를 HG.told 가 입력 칸 아래에 알린다 */
+    loading = HG.told(B + '/data/schools.json', state, { wait: NOTE.wait, slow: NOTE.slow, fail: NOTE.fail, tail: ' 하거나 <a href="' + B + '/r/">지역 목록</a>에서 골라 주세요.' }, run, 'retry').then(function (d) {
       DATA = d.schools.map(function (s) {
         var full = flat(s[1]), core = full.replace(/^(서울|부산|대구|인천|광주|대전|울산|세종)/, '');      /* ‘대전둔산초등학교’를 글에서는 ‘둔산초등학교’로 쓴다 */
         return { id: s[0], name: s[1], where: s[2], lat: s[3], lon: s[4], n: s[5], k: norm(s[1]), full: full, core: core !== full && core.length >= 5 ? core : '' };
       });
       return DATA;
-    }).catch(function (e) {
-      clearTimeout(slow); loading = null;
-      state.className = 'state err';
-      state.innerHTML = '학교 목록을 불러오지 못했습니다. 연결을 확인하고 <button type="button" class="btn" id="retry">다시 시도</button> 하거나 <a href="' + B + '/r/">지역 목록</a>에서 골라 주세요.';
-      $('#retry').onclick = run;
-      throw e;
-    });
+    }, function (e) { loading = null; throw e; });
     return loading;
   }
   /* 학교 이름 말고도 알아듣는 것의 목록: 이번 주 AI가 부른 학원 이름, AI에게 물은 말(“일산 미술학원”), 지역, 종목.
@@ -281,8 +303,7 @@
       }
       if (!m.length && !a.length && !top.length) {
         hits.innerHTML = ''; order([]);
-        say(pasted ? '넣은 글에서 초등학교나 이번 주 AI가 부른 학원 이름을 찾지 못했습니다. 학교 이름 앞부분만 넣어 보세요.'
-          : '“' + raw + '”' + wa(raw) + ' 맞는 초등학교나 학원이 없습니다. ‘○○초’처럼 이름 앞부분만 넣어 보세요.');
+        say(pasted ? NOTE.nonePasted : NOTE.none(raw, wa(raw)));      /* 빈 결과 */
         return;
       }
       var room = 8 - top.length, ms = m.slice(0, room - Math.min(a.length, inText ? 6 : 3)), ps = a.slice(0, room - ms.length), cut = ms.length < m.length || ps.length < a.length;
@@ -333,7 +354,7 @@
     e.preventDefault();
     var me = DATA.filter(function (s) { return s.id === a.dataset.empty; })[0]; if (!me) return;
     var near = around(me.lat, me.lon).filter(function (s) { return s.n && s.d <= 10000; }).slice(0, 4);
-    var why = me.name + ': 정문에서 1.2km 안에 이번 주 AI가 이름 부른 학원 가운데 위치를 찾은 곳이 없습니다. ';
+    var why = me.name + ': ' + NOTE.bare;
     if (near.length) { show(near, why + '자료가 있는 가까운 학교 ' + near.length + '곳입니다.'); return; }
     hits.innerHTML = ''; state.className = 'state';
     state.innerHTML = esc(why) + '10km 안에도 자료가 있는 학교가 없습니다. GenRank.com이 이번 주에 잰 <a href="' + B + '/r/">지역 목록</a>에서 골라 보세요.';
@@ -349,13 +370,13 @@
         var m = all.filter(function (s) { return s.n && s.d <= 5000; }).slice(0, 5);
         if (!m.length) {
           hits.innerHTML = ''; state.className = 'state';
-          state.innerHTML = '5km 안에 자료가 있는 초등학교가 없습니다. GenRank.com이 이번 주에 잰 <a href="' + B + '/r/">지역 목록</a>에서 골라 보세요.';
+          state.innerHTML = NOTE.far + '<a href="' + B + '/r/">지역 목록</a>에서 골라 보세요.';
           return;
         }
         if (!all[0].n) m = [all[0]].concat(m.slice(0, 4));      /* 가장 가까운 학교에 자료가 없으면 그 사실도 함께 보여 준다 */
         show(m, '가까운 초등학교 ' + m.length + '곳입니다. 위치는 이 기기 안에서만 썼습니다.');
       }).catch(function () {});
-    }, function () { say('위치를 받지 못했습니다. 권한을 허용하거나 학교 이름으로 찾아 주세요.', true); }, { timeout: 8000 });
+    }, function () { say(NOTE.where, true); }, { timeout: 8000 });
   });
 
   /* 다시 온 사람: 한 줄 설명 바로 아래(학교 찾기보다 먼저)에 저장한 학교의 이번 주 변화와 지난번 같이 걷던 길을 보여 준다.
@@ -395,12 +416,13 @@
 
 /* ===== 3. 이제 할 일 (길마다) ===== */
 /* 결과를 본 뒤 화면에서 바로 이어서 하는 일.
-   길 하나(article.walk)마다 ‘이제 할 일’ 버튼이 있다 (site/templates/_m.html 의 walk 매크로).
+   길 하나(.walk)마다 ‘이제 할 일’ 버튼이 있다 (site/templates/_walk.html 의 after 매크로).
 
    1. [data-map]   3D 지도에서 정문→학원을 따라 걷기            → 아래 5
    2. [data-copy]  이 길의 숫자로 만든 ‘물어볼 것’을 주소와 함께 복사 (상담 때 붙여 넣기)
    3. a[href^="https://map.kakao.com/link/to/"]  카카오맵 길찾기로 넘어가기 (링크라 스크립트 없음)
-   4. [data-share] 휴대폰 공유 창으로 이 길 보내기 (없으면 주소 복사) · [data-print] 이 길만 한 장 인쇄
+   4. [data-share] 휴대폰 공유 창으로 이 길 보내기: 이 길의 한 줄(몇 걸음 돌아가면 무엇이 줄어드는가)과 주소 (없으면 주소 복사)
+      [data-print] 이 길만 한 장 인쇄: 길바닥 그림 대신 약도와 숫자, 물어볼 것을 찍는다
    5. .todo        ‘같이 걸어 봤다 · 건너는 곳을 정했다 · 셔틀을 물어봤다’ 체크 → 이 기기에 기억(hg.todo)
                    → 학교 목록의 같은 학원 줄에 ‘확인 2/3’ 표시 */
 (function () {
@@ -440,10 +462,11 @@
       else copy(url).then(function () { b.textContent = '주소를 복사했습니다'; }, function () { b.textContent = url; });
 
     } else {                                                 /* 4. 이 길만 인쇄 */
-      var sec = art.closest('section');
+      var sec = art.closest('section'), shape = $('details.shape', art), was = shape && shape.open;
+      if (shape) shape.open = true;                          /* 종이에는 아스팔트 바탕의 길바닥 그림 대신 접어 둔 약도를 펼쳐 찍는다 */
       document.body.classList.add('printing'); art.classList.add('print-me'); if (sec) sec.classList.add('print-sec');
       window.print();
-      setTimeout(function () { document.body.classList.remove('printing'); art.classList.remove('print-me'); if (sec) sec.classList.remove('print-sec'); }, 500);
+      setTimeout(function () { document.body.classList.remove('printing'); art.classList.remove('print-me'); if (sec) sec.classList.remove('print-sec'); if (shape) shape.open = was; }, 500);
     }
   });
 
@@ -493,7 +516,7 @@
       li.hidden = !ok; if (ok) n++; rows.appendChild(li);
     });
     count.className = 'state';
-    if (!n) count.textContent = '고른 조건에 맞는 학원이 없습니다. 종목과 AI를 ‘전체’로 바꾸거나 ‘성인 대상’ 빼기를 풀어 보세요.';
+    if (!n) count.textContent = HG.NOTE.filter;
     else count.textContent = (who ? '‘' + ai.options[ai.selectedIndex].dataset.name + '’ 답에 이번 주 나온 ' : '') + n + '곳을 보여 드립니다.';
   }
   $$('.chip', filters).forEach(function (c) {
@@ -551,11 +574,11 @@
   }
   function openMap(btn) {
     var box = $('#mapbox'), st = $('#mapState'), art = btn.closest('.walk');
-    art.after(box); box.hidden = false; st.className = 'state'; st.textContent = '지도를 불러오는 중입니다…';
-    var slow = setTimeout(function () { st.textContent = '지도가 평소보다 느립니다. 위 약도와 표는 이미 다 나와 있습니다…'; }, 4000);
+    art.after(box); box.hidden = false; st.className = 'state'; st.textContent = HG.NOTE.mapWait;
+    var slow = setTimeout(function () { st.textContent = HG.NOTE.mapSlow; }, 4000);
     var fail = function () {
       clearTimeout(slow); st.className = 'state err';
-      st.innerHTML = '지도를 불러오지 못했습니다. 위 약도와 표는 그대로 볼 수 있습니다. <button type="button" class="btn" id="mapRetry">다시 시도</button>';
+      st.innerHTML = HG.NOTE.mapFail + '<button type="button" class="btn" id="mapRetry">다시 시도</button>';
       $('#mapRetry').onclick = function () { openMap(btn); };
     };
     Promise.all([loadLib(), getJSON(B + '/data/p/' + btn.dataset.map + '.json')]).then(function (res) {
@@ -619,12 +642,11 @@
   document.addEventListener('click', function (e) { var b = e.target.closest('[data-map]'); if (b) openMap(b); });
 })();
 
-/* ===== 6. 같이 걷기 (/go/?p=학원&s=학교) 와 첫 화면의 ‘미리 걸어 보기’ ===== */
+/* ===== 6. 같이 걷기 (/go/?p=학원&s=학교) ===== */
 /* 길 하나를 실제로 걸을 때 쓰는 화면. 내 위치를 그 길 위의 가장 가까운 점에 올려, 사고 위험 상위 3% 구간
-   30m 앞에서 한 번, 들어설 때 두 번 진동과 소리로 알리고, 무슨 알림인지 말로도 읽어 준다(주머니에 넣고 걸어도, 아이도 같이 듣게).
+   30m 앞에서 한 번, 들어설 때 두 번, 신호 없는 횡단보도 20m 앞에서 한 번 진동과 소리로 알리고, 무슨 알림인지 말로도 읽어 준다(주머니에 넣고 걸어도, 아이도 같이 듣게).
    위치는 이 기기 안에서만 쓰고 어디에도 보내지 않는다.
    ‘미리 보기’는 같은 계산에 가상의 위치를 넣어, 걷지 않고도 알림이 어디서 울리는지 보여 준다.
-   첫 화면의 ‘이번 주 실제 길 하나’에도 같은 판이 있다(#go[data-lazy]): 띠는 미리 그려 두고, ‘이 길 미리 걸어 보기’를 누를 때 길을 읽어 바로 따라간다.
    걸은 길은 기기에 기억한다 — 다음에 첫 화면을 열면 ‘이 길 다시 걷기’가 맨 위에 나오고(hg.last), 끝까지 걸으면 그 길의 ‘아이와 같이 걸어 봤다’에 표시한다(hg.todo).
    길의 좌표도 함께 기억한다(hg.route): 다음 주에 AI가 그 학원을 부르지 않아 자료가 빠졌거나 길 위에서 연결이 끊겨도, 기억해 둔 길로 계속 안내한다.
    화면에 알리는 상태 — 길 불러오는 중 · 실패(다시 시도) · 걸어갈 길 없음 · 위치 권한 거부 · 위치 부정확(오차 50m 넘음) · 길에서 40m 넘게 벗어남 */
@@ -634,13 +656,13 @@
   var B = HG.B, qs = new URLSearchParams(location.search), pid = qs.get('p') || root.dataset.p, sid = qs.get('s') || root.dataset.s;
   var board = $('#goBoard'), now = $('#goNow'), sub = $('#goSub'), road = $('#goRoad'), state = $('#goState');
   var bStart = $('#goStart'), bDemo = $('#goDemo'), bFlip = $('#goFlip'), pick = $('#goPick'), bSay = $('#goSay');
-  var lazy = root.hasAttribute('data-lazy'), demoText = bDemo.textContent;   /* 첫 화면: 누를 때 길을 읽는다 · 버튼의 처음 글자 */
+  var demoText = bDemo.textContent;                 /* 버튼의 처음 글자 */
   function put(sel, text) { var e = $(sel); if (e) e.textContent = text; return e; }
-  var NEAR = 30, OFF = 40, FUZZY = 50, ZONE = 300;   /* m: 미리 알리는 거리 · 길에서 벗어났다고 보는 거리 · 믿지 않는 위치 오차 · 정문에서의 직선거리 표시 */
+  var NEAR = 30, AHEAD = 20, OFF = 40, FUZZY = 50, ZONE = 300;   /* m: 위험 구간을 미리 알리는 거리 · 신호 없는 횡단보도를 미리 알리는 거리 · 길에서 벗어났다고 보는 거리 · 믿지 않는 위치 오차 · 정문에서의 직선거리 표시 */
   var P, R, which = 'short', back = false;           /* 학원 자료 · 고른 학교의 길 · 가장 짧은 길/돌아가는 길 · 하원길(학원 → 학교) */
-  var kx, ky = 110540, pts, cum, lv, total, hotAll, me, watch = null, timer = null, last = '', prev = 0, audio = null, lock = null;
+  var kx, ky = 110540, pts, cum, lv, xs, total, hotAll, me, watch = null, timer = null, last = '', prev = 0, audio = null, lock = null;   /* xs: 신호 없는 횡단보도 [걸어온 거리 m, 건너는 길이 m] */
   var voice = !!(window.speechSynthesis && window.SpeechSynthesisUtterance), kept = false;
-  var FAST = lazy ? 16 : 8, spokeAt = 0;             /* 미리 보기의 빠르기(첫 화면은 16배, 같이 걷기 화면은 8배) · 마지막으로 말을 시작한 때 */
+  var FAST = 8, spokeAt = 0;                         /* 미리 보기의 빠르기(실제 걸음의 8배) · 마지막으로 말을 시작한 때 */
 
   function say(t, err) { state.textContent = t; state.className = 'state' + (err ? ' err' : ''); }
   function show(kind, head, tail) { board.className = 'board ' + kind; now.textContent = head; sub.textContent = tail || ''; }
@@ -662,6 +684,9 @@
     var sum = R.m && R.m[which === 'short' ? 0 : 1], raw = cum[cum.length - 1];
     if (sum && sum.len && raw) for (i = 0; i < cum.length; i++) cum[i] *= sum.len / raw;
     total = cum[cum.length - 1];
+    /* 신호 없는 횡단보도: 자료(R.x)의 거리는 그려 둔 선 위에서 정문부터 잰 m 이다. 같은 비율로 늘리고, 하원길이면 학원에서부터의 거리로 뒤집는다. 예전에 기억해 둔 길(hg.route)에는 이 값이 없다 */
+    var X = R.x && R.x[which === 'short' ? 0 : 1], f = raw ? total / raw : 1;
+    xs = (X || []).filter(function (q) { return !q[2]; }).map(function (q) { var a = q[0] * f, n = Math.min(q[1], 30) * f; return back ? [total - a - n, n] : [a, n]; });   /* 긴 길 전체가 횡단 구간으로 적힌 자료는 시작하는 자리의 30m 까지만 (site/roadpaint.py 의 CROSS_MAX 와 같다) */
     var html = '', run = 0, hot = 0, runs = 0, far = null;
     for (i = 0; i < lv.length; i++) {
       var d = cum[i + 1] - cum[i]; run += d;
@@ -708,13 +733,18 @@
     else if (off > OFF) { kind = 'off'; head = '길에서 ' + m5(off) + 'm 벗어났습니다'; tail = '이 길로 돌아오면 다시 알립니다.'; }
     else {
       prev = s; me.style.left = (100 * s / total).toFixed(1) + '%';
-      var left = Math.round(total - s);
+      var left = Math.round(total - s), x = null;
+      for (var q = 0; q < xs.length; q++) if (s >= xs[q][0] - AHEAD && s < xs[q][0] + xs[q][1]) x = xs[q];   /* 신호 없는 횡단보도 20m 앞부터 다 건널 때까지 */
       if (total - s < 12) {
         kind = 'done'; head = '도착했습니다'; tail = '걸은 길 ' + Math.round(total) + 'm 가운데 위험 상위 3% 구간은 ' + hotAll + 'm였습니다.'; words = '도착했습니다.';
       } else if (lv[i] === 3) {
         var e = i; while (e < lv.length - 1 && lv[e + 1] === 3) e++;
-        kind = 'hot'; head = '지금 사고 위험 상위 3% 구간'; tail = '앞으로 ' + m5(cum[e + 1] - s) + 'm 이어집니다. 멈춰서 주변을 한 번 보고 갑니다.';
+        kind = 'hot'; head = '지금 사고 위험 상위 3% 구간';
+        tail = x ? '신호 없는 횡단보도가 있습니다. 멈춰서 좌우를 보고 건넙니다.' : '앞으로 ' + m5(cum[e + 1] - s) + 'm 이어집니다. 멈춰서 주변을 한 번 보고 갑니다.';
         words = '지금 사고 위험 구간입니다. 멈춰서 주변을 한 번 보고 갑니다.';
+      } else if (x) {
+        kind = 'cross'; head = s < x[0] - 2 ? m5(x[0] - s) + 'm 앞 신호 없는 횡단보도' : '신호 없는 횡단보도'; tail = '멈춰서 좌우를 보고 건넙니다.';
+        words = '신호 없는 횡단보도입니다. 멈춰서 좌우를 보고 건넙니다.';
       } else {
         var n = i + 1; while (n < lv.length && lv[n] !== 3) n++;
         if (n >= lv.length) { kind = 'clear'; head = '남은 길에 위험 상위 3% 구간이 없습니다'; tail = '도착까지 ' + left + 'm.'; }
@@ -729,9 +759,10 @@
       }
     }
     show(kind, head, tail);
-    if (kind !== last) {                             /* 알림은 상태가 바뀔 때만: 30m 앞 한 번, 들어설 때 두 번, 구간을 지나면 짧게 */
+    if (kind !== last) {                             /* 알림은 상태가 바뀔 때만: 30m 앞 한 번, 들어설 때 두 번, 신호 없는 횡단보도 앞 한 번, 구간을 지나면 짧게 */
       if (kind === 'near') buzz([200], 660, 1);
       else if (kind === 'hot') buzz([300, 120, 300], 880, 2);
+      else if (kind === 'cross') buzz([120], 520, 1);
       else if (last === 'hot' && (kind === 'ok' || kind === 'clear')) { buzz([80], 440, 1); words = '위험 구간을 지났습니다.'; }   /* 길 위에서 구간을 빠져나왔을 때만 */
       if (words) speak(words);
       last = kind;
@@ -806,20 +837,19 @@
     if (timer) { stop(); say('미리 보기를 멈췄습니다.'); return; }
     stop(); sound(); speak('미리 보기를 시작합니다.');    /* 말은 누른 그 자리에서 한 번 시작해 둔다 */
     if (P) { demo(); return; }
-    bDemo.disabled = true; load(function () { bDemo.disabled = false; demo(); });   /* 첫 화면: 이제 길을 읽고 바로 따라간다 */
+    bDemo.disabled = true; load(function () { bDemo.disabled = false; demo(); });   /* 길을 아직 못 받았으면 다시 받아 바로 따라간다 */
   });
   function demo() {
     var s = 0;
     say('미리 보기: 실제 걸음의 ' + FAST + '배 빠르기로 길을 따라갑니다. 진동과 소리, 말도 실제와 같은 자리에서 나고, 말하는 동안은 잠깐 멈춥니다.'); bDemo.textContent = '미리 보기 멈춤';
-    board.scrollIntoView({ block: bStart ? 'start' : 'nearest' });
+    board.scrollIntoView({ block: 'start' });
     timer = setInterval(function () {
       /* 알림을 말하는 동안에는 걸음을 멈춘다: 빠르게 따라가도 문장이 다음 알림에 잘리지 않게 (길어도 7초) */
       if (voice && bSay && bSay.checked && speechSynthesis.speaking && Date.now() - spokeAt < 7000) return;
       s = Math.min(total, s + 0.12 * FAST);                /* 초속 1.2m × 빠르기, 0.1초마다 */
       if (step(s, 0, 5) === 'done') {
         stop(true);
-        if (bStart) say('미리 보기가 끝났습니다. 실제로 걸을 때는 정문에서 ‘걷기 시작’을 누르세요.');
-        else { state.className = 'state'; state.innerHTML = '미리 보기가 끝났습니다. 이제 <a href="#find">아이 학교의 길</a>을 찾아보세요. 실제로 걸을 때는 ‘실제로 걸을 때 쓰는 화면’을 정문에서 엽니다.'; }   /* 첫 화면: 본 다음에 할 일로 */
+        say('미리 보기가 끝났습니다. 실제로 걸을 때는 정문에서 ‘걷기 시작’을 누르세요.');
       }
     }, 100);
   }
@@ -843,6 +873,7 @@
     var brand = $('#goBrand'), more = $('#goMore');
     if (brand && d.qs && d.qs[0]) brand.innerHTML = ' · 브랜드 페이지 <a href="https://www.genrank.com/ko-kr/e/' + encodeURIComponent(d.qs[0].brand) + '" rel="noopener">genrank.com/ko-kr/e/' + HG.esc(d.qs[0].brand) + '</a>';
     if (more) more.href = d.url + '#s-' + sid;
+    var line = $('#goLine'); if (line) line.textContent = R.v || '';      /* 그 길의 한 줄: 몇 걸음 돌아가면 무엇이 줄어드는지 (길바닥 그림과 같은 말) */
     [bStart, bDemo, bFlip].forEach(function (b) { if (b) b.disabled = false; });
     build();
     return true;
@@ -862,10 +893,195 @@
       }
       show('idle', '길을 불러오지 못했습니다', '연결을 확인해 주세요.');
       if (voice) speechSynthesis.cancel();
-      bDemo.disabled = lazy ? false : bDemo.disabled;
       state.className = 'state err'; state.innerHTML = '<button type="button" class="btn" id="goRetry">다시 시도</button>';
       $('#goRetry').addEventListener('click', function () { state.textContent = ''; state.className = 'state'; load(then); });
     });
   }
-  if (!lazy) load();
+  load();
+})();
+
+/* ===== 7. 길바닥 그림 (.scene) — 화면을 내리면 아이가 그 길을 걷는다 ===== */
+/* 정문에서 학원까지를 위에서 아래로 편 그림(site/roadpaint.py 가 그리고 templates/_walk.html 의 scene 이 놓는다). 첫 화면의 이번 주 길, 학원 페이지의 학교마다 하나씩 있다.
+   그림을 움직이는 값은 그림과 함께 HTML 에 들어 있다(data-road): 길마다 아이를 세울 자리, 붉은 구간(위험 상위 3%), 신호 없는 횡단보도의 자리. 따로 받는 것이 없다.
+   - 화면을 내리면: 화면 가운데쯤(46%)에 놓인 길의 자리로 아이가 걷는다. 아이 옆에는 걸음 수, 아래 글판에는 다음 위험 구간까지 남은 거리.
+     위험 구간 30m 앞에서 글판이 노랗게, 들어서면 빨갛게 바뀌고, 신호 없는 횡단보도 앞(노란 발자국)에서는 ‘멈춤’. 화면을 한 번이라도 누른 뒤에는 그때마다 휴대폰이 진동한다
+     (브라우저는 누른 적 없는 화면의 진동을 막는다).
+   - ‘미리 걷기’: 정문에서 학원까지 실제 걸음의 16배 빠르기로 걸으며 화면이 아이를 따라 내려간다. 진동과 소리가 나고 무슨 알림인지 말로도 읽는다(말하는 동안은 멈춘다).
+     손으로 화면을 움직이면 멈추고 그 자리부터 손으로 걷는다. 움직임을 줄여 달라는 기기에서는 화면을 가끔만 옮긴다.
+   - 갈림목의 이름표(가장 짧은 길 · 돌아가는 길)를 누르면 아이가 그 길로 옮겨 간다.
+   거리는 두 가지 자로 센다: 그림의 자(그려 둔 선의 길이, len)와 화면에 적는 걷는 거리(m). 선은 모퉁이를 줄여 조금 짧아서, 적을 때는 m / len 을 곱한다. */
+(function () {
+  'use strict';
+  var HG = window.HG, $ = HG.$, $$ = HG.$$, found = $$('.scene[data-road]'); if (!found.length) return;
+  var NEAR = 30, AHEAD = 8, FAST = 16;               /* 위험 구간을 미리 알리는 거리 m · 신호 없는 횡단보도 앞 멈추는 자리(발자국)까지 m · 미리 걷기의 빠르기 */
+  var voice = !!(window.speechSynthesis && window.SpeechSynthesisUtterance), bSay = $('[data-say]'), audio = null, spokeAt = 0, walking = null;   /* walking: 지금 미리 걷는 그림 */
+  function m5(d) { return Math.max(5, Math.round(d / 5) * 5); }
+  function sound() { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (e) { audio = null; } }
+  function buzz(pattern, hz, times, quiet) {
+    if (navigator.vibrate) try { navigator.vibrate(pattern); } catch (e) {}
+    if (!audio || quiet) return;                     /* 화면을 내려 걷는 중에는 진동만 */
+    for (var k = 0; k < times; k++) {
+      var o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + k * 0.28;
+      o.frequency.value = hz; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.4, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+      o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + 0.22);
+    }
+  }
+  function speak(t) {
+    if (!voice || !bSay || !bSay.checked) return;
+    try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(t); u.lang = 'ko-KR'; speechSynthesis.speak(u); spokeAt = Date.now(); } catch (e) { voice = false; }
+  }
+  function talking() { return voice && bSay && bSay.checked && speechSynthesis.speaking && Date.now() - spokeAt < 7000; }
+  if (bSay) {
+    if (!voice) bSay.closest('p').hidden = true;
+    else {
+      if (HG.store('hg.say') === false) bSay.checked = false;
+      bSay.addEventListener('change', function () { HG.store('hg.say', bSay.checked); if (!bSay.checked) speechSynthesis.cancel(); });
+    }
+  }
+
+  function make(el) {
+    var SC; try { SC = JSON.parse(el.dataset.road); } catch (e) { return null; }
+    var sheet = $('.sheet', el), kid = $('.kid', el), tag = $('b', kid), board = $('.board', el), now = $('b', board), sub = $('span', board), btn = $('[data-walk]', el);
+    var state = el.nextElementSibling && el.nextElementSibling.classList.contains('state') ? el.nextElementSibling : null;
+    var which = 'short', L = SC.short, last = '', auto = false, frame = 0, tick = 0, btnText = btn.textContent, me = { sync: sync, stop: stop };
+    var body = $('svg', kid), plates = $$('.plate', el), painted = $$('.rp-zl', el);   /* 아이 그림 · 갈림목의 표지 · 길바닥에 적은 구간 길이 */
+
+    function tell(html) { if (state) { state.className = 'state'; state.innerHTML = html; } }
+    function show(kind, head, tail) { board.className = 'board ' + kind; now.textContent = head; sub.textContent = tail || ''; }
+    function rest() {                                 /* 정문에 서 있을 때의 글판 */
+      last = ''; place(0, 'idle');
+      show('idle', '화면을 내리면 아이가 걷습니다', (which === 'short' ? '가장 짧은 길 ' : '돌아가는 길 ') + L.m + 'm · 위험 구간 ' + (L.hot.length ? L.hot.length + '곳 ' + L.l3 + 'm' : '없음'));
+    }
+    /* 그림 위의 자리. spot(g): 선 위에서 g m 걸어간 곳의 그림 좌표 · here(): 화면 가운데쯤(46%)에 놓인 길의 자리를 선 위의 m 로 */
+    function spot(g) {
+      var at = L.at, i = 1;
+      while (i < at.length - 1 && at[i][2] < g) i++;
+      var a = at[i - 1], b = at[i], t = b[2] > a[2] ? Math.max(0, Math.min(1, (g - a[2]) / (b[2] - a[2]))) : 0;
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    }
+    /* 아이가 서는 화면 높이: 화면을 내리면 가운데쯤(46%). 맨 위에서 정문이 그보다 위에 보이는 넓은 화면에서는 정문에서 시작해, 내린 만큼 더 내려가 그 높이에 닿는다 */
+    function here() {
+      var at = L.at, r = sheet.getBoundingClientRect(), k = r.width / SC.w, d = window.pageYOffset;
+      var line = Math.min(window.innerHeight * 0.46, r.top + d + SC.y0 * k + d);
+      var y = Math.max(SC.y0, Math.min(SC.y1, (line - r.top) / k)), i = 1;
+      while (i < at.length - 1 && at[i][1] < y) i++;
+      var a = at[i - 1], b = at[i], t = b[1] > a[1] ? (y - a[1]) / (b[1] - a[1]) : 0;
+      return a[2] + (b[2] - a[2]) * t;
+    }
+    function seen() { var r = sheet.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < window.innerHeight; }   /* 접혀 있거나 화면 밖이면 움직이지 않는다 */
+    /* 그 자리에서 글판에 쓸 말: [상태, 큰 글자, 작은 글자, 읽어 줄 문장] */
+    function at(g) {
+      var k = L.m / L.len, left = Math.round((L.len - g) * k), h = null, nx = null, x = null, i;
+      if ((L.len - g) * k < 12) return ['done', '도착했습니다', '걸은 길 ' + L.m + 'm 가운데 위험 상위 3% 구간은 ' + L.l3 + 'm였습니다.', '도착했습니다.'];
+      for (i = 0; i < L.hot.length; i++) { if (g >= L.hot[i][0] && g < L.hot[i][1]) h = L.hot[i]; else if (L.hot[i][0] > g && !nx) nx = L.hot[i]; }
+      for (i = 0; i < L.x.length; i++) if (g >= L.x[i][0] - AHEAD / k && g < L.x[i][0] + L.x[i][1]) x = L.x[i];
+      if (h) return ['hot', '지금 사고 위험 상위 3% 구간', x ? '신호 없는 횡단보도가 있습니다. 멈춰서 좌우를 보고 건넙니다.' : '앞으로 ' + m5((h[1] - g) * k) + 'm 이어집니다. 멈춰서 주변을 한 번 보고 갑니다.',
+        '지금 사고 위험 구간입니다. 멈춰서 주변을 한 번 보고 갑니다.'];
+      if (x) return ['cross', '신호 없는 횡단보도', '노란 발자국에서 멈춰 좌우를 보고 건넙니다.', '신호 없는 횡단보도입니다. 멈춰서 좌우를 보고 건넙니다.'];
+      if (!nx) return ['clear', '남은 길에 위험 상위 3% 구간이 없습니다', '도착까지 ' + left + 'm.', ''];
+      var gap = (nx[0] - g) * k, len = Math.round((nx[1] - nx[0]) * k);
+      if (gap <= NEAR) return ['near', m5(gap) + 'm 앞부터 위험 상위 3% 구간', len + 'm 동안 이어집니다.', m5(gap) + '미터 앞부터 사고 위험 구간입니다. ' + len + '미터 이어집니다.'];
+      return ['ok', '다음 위험 구간까지 ' + m5(gap) + 'm', '도착까지 ' + left + 'm.', ''];
+    }
+    function place(g, kind) {                         /* 아이를 그 자리에 세우고, 옆의 이름표에 걸음 수나 알림을 적는다 */
+      var xy = spot(g), s = g * L.m / L.len;
+      kid.style.left = (100 * xy[0] / SC.w).toFixed(2) + '%'; kid.style.top = (100 * xy[1] / SC.h).toFixed(2) + '%';
+      kid.classList.toggle('alt', Math.floor(s / 1.2) % 2 === 0);
+      kid.dataset.k = kind;
+      tag.textContent = kind === 'hot' ? '위험 구간' : kind === 'near' ? '곧 위험 구간' : kind === 'cross' ? '멈춤' : kind === 'done' ? '도착' : s < 2 ? '' : Math.round(s / SC.step).toLocaleString('ko-KR') + '걸음';
+      clear();
+    }
+    /* 겹치는 글자 비켜 주기: 아이나 아이 뒤의 이름표가 덮은 길바닥 글자, 아이가 밟고 선 갈림목 표지는 흐리게 하고, 아이를 지나보낸 표지에 이름표가 걸치는 동안은 이름표를 감춘다 */
+    function clear() {
+      var hit = function (a, b) { return a.width > 0 && b.width > 0 && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; };
+      var kb = body.getBoundingClientRect(), tb = tag.getBoundingClientRect(), over = false, i, r, on;
+      for (i = 0; i < plates.length; i++) {
+        r = plates[i].getBoundingClientRect(); on = hit(kb, r);
+        plates[i].style.opacity = on ? 0.16 : '';
+        if (!on && hit(tb, r)) over = true;
+      }
+      tag.style.visibility = over ? 'hidden' : '';
+      for (i = 0; i < painted.length; i++) { r = painted[i].getBoundingClientRect(); painted[i].style.opacity = hit(kb, r) || (!over && hit(tb, r)) ? 0.14 : ''; }
+    }
+    function step(g, quiet) {                         /* 알림은 상태가 바뀔 때만: 30m 앞 한 번, 들어설 때 두 번, 신호 없는 횡단보도 앞 한 번, 구간을 지나면 짧게 */
+      var a = at(g), kind = a[0], words = a[3];
+      show(kind, a[1], a[2]); place(g, kind);
+      if (kind !== last) {
+        if (kind === 'near') buzz([200], 660, 1, quiet);
+        else if (kind === 'hot') buzz([300, 120, 300], 880, 2, quiet);
+        else if (kind === 'cross') buzz([120], 520, 1, quiet);
+        else if (last === 'hot' && (kind === 'ok' || kind === 'clear')) { buzz([80], 440, 1, quiet); words = '위험 구간을 지났습니다.'; }
+        if (words && !quiet) speak(words);
+        last = kind;
+      }
+      return kind;
+    }
+    function sync() {                                 /* 화면을 내리거나 길을 바꾼 뒤: 지금 화면의 자리로 */
+      if (auto || !seen()) return;
+      var g = here();
+      if (g * L.m / L.len < 2) rest(); else step(g, true);
+    }
+    function follow(g) {                              /* 미리 걷기: 아이가 화면 가운데쯤에 머물게 화면을 내린다 */
+      var r = sheet.getBoundingClientRect(), k = r.width / SC.w, top = r.top + window.pageYOffset, Y = top + spot(g)[1] * k, G = top + SC.y0 * k, A = window.innerHeight * 0.46;
+      window.scrollTo(0, Math.max(0, Y - A >= A - G ? Y - A : (Y - G) / 2));
+    }
+    function hands(e) {                               /* 미리 걷는 중에 손으로 화면을 움직이면 멈추고 그 자리부터 손으로 걷는다 */
+      if (e.type === 'keydown' && !/^(Arrow|Page|Home|End| $)/.test(e.key)) return;
+      if (e.target && e.target.closest && e.target.closest('[data-walk]')) return;
+      stop(); tell('미리 걷기를 멈췄습니다. 화면을 내리면 그 자리부터 걷습니다.');
+    }
+    function stop(keep) {
+      if (frame) { cancelAnimationFrame(frame); frame = 0; }
+      if (auto) { auto = false; ['wheel', 'touchstart', 'keydown'].forEach(function (ev) { window.removeEventListener(ev, hands); }); }
+      if (walking === me) walking = null;
+      if (voice && !keep) speechSynthesis.cancel();
+      btn.textContent = btnText;
+      if (!keep) last = '';
+    }
+    function walk() {                                 /* 화면이 그려질 때마다 걸은 시간만큼 나아간다: 초속 1.2m × 16 */
+      var g = 0, t0 = 0, calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (walking && walking !== me) walking.stop();
+      walking = me; auto = true; last = ''; btn.textContent = '멈춤';
+      tell('미리 걷기: 실제 걸음의 ' + FAST + '배 빠르기입니다. 위험 구간 30m 앞과 들어설 때, 신호 없는 횡단보도 앞에서 진동과 소리가 나고, 말하는 동안은 잠깐 멈춥니다.');
+      ['wheel', 'touchstart', 'keydown'].forEach(function (ev) { window.addEventListener(ev, hands, { passive: true }); });
+      follow(0);
+      frame = requestAnimationFrame(function go(t) {
+        var dt = t0 ? Math.min(0.1, (t - t0) / 1000) : 0; t0 = t;
+        if (!talking()) g = Math.min(L.len, g + 1.2 * FAST * dt * L.len / L.m);
+        var kind = step(g, false);
+        if (!calm || ++tick % 30 === 0 || kind === 'done') follow(g);
+        if (kind !== 'done') { frame = requestAnimationFrame(go); return; }
+        frame = 0; stop(true);
+        tell((which === 'short' && SC.safe ? '<button type="button" class="btn" data-again>돌아가는 길로 다시 걷기</button>' : '') + '도착했습니다.' +
+          (el.dataset.then === 'find' ? ' 이제 <a href="#find">아이 학교의 길</a>을 찾아보세요.' : ' 아이와 실제로 걸을 때는 아래 ‘걸으면서 위험 구간 알림 받기’를 정문에서 누릅니다.'));
+        var again = state && $('[data-again]', state);
+        if (again) again.addEventListener('click', function () { choose('safe'); btn.click(); });
+      });
+    }
+    function choose(r) {                              /* 걸을 길을 바꾼다(가장 짧은 길 · 돌아가는 길) */
+      if (!SC[r]) return;
+      $$('[data-r]', el).forEach(function (x) { var on = x.dataset.r === r; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+      stop(); which = r; L = SC[r]; tell(''); if (seen()) sync(); else rest();
+    }
+    el.addEventListener('click', function (e) {
+      var p = e.target.closest('[data-r]');
+      if (p) { choose(p.dataset.r); return; }
+      if (!e.target.closest('[data-walk]')) return;
+      if (auto) { stop(); tell('미리 걷기를 멈췄습니다.'); sync(); return; }
+      sound(); speak('미리 걷기를 시작합니다.');     /* 말과 소리는 누른 그 자리에서 한 번 시작해 둔다(아이폰) */
+      walk();
+    });
+    return me;
+  }
+  var all = found.map(make).filter(Boolean), move = 0;
+  function onMove() { if (!move) move = requestAnimationFrame(function () { move = 0; all.forEach(function (s) { s.sync(); }); }); }
+  window.addEventListener('scroll', onMove, { passive: true }); window.addEventListener('resize', onMove);
+  document.addEventListener('toggle', onMove, true);        /* 접어 둔 길을 펼쳤을 때 */
+  /* 학원 페이지: 학교마다 길이 접혀 있다. 주소의 #s-학교 가 가리키는 길을 펼쳐서 보여 준다(학교 목록에서 넘어왔을 때, 위쪽의 학교 이름을 눌렀을 때) */
+  function unfold() {
+    var id = decodeURIComponent(location.hash.slice(1)), t = id && document.getElementById(id);
+    if (t && t.tagName === 'DETAILS' && !t.open) { t.open = true; t.scrollIntoView(); }
+  }
+  window.addEventListener('hashchange', unfold); unfold();
+  onMove();
 })();

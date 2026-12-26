@@ -5,6 +5,12 @@ For every located academy: the 50 m risk cells around its door, and the walk fro
 gate within reach - once as the shortest walk, once as the walk that avoids high-risk cells and
 unsignalised crossings. Risk = GROV model grade of the cell (1: top 3 %, 2: top 7 %, 3: top 20 %).
 
+돌아가는 길은 권할 만할 때만 적는다 (worth()). 위험과 거리를 함께 따진 길이 가장 짧은 길과 다르더라도,
+  위험 상위 3% 구간이 10m 넘게 줄거나 아예 없어지고 신호 없는 횡단보도가 늘지 않을 때 (gain 1),
+  신호 없는 횡단보도가 줄고 위험 상위 3% 구간이 10m 넘게 늘지 않을 때 (gain 2),
+  둘 다 그대로이고 위험 상위 7% 구간이 30m 넘게 줄 때 (gain 3)
+에만 '돌아가는 길'이다. 위험 구간이 1~2m 줄 뿐이거나, 한쪽을 줄이는 대신 다른 쪽이 늘어나는 길은 권하지 않는다.
+
 위험 구간 길이는 길을 12.5m마다 찍어서 잰다: 보행망의 선분(교차점과 교차점 사이)을 12.5m 이하 조각으로 나누고,
 조각의 양 끝이 놓인 격자 등급 중 높은 쪽을 그 조각의 등급으로 친다. 길 찾기 비용, 표의 숫자, 그림의 붉은 구간이
 모두 이 조각 등급 하나를 쓴다(선분 양 끝만 보면 긴 선분이 가운데에서 지나는 격자를 놓친다).
@@ -25,6 +31,18 @@ STEP = 12.5           # metres between the points a segment is sampled at
 MAX_PIECES = 96
 TO5179 = Transformer.from_crs(4326, 5179, always_xy=True)
 TO4326 = Transformer.from_crs(5179, 4326, always_xy=True)
+
+
+def worth(short, safe):
+    """돌아가는 길을 권할 만한가: 0 아니다 · 1 위험 상위 3% 구간이 준다 · 2 신호 없는 횡단보도가 준다 · 3 위험 상위 7% 구간이 준다."""
+    d3, du, d2 = short["l3"] - safe["l3"], short["unsig"] - safe["unsig"], short["l2"] - safe["l2"]
+    if (d3 >= 10 or (short["l3"] > 0 and safe["l3"] == 0)) and du >= 0:
+        return 1
+    if du >= 1 and d3 > -10:
+        return 2
+    if abs(d3) < 10 and du == 0 and d2 >= 30:
+        return 3
+    return 0
 
 
 DT = {"u8": "<u1", "u16": "<u2", "u32": "<u4", "i16": "<i2", "i32": "<i4", "f32": "<f4", "f64": "<f8"}
@@ -158,6 +176,18 @@ class Graph:
         out["min"] = max(1, int(round(m["len"] / SPEED / 60)))
         return out
 
+    def crossings(self, nodes, arcs):
+        """건널목마다 [정문에서 그 건널목이 시작하는 곳까지 m, 건너는 길이 m, 신호가 있으면 1 없으면 0]. 정문에서 가까운 순서.
+        거리는 line() 과 같은 자(교차점 사이 직선거리)로 재고, 개수는 measure() 의 cross 와 같다(건널목 선분 하나가 한 번)."""
+        out, cum = [], 0.0
+        for k, a in enumerate(arcs):
+            d = math.hypot(self.xl[nodes[k + 1]] - self.xl[nodes[k]], self.yl[nodes[k + 1]] - self.yl[nodes[k]])
+            f = self.flags[a]
+            if f & 2:
+                out.append([int(round(cum)), max(1, int(round(d))), 1 if f & 4 else 0])
+            cum += d
+        return out
+
     def line(self, nodes):
         """길의 점 [경도, 위도, 단계]. 선분을 measure 와 같은 조각으로 나눈 점 가운데 교차점과 단계가 바뀌는 앞뒤 점만 남긴다.
         이웃한 두 점의 단계 중 큰 쪽이 그 사이 구간의 단계다(그림과 표가 같은 값을 쓴다)."""
@@ -235,13 +265,13 @@ def main():
                 # 직선거리: 보행망이 끊겨 크게 돌아가는 길(길이가 직선의 2.5배를 넘고 150m 넘게 더 걷는 길)을 가려내는 데 쓴다
                 crow = int(round(math.hypot(g.xl[n1[0]] - g.xl[n1[-1]], g.yl[n1[0]] - g.yl[n1[-1]])))
                 route = {"school": schools[str(f)]["id"], "schoolName": schools[str(f)]["name"],
-                         "short": short, "shortLine": g.line(n1), "crow": crow,
+                         "short": short, "shortLine": g.line(n1), "shortX": g.crossings(n1, arcs1), "crow": crow,
                          "round": bool(short["len"] > 2.5 * crow and short["len"] - crow > 150)}
                 if n in d2:
                     n2, arcs2 = g.path(n, p2, a2)
                     safe = g.measure(n2, arcs2)
-                    if n2 != n1 and (safe["l3"] < short["l3"] or safe["unsig"] < short["unsig"] or safe["l2"] < short["l2"]):
-                        route["safe"] = safe; route["safeLine"] = g.line(n2)
+                    if n2 != n1 and worth(short, safe):
+                        route["safe"] = safe; route["safeLine"] = g.line(n2); route["safeX"] = g.crossings(n2, arcs2); route["gain"] = worth(short, safe)
                 rec["routes"].append(route)
                 stat["routes"] += 1
             if rec["routes"]:

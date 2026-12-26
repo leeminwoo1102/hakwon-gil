@@ -8,3 +8,4 @@ work/_og_keep/
 __pycache__/
 *.pyc
 work/_fonts/
+work/_scene.png

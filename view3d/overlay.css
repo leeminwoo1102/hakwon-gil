@@ -1,6 +1,6 @@
 /* 학원 가는 길 × GROV-3D: 엔진 화면 위에 얹는 옆 판과 이름표.
-   사이트와 같은 색(먹색 바탕, 표지판 노랑)을 쓰고, 판은 불투명한 단색이다. */
-:root { --hg-ink: #1e2023; --hg-paper: #ffffff; --hg-sign: #ffd400; --hg-hot: #de2016; --hg-line: #40444a; --hg-tap: 44px; }
+   사이트와 같은 색(아스팔트 바탕, 스쿨존 노랑)을 쓰고, 판은 불투명한 단색에 모서리는 각지게 둔다. */
+:root { --hg-ink: #26282c; --hg-paper: #ffffff; --hg-sign: #ffd400; --hg-hot: #de2016; --hg-line: #4a4e54; --hg-tap: 44px; }
 
 /* 공개판 묶음에 자료가 없는 엔진 메뉴는 감춘다(원자료 레이어, 차량 경로, 시뮬레이션, 격자 원자료 창) */
 #hud [data-action="pipeline"], #hud [data-action="route"], #hud [data-action="services"],
@@ -10,7 +10,7 @@
 #hg-panel {
   position: fixed; z-index: 40; top: 92px; right: 12px; bottom: 12px; width: 372px; box-sizing: border-box;
   overflow-y: auto; padding: 16px 18px 18px; background: var(--hg-ink); color: var(--hg-paper);
-  border: 2px solid var(--hg-sign); border-radius: 6px;
+  border: 2px solid var(--hg-sign);
   font: 16px/1.6 'Gothic A1', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; word-break: keep-all;
 }
 #hg-panel a { color: var(--hg-sign); text-underline-offset: 3px; overflow-wrap: anywhere; }
@@ -20,10 +20,11 @@
 #hg-panel p { margin: 6px 0; }
 .hg-back { margin: 0 !important; }
 .hg-back a { display: inline-block; min-height: var(--hg-tap); line-height: var(--hg-tap); text-decoration: none; font-weight: 600; }
-#hg-state { padding: 10px 12px; background: var(--hg-sign); color: var(--hg-ink); font-weight: 600; border-radius: 4px; }
+#hg-state { padding: 10px 12px; background: var(--hg-sign); color: var(--hg-ink); font-weight: 600; }
 #hg-state[data-kind="fail"], #hg-state[data-kind="none"] { background: var(--hg-paper); border: 2px solid var(--hg-hot); }
 #hg-state a { color: var(--hg-ink) !important; }
 .hg-sub { color: #d9dbdf; }
+.hg-verdict { margin: 12px 0 4px !important; padding: 10px 12px; background: var(--hg-sign); color: #000; font-weight: 900; font-size: 17px; line-height: 1.4; }
 .hg-note, .hg-src { font-size: 13px; color: #cfcab8; }
 .hg-q { font-size: 14px; }
 
@@ -44,7 +45,7 @@
 .hg-act { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 !important; }
 .hg-btn {
   display: inline-flex; align-items: center; justify-content: center; min-height: var(--hg-tap); padding: 0 16px; box-sizing: border-box;
-  border: 2px solid var(--hg-paper); border-radius: 4px; background: transparent; color: var(--hg-paper) !important;
+  border: 2px solid var(--hg-paper); border-radius: 0; background: transparent; color: var(--hg-paper) !important;
   font: inherit; font-weight: 700; text-decoration: none; cursor: pointer;
 }
 .hg-btn.pri { background: var(--hg-sign); border-color: var(--hg-sign); color: var(--hg-ink) !important; }
@@ -62,7 +63,7 @@
 #hg-chips { position: fixed; inset: 0; z-index: 6; pointer-events: none; overflow: hidden; }
 .hg-chip {
   position: absolute; left: 0; top: 0; margin: -58px 0 0 14px; padding: 4px 9px; white-space: nowrap;
-  background: var(--hg-ink); color: var(--hg-paper); border: 2px solid var(--hg-paper); border-radius: 3px;
+  background: var(--hg-ink); color: var(--hg-paper); border: 2px solid var(--hg-paper);
   font: 700 14px/1.3 'Gothic A1', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
 }
 .hg-chip.b, .hg-chip.spot { background: var(--hg-sign); color: var(--hg-ink); border-color: var(--hg-ink); }

@@ -1,22 +1,25 @@
-/* 학원 가는 길 화면 규칙. 스쿨존에서 가져옴: 노란 바탕의 검은 글자, 아스팔트, 위험 구간에만 쓰는 빨강.
-   색      바탕 #ffffff, 글자 #000000, 스쿨존 노랑 #ffd400(맨 위 띠, 학교 찾기 상자), 아스팔트 #1e2023(알림판, 바닥글).
-           빨강 #de2016 은 사고 위험 상위 3% 구간에만, 주황 #ff8b00 은 상위 7% 에만
-   글꼴    Gothic A1 하나, 굵기 400·700·900. 화면에 나오는 글자만 잘라 넣음(site/typecut.py)
-   크기    한 줄 설명 28~46, 소제목 23, 본문 17(휴대폰 16.5)에 줄 간격 1.7, 입력 칸 19, 가장 작은 글자 13
+/* 학원 가는 길 화면 규칙. 학교 앞 길바닥에서 가져옴: 아스팔트, 노면의 흰 칠과 노란 칠, 붉은 미끄럼방지 포장, 노란 발자국.
+   색      아스팔트 #26282c(첫 화면의 길바닥, 바닥글), 보도 #d4d6d8, 흰 칠 #f4f4f0, 스쿨존 노랑 #ffd400(머리띠, 학교 찾기 표지판, 발자국).
+           빨강 #de2016 은 사고 위험 상위 3% 구간에만, 주황 #ff8b00 은 상위 7% 에만. 그 밖의 화면은 흰 바탕 #ffffff 에 검은 글자 #000000
+   글꼴    Gothic A1 하나, 굵기 400·700·900. 화면에 나오는 글자만 잘라 넣음(site/typecut.py). 길바닥에 적는 큰 글자는 노면 글씨처럼 세로로 1.3배 늘임
+   크기    한 줄 설명 22~34(휴대폰 22, 태블릿 26, 책상 34), 길바닥 큰 글자 34(그림 폭의 9.5%), 소제목 23, 본문 17(휴대폰 16.5)에 줄 간격 1.7, 입력 칸 19, 가장 작은 글자 13(그림의 걸음 수 11.5)
    여백    4·8·12·16·24·48 여섯 단계. 묶음 사이 48, 묶음은 4px 검은 선으로 가름
-   누르는 곳은 높이 44 이상, 학교 입력 칸 60. 폭 320부터 한 열, 760부터 길 카드 두 열, 1180부터 첫 화면 두 열
+   길 그림  폭 358 기준(휴대폰 390에서 양옆 16), 1m = 1.1~2px, 보도 폭 88, 5m 마다 줄눈, 100m 마다 눈금과 걸음 수(한 걸음 50cm)
+   누르는 곳은 높이 44 이상, 학교 입력 칸 52. 폭 320부터 한 열, 720부터 첫 화면 두 열(왼쪽 글은 붙어 있고 오른쪽 길이 내려감), 760부터 길 카드 두 열
    쓰지 않는 것: 그라데이션, 그림자, 유리(흐림), 둥근 상자, 한쪽 색 띠 카드, 이모지 */
 
 /* one stylesheet, written phone-first:
    1. Tokens          2. Base type         3. Header band and footer
-   4. Search (first screen)                5. Facts and tables
+   4. First screen: search, then the walk painted on the road        5. Facts and tables
    6. Lists of academies                   7. A walk: band, sketch, comparison, next steps
    8. Map              9. Phone-only rules (<= 520px)   10. Wide screens (>= 760px)   11. Print */
 
 /* 1. Tokens ------------------------------------------------------------------------------- */
 :root{
   --paper:#ffffff; --ink:#000000; --mute:#55595f; --rule:#d2d5d9; --field:#f1f2f4;
-  --road:#1e2023;            /* asphalt: the dark blocks */
+  --road:#26282c;            /* asphalt: the ground of the first screen, the dark blocks */
+  --pave:#d4d6d8;            /* the pavement a child walks on */
+  --paint:#f4f4f0;           /* white road paint: letters and lines on asphalt */
   --sign:#ffd400;            /* school-zone yellow */
   --hot:#de2016;             /* top 3 % risk, nothing else */
   --warm:#ff8b00;            /* top 7 % risk */
@@ -40,15 +43,15 @@ a:hover{text-decoration-thickness:3px;text-decoration-color:var(--sign)}
 b,strong,th{font-weight:700}
 small{font-size:13px}                      /* nothing on screen goes below 13px */
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-.hook :focus-visible,.quote :focus-visible,.shot :focus-visible,.mapbox :focus-visible,footer :focus-visible{outline-color:var(--sign)}
+.quote :focus-visible,.mapbox :focus-visible,footer :focus-visible{outline-color:var(--sign)}
 h1{font-size:clamp(28px,6.8vw,46px);line-height:1.16;letter-spacing:-.045em;margin:var(--s2) 0 var(--s4);font-weight:900;text-wrap:balance}
 h2{font-size:23px;line-height:1.3;letter-spacing:-.03em;margin:var(--s6) 0 var(--s3);padding-top:14px;border-top:4px solid var(--ink);font-weight:900;text-wrap:balance}
 .nb{white-space:nowrap}   /* a quoted word and its particle stay on one line: ‘횡단보도’는 */
 h3{font-size:19px;letter-spacing:-.02em;margin:0 0 var(--s2);font-weight:900}
-h4{font-size:15px;margin:20px 0 var(--s1);font-weight:700}
+h4,.sub{font-size:15px;margin:20px 0 var(--s1);font-weight:700;letter-spacing:0;line-height:1.7}
 p{margin:0 0 var(--s3)}
 .lede{font-size:19px;max-width:34em}
-.find+.lede,.quick+.lede{margin-top:var(--s4)}          /* first screen: the two sentences come after the search, not before it */
+
 .crumbs{font-size:14px;color:var(--mute)}.crumbs a{color:var(--mute)}
 .fine{font-size:14px;color:var(--mute)}
 .src{font-size:13.5px;color:var(--mute);margin:10px 0 14px}
@@ -106,9 +109,6 @@ footer a{color:#fff}
 .order .src{color:var(--ink);margin:var(--s2) 0 0}
 .quick{margin:var(--s4) 0 0;font-size:15px}
 .quick b{display:block;font-size:14px;margin-bottom:6px}
-.hook{margin:14px 0 var(--s2);padding:14px var(--s4);background:var(--road);color:#fff;font-size:16px}
-.hook b:first-child{display:block;font-size:14px;color:var(--sign)}
-.hook a{color:#fff}
 .saved{border:2px solid var(--ink);padding:var(--s3) 14px;margin:14px 0;background:#fff}
 .saved p{margin:var(--s2) 0 0}
 #saved{display:none}
@@ -116,31 +116,130 @@ footer a{color:#fff}
 .back-s #saved{min-height:316px}                                                     /* The <head> script sets .back before the first paint and these heights hold the room, so nothing moves when the box fills */
 #saved .state{min-height:5.1em}#saved .act{margin:10px 0 0}
 #saved .last{font-size:15px}
-.again{font-size:15.5px;margin-top:14px}.again b{display:block;font-weight:900}
 .rows .fresh{background:var(--sign);padding:0 4px}
 .regs{display:flex;flex-wrap:wrap;gap:6px}
 .regs a{border:2px solid var(--ink);padding:5px 10px;text-decoration:none;background:#fff;font-size:15px;min-height:var(--tap);display:inline-flex;flex-wrap:wrap;align-items:center;gap:0 6px;word-break:keep-all}
 .regs a:hover{background:var(--ink);color:#fff}
 .regs button{font:inherit;font-size:15px;font-weight:700;border:2px solid var(--ink);border-radius:0;padding:5px 10px;background:var(--sign);color:var(--ink);min-height:var(--tap);cursor:pointer;word-break:keep-all}
 .regs button:hover{background:var(--ink);color:#fff}.regs a:hover small{color:#fff}.regs small{color:var(--mute)}
+.fold summary{display:inline-flex;align-items:center;min-height:var(--tap);padding:0 14px;border:2px solid var(--ink);font-size:15px;font-weight:700;cursor:pointer}.fold[open] summary{margin-bottom:var(--s3);background:var(--ink);color:#fff}
 .jump{margin:var(--s4) 0 0;font-size:15px}.jump b{display:block;margin-bottom:6px}
 .regs a.mine{background:var(--sign)}.regs a.mine small{color:var(--ink)}          /* the school this visitor saved */
 
-/* the hero picture: the same walk on the GROV-3D risk map, set in asphalt */
-.shot{margin:var(--s5) 0 0;background:var(--road);color:#fff}
-.shot img{display:block;width:100%;height:auto}
-.shot figcaption{padding:var(--s3) var(--s4) var(--s4);font-size:15px;line-height:1.6}
-.shot figcaption b{display:block;font-size:17px;font-weight:900;letter-spacing:-.02em}
-.shot a{color:#fff}
-.shot .go{display:inline-flex;align-items:center;min-height:var(--tap);margin-top:6px;padding:0 14px;background:var(--sign);color:var(--ink);font-weight:900;text-decoration:none}
-.shot .go:hover{background:#fff}
-.shot .from{display:block;margin-top:10px;font-size:13px;line-height:1.5;color:#d9dbdf;overflow-wrap:anywhere}
+/* the first screen is a road seen from above: white letters on asphalt, the yellow sign that asks for the school, then the walk itself */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.home{overflow-x:clip}
+.home main{padding-top:0}
+.hero{--bleed:max(var(--s4),calc(50vw - 356px));--inset:var(--bleed);margin:0 calc(-1*var(--bleed));padding:16px var(--inset) 28px;background:var(--road);color:var(--paint)}   /* --bleed: out to the edge of the screen · --inset: where the words start */
+.hero h1{font-size:clamp(22px,5.7vw,30px);line-height:1.28;margin:0 0 14px}
+.hero .find{margin:0;padding:12px 12px 10px;color:var(--ink)}
+.hero .find label{font-size:16px;line-height:1.3}
+.hero .find input{min-height:48px;padding:8px var(--s3)}
+.hero .find .state{font-size:13.5px;line-height:1.5;min-height:0}
+.hero .saved{color:var(--ink)}
+.hero :focus-visible{outline-color:var(--sign)}.hero .find :focus-visible,.hero .saved :focus-visible{outline-color:var(--ink)}
+.trip .cap{font-size:14px;line-height:1.5;margin:18px 0 10px;color:#d6d8db}
+.trip .cap b{color:var(--sign);margin-right:4px}
+.trip .cap a{color:var(--paint)}
+.scene{max-width:440px;margin:0 auto}
+.sheet{position:relative;container-type:inline-size}
+/* the picture (site/roadpaint.py): pavement, red paving, orange edge lines, crossings, footprints, the gate and the academy */
+.rp{display:block;width:100%;height:auto;overflow:visible}
+.rp path{fill:none}
+.rp-walk{stroke:var(--pave)}.rp-hot{stroke:var(--hot)}.rp-cut{stroke:var(--road)}
+.rp-edge{stroke:var(--warm);stroke-width:5}
+.rp-kerb{stroke:var(--paint);stroke-width:1.5;opacity:.75}
+.rp-j{stroke:#000;stroke-opacity:.07}.rp-j25{stroke-opacity:.2}.rp-j100{stroke-opacity:.42}   /* paving joints: the lane drawn again as a dashed line across its width (roadpaint.py) */
+.rp-zebra{fill:var(--paint)}.rp-mask{fill:var(--road)}
+.rp-lamp rect{fill:#111;stroke:var(--paint);stroke-width:1}
+.rp-foot path,.rp-foot ellipse{fill:var(--sign);stroke:#000;stroke-width:1}
+.rp-tick{stroke:var(--paint);stroke-width:2}
+.rp-tm{fill:var(--paint);font-size:13px;font-weight:700;text-anchor:end}.rp-ts{fill:#b9bcc0;font-size:11.5px;text-anchor:end}
+.rp-zn{fill:#fff;font-size:21px;font-weight:900;text-anchor:middle;letter-spacing:-.03em}.rp-zt{fill:#fff;font-size:12.5px;font-weight:700;text-anchor:middle}
+.rp-zl{transition:opacity .12s}   /* the length painted on a red stretch fades while the child stands on it */
+.rp-gate rect{fill:var(--sign);stroke:#000;stroke-width:3}.rp-gate text{font-size:15px;font-weight:900;text-anchor:middle;fill:#000}
+.rp-gate .rp-post{fill:var(--paint);stroke:none}
+.rp-roof{fill:#3b3e43;stroke:var(--paint);stroke-width:2}.rp-mat{fill:var(--sign)}
+.rp-sgn{fill:var(--sign);stroke:#000;stroke-width:2}.rp-dn{fill:#000;font-weight:900;text-anchor:middle}.rp-da{fill:#d5d7da;font-size:13px;text-anchor:middle}
+/* what this walk comes to, lettered on the bare road beside the gate: tall like road lettering */
+.say{position:absolute;left:45.3%;right:0}
+.verdict{margin:0 0 1.02em;padding:0;border:0;font-size:34px;font-size:9.5cqw;line-height:1.06;letter-spacing:-.055em;font-weight:900;color:var(--sign);transform:scaleY(1.3);transform-origin:0 0}
+.gain{margin:0;font-size:14.5px;font-size:max(13px,4.05cqw);line-height:1.75;color:var(--paint)}
+.gain s{color:#a3a6ab;margin:0 2px 0 4px}.gain b{font-size:1.18em;font-weight:900;color:var(--sign)}
+.verdict.plain{font-size:28px;font-size:7.4cqw;margin-bottom:.9em}   /* a walk with no way round says so in smaller letters: each of its two lines stays on one line */
+.gain.cost b{color:var(--warm)}                      /* what the way round costs instead */
+.gain.note{line-height:1.5;margin-top:.2em}           /* a walk with no way round: one plain line */
+.say.above{position:static;margin:0 0 var(--s3)}     /* a walk that forks right at the gate: the lettering goes above the picture */
+.say.above .verdict{font-size:30px;transform:scaleY(1.2);margin-bottom:.6em}.say.above .gain{font-size:15px}
+/* the two ways, named where they part: press one and the child walks that way */
+.plates{position:absolute;left:0;right:0;height:0}
+.plate{position:absolute;left:27.37%;transform:translate(-50%,-50%);display:grid;justify-items:center;min-width:23.5%;min-height:var(--tap);padding:4px 6px;border:2px solid #000;border-radius:0;background:#fff;color:#000;font:inherit;font-size:12.5px;font-weight:700;line-height:1.25;white-space:nowrap;cursor:pointer}
+.plate+.plate{left:64.8%}
+.plate b{font-size:14.5px;font-weight:900}
+.plate.on{background:#000;color:#fff;border-color:var(--paint)}
+.plate{transition:opacity .12s}   /* a plate the child is standing on fades so the child stays readable (app.js 7, clear) */
+/* the child: seen from above, yellow school-bag cover with the 30 on it. app.js 6 moves it along the walk as the page scrolls */
+.kid{position:absolute;left:27.37%;top:0;z-index:2;width:44px;width:12.3cqw;transform:translate(-50%,-72%);pointer-events:none}
+.kid svg{display:block;width:100%;height:auto;overflow:visible}
+.kid .bag{fill:var(--sign);stroke:#000;stroke-width:2}.kid .lim{fill:#fff;stroke:var(--hot);stroke-width:3}
+.kid text{font-size:9px;font-weight:900;text-anchor:middle;fill:#000}
+.kid .head{fill:#1b1b1b;stroke:#000;stroke-width:1}.kid .shoe{fill:#fff;stroke:#000;stroke-width:1.5}
+.kid.alt .shoe.l{transform:translateY(4px)}.kid.alt .shoe.r{transform:translateY(-4px)}
+.kid b{position:absolute;left:50%;bottom:calc(100% + 3px);transform:translateX(-50%);padding:0 7px;border:1.5px solid var(--paint);background:#000;color:#fff;font-size:13px;font-weight:700;line-height:1.6;white-space:nowrap}   /* the count of steps trails behind the child: never over the letters beside the road or the way ahead */
+.kid b:empty{display:none}
+.kid[data-k=near] b,.kid[data-k=cross] b{background:var(--sign);color:#000;border-color:#000}.kid[data-k=hot] b{background:var(--hot);border-color:#fff}
+/* the board: where the child is on the walk, in one line, kept at the foot of the screen while the walk is on it */
+.scene .board{position:sticky;bottom:0;z-index:3;flex-direction:row;align-items:center;gap:10px;min-height:58px;margin:0 calc(-1*var(--s4));padding:var(--s2) var(--s4) calc(var(--s2) + env(safe-area-inset-bottom));border:0;border-top:3px solid var(--paint);background:var(--road);color:var(--paint)}
+.scene .board.idle{background:var(--road)}
+.scene .board p{flex:1 1 auto;display:grid;min-width:0;margin:0}
+.scene .board b{font-size:17px;line-height:1.3;letter-spacing:-.02em;text-wrap:pretty}
+.scene .board span{margin:1px 0 0;font-size:13.5px;line-height:1.4;color:#d6d8db}
+.scene .board .btn{flex:0 0 auto;border-color:var(--paint);background:var(--sign);color:#000}
+.scene .board.near,.scene .board.cross{background:var(--sign);color:#000}.scene .board.near span,.scene .board.cross span{color:#000}
+.scene .board.hot{background:var(--hot);color:#fff}.scene .board.hot span{color:#fff}
+.scene .board.near .btn,.scene .board.cross .btn,.scene .board.hot .btn{background:#fff;border-color:#000}
+.key{display:flex;flex-wrap:wrap;gap:var(--s1) 14px;margin:var(--s3) 0 6px;font-size:13.5px}
+.hero .key,.ground .key{margin-top:var(--s4);font-size:13px;color:#d6d8db}
+.hero .k,.ground .k{border-color:var(--paint)}
+.ground .key{padding-bottom:var(--s3);margin-bottom:0}.ground .opt{padding-bottom:var(--s3)}
+.k.ft{width:11px;height:15px;border:1px solid #000;border-radius:50% 50% 46% 46%/58% 58% 42% 42%;background:var(--sign);outline:0}
+.trip .opt small,.ground .opt small{color:#c3c6ca;white-space:normal}.trip .opt input,.ground .opt input{accent-color:var(--sign)}
+.scene+.state{margin:var(--s2) 0 0;color:#d6d8db}.scene+.state:empty{display:none}.scene+.state .btn{margin:0 6px 4px 0}.scene+.state a{color:inherit}
+.trip .src{color:#c3c6ca;margin-bottom:0}
+/* 시연 영상 칸: 첫 장면 그림과 한 줄. 누르면 YouTube 에서 열린다. 좁은 화면에서는 길 그림 아래 것만, 720부터는 학교 입력 칸 아래 것(.side)만 보인다 */
+.film{display:flex;gap:14px;align-items:center;margin:18px 0 6px;padding:10px;border:2px solid var(--paint);color:#d6d8db;text-decoration:none;font-size:14px;line-height:1.5}
+.film img{flex:0 0 auto;width:72px;height:128px;object-fit:cover;border:2px solid var(--sign)}
+.film b{display:block;margin-bottom:4px;font-size:18px;font-weight:900;line-height:1.3;color:var(--sign)}
+.film b::before{content:"";display:inline-block;margin-right:8px;border-left:13px solid var(--sign);border-top:8px solid transparent;border-bottom:8px solid transparent}
+.film:hover b,.film:focus-visible b{text-decoration:underline}
+.film.side{display:none}
+@media(min-width:720px){.lead .film{display:flex;margin-top:28px}.trip .film{display:none}}
+@media (min-width:720px){                         /* a tablet or a desk: the promise and the school field stay put on the left while the walk goes down the right */
+  .hero{--inset:max(28px,calc(50vw - 520px));display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:0 36px;align-items:start;padding-top:28px}
+  .lead{position:sticky;top:var(--s5)}
+  .hero h1{font-size:26px;margin-bottom:18px}
+  .trip .cap{margin-top:0}
+  .scene .board{margin:0 calc(-1*var(--s4))}       /* as wide as the picture and its ticks */
+}
+@media (min-width:960px){
+  .hero{--inset:max(32px,calc(50vw - 520px));grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:0 56px;padding-top:40px}
+  .hero h1{font-size:34px;margin-bottom:var(--s5)}
+}
 
 /* 5. Facts and tables: one big number, then its denominator in words ---------------------- */
 .facts{list-style:none;margin:0 0 18px;padding:0}
-.facts li{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;padding:14px 0;border-bottom:1px solid var(--rule)}
-.num{font-size:clamp(32px,8.6vw,50px);font-weight:900;letter-spacing:-.05em;line-height:1.05;font-variant-numeric:tabular-nums}
-.facts em{font-style:normal;font-weight:700;border-bottom:6px solid var(--sign)}
+.facts>li{padding:var(--s4) 0 var(--s2);border-top:1px solid var(--rule)}.facts>li:first-child{border-top:0;padding-top:var(--s1)}
+.facts h3{margin:0 0 10px;font-size:clamp(20px,5.4vw,24px);line-height:1.3;letter-spacing:-.035em;font-weight:900;text-wrap:balance}
+.facts p{margin:0 0 var(--s2);font-size:15.5px}
+/* a strip of pavement: the red paving is the share. Same grey and red as the road picture */
+.pv{position:relative;display:flex;align-items:center;height:34px;margin:0 0 var(--s2);background:var(--pave);font-size:15px}
+.pv i{display:block;align-self:stretch;background:var(--hot)}
+.pv b{padding:0 var(--s2);font-weight:900;font-variant-numeric:tabular-nums}
+.pvs{list-style:none;margin:0 0 10px;padding:0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 10px;align-items:center;font-size:14.5px}
+.pvs li{display:contents}.pvs span{white-space:nowrap}.pvs small{color:var(--mute)}.pvs .pv{height:26px;margin:0}
+/* two lengths drawn to one scale: what you walk more (pavement with footprints' yellow) against the red stretch you no longer walk */
+.duo{display:grid;gap:3px;margin:0 0 var(--s2);font-size:14.5px}
+.duo i{display:block;height:26px;min-width:6px}.duo i.walk{background:var(--sign);outline:2px solid var(--ink);outline-offset:-2px;margin-bottom:8px}.duo i.hot{background:var(--hot)}
 .tbl{width:100%;border-collapse:collapse;font-size:15px;margin:var(--s2) 0 var(--s3);font-variant-numeric:tabular-nums}
 .tbl caption{text-align:left;font-size:14px;color:var(--mute);padding-bottom:6px}
 .tbl th,.tbl td{text-align:left;padding:9px var(--s2) 9px 0;border-bottom:1px solid var(--rule);vertical-align:top}
@@ -198,13 +297,26 @@ select{font:inherit;padding:6px;border:2px solid var(--ink);border-radius:0;back
 .rows .meta{font-size:14px;color:var(--mute)}.rows .meta a{white-space:nowrap}
 .rows .st{font-size:15px}
 .rows .st em{font-style:normal;font-weight:700;border-bottom:4px solid var(--sign)}
+.bestway{margin:calc(-1*var(--s2)) 0 var(--s4);font-size:17px;line-height:1.7}.bestway em{font-style:normal;font-weight:700;border-bottom:4px solid var(--sign)}   /* the walk where a detour gains most, in the same underlined line as each row */
 .spotlist .act{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:6px}
 .tbl.spots td:nth-child(2),.tbl.spots th:nth-child(2){text-align:right;white-space:nowrap}
 .done{font-size:13px;font-weight:700;border:2px solid var(--ink);padding:0 6px;margin-left:6px;background:var(--sign)}
 .names{font-size:14.5px;line-height:1.9}
 
-/* 7. A walk: the band first (where along the way), then the sketch, the numbers, what to do next */
+/* 7. A walk: its one line, the road picture on a slab of asphalt, the numbers, what to do next. On an academy page each school's walk folds */
 .walk{border-top:4px solid var(--ink);padding:var(--s4) 0 var(--s2);margin:0 0 var(--s5)}
+details.walk{padding:0;margin:0;border-top-width:3px}details.walk:last-of-type{border-bottom:3px solid var(--ink);margin-bottom:var(--s5)}
+details.walk>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px var(--s3);align-items:center;padding:var(--s3) 0;cursor:pointer;list-style:none}
+details.walk>summary::-webkit-details-marker{display:none}
+details.walk>summary::after{content:"펼치기";grid-row:1/3;grid-column:2;font-size:13.5px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+details.walk[open]>summary::after{content:"접기"}
+details.walk>summary h3{margin:0;font-size:19px}
+.vl{font-size:15px}                                /* the walk's one line under the school's name */
+details.walk[open]>summary .vl{color:var(--mute)}
+.ground{margin:0 calc(-1*var(--s4)) var(--s4);padding:var(--s4) var(--s4) 0;background:var(--road);color:var(--paint)}   /* the picture needs asphalt under it: edge to edge on a phone */
+.ground .scene+.state{padding-bottom:var(--s3)}.ground .scene+.state:empty{display:block;padding:0;min-height:0}
+.shape{margin:var(--s3) 0}.shape>summary{display:inline-flex;align-items:center;min-height:var(--tap);font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.tbl.cmp small{font-weight:400;color:var(--mute)}
 .strip{margin:var(--s2) 0 var(--s4)}
 .lane{margin:0 0 var(--s3)}
 .lane .ln{display:block;font-size:14px;font-weight:700}
@@ -265,17 +377,20 @@ select{font:inherit;padding:6px;border:2px solid var(--ink);border-radius:0;back
 /* 9. Phone-only rules: thumbs, one column, nothing sideways ------------------------------- */
 @media (max-width:520px){
   body{font-size:16.5px}
-  main{padding-top:20px}.home .find{margin-top:var(--s4)}   /* the school field sits high on the first screen */
+  main{padding-top:20px}
   .band{gap:0 12px}.logo{font-size:20px}.band nav{gap:0 11px;font-size:14px}
   @media (max-width:380px){.band{gap:0 10px}.logo{font-size:19px}.band nav{gap:0 9px;font-size:13.5px}}   /* 360px phones: the band stays one row, so the first screen starts 44px higher */
-  /* the first screen on a phone: title, school field, then one real walk and its button, all before the fold */
-  .home h1{margin-bottom:var(--s3)}.home .find{padding-top:14px}
-  .hero .try .ln{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}   /* the caption above already says which walk; the lane label stays for screen readers */
-  .hero .try .lane.zl .track{padding-top:20px}
   .quick .regs a:nth-of-type(n+5){display:none}     /* four schools to jump to; the region list at the foot has the rest */
   .act .btn{flex:1 1 100%}                          /* full-width actions, stacked */
-  #near span{display:none}                          /* beside the field the button says ‘내 위치’; its full name is in aria-label */
-  @media (max-width:340px){.find input{flex-basis:100%}#near{flex:1 1 100%}#near span{display:inline}}
+  #near span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}   /* beside the field the button shows ‘내 위치’; the rest of its name stays for a screen reader */
+  @media (max-width:389px){                        /* narrower than 390px: the board keeps one row for the words and the button; what comes next runs under both. Before the walk starts the picture says the rest */
+    .scene .board{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}
+    .scene .board p{display:contents}
+    .scene .board b{align-self:center;font-size:15.5px}
+    .scene .board span{grid-column:1/-1;grid-row:2}
+    .scene .board .btn{grid-column:2;grid-row:1}
+    .scene .board.idle span{display:none}
+  }
   .act.trio .btn{flex:1 1 calc(50% - 4px);padding-left:8px;padding-right:8px}
   .act.trio .btn.pri{flex-basis:100%}
   @media (max-width:340px){.act.trio .btn{flex-basis:100%}}   /* the narrowest phones: one action per row, no label breaks in two */
@@ -291,7 +406,6 @@ select{font:inherit;padding:6px;border:2px solid var(--ink);border-radius:0;back
   .tbl.stack td{display:inline;border:0;padding:0}
   .tbl.stack td::before{content:attr(data-label) " ";color:var(--mute);font-size:13.5px}
   .tbl.stack td+td::before{content:" · " attr(data-label) " "}
-  .shot{margin-left:calc(-1*var(--s4));margin-right:calc(-1*var(--s4))}   /* the picture runs edge to edge */
   .sketch{max-height:260px}
   .curve{font-size:14.5px}.curve tbody th{width:6.9em}.curve td.p{width:3.9em}.curve td.n{width:2.9em}
   #map{height:62vh}
@@ -300,51 +414,29 @@ select{font:inherit;padding:6px;border:2px solid var(--ink);border-radius:0;back
 
 /* 10. Wide screens: numbers get a column beside their sentence; sketch and table side by side */
 @media (min-width:521px){.back-s #saved{min-height:256px}}
-@media (min-width:620px){.facts li{grid-template-columns:230px minmax(0,1fr);gap:18px;align-items:center}.pair{grid-template-columns:1fr 1fr;gap:var(--s5)}}
+@media (min-width:620px){.pair{grid-template-columns:1fr 1fr;gap:var(--s5)}}
 @media (min-width:760px){
   .overview{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:0 var(--s5);align-items:start;margin:var(--s4) 0 var(--s2)}   /* school page: the sheet of walks beside its two numbers */
   .overview .fanbox{margin:0}.overview .pair{grid-template-columns:minmax(0,1fr);margin:0}
-  .walk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 var(--s5)}
-  .walk>h3,.walk>.strip,.walk>.act,.walk>.next,.walk>.todo,.walk>h4,.walk>.tips,.walk>.hots{grid-column:1/-1}
-  .walk>.sk{margin:0;align-self:start}
+  .walk .cols{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:0 var(--s5);align-items:start}   /* the picture down the left, the numbers and what to do beside it */
+  .walk .ground{margin:0 0 var(--s4);padding:var(--s4) var(--s4) 0}.walk .ground .board{margin:0 calc(-1*var(--s4))}
+  .walk .info>.tbl:first-child{margin-top:0}
   .next li{grid-template-columns:28px max-content max-content minmax(0,1fr)}   /* the two actions of a step side by side */
   .next span{grid-column:2/-1}.next span+.btn{grid-column:2}.next .btn+.btn{grid-column:3}
-}
-@media (min-width:1180px){                       /* first screen on a desk: the school field on the left, one real walk to press and its 3D view on the right */
-  .home{--edge:max(32px,calc(50vw - 580px))}
-  .home main{max-width:none;margin:0;padding-left:var(--edge);padding-right:var(--edge)}
-  /* below the first screen: each part is a heading on the left and its content on the right, under one full-width rule */
-  .home main>section:not(.hero){display:grid;grid-template-columns:minmax(0,4fr) minmax(0,9fr);gap:0 40px;margin-top:var(--s6);padding-top:14px;border-top:4px solid var(--ink)}
-  .home main>section:not(.hero)>*{grid-column:2}
-  .home main>section:not(.hero)>h2{grid-column:1;grid-row:1/span 60;align-self:start;position:sticky;top:var(--s4);margin:0;padding:0;border:0;font-size:28px;line-height:1.25}
-  .home main>.hero{max-width:none;display:grid;grid-template-columns:minmax(0,13fr) minmax(0,11fr);gap:0 40px;align-items:start}
-  /* left: the promise and the school field · right: one real walk to press, then the same walk in 3D. Both actions sit in the first screen of a laptop */
-  .hero>*,.side>*{grid-column:1}
-  .hero>.side{display:contents}
-  .hero>h1{grid-row:1}.hero>.saved{grid-row:2}.hero>.find{grid-row:3}.hero>.quick{grid-row:4}.hero>.lede{grid-row:5}.side>.hook{grid-row:6}.side>.again{grid-row:7}.side>.src{grid-row:8}
-  .hero>.try{grid-column:2;grid-row:1/span 4;margin-top:var(--s2)}
-  .side>.shot{grid-column:2;grid-row:5/span 4;margin-top:var(--s4)}
-  .quick .regs a:nth-of-type(n+4){display:none}   /* beside the walk: the sample answer and three schools, two rows */
 }
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 
 /* 11. Print: one walk per sheet to take to the consultation -------------------------------- */
-@media print{.printing .walk:not(.print-me),.printing main>section:not(.print-sec),.printing h1~p,.printing .legend,.printing .print-sec>p,.printing .print-sec>h2{display:none}.band nav,.act,.find,.filters,.mapbox,.shot,.next .btn,.hots .btn,footer{display:none}.walk{break-inside:avoid}body{background:#fff}}
+@media print{.printing .walk:not(.print-me),.printing main>section:not(.print-sec),.printing h1~p,.printing .legend,.printing .print-sec>p,.printing .print-sec>h2{display:none}.band nav,.act,.find,.filters,.mapbox,.trip,.ground,.key,.opt,.jump,.shape>summary,details.walk>summary::after,.next .btn,.hots .btn,footer{display:none}.walk{break-inside:avoid}body{background:#fff}}
 
 /* 12. Walk-along (/go/): one board that says where you are on the walk, readable at arm's length */
 .board{display:flex;flex-direction:column;justify-content:center;min-height:182px;margin:var(--s4) 0 var(--s3);scroll-margin-top:var(--s3);padding:var(--s4);border:4px solid var(--ink);background:#fff}
 .board b{font-size:clamp(26px,7.4vw,40px);font-weight:900;letter-spacing:-.04em;line-height:1.16;font-variant-numeric:tabular-nums;text-wrap:balance}
 .board span{margin-top:6px;font-size:17px}
 .board.idle{background:var(--field);border-color:var(--field)}
-.board.near{background:var(--sign)}
+.board.near,.board.cross{background:var(--sign)}
 .board.hot{background:var(--hot);border-color:var(--hot);color:#fff}
 .board.off{background:var(--road);border-color:var(--road);color:#fff}
-.try{margin:var(--s4) 0 var(--s2)}.try .act{margin:10px 0 0}   /* the same board on the first screen: one walk to try with one press, no typing */
-.try .cap{margin:0 0 var(--s2);font-size:15px;line-height:1.5}.try .cap b{font-weight:900}
-@media (max-width:400px){.try .cap{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}}   /* a week with a long academy name must not push the one-touch button below the first screen */
-.try .board{margin:0 0 6px;min-height:0;padding:var(--s3) var(--s4)}.try .board:not(.idle){min-height:132px}
-.try .board.idle b{font-size:clamp(22px,6.2vw,30px)}.try .board span{font-size:16px}
-.try .strip{margin-bottom:var(--s2)}.try .opt small{white-space:normal}.try .src{margin-bottom:0}
 .who{min-height:3.1em;margin:var(--s3) 0 0;font-size:19px;font-weight:900;letter-spacing:-.02em;line-height:1.5}   /* two lines kept free: the names arrive with the data */
 #goRoad{height:26px}
 #goLane{min-height:1.5em}

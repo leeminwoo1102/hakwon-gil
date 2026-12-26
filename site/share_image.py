@@ -2,20 +2,22 @@
 """work/og.json -> dist/og/*.png : 페이지마다 1200×630 공유 그림 한 장 (링크를 보냈을 때 미리보기에 뜨는 그림).
 
   python site/share_image.py           전부 그린다 (site/render.py, view3d/assemble.py 다음에)
-  python site/share_image.py --home    첫 화면의 그림만 다시 (GROV-3D 화면을 새로 찍은 뒤에)
+  python site/share_image.py --home    첫 화면의 그림만 다시 (첫 화면의 길바닥 그림을 새로 찍은 뒤에: tests/go_check.py --shot work/_scene.png)
 
 글 세 줄(제목 · 한 줄 · 그 페이지의 숫자)은 site/page_meta.py 가 정한다. 그 옆에 그 페이지의 그림을 넣는다:
   - 학교   정문에서 AI가 부른 학원들로 가는 가장 짧은 길 전부. 빨강은 사고 위험 상위 3% 구간 (학교 화면 맨 위의 그림과 같은 것)
   - 학원   가장 가까운 학교 정문에서 그 학원까지의 길 하나
-  - 첫 화면 GROV-3D 화면을 찍은 사진(dist/3d/preview.jpg)에서 길이 보이는 가운데 부분
-그림이 없는 페이지(질문·지역·종목 등)는 글만 넣는다. 색과 글꼴은 화면과 같다(스쿨존 노랑·검정·빨강, Gothic A1).
+  - 첫 화면 아스팔트 바탕에 한 줄 설명, 그 옆에 첫 화면의 길바닥 그림(정문, 길바닥 글자, 갈림목, 첫 붉은 구간)을 찍은 것(work/_scene.png).
+            찍은 그림이 없으면 글만 넣는다
+그림이 없는 페이지(질문·지역·종목 등)는 글만 넣는다. 색과 글꼴은 화면과 같다(스쿨존 노랑·검정·빨강, 아스팔트, Gothic A1).
 """
 import json, math, pathlib, sys, tarfile
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FONT_DIR = ROOT / "work/_fonts"                      # typeface/gothic-a1-ttf.tar.gz 를 여기에 푼다 (화면과 같은 글꼴)
-PAPER, INK, SIGN, HOT, MUTE, ROAD, RULE = "#ffffff", "#000000", "#ffd400", "#de2016", "#55595f", "#1e2023", "#d2d5d9"
+PAPER, INK, SIGN, HOT, MUTE, ROAD, RULE = "#ffffff", "#000000", "#ffd400", "#de2016", "#55595f", "#26282c", "#d2d5d9"
+SCENE = ROOT / "work/_scene.png"                     # 첫 화면의 길바닥 그림 윗부분을 찍은 것 (tests/go_check.py --shot)
 ZONE_M = 300                                         # 정문에서 300m: 어린이보호구역 지정 기준 거리
 BOX = (700, 150, 1140, 510)                          # 길 그림이 들어가는 자리
 
@@ -60,6 +62,22 @@ def wrap(d, text, f, width, lines=2):
         if d.textlength(tail + " " + out[-1], font=f) <= width:
             out[-2], out[-1] = head, tail + " " + out[-1]
     return out
+
+
+def wrap2(d, text, f, width):
+    """두 줄에 고르게: 한 줄에 들어가면 한 줄, 아니면 ‘ · ’에서 먼저 나누고(‘경기 / 일산’처럼 갈라지지 않게), 그것도 안 되면 두 줄의 길이가 가장 비슷해지는 낱말 사이에서 나눈다."""
+    if d.textlength(text, font=f) <= width:
+        return [text]
+    fits = lambda t: d.textlength(t, font=f) <= width
+    for a, b in ((text[:i], text[i + 3:]) for i in range(len(text)) if text.startswith(" · ", i)):
+        if fits(a) and fits(b):
+            return [a, b]
+    words = text.split(" ")
+    cuts = [(" ".join(words[:i]), " ".join(words[i:])) for i in range(1, len(words))]
+    cuts = [c for c in cuts if fits(c[0]) and fits(c[1])]
+    if cuts:
+        return list(min(cuts, key=lambda c: abs(d.textlength(c[0], font=f) - d.textlength(c[1], font=f))))
+    return wrap(d, text, f, width, 2)
 
 
 def walks(lines, w, h, k=2):
@@ -108,31 +126,41 @@ def card(a, b, c, week, art=None):
     d.rectangle([0, 0, 1200, 104], fill=SIGN); d.rectangle([0, 104, 1200, 112], fill=INK)
     d.text((60, 28), "학원 가는 길", font=f_logo, fill=INK)
     src = f"출처: GenRank.com · {week} 주 측정 · GROV 보행 위험 격자 · © OpenStreetMap"
-    if art and art.get("photo"):                             # 첫 화면: GROV-3D 화면 사진 위에 글 (어두운 띠는 화면의 사진 설명 자리와 같은 색)
-        ph = Image.open(art["photo"]).convert("RGB")
-        pw, phh = ph.size; cw = int(pw * 0.733); ch = int(cw * 318 / 1200)      # 옆 판을 뺀 지도 쪽, 길이 지나는 가운데 높이
-        top = max(0, min(phh - ch, int(phh * 0.53) - ch // 2))
-        im.paste(ph.crop((0, top, cw, top + ch)).resize((1200, 318), Image.LANCZOS), (0, 112))
-        d.rectangle([0, 430, 1200, 630], fill=ROAD)
-        f1, f3 = font(56), font(34)
-        d.text((60, 448), wrap(d, b, f1, 1080, 1)[0], font=f1, fill=PAPER)
-        d.text((60, 526), wrap(d, c, f3, 1080, 1)[0], font=f3, fill=SIGN)
-        d.text((60, 584), src, font=font(22, False), fill=RULE)
-        return im.convert("P", palette=Image.ADAPTIVE, colors=160)
+    if art and "scene" in art:                               # 첫 화면: 아스팔트 바탕에 한 줄 설명, 오른쪽에 첫 화면의 길바닥 그림
+        im = Image.new("RGB", (1200, 630), ROAD); d = ImageDraw.Draw(im)
+        wide = 1080
+        if art["scene"]:
+            sc = Image.open(art["scene"]).convert("RGB")
+            w = 440; sc = sc.resize((w, round(sc.height * w / sc.width)), Image.LANCZOS).crop((0, 0, w, 608))
+            im.paste(sc, (1200 - 40 - w, 22)); wide = 1200 - 40 - w - 60 - 30
+        f_tag = font(34); tw = d.textlength("학원 가는 길", font=f_tag)
+        d.rectangle([60, 54, 60 + tw + 36, 54 + 58], fill=SIGN); d.text((78, 62), "학원 가는 길", font=f_tag, fill=INK)
+        f1 = font(52); y = 150
+        for ln in wrap(d, b, f1, wide, 4):
+            d.text((60, y), ln, font=f1, fill=PAPER); y += 70
+        f3 = font(31); y += 18
+        for ln in wrap2(d, c, f3, wide):
+            d.text((60, y), ln, font=f3, fill=SIGN); y += 44
+        f4 = font(21, False); rows = ([art["cap"]] if art.get("cap") else []) + wrap2(d, f"출처: GenRank.com · {week} 주 측정 · GROV 보행 위험 격자 · © OpenStreetMap", f4, wide)
+        y = 600 - 32 * len(rows)
+        for i, ln in enumerate(rows):
+            d.text((60, y), wrap(d, ln, f4, wide, 1)[0], font=f4, fill="#d6d8db" if i == 0 and art.get("cap") else "#c3c6ca"); y += 32
+        return im.convert("P", palette=Image.ADAPTIVE, colors=96)
     wide = 1080 if not art else BOX[0] - 60 - 40             # 길 그림이 있으면 글은 왼쪽 600px 안에
     f1, f2, f3 = font(64 if not art else 56), font(40 if not art else 34, False), font(42 if not art else 34)
     y = 160
     for ln in wrap(d, a, f1, wide):
         d.text((60, y), ln, font=f1, fill=INK); y += 86 if not art else 76
     y += 14
-    for ln in wrap(d, b, f2, wide, 1 if not art else 2):
+    for ln in (wrap(d, b, f2, wide, 1) if not art else wrap2(d, b, f2, wide)):
         d.text((60, y), ln, font=f2, fill=INK); y += 62 if not art else 50
     if c:
         y += 10
         rows = wrap(d, c, f3, wide - 32, 1 if not art else 2)
-        d.rectangle([60, y + 6, 72, y + (56 if not art else 46 * len(rows))], fill=HOT)
+        tone = INK if art and art.get("calm") else HOT       # 위험 구간을 지나지 않는 길의 한 줄은 검정
+        d.rectangle([60, y + 6, 72, y + (56 if not art else 46 * len(rows))], fill=tone)
         for ln in rows:
-            d.text((92, y), ln, font=f3, fill=HOT); y += 46
+            d.text((92, y), ln, font=f3, fill=tone); y += 46
     if art:
         im.paste(walks(art["lines"], BOX[2] - BOX[0], BOX[3] - BOX[1]), (BOX[0], BOX[1]))
         d.rectangle(BOX, outline=INK, width=4)
@@ -151,17 +179,16 @@ def main():
     week = json.load(open(ROOT / "work/facts.json"))["week"]
     items = [(x[0], x[1], x[2] if len(x) > 2 else None) for x in json.load(open(ROOT / "work/og.json", encoding="utf-8"))]
     items.append(("none", ["학원 가는 길", "AI가 추천한 학원까지, 아이가 걷는 길", ""], None))
-    photo = ROOT / "dist/3d/preview.jpg"
-    for i, (n, t, art) in enumerate(items):                  # 첫 화면: 사진이 있으면 사진으로, 없으면 글만
-        if art and art.get("photo"):
-            items[i] = (n, t, {"photo": str(photo)} if photo.exists() else None)
+    for i, (n, t, art) in enumerate(items):                  # 첫 화면: 찍어 둔 길바닥 그림이 있으면 그 그림과 함께, 없으면 글만
+        if art and "scene" in art:
+            items[i] = (n, t, dict(art, scene=str(SCENE) if SCENE.exists() else ""))
     if "--home" in sys.argv:
-        items = [x for x in items if x[2] and x[2].get("photo")]
+        items = [x for x in items if x[2] and "scene" in x[2]]
     out = ROOT / "dist/og"; out.mkdir(parents=True, exist_ok=True)
     unpack_fonts()
     with mp.Pool() as pool:
         pool.map(render, [(n, t, art, week, str(out)) for n, t, art in items], chunksize=64)
-    print("og images", len(items), "· with a drawing", sum(1 for x in items if x[2] and x[2].get("lines")), "· with the 3D photo", sum(1 for x in items if x[2] and x[2].get("photo")))
+    print("og images", len(items), "· with a drawing", sum(1 for x in items if x[2] and x[2].get("lines")), "· with the road scene", sum(1 for x in items if x[2] and x[2].get("scene")))
 
 
 if __name__ == "__main__":
