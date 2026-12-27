@@ -286,6 +286,27 @@ def main():
                  "text": pg.locator("#scene .say .verdict:not(.q)").first.inner_text().replace("\n", " "), "board": pg.locator("#scene .board span").inner_text()}; ctx.close()
             check("첫 화면: 스크립트가 없으면 처음부터 답이 보인다", n["cls"] == "scene" and not n["q"] and n["answer"] and "위험 구간" in n["board"],
                   f"큰 글자 ‘{n['text']}’ · 글판 ‘{n['board']}’ · 물음은 스크립트가 켠다")
+        if asks:      # ---- 3-2c. 문제로 보내기: 보내는 글에는 답이 없고, 그 주소(?ask=1#s-학교)로 온 사람에게는 그 길이 물음으로 열린다
+            ctx = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+            ctx.add_init_script("window.__sent = []; navigator.share = function (d) { window.__sent.push(d); return Promise.resolve(); };")
+            pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
+            pg.goto(f"{base}/", wait_until="load"); pg.wait_for_timeout(500)
+            pg.evaluate("document.querySelector('#example [data-quiz]').scrollIntoView({block: 'center'})"); pg.click("#example [data-quiz]"); pg.wait_for_timeout(200)
+            sent = (pg.evaluate("window.__sent") or [{}])[0]; link = sent.get("url", ""); text = sent.get("text", "")
+            LINKED = """() => { const w = document.getElementById(decodeURIComponent(location.hash.slice(1))), s = w.querySelector('.scene'), shown = e => !!e && getComputedStyle(e).display !== 'none';
+              return {open: w.open, ask: s.classList.contains('ask'), told: s.classList.contains('told'), q: shown(s.querySelector('.say .q')), paint: +getComputedStyle(s.querySelector('.rp-hot')).opacity,
+                      info: getComputedStyle(w.querySelector('.info')).visibility, line: getComputedStyle(w.querySelector('.vl')).visibility, state: s.nextElementSibling.innerText,
+                      more: (s.nextElementSibling.querySelector('a') || {getAttribute: () => ''}).getAttribute('href'), others: [...document.querySelectorAll('.scene.ask')].length}; }"""
+            l0 = l1 = None
+            if "?ask=1#s-" in link:
+                pg.goto(link, wait_until="load"); pg.wait_for_timeout(700); l0 = pg.evaluate(LINKED)
+                pg.evaluate("document.getElementById(decodeURIComponent(location.hash.slice(1))).querySelector('.plate[data-r=safe]').scrollIntoView({block: 'center'})"); pg.wait_for_timeout(250)
+                pg.click(f"#{link.split('#')[1]} .plate[data-r=safe]"); pg.wait_for_timeout(900); l1 = pg.evaluate(LINKED)
+            ctx.close()
+            check("문제로 보내기", bool(l0) and "어느 길이 덜 위험할까요" in text and "→" not in text and "걸음" not in text and W["school"] in text and W["name"] in text
+                  and l0["open"] and l0["ask"] and l0["q"] and l0["paint"] == 0 and l0["info"] == "hidden" and l0["line"] == "hidden" and l0["others"] == 1
+                  and l1["told"] and l1["paint"] == 1 and l1["info"] == "visible" and l1["state"].startswith("맞습니다") and (l1["more"] or "").endswith("/#find"),
+                  f"보내는 글 ‘{text}’ · 주소 끝 ‘{link[link.find('?'):] if '?' in link else link[-30:]}’ · 받은 화면: 그 학교의 길만 물음({'붉은 포장·옆의 숫자 가림' if l0 and l0['info'] == 'hidden' else '가리지 못함'}) → 고르면 ‘{(l1 or {}).get('state', '')[:44]}…’")
         # ---- 3-3. 알림을 말하는 동안에는 미리 걷기의 걸음이 멈춘다 (빠르게 따라가도 문장이 다음 알림에 잘리지 않게)
         ctx = b.new_context(viewport={"width": 390, "height": 844})
         ctx.add_init_script("""window.__said = []; window.__talk = false; window.SpeechSynthesisUtterance = function (t) { this.text = t; };
