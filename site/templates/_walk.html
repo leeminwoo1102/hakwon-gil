@@ -14,14 +14,20 @@
 
 {# 길바닥 그림과 그 아래에 붙는 글판. road = roadpaint.paint() 가 돌려준 값. then='find' 이면 다 걸은 뒤 학교 찾기로 잇는다(첫 화면)
    갈림목 위쪽 빈 길바닥에 한 줄을 적을 자리가 없는 길은 그림 위에 따로 적는다 #}
-{% macro scene(road, id='', then='', tag='p') -%}
+{# ask: 먼저 묻는다 — ‘어느 길이 덜 위험할까요’. 돌아가는 길이 따로 그려져 있고(has) 그 길이 덜 위험하며(detour) 큰 글자를 그림 안에 적을 자리가 있는(room) 길만.
+   HTML 에는 답이 그대로 있고(스크립트가 없으면 처음부터 답이 보인다), 물음은 아래의 한 줄 스크립트가 그림에 .ask 를 붙여 켠다:
+   붉은 포장·구간 이름표·주황 선·발자국을 가리고 큰 글자 자리에 물음을 보인다(style.css 의 .ask). 표지를 누르거나 아이가 갈림목에 닿으면 답이 나온다(app.js 7).
+   ask='now' 는 열자마자 묻는 그림(첫 화면), ask='link' 는 주소의 ?ask=학교 로 들어왔을 때만 묻는 그림(학원 화면: ‘이 길을 문제로 보내기’) #}
+{% macro scene(road, id='', then='', tag='p', ask='') -%}
+{% set ask = ask if road.has and road.room and road.v.kind == 'detour' else '' %}
 {% if not road.room %}<div class="say above">{{ verdict(road.v, tag) }}</div>{% endif %}
-<div class="scene"{% if id %} id="{{ id }}"{% endif %} data-road='{{ road.meta|tojson }}'{% if then %} data-then="{{ then }}"{% endif %}>
+<div class="scene"{% if id %} id="{{ id }}"{% endif %} data-road='{{ road.meta|tojson }}'{% if then %} data-then="{{ then }}"{% endif %}{% if ask %} data-ask="{{ road.fork }}" data-right="맞습니다. {{ road.v.line }}." data-wrong="가장 짧은 길에는 사고 위험 상위 3% 구간이 {{ road.rows[0].l3 }}m 있습니다. {{ road.v.line }}." data-auto="돌아가는 길이 덜 위험합니다. {{ road.v.line }}." data-line="{{ road.v.line }}"{% endif %}>
   <div class="sheet">
-    {% if road.room %}<div class="say" style="top:{{ '%.2f'|format(100 * road.sayTop / road.h) }}%">{{ verdict(road.v, tag) }}</div>{% endif %}
+    {% if road.room %}<div class="say" style="top:{{ '%.2f'|format(100 * road.sayTop / road.h) }}%">{% if ask %}<p class="verdict q">어느 길이 <br>덜 위험할까</p><p class="gain q">아래 두 표지 가운데 하나를 눌러 보세요</p>
+      {% endif %}{{ verdict(road.v, tag) }}</div>{% endif %}
     {{ road.svg }}
     {% if road.has %}<div class="plates" role="group" aria-label="걸어 볼 길 고르기" style="top:{{ '%.2f'|format(100 * road.forkY / road.h) }}%">
-      <button type="button" class="plate on" data-r="short" aria-pressed="true">가장 짧은 길 <b>{{ road.rows[0].len }}m</b></button>
+      <button type="button" class="plate{% if not ask %} on{% endif %}" data-r="short" aria-pressed="{{ 'false' if ask else 'true' }}">가장 짧은 길 <b>{{ road.rows[0].len }}m</b></button>
       <button type="button" class="plate" data-r="safe" aria-pressed="false">돌아가는 길 <b>{{ road.rows[1].len }}m</b></button>
     </div>{% endif %}
     <div class="kid" aria-hidden="true" style="top:{{ '%.2f'|format(100 * road.meta.y0 / road.h) }}%"><svg viewBox="0 0 44 58" width="44" height="58"><ellipse class="shoe l" cx="15" cy="48" rx="4.6" ry="7"/><ellipse class="shoe r" cx="29" cy="51" rx="4.6" ry="7"/><rect class="bag" x="6" y="3" width="32" height="28" rx="8"/><circle class="lim" cx="22" cy="16.5" r="8.5"/><text x="22" y="20">30</text><circle class="head" cx="22" cy="36" r="12"/></svg><b></b></div>
@@ -30,6 +36,8 @@
   <div class="board idle"><p><b>화면을 내리면 아이가 걷습니다</b> <span>가장 짧은 길 {{ road.rows[0].len }}m · 위험 구간 {% if road.rows[0].runs %}{{ road.rows[0].runs }}곳 {{ road.rows[0].l3 }}m{% else %}없음{% endif %}</span></p> <button type="button" class="btn" data-walk>미리 걷기</button></div>
 </div>
 <p class="state" role="status"></p>
+{% if ask == 'now' %}{# 그림을 그리기 전에 물음을 켠다. 이 세션에서 이미 답했으면 켜지 않고, app.js 가 5초 안에 오지 않으면(받지 못했으면) 답을 보인다 #}
+<script>(function(s){try{if(sessionStorage.getItem('hg.told'))return}catch(e){}s.className+=' ask';var b=s.querySelector('.board span');b&&(b.textContent='');setTimeout(function(){window.HGask||s.classList.remove('ask')},5000)})(document.currentScript.previousElementSibling.previousElementSibling)</script>{% endif %}
 {%- endmacro %}
 
 {# 그림 보는 법: 그림이 처음 나오는 곳에 한 번 #}

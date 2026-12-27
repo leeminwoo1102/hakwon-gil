@@ -209,7 +209,28 @@ def main():
         road = json.loads(pg.get_attribute("#scene", "data-road")); hots = road["short"]["hot"]
         first = pg.evaluate("""() => { const hot = [...document.querySelectorAll('#scene .rp-hot')].map(e => e.getBoundingClientRect().top), b = document.querySelector('#scene .board').getBoundingClientRect();
           return {hot: hot.length, firstHot: Math.round(Math.min(...hot)), boardTop: Math.round(b.top), desc: (document.querySelector('#scene desc') || {textContent: ''}).textContent,
-                  verdict: (document.querySelector('.trip .verdict') || {innerText: ''}).innerText.replace(/\\s+/g, " ")}; }""")
+                  verdict: (document.querySelector('.trip .verdict:not(.q)') || {textContent: ''}).textContent.replace(/\\s+/g, " ").trim()}; }""")
+        # 먼저 묻는다: 돌아가는 길이 따로 그려진 주에는 붉은 포장을 가리고 ‘어느 길이 덜 위험할까’부터. 답의 글은 HTML 에 그대로 있다
+        ASK = """() => { const s = document.getElementById('scene'), shown = e => !!e && getComputedStyle(e).display !== 'none', hot = s.querySelector('.rp-hot');
+          return {ask: s.classList.contains('ask'), told: s.classList.contains('told'), q: shown(s.querySelector('.say .q')), qText: (s.querySelector('.say .q') || {innerText: ''}).innerText.replace(/\\s+/g, ' '),
+                  answer: shown(s.querySelector('.say .verdict:not(.q)')), answerText: (s.querySelector('.say .verdict:not(.q)') || {textContent: ''}).textContent, paint: hot ? +getComputedStyle(hot).opacity : 1,
+                  pressed: [...s.querySelectorAll('.plate[aria-pressed=true]')].map(e => e.dataset.r), fork: s.dataset.ask, kept: sessionStorage.getItem('hg.told')}; }"""
+        asks = pg.get_attribute("#scene", "data-ask") is not None
+        if asks:
+            a0 = pg.evaluate(ASK); b0 = pg.evaluate(SCENE, "#scene")
+            check("첫 화면: 먼저 묻는다", a0["ask"] and a0["q"] and not a0["answer"] and a0["paint"] == 0 and not a0["pressed"] and "덜 위험할까" in a0["qText"] and bool(a0["answerText"].strip())
+                  and "골라 보세요" in b0["now"] and "위험 구간" not in b0["sub"] and not got,
+                  f"큰 글자 ‘{a0['qText']}’ · 붉은 포장 가림(불투명도 {a0['paint']}) · 글판 ‘{b0['now']}’ · 답의 글 ‘{a0['answerText'].strip()}’은 HTML 에 그대로 · 자료 요청 {len(got)}건")
+            fork = float(a0["fork"])
+            pg.evaluate(TO, ["#scene", max(0, fork - 25)]); pg.wait_for_timeout(300); a1 = pg.evaluate(ASK); b1 = pg.evaluate(SCENE, "#scene")
+            pg.evaluate(TO, ["#scene", fork + 30]); pg.wait_for_timeout(300); aw = pg.evaluate(ASK); bw = pg.evaluate(SCENE, "#scene")      # 갈림목을 조금 지나게 내려도 아이는 갈림목에서 기다린다
+            pg.evaluate("document.querySelector('#scene .plate').scrollIntoView({block: 'start'}); window.scrollBy(0, -80)"); pg.wait_for_timeout(900); a2 = pg.evaluate(ASK); b2 = pg.evaluate(SCENE, "#scene")   # 표지가 화면 맨 위쪽으로 지나가면
+            check("첫 화면: 내려가면 갈림목에서 기다리고, 더 내리면 답이 나온다", a1["ask"] and "위험" not in b1["now"] and b1["tag"].endswith("걸음") and aw["ask"] and "갈까요" in bw["now"] and bw["top"] > b1["top"]
+                  and a2["told"] and not a2["ask"] and a2["answer"] and not a2["q"] and a2["paint"] == 1
+                  and "돌아가는 길이 덜 위험합니다" in b2["now"] and "돌아가는 길이 덜 위험합니다" in b2["state"] and a2["kept"] == "1",
+                  f"갈림목 앞: 아이 뒤 ‘{b1['tag']}’, 글판 ‘{b1['now']}’ → 갈림목: ‘{bw['now']}’(아이 뒤 ‘{bw['tag']}’) → 표지가 위로 지나가면: ‘{b2['now']}’ / ‘{b2['sub']}’, 붉은 포장 불투명도 {a2['paint']}")
+            pg.wait_for_timeout(2700)      # 답을 적은 글판은 2.6초 동안 그대로 둔다
+            pg.evaluate("window.scrollTo(0, 0)"); pg.wait_for_timeout(300)
         before = pg.evaluate(SCENE, "#scene")
         # 화면을 내려 첫 붉은 구간 한가운데를 화면 가운데쯤에 놓는다 → 아이가 그 자리에 서고 글판이 빨갛게, 진동 한 번
         pg.evaluate(TO, ["#scene", sum(hots[0]) / 2 if hots else 0]); pg.wait_for_timeout(400)
@@ -241,6 +262,30 @@ def main():
               and (not road.get("safe") or "돌아가는 길로 다시 걷기" in state),
               f"자료 요청 {len(got)}건 · {' → '.join(seen)} · 화면이 따라 내려감 {y0}px → {y1}px · 읽은 문장 {len(said)}개, 첫 알림 ‘{next((t for t in said if '앞부터' in t), '')}’ · {state}")
         ctx.close()
+        if asks:      # ---- 3-2b. 물음에 답하는 다른 길: 표지를 누른다 · 미리 걷기로 갈림목에 닿는다 · 스크립트가 없으면 처음부터 답이 보인다
+            picks = {}
+            for r in ("short", "safe"):
+                ctx = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True); pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
+                pg.goto(f"{base}/", wait_until="load"); pg.wait_for_timeout(500)
+                pg.evaluate("(r) => document.querySelector('#scene .plate[data-r=' + r + ']').scrollIntoView({block: 'center'})", r); pg.wait_for_timeout(250)
+                still = pg.evaluate(ASK)["ask"]; pg.click(f"#scene .plate[data-r={r}]"); pg.wait_for_timeout(900)
+                picks[r] = dict(pg.evaluate(ASK), still=still, **pg.evaluate(SCENE, "#scene")); ctx.close()
+            ps, pf = picks["short"], picks["safe"]
+            check("첫 화면: 표지를 눌러 고른다", ps["still"] and pf["still"] and ps["told"] and pf["told"] and ps["paint"] == 1 and pf["paint"] == 1 and ps["pressed"] == ["short"] and pf["pressed"] == ["safe"]
+                  and "가장 짧은 길에는 사고 위험 상위 3% 구간이" in ps["state"] and ps["state"].startswith("가장 짧은 길") and pf["state"].startswith("맞습니다") and pf["now"].startswith("맞습니다"),
+                  f"가장 짧은 길을 누름: ‘{ps['state'][:60]}…’ · 돌아가는 길을 누름: 글판 ‘{pf['now']}’, ‘{pf['state'][:40]}…’")
+            ctx = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True); ctx.add_init_script(SPEECH); pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
+            pg.goto(f"{base}/", wait_until="load"); pg.wait_for_timeout(500); pg.click("#scene [data-walk]"); t0 = time.time(); w = {"ask": True}
+            while time.time() - t0 < 20 and w["ask"]:
+                pg.wait_for_timeout(150); w = pg.evaluate(ASK)
+            pg.wait_for_timeout(700); w = dict(pg.evaluate(ASK), said=pg.evaluate("window.__said"), **pg.evaluate(SCENE, "#scene")); pg.click("#scene [data-walk]"); ctx.close()
+            check("첫 화면: 미리 걷기로도 갈림목에서 답이 나온다", w["told"] and w["paint"] == 1 and any("돌아가는 길이 덜 위험합니다" in t for t in w["said"]) and "돌아가는 길이 덜 위험합니다" in w["state"],
+                  f"갈림목까지 {time.time() - t0:.1f}초 · 읽은 문장 ‘{next((t for t in w['said'] if '덜 위험' in t), '')}’ · 그림 아래 ‘{w['state'][:50]}…’")
+            ctx = b.new_context(viewport={"width": 390, "height": 844}, java_script_enabled=False); pg = ctx.new_page(); pg.goto(f"{base}/", wait_until="load"); pg.wait_for_timeout(300)
+            n = {"cls": pg.get_attribute("#scene", "class"), "q": pg.locator("#scene .say .q").first.is_visible(), "answer": pg.locator("#scene .say .verdict:not(.q)").first.is_visible(),
+                 "text": pg.locator("#scene .say .verdict:not(.q)").first.inner_text().replace("\n", " "), "board": pg.locator("#scene .board span").inner_text()}; ctx.close()
+            check("첫 화면: 스크립트가 없으면 처음부터 답이 보인다", n["cls"] == "scene" and not n["q"] and n["answer"] and "위험 구간" in n["board"],
+                  f"큰 글자 ‘{n['text']}’ · 글판 ‘{n['board']}’ · 물음은 스크립트가 켠다")
         # ---- 3-3. 알림을 말하는 동안에는 미리 걷기의 걸음이 멈춘다 (빠르게 따라가도 문장이 다음 알림에 잘리지 않게)
         ctx = b.new_context(viewport={"width": 390, "height": 844})
         ctx.add_init_script("""window.__said = []; window.__talk = false; window.SpeechSynthesisUtterance = function (t) { this.text = t; };
