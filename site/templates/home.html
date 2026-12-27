@@ -3,10 +3,11 @@
    순서: 한 줄 설명 → (다시 온 사람이면 저장한 학교의 이번 주 변화) → 학교 찾기 → 이번 주 길(가장 짧은 길과 돌아가는 길을 나란히 그린 길바닥 그림)
         → 이 길의 숫자와 할 일 → 이번 주 길 전체를 걸어 본 결과 셋 → 다시 올 때 → 지역.
    한 줄 설명 바로 아래가 학교 입력 칸, 그 아래가 그림이다: 설명을 읽지 않고도 학교 이름을 넣거나 화면을 내려 걸어 볼 수 있게.
-   표와 긴 설명(AI 답의 낱말 표, 보호구역 거리 곡선, 종목·지역별 표)은 계산 방법(/about/)에 있다. #}
+   GenRank.com에서 온 것이 나오는 덩어리마다 바로 아래에 출처 줄(m.src: 출처 · 측정 주 · 그 질문·브랜드·카테고리·지역 페이지 링크)을 둔다.
+   긴 표(보호구역 거리 곡선, 종목·지역별 표)는 계산 방법(/about/)에 있다. #}
 {% block main %}
 {# 시연 영상 칸: 그림을 누르면 YouTube 에서 열린다(이 화면에 플레이어를 싣지 않는다). 좁은 화면에서는 길 그림 아래, 두 열부터는 학교 입력 칸 아래(side)에 하나만 보인다 #}
-{% macro film(cls='') %}<a class="film{% if cls %} {{ cls }}{% endif %}" href="{{ video }}" target="_blank" rel="noopener"><img src="{{ base }}/assets/film.jpg" width="72" height="128" alt="" loading="lazy" decoding="async"><span><b>{{ videoLen }} 영상으로 보기</b>화면을 내리면 아이가 걷는 길, 아이 학교 넣기, 걸을 때의 알림을 담았습니다. YouTube에서 열립니다.</span></a>{% endmacro %}
+{% macro film(cls='') %}<a class="film{% if cls %} {{ cls }}{% endif %}" href="{{ video }}" target="_blank" rel="noopener"><img src="{{ base }}/assets/film.jpg" width="72" height="128" alt="" loading="lazy" decoding="async"><span><b>{{ videoLen }} 영상으로 보기</b> 화면을 내리면 아이가 걷는 길, 아이 학교 넣기, 걸을 때의 알림을 담았습니다. YouTube에서 열립니다.</span></a>{% endmacro %}
 <section class="hero">
   <div class="lead">
   <h1>AI가 추천한 학원까지, 아이가 몇 걸음 돌아가면 덜 위험한지 찾아 줍니다.</h1>
@@ -27,12 +28,13 @@
   {% if exr %}
   {# 이번 주 길: 매주 데이터에서 다시 고른다(render.py). 그림과 아이를 걷게 하는 값(data-road)을 HTML 에 함께 넣어, 따로 받는 것 없이 움직인다 #}
   <div class="trip" id="trip">
-    <p class="cap"><b>이번 주 길</b> <a href="{{ base }}/q/{{ exq.slug }}/">“{{ exq.text }}”</a>에 AI {{ exq.models|length }}곳이 답한 <a href="{{ ex.url }}#s-{{ exr.school }}">{{ ex.name }}</a>까지</p>
+    {# 자료 바로 뒤에 출처: 이 물음과 이 학원이 나온 GenRank.com 페이지, 측정 주. 주소까지 적은 줄(m.src)은 그림 아래에 한 번 더 #}
+    <p class="cap"><b>이번 주 길</b> <a href="{{ base }}/q/{{ exq.slug }}/">“{{ exq.text }}”</a>에 AI {{ exq.models|length }}곳이 답한 <a href="{{ ex.url }}#s-{{ exr.school }}">{{ ex.name }}</a>까지 <span class="src">출처: <a href="{{ GR }}/q/{{ exq.slug }}" rel="noopener">GenRank.com 질문&nbsp;페이지</a> · <a href="{{ GR }}/e/{{ uq(exq.eslug) }}" rel="noopener">브랜드&nbsp;페이지</a> · <span class="nb">{{ weekLabel }} 측정</span></span></p>
     {{ w.scene(road, id='scene', then='find', tag='h2') }}
     {{ w.roadkey() }}
     {{ w.sayopt() }}
+    {{ m.src(m.u('/q/' ~ exq.slug, '질문 페이지') ~ ' · ' ~ m.u('/e/' ~ uq(exq.eslug), '브랜드 페이지') ~ ' · 길, 걸음 수, 위험 등급은 이 사이트의 계산') }}
     {{ film() }}
-    {{ m.src(m.u('/q/' ~ exq.slug, '질문 페이지') ~ ' · ' ~ m.u('/e/' ~ uq(exq.eslug), '브랜드 페이지') ~ ' · 길과 위험 등급은 이 사이트의 계산') }}
   </div>
   {% endif %}
 </section>
@@ -43,12 +45,20 @@
   {{ w.doing(ex, exr, road) }}
   {{ w.mapbox() }}
   <p class="fine">같은 학교에서 걸어갈 수 있는 다른 학원: <a href="{{ exr.schoolUrl }}">{{ exr.schoolName }} {{ exn }}곳</a> · <a href="{{ ex.url }}#s-{{ exr.school }}">이 학원의 다른 학교 길과 AI가 부른 기록</a></p>
+  {{ m.src(m.u('/e/' ~ uq(exq.eslug), '브랜드 페이지') ~ ' · ' ~ m.u('/r/' ~ ex.region, ex.regionLabel ~ ' 지역 페이지') ~ ' · 길, 걸음 수, 위험 등급은 이 사이트의 계산') }}
 </section>
 {% endif %}
 
 <section id="facts">
   <h2>이번 주 AI가 추천한 학원까지, 길 {{ '{:,}'.format(head.walks) }}개를 걸어 보았습니다</h2>
-  {% if said %}<p class="lede">AI {{ nModels }}곳이 학원 추천 질문 {{ said.questions }}개에 내놓은 답 {{ '{:,}'.format(said.answers) }}편에 {% if said.all.spot == 0 %}<span class="nb">‘횡단보도’도</span> <span class="nb">‘신호등’도</span> 한 번 나오지 않습니다{% else %}길에서 건너는 곳을 말한 답은 {{ said.all.spot }}편뿐입니다{% endif %}. 그래서 그 답에 나온 학원마다, 걸어갈 거리의 초등학교 정문에서 걷는 길을 모두 계산했습니다.</p>{% endif %}
+  {% if said %}{% set A = said.all %}{% set sq = said.quotes[0] if said.quotes else none %}
+  <p class="lede">AI {{ nModels }}곳이 학원 추천 질문 {{ said.questions }}개에 내놓은 답 {{ '{:,}'.format(said.answers) }}편에 {% if A.spot == 0 %}<span class="nb">‘횡단보도’도</span> <span class="nb">‘신호등’도</span> 한 번 나오지 않습니다{% else %}길에서 건너는 곳을 말한 답은 {{ A.spot }}편뿐입니다{% endif %}. 그래서 그 답에 나온 학원마다, 걸어갈 거리의 초등학교 정문에서 걷는 길을 모두 계산했습니다.</p>
+  {# 그 근거: AI마다 센 표. 표 바로 아래에 이 답들이 나온 GenRank.com 페이지 #}
+  {{ m.saidtable() }}
+  <p>학원 차가 다닌다는 말({{ A.car }}편)과 동선을 살피라는 당부({{ A.route }}편)가 대부분입니다. 길이 안전한지를 말한 답은 {{ A.safe }}편{% if said.top %}이고, 그중 {{ said.top.safe }}편이 {{ said.top.name }} 한 곳의 답입니다{% else %}입니다{% endif %}.{% if said.none %} {{ said.none|join(', ') }}의 답에는 한 편도 없습니다.{% endif %}</p>
+  <p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ m.u('/r', '지역 질문 ' ~ said.questions ~ '개의 AI 답, 지역 목록') }} · 낱말을 센 값은 이 사이트의 계산 · <a href="{{ base }}/about/#said">센 낱말과 규칙</a></p>
+  {% if sq %}{{ m.saidquote(sq) }}{% endif %}
+  {% endif %}
   {# 발견 셋. 숫자마다 길바닥 그림과 같은 색의 띠를 둔다: 보도(회색) 위의 붉은 포장이 그 비율이다 #}
   <ol class="facts">
     <li>
@@ -66,8 +76,8 @@
     </li>{% endif %}
     <li>
       <h3>{% if ct.dir > 0 %}AI 여럿이 함께 추천한 학원일수록 문 앞이 위험합니다{% elif ct.dir < 0 %}AI 여럿이 함께 추천한 학원일수록 문 앞이 덜 위험합니다{% else %}함께 추천한 AI 수와 문 앞 위험 사이에 뚜렷한 경향은 없습니다{% endif %}</h3>
-      <ul class="pvs">{% for c in byCount %}<li><span>AI {{ c.ais }}곳{% if loop.last and byCount|length > 1 %} 이상{% endif %} <small>{{ '{:,}'.format(c.n) }}곳</small></span><p class="pv" role="img" aria-label="{{ c.share }}%"><i style="width:{{ c.share }}%"></i><b>{{ c.share }}%</b></p></li>{% endfor %}</ul>
-      <p>문 앞 75m 안에 사고 위험 상위 3% 칸이 있는 학원의 비율입니다. 이번 주 함께 부른 AI 수로 나눴습니다.{% if ct.dir > 0 %} 널리 알려진 학원은 사람과 차가 몰리는 큰길가에 있기 때문으로 보입니다.{% endif %} AI가 부른 횟수는 학원의 품질 순위가 아닙니다.</p>
+      <ul class="pvs">{% for c in byCount %}<li><span>AI {{ c.ais }}곳{% if loop.last and byCount|length > 1 %} 이상{% endif %} <small>{{ '{:,}'.format(c.n) }}곳</small></span> <p class="pv" role="img" aria-label="{{ c.share }}%"><i style="width:{{ c.share }}%"></i><b>{{ c.share }}%</b></p></li> {% endfor %}{% if head.base %}<li class="ref"><span>학원 전체 <small>{{ '{:,}'.format(head.base) }}곳</small></span> <p class="pv" role="img" aria-label="{{ head.baseTop3 }}%"><i style="width:{{ head.baseTop3 }}%"></i><b>{{ head.baseTop3 }}%</b></p></li>{% endif %}</ul>
+      <p>문 앞 75m 안에 사고 위험 상위 3% 칸이 있는 학원의 비율입니다. 이번 주 함께 부른 AI 수로 나눴고, ‘학원 전체’는 같은 지역·종목의 모든 학원입니다.{% if ct.dir %} {% if ct.mono %}함께 부른 AI가 한 곳 늘 때마다 비율이 {% if ct.dir > 0 %}올라갑니다{% else %}내려갑니다{% endif %}{% else %}함께 부른 AI가 많을수록 비율이 {% if ct.dir > 0 %}높아지는{% else %}낮아지는{% endif %} 경향입니다{% endif %}(추세 검정 z = {{ trendZ }}).{% endif %}{% if ct.dir > 0 %} 널리 알려진 학원은 사람과 차가 몰리는 큰길가에 있기 때문으로 보입니다.{% endif %} AI가 부른 횟수는 학원의 품질 순위가 아닙니다.</p>
     </li>
   </ol>
   <p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ m.u('/r', '지역 질문 ' ~ nQuestions ~ '개의 AI 답, 지역 목록') }} · 카테고리 페이지 {% for r in leafRows %}{% if loop.first %}{{ m.u('/c/' ~ r.leaf, r.ko) }}{% else %} · <a href="{{ GR }}/c/{{ r.leaf }}" rel="noopener">{{ r.ko }}</a>{% endif %}{% endfor %} · 길, 등급, 비율은 이 사이트의 계산</p>
@@ -77,13 +87,14 @@
 <section id="again">
   <h2>다음 측정은 {{ nextUpdate }} 무렵</h2>
   <p>AI 답은 매주 바뀝니다. 이번 주 AI가 부른 이름의 {{ '%.1f'|format(100 * churn.onlyNow / churn.pairs) }}%는 그 AI가 지난 3주 동안 부르지 않던 곳이고, 최근 4주 만에 처음 불린 학원이 {{ '{:,}'.format(newCount) }}곳입니다. 학교를 저장해 두면 다음에 열 때 이 화면 맨 위에 새로 불린 학원부터 나옵니다.</p>
-  <p class="quick"><b>글자를 치지 않고 해 보기</b><span class="regs"><button type="button" id="paste">복사한 AI 답 붙여 넣기</button>{% if sample %}<button type="button" id="sample" data-text="{{ sample }}" data-school="{{ exr.school }}">AI에게 받은 답 예시 넣어 보기</button>{% endif %}{% for q in quick %}<a href="{{ base }}/s/{{ q.id }}/">{{ q.name }} <small>{{ q.where }} · {{ q.n }}곳</small></a>{% endfor %}</span></p>
   <p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ m.u('/r', '지역 목록') }} · 바뀐 비율은 이 사이트의 계산</p>
+  <p class="quick"><b>글자를 치지 않고 해 보기</b> <span class="regs"><button type="button" id="paste">복사한 AI 답 붙여 넣기</button>{% if sample %} <button type="button" id="sample" data-text="{{ sample }}" data-school="{{ exr.school }}">AI에게 받은 답 예시 넣어 보기</button>{% endif %}{% for q in quick %} <a href="{{ base }}/s/{{ q.id }}/">{{ q.name }} <small>{{ q.where }} · {{ q.n }}곳</small></a>{% endfor %}</span></p>
 </section>
 
 <section>
   <h2>지역에서 고르기</h2>
   <details class="fold"><summary>이번 주 AI 답이 있는 지역 {{ regs|length }}곳 펼치기</summary>
-  <p class="regs">{% for r in regs %}<a href="{{ base }}/r/{{ r.slug }}/">{{ r.label }}</a>{% endfor %}</p></details>
+  <p class="regs">{% for r in regs %}<a href="{{ base }}/r/{{ r.slug }}/">{{ r.label }}</a> {% endfor %}</p></details>
+  {{ m.src(m.u('/r', '지역 ' ~ regs|length ~ '곳의 목록')) }}
 </section>
 {% endblock %}

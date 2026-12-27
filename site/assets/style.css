@@ -138,7 +138,7 @@ footer a{color:#fff}
 .hero .find .state{font-size:13.5px;line-height:1.5;min-height:0}
 .hero .saved{color:var(--ink)}
 .hero :focus-visible{outline-color:var(--sign)}.hero .find :focus-visible,.hero .saved :focus-visible{outline-color:var(--ink)}
-.trip .cap{font-size:14px;line-height:1.5;margin:18px 0 10px;color:#d6d8db}
+.trip .cap{font-size:14px;line-height:1.5;margin:14px 0 8px;color:#d6d8db}
 .trip .cap b{color:var(--sign);margin-right:4px}
 .trip .cap a{color:var(--paint)}
 .scene{max-width:440px;margin:0 auto}
@@ -237,6 +237,7 @@ footer a{color:#fff}
 .pv b{padding:0 var(--s2);font-weight:900;font-variant-numeric:tabular-nums}
 .pvs{list-style:none;margin:0 0 10px;padding:0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 10px;align-items:center;font-size:14.5px}
 .pvs li{display:contents}.pvs span{white-space:nowrap}.pvs small{color:var(--mute)}.pvs .pv{height:26px;margin:0}
+.pvs .ref>*{margin-top:6px}.pvs .ref span{color:var(--mute)}   /* 견줄 곳: 같은 지역·종목의 학원 전체. 한 칸 띄우고 이름을 흐리게 */
 /* two lengths drawn to one scale: what you walk more (pavement with footprints' yellow) against the red stretch you no longer walk */
 .duo{display:grid;gap:3px;margin:0 0 var(--s2);font-size:14.5px}
 .duo i{display:block;height:26px;min-width:6px}.duo i.walk{background:var(--sign);outline:2px solid var(--ink);outline-offset:-2px;margin-bottom:8px}.duo i.hot{background:var(--hot)}
@@ -253,6 +254,7 @@ footer a{color:#fff}
 
 /* what the AI answers say about the way: counts per AI, then one sentence copied as it was said, set in asphalt */
 .tbl.said td,.tbl.said thead th+th{text-align:right;width:17%}.tbl.said th small{display:block}
+@media(max-width:480px){.tbl.said td,.tbl.said thead th+th{width:13.5%}}   /* 좁은 화면: AI 이름이 한 줄에 들어가게 숫자 칸을 좁힌다 */
 .tbl .sum th,.tbl .sum td{border-top:3px solid var(--ink);border-bottom:0;font-weight:900}
 .tbl .zero{background:var(--sign);padding:0 6px}
 .quote{margin:var(--s4) 0;padding:var(--s4);background:var(--road);color:#fff}

@@ -1,6 +1,6 @@
 # 다음 주 예행연습
 
-`python tools/rehearse_week.py` 가 2026-12-26 에 돌린 결과입니다. 저장해 둔 2026-12-20 주 응답을 흔들어 가짜 2026-12-27 주를 만들고, 저장소를 임시 폴더에 복사해 계산 6단계와 화면 만들기, 배포 전 점검 넷을 진짜 코드로 끝까지 돌렸습니다. 진짜 API와 키는 쓰지 않았고, 가짜 응답은 저장소에 넣지 않습니다.
+`python tools/rehearse_week.py` 가 2026-12-28 에 돌린 결과입니다. 저장해 둔 2026-12-20 주 응답을 흔들어 가짜 2026-12-27 주를 만들고, 저장소를 임시 폴더에 복사해 계산 6단계와 화면 만들기, 배포 전 점검 다섯을 진짜 코드로 끝까지 돌렸습니다. 진짜 API와 키는 쓰지 않았고, 가짜 응답은 저장소에 넣지 않습니다.
 
 ## 가짜 다음 주에서 바꾼 것
 
@@ -25,15 +25,16 @@
 | 계산 `pipeline/build_snapshot.py` | 통과 | 1초 |  |
 | 계산 `pipeline/said.py` | 통과 | 0초 |  |
 | 계산 `pipeline/geocode.py` | 통과 | 5초 |  |
-| 계산 `pipeline/routes.py` | 통과 | 18초 |  |
+| 계산 `pipeline/routes.py` | 통과 | 22초 |  |
 | 계산 `pipeline/spots.py` | 통과 | 1초 |  |
 | 계산 `pipeline/facts.py` | 통과 | 2초 |  |
-| 화면 `site/render.py` | 통과 | 10초 | pages=3288 places=1865 schools=1183 questions=172 regions=56 base='/hakwon-gil' type=1093자 163KB |
+| 화면 `site/render.py` | 통과 | 9초 | pages=3288 places=1865 schools=1183 questions=172 regions=56 base='/hakwon-gil' type=1093자 163KB |
 | 화면 `view3d/assemble.py` | 통과 | 1초 | 3d: files=4028 size=60.4MB |
+| 점검 출처 줄 `tests/source_check.py` | 통과 | 0초 | source_check: 31가지 · 어김 0가지 |
 | 점검 휴대폰 화면 `tests/mobile_check.py` | 통과 | 34초 | mobile_check: 24 screens, 0 failed |
 | 점검 첫 화면 입력 칸 `tests/find_check.py` | 통과 | 13초 | find_check: 28/28 통과 |
 | 점검 같이 걷기 `tests/go_check.py` | 통과 | 129초 | go_check: 26/26 통과 |
-| 점검 GROV-3D 화면 `tests/view3d_check.py` | 통과 | 63초 | view3d_check: 14/14 통과 |
+| 점검 GROV-3D 화면 `tests/view3d_check.py` | 통과 | 65초 | view3d_check: 14/14 통과 |
 
 ## 이 예행연습으로 찾아 고친 것
 

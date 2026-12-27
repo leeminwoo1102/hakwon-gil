@@ -6,7 +6,7 @@
 
 만드는 것
   docs/mobile-1-first.jpg … mobile-9-go.jpg   390×844(배율 2) 휴대폰 화면 아홉
-  docs/phone.jpg    그 가운데 넷을 나란히: 첫 화면, 화면을 내려 위험 구간에 들어선 때, 돌아가는 길을 누른 때, 학교 화면
+  docs/phone.jpg    그 가운데 다섯을 나란히: 첫 화면, 화면을 내려 위험 구간에 들어선 때, 돌아가는 길을 누른 때, AI 답 표와 그 아래 출처 줄, 학교 화면
   docs/widths.jpg   폭 320·768·1280 에서 연 첫 화면 (320은 한 열, 720부터 두 열)
 
 잰 값(가로 넘침, 누르는 곳 높이, 첫 화면 자리)은 tests/mobile_check.py 가 따로 재서 docs/mobile-report.md 에 적는다.
@@ -42,7 +42,12 @@ def phones(b, url):
     pg.evaluate(TO, ["#scene", (hot[0] + hot[1]) / 2, "short"]); pg.wait_for_timeout(500); save(pg, "mobile-2-walk.jpg")
     pg.click("#scene .plate[data-r=safe]"); pg.wait_for_timeout(500); save(pg, "mobile-3-detour.jpg")
     pg.click("#scene .plate[data-r=short]")
-    pg.evaluate("document.querySelector('#facts').scrollIntoView(); window.scrollBy(0,-8)"); pg.wait_for_timeout(400); save(pg, "mobile-4-facts.jpg")
+    # AI 답 표: 표와 그것을 푸는 문단, 출처 줄이 함께 보이게. 표가 없는 주에는 발견 절의 머리부터
+    pg.evaluate("""(() => { const t = document.querySelector('#facts .tbl.said'); if (!t) { document.querySelector('#facts').scrollIntoView(); scrollBy(0, -8); return; }
+      let s = t.nextElementSibling; while (s && !s.classList.contains('src')) s = s.nextElementSibling;
+      const top = t.getBoundingClientRect().top + scrollY - 8, need = s ? s.getBoundingClientRect().bottom + scrollY - innerHeight + 16 : top;
+      scrollTo(0, Math.max(top, need)); })()""")      # 표의 끝줄(모두 …편)과 그 아래 출처 줄이 화면 안에 들어오게
+    pg.wait_for_timeout(400); save(pg, "mobile-4-facts.jpg")
     pg.goto(host + school, wait_until="load"); pg.wait_for_timeout(900)
     pg.evaluate("document.querySelector('#rows').scrollIntoView(); window.scrollBy(0,-150)"); pg.wait_for_timeout(300); save(pg, "mobile-5-school.jpg")
     pg.goto(host + place, wait_until="load"); pg.wait_for_timeout(900)
@@ -108,7 +113,7 @@ def main():
     finally:
         srv.shutdown()
     m = lambda n: Image.open(DOCS / f"mobile-{n}.jpg").convert("RGB")
-    sheet([(m("1-first"), "① 첫 화면 390×844"), (m("2-walk"), "② 화면을 내려 위험 구간에"), (m("3-detour"), "③ 돌아가는 길을 누름"), (m("5-school"), "④ 학교 화면")], 844, DOCS / "phone.jpg")
+    sheet([(m("1-first"), "① 첫 화면 390×844"), (m("2-walk"), "② 화면을 내려 위험 구간에"), (m("3-detour"), "③ 돌아가는 길을 누름"), (m("4-facts"), "④ AI 답 표와 출처 줄"), (m("5-school"), "⑤ 학교 화면")], 844, DOCS / "phone.jpg")
     sheet(wide, 600, DOCS / "widths.jpg")
 
 

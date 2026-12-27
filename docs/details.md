@@ -43,7 +43,7 @@ AI가 추천한 학원까지, 아이가 몇 걸음 돌아가면 덜 위험한지
 | 결과 뒤에 할 일 | 길마다 ‘이제 할 일’ 네 단계와 ‘해 본 것’ 표시 | `site/templates/_walk.html`, `app.js` 3 |
 | 디자인 | 아래 ‘화면 규칙’. 첫 화면 HTML의 `<style>`에 규칙이 그대로 있음 | `site/assets/style.css`, `site/critical.py` · `docs/mobile-report.md` |
 | 검색 | 아래 ‘주소’, `/q/`, `sitemap.xml` | `site/page_meta.py`, `site/share_image.py` · `tests/live_check.py` |
-| GenRank.com 연결 | 자료 옆마다 ‘출처: GenRank.com · 측정 주 · 브랜드·질문·카테고리 페이지’ 줄 | `site/templates/_m.html`의 `src`, `u`, `brand` |
+| GenRank.com 연결 | 자료가 나오는 덩어리마다 바로 그 자리에 ‘출처: GenRank.com · 측정 주 · 그 질문·브랜드·카테고리·지역 페이지’ 줄(첫 화면에 8곳) | `site/templates/_m.html`의 `src`, `u`, `brand` · `tests/source_check.py` 31가지(`docs/source-report.md`) |
 | 주간 갱신 | `/about/`의 ‘지금까지 읽은 주’, 아래 실행 기록 | `pipeline/weekly.py`, `.github/workflows/site.yml` · `tests/weekly_check.py` 9가지 |
 | 안 될 때 | 아래 ‘안 될 때 화면에 나오는 말’ | `app.js` 맨 위 `HG.NOTE`(문구)·`HG.told`(받는 중 → 느림 → 실패와 다시 시도), 2·5·6, `site/templates/base.html`의 `p.notice` |
 
@@ -63,8 +63,8 @@ AI가 추천한 학원까지, 아이가 몇 걸음 돌아가면 덜 위험한지
 | 길 그림 | 그림 폭 358, 보도 폭 88, 두 길 사이 46. 1m를 1.1~2px로(300m보다 짧은 길은 더 크게). 5m마다 줄눈, 가장 짧은 길에는 25m·100m마다 진한 줄눈, 100m마다 눈금과 걸음 수. 횡단보도 하나는 12px 이상 30m 이하로 그림 |
 | 누르는 곳 | 모두 높이 44px 이상 |
 | 폭 | 320px부터 한 열. 720px부터 첫 화면은 두 열(왼쪽에 한 줄 설명과 학교 찾기가 화면에 붙어 있고 오른쪽에서 길이 내려감), 760px부터 학원 화면의 펼친 길은 그림 옆에 숫자와 할 일 |
-| 쓰지 않는 것 | 그라데이션, 그림자, 흐림(유리), 둥근 상자, 한쪽 색 띠 카드, 이모지. 그려진 요소 4,548개의 계산된 스타일로 세어 모두 0 |
-| 첫 HTML | 첫 화면과 같이 걷기 화면은 꾸밈 규칙을 HTML의 `<style>`에 넣어 요청 한 번으로 그림. 머리에는 그 화면의 첫 화면에 쓰는 규칙 11,964자만 두어 본문이 15,950바이트째부터 나오고, 전체 규칙 30,974자는 HTML 끝에 둠. 길 그림과 그림을 움직이는 값도 같은 HTML 안에 있어 따로 받는 것이 없음 |
+| 쓰지 않는 것 | 그라데이션, 그림자, 흐림(유리), 둥근 상자, 한쪽 색 띠 카드, 이모지. 그려진 요소 4,640개의 계산된 스타일로 세어 모두 0 |
+| 첫 HTML | 첫 화면과 같이 걷기 화면은 꾸밈 규칙을 HTML의 `<style>`에 넣어 요청 한 번으로 그림. 머리에는 그 화면의 첫 화면에 쓰는 규칙 11,963자만 두어 본문이 15,949바이트째부터 나오고, 전체 규칙 31,107자는 HTML 끝에 둠. 길 그림과 그림을 움직이는 값도 같은 HTML 안에 있어 따로 받는 것이 없음 |
 
 390·360·320px에서 24개 화면을 재서 가로 넘침이 없고, 가장 낮은 버튼이 44px, 가장 작은 글자가 13px입니다. 머리의 규칙만으로 그린 첫 화면이 전체 규칙으로 그린 것과 한 픽셀도 다르지 않은지 10가지 크기에서 찍어 견줍니다. Lighthouse 휴대폰: 성능 98~99 · 접근성 100 · 권장 사항 100 · 검색 100. 어기면 배포하지 않습니다(`tests/mobile_check.py` → `docs/mobile-report.md`).
 
@@ -94,7 +94,7 @@ AI가 추천한 학원까지, 아이가 몇 걸음 돌아가면 덜 위험한지
 자료 옆에 붙는 줄(배포된 첫 화면의 HTML, 주소의 한글은 풀어 적음). 브랜드 `/e/`, 질문 `/q/`, 카테고리 `/c/`, 지역 `/r/` 페이지로 같은 식으로 잇습니다.
 
 ```html
-<p class="src">출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a> · 2026년 12월 20일 주 측정 · 질문 페이지 <a href="https://www.genrank.com/ko-kr/q/services-education-art--gg-ilsan">genrank.com/ko-kr/q/services-education-art--gg-ilsan</a> · 브랜드 페이지 <a href="https://www.genrank.com/ko-kr/e/후곡씨앤씨미술학원-gg-ilsan">genrank.com/ko-kr/e/후곡씨앤씨미술학원-gg-ilsan</a> · 길과 위험 등급은 이 사이트의 계산</p>
+<p class="src">출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a> · 2026년 12월 20일 주 측정 · 질문 페이지 <a href="https://www.genrank.com/ko-kr/q/services-education-art--gg-ilsan">genrank.com/ko-kr/q/services-education-art--gg-ilsan</a> · 브랜드 페이지 <a href="https://www.genrank.com/ko-kr/e/후곡씨앤씨미술학원-gg-ilsan">genrank.com/ko-kr/e/후곡씨앤씨미술학원-gg-ilsan</a> · 길, 걸음 수, 위험 등급은 이 사이트의 계산</p>
 ```
 
 **응답은 저장해 두고 쓰고, 새 주 측정이 나왔을 때만 다시 읽습니다.** `.github/workflows/site.yml`의 `cron: "10 1 * * *"`(매일 10:10 KST)이 `pipeline/weekly.py`를 돌려 질문 1건으로 측정 주만 확인하고, 저장한 주와 같으면 끝냅니다. 새 주면 175개를 다시 받아 계산하고 `work/*.json`을 커밋한 뒤 화면을 다시 만들어 배포합니다. 일요일(하루 100건)은 다음 날로 미루고, 다 못 받으면 지난 주를 그대로 두고 모든 화면 위에 알립니다. 이 순서는 가짜 API로 9가지를 돌려 봅니다(`tests/weekly_check.py` → `docs/weekly-report.md`). 새 주의 데이터로도 계산과 화면, 배포 전 점검이 도는지는 저장한 응답을 흔들어 만든 가짜 다음 주로 미리 끝까지 돌려 봅니다(`tools/rehearse_week.py` → `docs/rehearsal-report.md`: 학교 화면 1,254 → 1,183쪽, 없어지는 136쪽의 주소로 온 사람에게는 가까운 학교를 보여 줌).
@@ -103,6 +103,7 @@ AI가 추천한 학원까지, 아이가 몇 걸음 돌아가면 덜 위험한지
 
 | 확인한 때 (KST) | 저장한 주 | GenRank.com의 최신 주 | 한 일 | 실행 기록 |
 |---|---|---|---|---|
+| 12월 27일 16:04 | 2026-12-20 | 2026-12-27 | 새 주가 나왔지만 일요일(하루 100건 한도)이라 다음 날로 미룸 | [52072643982](https://github.com/leeminwoo1102/hakwon-gil/actions/runs/52072643982) |
 | 12월 26일 16:12 | 2026-12-20 | 2026-12-20 | 같은 주: 질문 1건만 묻고 끝냄, 다시 읽지 않음 | [51913839509](https://github.com/leeminwoo1102/hakwon-gil/actions/runs/51913839509) |
 | 12월 25일 16:37 | 2026-12-20 | 2026-12-20 | 같은 주: 질문 1건만 묻고 끝냄, 다시 읽지 않음 | [51748659773](https://github.com/leeminwoo1102/hakwon-gil/actions/runs/51748659773) |
 | 12월 24일 16:20 | 2026-12-20 | 2026-12-20 | 같은 주: 질문 1건만 묻고 끝냄, 다시 읽지 않음 | [51534902222](https://github.com/leeminwoo1102/hakwon-gil/actions/runs/51534902222) |
@@ -114,7 +115,7 @@ AI가 추천한 학원까지, 아이가 몇 걸음 돌아가면 덜 위험한지
 pip install -r requirements.txt && cp .env.example .env   # .env 의 GENRANK_API_KEY= 뒤에 키
 python pipeline/weekly.py         # 새 주면 API → 답 글에서 가는 길 세기 → 위치 → 걷는 길 → 비율 (work/*.json)
 SITE_URL=http://localhost:8000/hakwon-gil python site/render.py && python view3d/assemble.py   # 화면 → dist/ (키 없이도 됨)
-for t in weekly find mobile go view3d; do python tests/${t}_check.py; done   # 점검 (playwright)
+for t in weekly source find mobile go view3d; do python tests/${t}_check.py; done   # 점검 (source 말고는 playwright)
 mkdir -p /tmp/srv && ln -sfn "$PWD/dist" /tmp/srv/hakwon-gil && python -m http.server -d /tmp/srv 8000
 ```
 

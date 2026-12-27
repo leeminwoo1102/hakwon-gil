@@ -27,6 +27,23 @@
 {% macro src(links) -%}
 <p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ links }}</p>
 {%- endmacro %}
+{# AI 답 글에서 ‘가는 길’을 가리키는 낱말을 센 표(pipeline/said.py). 첫 화면의 발견 절과 계산 방법 화면이 같이 쓴다. 건너는 곳이 0이면 그 칸을 노랗게 #}
+{% macro saidtable() -%}
+{% set A = said.all %}<table class="tbl said">
+    <caption>AI마다 가는 길을 말한 답 수 · {{ weekLabel }} 측정 · 한 답에 여러 낱말이 나오면 칸마다 한 번씩 셈</caption>
+    <thead><tr><th scope="col">AI <small>답 수</small></th> <th scope="col">셔틀·차량</th> <th scope="col">‘동선’</th> <th scope="col">길의 안전</th> <th scope="col">건너는 곳</th></tr></thead>
+    <tbody>{% for r in said.byModel %}<tr><th scope="row">{{ r.name }} <small>{{ r.answers }}편</small></th> <td>{{ r.car }}</td> <td>{{ r.route }}</td> <td>{% if r.safe %}<b>{{ r.safe }}</b>{% else %}0{% endif %}</td> <td>{{ r.spot }}</td></tr>
+    {% endfor %}
+    <tr class="sum"><th scope="row">모두 <small>{{ '{:,}'.format(said.answers) }}편</small></th> <td>{{ A.car }}</td> <td>{{ A.route }}</td> <td><b>{{ A.safe }}</b></td> <td><b{% if A.spot == 0 %} class="zero"{% endif %}>{{ A.spot }}</b></td></tr></tbody>
+  </table>
+{%- endmacro %}
+{# AI 답에서 옮긴 한 문장과, 그 답이 나온 GenRank.com 질문 페이지 #}
+{% macro saidquote(sq) -%}
+<figure class="quote">
+    <blockquote>“{{ sq.text }}”</blockquote>
+    <figcaption>{{ sq.modelName }} · <a href="{{ base }}/q/{{ sq.question }}/">“{{ sq.ask }}”</a>에 답하며 · 출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ u('/q/' ~ sq.question, '질문 페이지') }}</figcaption>
+  </figure>
+{%- endmacro %}
 {% macro ai(ms) -%}
 {% for m in ms %}{{ models[m] }}{% if not loop.last %}, {% endif %}{% endfor %}
 {%- endmacro %}

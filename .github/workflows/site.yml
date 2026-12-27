@@ -67,6 +67,9 @@ jobs:
           python site/render.py
           python view3d/assemble.py
           python site/share_image.py
+      - name: 출처 줄 점검 (GenRank.com에서 온 자료가 나오는 덩어리마다 바로 그 자리에 출처 · 측정 주 · 그 질문·브랜드·카테고리·지역 페이지 링크가 있는지)
+        if: steps.week.outputs.deploy == 'true'
+        run: python tests/source_check.py
       - name: 휴대폰 화면 점검 (390·360·320px와 1280px 두 열 배치 · 그려진 화면에 그라데이션·그림자·이모지가 없는지 · 화면 글꼴에 없는 글자가 없는지)
         if: steps.week.outputs.deploy == 'true'
         run: |

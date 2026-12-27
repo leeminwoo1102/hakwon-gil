@@ -227,7 +227,7 @@ def main():
         SAID["top"] = max(bm, key=lambda r: r["safe"]) if bm and max(r["safe"] for r in bm) else None       # 길의 안전을 가장 많이 말한 AI
         SAID["none"] = [r["name"] for r in bm if not r["safe"]]                                               # 한 편도 말하지 않은 AI
         SAID["q"] = {s: dict(zip(["answers"] + SAID["kinds"], v)) for s, v in SAID["byQuestion"].items()}
-    env.globals.update(said=SAID)
+    env.globals.update(said=SAID, nQuestions=len(snap["questions"]))      # 물은 말 수: 출처 줄의 ‘지역 질문 N개의 AI 답’에 쓴다(주마다 달라질 수 있다)
     css = (ROOT / "site/assets/style.css").read_text(encoding="utf-8")
     env.globals.update(cssFirst={p: Markup(critical.first_screen(css, p)) for p in ("/", "/go/")}, cssText=Markup(critical.plain(css)))   # 첫 화면과 같이 걷기 화면은 HTML 안에 넣는다: 머리에 첫 화면 규칙, 끝에 전체 (base.html, critical.py)
     keep = ROOT / "work/_og_keep"
