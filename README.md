@@ -4,13 +4,15 @@ AI가 추천한 학원까지, 아이가 몇 걸음 돌아가면 덜 위험한지
 
 [서비스](https://leeminwoo1102.github.io/hakwon-gil/) · [시연 영상 38초](https://youtu.be/wQIivo-a1j4) · GenRank.com 공모전 2027 개발 트랙
 
-[![첫 화면: 화면을 내리면 아이가 걷고, 갈림목에서 돌아가는 길을 고른다](docs/demo.gif)](https://leeminwoo1102.github.io/hakwon-gil/)
+[![390×844 휴대폰 화면 넷: 첫 화면, 위험 구간에 들어선 때, 돌아가는 길을 누른 때, 학교 화면](docs/phone.jpg)](https://leeminwoo1102.github.io/hakwon-gil/)
 
 ## 다른 점
 
 - 첫 화면이 길 하나다. 정문에서 학원까지(오마초등학교 → 후곡씨앤씨미술학원, 431m)를 길바닥 그림으로 펴고, 화면을 내리면 아이가 걷는다. 위험 구간에서 글판이 빨개진다.
 - 답을 걸음 수로 준다. 갈림목에서 ‘돌아가는 길’을 누르면 “스무 걸음 돌아가면 위험 구간 103m → 0m, 신호 없는 횡단보도 2번 → 0번”. 길 4,783개마다 같은 그림과 한 줄이 있다.
 - AI에게 받은 답을 통째로 붙여 넣으면 그 답의 학원을 아이 학교에서 걷는 길로 다시 줄 세운다. 실제로 걸을 때는 위험 구간 30m 앞에서 휴대폰이 진동하고 “30미터 앞부터 사고 위험 구간입니다”라고 말한다. 같은 길을 3D 지도 GROV-3D에서 따라 걷는다.
+
+![화면을 내리면 아이가 걷는 모습](docs/demo.gif)
 
 ## 실행 방법
 
@@ -63,11 +65,11 @@ if live == have and not force:
 ```css
 :root{--road:#26282c;--pave:#d4d6d8;--paint:#f4f4f0;--sign:#ffd400;--hot:#de2016;--warm:#ff8b00;--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:48px;--tap:44px}
 body{font:400 17px/1.7 "Gothic A1","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;word-break:keep-all}
-.verdict{font-size:9.5cqw;line-height:1.06;font-weight:900;color:var(--sign);transform:scaleY(1.3)}   /* 길바닥 글자 */
+.verdict{font-size:9.5cqw;font-weight:900;transform:scaleY(1.3)}   /* 길바닥 글자: 세로로 1.3배 */
 @media (min-width:720px){.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px)}.lead{position:sticky;top:var(--s5)}}   /* 넓으면 두 열 */
 ```
 
-390×844 휴대폰에 띄워 잰 첫 화면(`tests/mobile_check.py`, y는 위에서 px):
+390×844 휴대폰에 띄워 잰 첫 화면(맨 위 그림 ①, `tests/mobile_check.py`, y는 위에서 px):
 
 ```
 y   0  노란 머리띠 60px
@@ -77,7 +79,9 @@ y 362  길 그림 358×1082: 길바닥 글자 34px·900(y 366), 갈림목 표지
 y 781  아래에 붙은 글판 390×63과 ‘미리 걷기’ 95×44
 ```
 
-720px부터는 두 열이다(왼쪽에 학교 입력 칸, 오른쪽에 길 그림). 390·360·320px 화면 24개에서 가로 넘침 0, 누르는 곳 44px 이상, Lighthouse 휴대폰 성능 98~99·접근성 100. 어기면 배포하지 않는다(`docs/mobile-report.md`).
+![폭 320, 768, 1280에서 연 첫 화면: 320은 한 열, 768과 1280은 두 열](docs/widths.jpg)
+
+720px부터 두 열이다. 390·360·320px 화면 24개에서 가로 넘침 0, 누르는 곳 44px 이상, Lighthouse 휴대폰 성능 98~99·접근성 100. 어기면 배포하지 않는다(`docs/mobile-report.md`). 그림은 `tools/shots.py`가 진짜 브라우저에 띄워 찍은 것이다.
 
 ## 주소
 
@@ -90,30 +94,34 @@ emit(f"/c/{lr['leaf']}/", "category.html", M.category(lr), …)       # 카테�
 def emit(path, tpl, meta, crumbs, art=None, **ctx):
     title, desc, og_lines = meta     # page_meta.py 가 쪽마다 따로 만든 제목, 설명, 공유 그림 글
     og = hashlib.sha1(path.encode()).hexdigest()[:12]     # 쪽마다 다른 공유 그림 /og/{og}.png
-    out = DIST / path.strip("/") / "index.html" if path != "/" else DIST / "index.html"
 ```
 
-예: 브랜드 <https://leeminwoo1102.github.io/hakwon-gil/e/마스터피아노음악학원-cheonan/> · 질문 `/q/services-education-music--cheonan/` · 카테고리 `/c/services-education-music/`. 제목과 설명이 겹치는 쪽은 0쪽이다(`site/pages-report.md`).
+열어 볼 주소와 그 쪽의 실제 제목: 브랜드 <https://leeminwoo1102.github.io/hakwon-gil/e/마스터피아노음악학원-cheonan/> ‘마스터피아노음악학원 가는 길 - 충남 천안 음악학원’ · 질문 `/q/services-education-music--cheonan/` ‘“천안 피아노학원 추천해 줘” AI가 부른 음악학원 15곳의 가는 길’ · 카테고리 `/c/services-education-music/` ‘AI가 부른 음악학원 154곳의 문 앞 보행 위험’. 제목과 설명이 겹치는 쪽은 0쪽이다(`site/pages-report.md`).
 
 ## 안 될 때 화면에 나오는 말
 
-`site/assets/app.js` 맨 위에서 옮긴 줄. `HG.told`가 `HG.NOTE`의 말을 느림(3.5초) → 실패(다시 시도 버튼) 순서로 화면에 쓴다.
+`site/assets/app.js` 맨 위에서 옮긴 줄이다.
 
 ```js
 var NOTE = HG.NOTE = {
   slow: '학교 목록이 평소보다 느립니다. 조금만 기다려 주세요…',   /* 느린 응답: 3.5초 뒤 */
   fail: '학교 목록을 불러오지 못했습니다. 연결을 확인하고 ',   /* 받기 실패: 15초가 지나거나 끊기면, [다시 시도] 버튼과 함께 */
   none: function (q, wa) { return '“' + q + '”' + wa + ' 맞는 초등학교나 학원이 없습니다. ‘○○초’처럼 이름 앞부분만 넣어 보세요.'; },   /* 빈 결과 */
+```
+
+GenRank.com API 오류는 모든 화면 위에 알린다(`site/templates/base.html`, 일부 줄임):
+
+```html
+{% if not status.ok %}<p class="notice" role="status">… GenRank.com API를 다시 읽지 못했습니다(물은 {{ status.tried.asked }}건 중 {{ status.tried.received }}건 받음, 마지막 응답 HTTP {{ status.tried.http }}). …</p>{% endif %}
+```
+
+`HG.told`가 위의 말을 느림(3.5초) → 실패(다시 시도 버튼) 순서로 화면에 쓴다.
+
+```js
 HG.told = function (url, box, words, again, id, slowMs) {
   var slow = setTimeout(function () { box.textContent = words.slow; }, slowMs || 3500);
   return HG.getJSON(url).then(function (d) { clearTimeout(slow); return d; }, function (e) {
     box.innerHTML = words.fail + '<button type="button" class="btn" id="' + id + '">다시 시도</button>' + (words.tail || '');
-```
-
-GenRank.com API 오류는 모든 화면 위에 알린다(`site/templates/base.html`에서 옮긴 줄, 일부 줄임):
-
-```html
-{% if not status.ok %}<p class="notice" role="status">… GenRank.com API를 다시 읽지 못했습니다(물은 {{ status.tried.asked }}건 중 {{ status.tried.received }}건 받음, 마지막 응답 HTTP {{ status.tried.http }}). …</p>{% endif %}
 ```
 
 `tests/find_check.py`(28가지)와 `tests/go_check.py`(26가지)가 이 일들을 일부러 만들어 나온 말을 견준다. 전부: [docs/details.md](docs/details.md#안-될-때-화면에-나오는-말).

@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""README에 넣는 화면 그림을 찍는다. dist/ 를 진짜 브라우저(Chromium)에 띄워 찍은 것만 쓰고, 손으로 그리거나 고치지 않는다.
+
+  python tools/shots.py            (site/render.py, view3d/assemble.py 다음에. playwright 와 Pillow 가 있어야 한다)
+  python tools/shots.py --sheets   (휴대폰 화면 아홉은 다시 찍지 않고 docs/ 에 있는 것으로 묶음 그림만 다시 만든다)
+
+만드는 것
+  docs/mobile-1-first.jpg … mobile-9-go.jpg   390×844(배율 2) 휴대폰 화면 아홉
+  docs/phone.jpg    그 가운데 넷을 나란히: 첫 화면, 화면을 내려 위험 구간에 들어선 때, 돌아가는 길을 누른 때, 학교 화면
+  docs/widths.jpg   폭 320·768·1280 에서 연 첫 화면 (320은 한 열, 720부터 두 열)
+
+잰 값(가로 넘침, 누르는 곳 높이, 첫 화면 자리)은 tests/mobile_check.py 가 따로 재서 docs/mobile-report.md 에 적는다.
+"""
+import io, json, os, pathlib, sys, tarfile, tempfile
+
+from PIL import Image, ImageDraw, ImageFont
+from playwright.sync_api import sync_playwright
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tests"))
+import mobile_check as M  # noqa: E402  (같은 방식으로 dist/ 를 띄운다)
+
+DOCS = ROOT / "docs"
+BG, INK, EDGE = (233, 234, 236), (0, 0, 0), (120, 124, 130)
+TO = """([sel, m, lane]) => { const s = document.querySelector(sel + ' .sheet'), r = s.getBoundingClientRect(), R = JSON.parse(document.querySelector(sel).dataset.road), k = r.width / R.w;
+  window.scrollTo(0, r.top + scrollY + (R.y0 + (R.y1 - R.y0) * m / R.short.len) * k - innerHeight * 0.46); }"""
+
+
+def shot(pg):
+    return Image.open(io.BytesIO(pg.screenshot())).convert("RGB")
+
+
+def phones(b, url):
+    """휴대폰 화면 아홉. 서비스를 쓰는 순서대로 찍는다."""
+    host = "http://" + url.split("/")[2]
+    save = lambda pg, name: (shot(pg).save(DOCS / name, quality=76), print("saved", name))
+    ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, locale="ko-KR")
+    pg = ctx.new_page()
+    pg.goto(url + "/", wait_until="load"); pg.wait_for_timeout(1200); save(pg, "mobile-1-first.jpg")
+    R = json.loads(pg.get_attribute("#scene", "data-road")); hot = R["short"]["hot"][0]
+    place = pg.locator("#example .walk").get_attribute("data-url"); school = pg.locator("#example .fine a").first.get_attribute("href")
+    pg.evaluate(TO, ["#scene", (hot[0] + hot[1]) / 2, "short"]); pg.wait_for_timeout(500); save(pg, "mobile-2-walk.jpg")
+    pg.click("#scene .plate[data-r=safe]"); pg.wait_for_timeout(500); save(pg, "mobile-3-detour.jpg")
+    pg.click("#scene .plate[data-r=short]")
+    pg.evaluate("document.querySelector('#facts').scrollIntoView(); window.scrollBy(0,-8)"); pg.wait_for_timeout(400); save(pg, "mobile-4-facts.jpg")
+    pg.goto(host + school, wait_until="load"); pg.wait_for_timeout(900)
+    pg.evaluate("document.querySelector('#rows').scrollIntoView(); window.scrollBy(0,-150)"); pg.wait_for_timeout(300); save(pg, "mobile-5-school.jpg")
+    pg.goto(host + place, wait_until="load"); pg.wait_for_timeout(900)
+    sid = place[place.index("#") + 1:]
+    pg.evaluate(f"document.getElementById('{sid}').scrollIntoView(); window.scrollBy(0,-12)"); pg.wait_for_timeout(500); save(pg, "mobile-6-place.jpg")
+    art = pg.locator(f"#{sid}")
+    art.locator(".sub", has_text="이제 할 일").scroll_into_view_if_needed(); pg.evaluate("window.scrollBy(0,250)"); pg.wait_for_timeout(300); save(pg, "mobile-7-next.jpg")
+    try:  # 지도 타일은 바깥에서 받는다. 못 받으면 앞서 찍어 둔 그림을 그대로 둔다
+        art.locator("[data-map]").click(); pg.wait_for_timeout(9000); pg.locator("#mapbox").scroll_into_view_if_needed(); pg.evaluate("window.scrollBy(0,-10)"); pg.wait_for_timeout(2500)
+        if "불러오지 못했습니다" not in pg.locator("#mapState").inner_text()[:80]:
+            save(pg, "mobile-8-map.jpg")
+    except Exception as e:
+        print("map shot skipped:", str(e)[:120])
+    pg.goto(url + "/go/", wait_until="load"); pg.wait_for_selector("#goDemo:not([disabled])"); pg.click("#goDemo")
+    pg.wait_for_function("document.getElementById('goBoard').className.includes('hot')", timeout=60000); pg.wait_for_timeout(600); save(pg, "mobile-9-go.jpg")
+    ctx.close()
+
+
+def widths(b, url):
+    """폭 셋에서 연 첫 화면."""
+    out = []
+    for w, h in ((320, 568), (768, 1024), (1280, 800)):
+        small = w < 600
+        ctx = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=2 if small else 1, is_mobile=small, has_touch=small, locale="ko-KR")
+        pg = ctx.new_page(); pg.goto(url + "/", wait_until="load"); pg.wait_for_timeout(1200)
+        cols = pg.evaluate("getComputedStyle(document.querySelector('.hero')).gridTemplateColumns.split(' ').length")
+        out.append((shot(pg), f"폭 {w} ({'한 열' if cols < 2 else '두 열'})")); ctx.close()
+    return out
+
+
+def font(size):
+    """그림 아래 글씨: 저장소에 든 Gothic A1(typeface/gothic-a1-ttf.tar.gz)."""
+    tmp = pathlib.Path(tempfile.gettempdir()) / "hg-gothic-a1"
+    ttf = next(iter(tmp.glob("**/*Bold.ttf")), None) if tmp.exists() else None
+    if ttf is None:
+        with tarfile.open(ROOT / "typeface/gothic-a1-ttf.tar.gz") as t:
+            t.extractall(tmp, members=[m for m in t.getmembers() if m.isfile() and m.name.endswith(".ttf") and ".." not in m.name and not m.name.startswith("/")])
+        ttf = next(iter(tmp.glob("**/*Bold.ttf")))
+    return ImageFont.truetype(str(ttf), size)
+
+
+def sheet(items, h, out, gap=28, pad=28, cap=44):
+    """[(그림, 아래 글)] 을 높이 h 로 맞춰 옆으로 늘어놓는다."""
+    ims = [(im.resize((round(im.width * h / im.height), h), Image.LANCZOS), label) for im, label in items]
+    W = sum(i.width for i, _ in ims) + gap * (len(ims) - 1) + pad * 2
+    S = Image.new("RGB", (W, h + pad * 2 + cap), BG); d = ImageDraw.Draw(S); x = pad; f = font(22)
+    for im, label in ims:
+        S.paste(im, (x, pad)); d.rectangle([x - 1, pad - 1, x + im.width, pad + h], outline=EDGE, width=1)
+        d.text((x, pad + h + 12), label, font=f, fill=INK); x += im.width + gap
+    S.save(out, quality=84, subsampling=0); print("saved", out.name, S.size)
+
+
+def main():
+    srv, url, _top = M.serve(str(ROOT / "dist"), "/hakwon-gil")
+    exe = next((c for c in M.CHROME if c and os.path.exists(c)), None)
+    try:
+        with sync_playwright() as p:
+            b = p.chromium.launch(executable_path=exe, args=["--no-sandbox"])
+            if "--sheets" not in sys.argv:
+                phones(b, url)
+            wide = widths(b, url)
+            b.close()
+    finally:
+        srv.shutdown()
+    m = lambda n: Image.open(DOCS / f"mobile-{n}.jpg").convert("RGB")
+    sheet([(m("1-first"), "① 첫 화면 390×844"), (m("2-walk"), "② 화면을 내려 위험 구간에"), (m("3-detour"), "③ 돌아가는 길을 누름"), (m("5-school"), "④ 학교 화면")], 844, DOCS / "phone.jpg")
+    sheet(wide, 600, DOCS / "widths.jpg")
+
+
+if __name__ == "__main__":
+    main()
