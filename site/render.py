@@ -22,7 +22,8 @@ SITE = os.environ.get("SITE_URL", "https://example.github.io/hakwon-gil").rstrip
 BASE = os.environ.get("BASE_PATH", "/" + SITE.split("/", 3)[3] if SITE.count("/") > 2 else "").rstrip("/")
 GR = "https://www.genrank.com/ko-kr"
 REPO = os.environ.get("REPO_URL", "https://github.com/leeminwoo1102/hakwon-gil").rstrip("/")      # 코드가 있는 곳. 화면 맨 아래에서 잇는다(틀린 길을 알리는 이슈도 여기로). 워크플로가 그 저장소의 주소를 넣어 준다
-VIDEO, VIDEO_LEN = "https://youtu.be/wQIivo-a1j4", "38초"      # 시연 영상(세로): 아이가 걷는 장면으로 시작한다. 원본 파일은 저장소에 두지 않는다. 첫 화면의 영상 칸 그림은 site/assets/film.jpg(이 영상의 첫 장면)
+VIDEO, VIDEO_LEN = "https://youtu.be/900wDhfNBiU", "29초"      # 시연 영상(세로): ‘어느 쪽이 덜 위험할까요’ 문제로 시작해 두 길을 걷고 아이 학교를 넣는 데까지. 공모전에 낸 시연 영상과 같은 것. 원본 파일은 저장소에 두지 않는다. 첫 화면의 영상 칸 그림은 site/assets/film.jpg(이 영상의 첫 장면)
+VIDEO_WALK, VIDEO_WALK_LEN = "https://youtu.be/wQIivo-a1j4", "38초"      # 걷는 장면으로 시작하는 영상(세로): 첫 화면, 아이 학교 넣기, 걸을 때의 알림
 VIDEO_PREV, VIDEO_PREV_LEN = "https://youtu.be/srdOtGeLd-o", "46초"      # 앞선 영상(세로, 첫 화면을 바꾸기 전): 붙여 넣은 AI 답을 걷는 길로 다시 줄 세우기, 로드뷰
 VIDEO_FULL, VIDEO_FULL_LEN = "https://youtu.be/fc6cQzbu978", "1분 9초"      # 앞선 영상(가로): 학교 화면, 3D 지도, 먼저 고칠 자리
 LEVEL = M.LEVEL
@@ -217,8 +218,18 @@ def main():
     env.filters["urldecode"] = lambda s: __import__("urllib.parse").parse.unquote(s)
     nxt = datetime.date.fromisoformat(week) + datetime.timedelta(days=8)      # 새 주 측정이 이 사이트에 들어오는 날 무렵
     env.globals.update(nextUpdate=f"{nxt.month}월 {nxt.day}일")
-    env.globals.update(repo=REPO, video=VIDEO, videoLen=VIDEO_LEN, videoPrev=VIDEO_PREV, videoPrevLen=VIDEO_PREV_LEN, videoFull=VIDEO_FULL, videoFullLen=VIDEO_FULL_LEN, base=BASE, site=SITE, GR=GR, week=week, weekLabel=week_label(week), LEVEL=LEVEL, uq=uq, pct=pct,
+    env.globals.update(repo=REPO, video=VIDEO, videoLen=VIDEO_LEN, videoWalk=VIDEO_WALK, videoWalkLen=VIDEO_WALK_LEN, videoPrev=VIDEO_PREV, videoPrevLen=VIDEO_PREV_LEN, videoFull=VIDEO_FULL, videoFullLen=VIDEO_FULL_LEN, base=BASE, site=SITE, GR=GR, week=week, weekLabel=week_label(week), LEVEL=LEVEL, uq=uq, pct=pct,
                        models=models, nModels=len(models), built=datetime.date.today().isoformat())
+    # 주마다 달라진 것(work/history.json, pipeline/history.py 가 새 주를 읽을 때마다 한 줄 더한다): 이번 주 줄에 앞 주와 견준 값이 있을 때만 화면에 낸다
+    hp = ROOT / "work/history.json"
+    hist = json.load(open(hp, encoding="utf-8")) if hp.exists() else []
+    row = next((x for x in hist if x["week"] == week), None)
+    vs = dict(row["vsPrev"]) if row and row.get("vsPrev") and row["vsPrev"]["places"]["prev"] else None
+    if vs:
+        vs["label"] = week_label(vs["prevWeek"]); vs["short"] = f'{int(vs["prevWeek"][5:7])}월 {int(vs["prevWeek"][8:10])}일 주'; vs["row"] = next((x for x in hist if x["week"] == vs["prevWeek"]), None)
+        vs["keptPct"] = pct(vs["places"]["kept"], vs["places"]["prev"])
+        vs["byModel"] = sorted(({**m, "pct": pct(m["kept"], m["prev"])} for m in vs["byModel"] if m["prev"]), key=lambda m: m["pct"])
+    env.globals.update(vs=vs, hist=hist)
     if SAID:
         q_text0 = {q["slug"]: q["text"] for q in snap["questions"]}
         for c in SAID["quotes"]:
@@ -477,6 +488,14 @@ def main():
         return bool(c[4]) and "safe" in c[4] and roadpaint.paint(c[3], c[4])["room"]
     top12 = ranked[:12]
     _, _, _, ex, exr = next((c for c in top12 if roomy(c) and c[4]["safe"]["l3"] == 0), next((c for c in top12 if roomy(c)), ranked[0]))
+    # 시연 영상에 나온 길(inputs/featured.json)이 이번 주에도 조건에 맞으면 그 길을 그대로 둔다: 영상을 보고 온 사람이 같은 길을 본다.
+    # 그 학원이 이번 주 답에 없거나 돌아가는 길이 없어지면 위에서 고른 길을 쓴다
+    fp = ROOT / "inputs/featured.json"
+    if fp.exists():
+        want = json.load(open(fp, encoding="utf-8"))
+        same = next((c for c in cands if c[4] and c[3]["slug"] == want["place"] and c[4]["school"] == want["school"] and roomy(c)), None)
+        if same:
+            _, _, _, ex, exr = same
     best_by_sido = {}
     for sid, lst in schools.items():
         lab = regions[lst[0][0]["region"]]["label"]

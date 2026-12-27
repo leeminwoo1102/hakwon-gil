@@ -7,7 +7,7 @@
    긴 표(보호구역 거리 곡선, 종목·지역별 표)는 계산 방법(/about/)에 있다. #}
 {% block main %}
 {# 시연 영상 칸: 그림을 누르면 YouTube 에서 열린다(이 화면에 플레이어를 싣지 않는다). 좁은 화면에서는 길 그림 아래, 두 열부터는 학교 입력 칸 아래(side)에 하나만 보인다 #}
-{% macro film(cls='') %}<a class="film{% if cls %} {{ cls }}{% endif %}" href="{{ video }}" target="_blank" rel="noopener"><img src="{{ base }}/assets/film.jpg" width="72" height="128" alt="" loading="lazy" decoding="async"><span><b>{{ videoLen }} 영상으로 보기</b> 화면을 내리면 아이가 걷는 길, 아이 학교 넣기, 걸을 때의 알림을 담았습니다. YouTube에서 열립니다.</span></a>{% endmacro %}
+{% macro film(cls='') %}<a class="film{% if cls %} {{ cls }}{% endif %}" href="{{ video }}" target="_blank" rel="noopener"><img src="{{ base }}/assets/film.jpg" width="72" height="128" alt="" loading="lazy" decoding="async"><span><b>{{ videoLen }} 영상으로 보기</b> 어느 길이 덜 위험한지 묻는 문제로 시작해, 두 길을 걸어 보고 아이 학교를 넣는 데까지 담았습니다. YouTube에서 열립니다.</span></a>{% endmacro %}
 <section class="hero">
   <div class="lead">
   <h1>AI가 추천한 학원까지, 아이가 몇 걸음 돌아가면 덜 위험한지 찾아 줍니다.</h1>
@@ -86,7 +86,7 @@
 
 <section id="again">
   <h2>다음 측정은 {{ nextUpdate }} 무렵</h2>
-  <p>AI 답은 매주 바뀝니다. 이번 주 AI가 부른 이름의 {{ '%.1f'|format(100 * churn.onlyNow / churn.pairs) }}%는 그 AI가 지난 3주 동안 부르지 않던 곳이고, 최근 4주 만에 처음 불린 학원이 {{ '{:,}'.format(newCount) }}곳입니다. 학교를 저장해 두면 다음에 열 때 이 화면 맨 위에 새로 불린 학원부터 나옵니다.</p>
+  <p>AI 답은 매주 바뀝니다. {% if vs %}지난 주({{ vs.short }} 측정)에 AI가 부른 학원 {{ '{:,}'.format(vs.places.prev) }}곳 가운데 이번 주에도 불린 곳은 {{ '{:,}'.format(vs.places.kept) }}곳({{ vs.keptPct }}%)이고, {{ '{:,}'.format(vs.places.new) }}곳이 새로 불렸습니다.{% else %}이번 주 AI가 부른 이름의 {{ '%.1f'|format(100 * churn.onlyNow / churn.pairs) }}%는 그 AI가 지난 3주 동안 부르지 않던 곳이고, 최근 4주 만에 처음 불린 학원이 {{ '{:,}'.format(newCount) }}곳입니다.{% endif %} 학교를 저장해 두면 다음에 열 때 이 화면 맨 위에 새로 불린 학원부터 나옵니다.</p>
   <p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ m.u('/r', '지역 목록') }} · 바뀐 비율은 이 사이트의 계산</p>
   <p class="quick"><b>글자를 치지 않고 해 보기</b> <span class="regs"><button type="button" id="paste">복사한 AI 답 붙여 넣기</button>{% if sample %} <button type="button" id="sample" data-text="{{ sample }}" data-school="{{ exr.school }}">AI에게 받은 답 예시 넣어 보기</button>{% endif %}{% for q in quick %} <a href="{{ base }}/s/{{ q.id }}/">{{ q.name }} <small>{{ q.where }} · {{ q.n }}곳</small></a>{% endfor %}</span></p>
 </section>

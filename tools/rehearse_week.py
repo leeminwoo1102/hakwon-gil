@@ -121,6 +121,8 @@ def main():
         (repo / "work/status.json").write_text(json.dumps({"ok": True, "at": new + "T07:20:00Z", "asked": asked, "received": asked, "notFound": 0, "lastHttp": 200, "tried": None}))
         wl = json.loads((repo / "work/weeks.json").read_text())
         (repo / "work/weeks.json").write_text(json.dumps(wl + [{"week": new, "readAt": new + "T07:20:00Z", "asked": asked, "received": asked}], indent=1))
+        good, _ = run([sys.executable, "pipeline/history.py", str(ROOT / "work")], repo, env, "계산 `pipeline/history.py` (앞 주와 견줌)", log)   # weekly.py 가 계산 뒤에 하는 일: 주마다 달라진 것
+        ok = ok and good
         good, out = run([sys.executable, "site/render.py"], repo, env, "화면 `site/render.py`", log)
         ok = ok and good
         good, _ = run([sys.executable, "view3d/assemble.py"], repo, env, "화면 `view3d/assemble.py`", log)
@@ -130,8 +132,10 @@ def main():
             good, _ = run([sys.executable, f"tests/{f}", "--base", "/hakwon-gil"] + extra, repo, env, f"점검 {label} `tests/{f}`", log)
             ok = ok and good
     # 이번 주와 견준 것: 화면이 없어지는 학교와 학원 (다시 온 사람이 저장해 둔 주소)
-    lost = {}
+    lost = {}; vs = None
     if ok:
+        vs = json.loads((repo / "work/history.json").read_text(encoding="utf-8"))[-1].get("vsPrev")
+        ok = ok and bool(vs) and vs["prevWeek"] == old
         after = json.loads((repo / "work/routes.json").read_text(encoding="utf-8"))
         schools = lambda R: {r["school"] for p in R["places"] for r in p["routes"]}      # 걷는 길이 하나라도 있는 학교 = 화면이 있는 학교
         places = lambda R: {p["key"] for p in R["places"]}
@@ -140,7 +144,7 @@ def main():
                 "placesBefore": len(before["places"]), "placesAfter": len(after["places"]), "placesGone": len(pb - pa), "placesNew": len(pa - pb)}
     out = ["# 다음 주 예행연습", "",
            f"`python tools/rehearse_week.py` 가 {datetime.date.today()} 에 돌린 결과입니다. 저장해 둔 {old} 주 응답을 흔들어 가짜 {new} 주를 만들고, "
-           "저장소를 임시 폴더에 복사해 계산 6단계와 화면 만들기, 배포 전 점검 다섯을 진짜 코드로 끝까지 돌렸습니다. 진짜 API와 키는 쓰지 않았고, 가짜 응답은 저장소에 넣지 않습니다.", "",
+           "저장소를 임시 폴더에 복사해 계산 6단계와 앞 주와의 견줌, 화면 만들기, 배포 전 점검 다섯을 진짜 코드로 끝까지 돌렸습니다. 진짜 API와 키는 쓰지 않았고, 가짜 응답은 저장소에 넣지 않습니다.", "",
            "## 가짜 다음 주에서 바꾼 것", "",
            f"- 측정 주 {old} → {new}",
            f"- 사라진 질문 {len(gone)}개: " + ", ".join(f"`{g}`" for g in gone),
@@ -153,6 +157,10 @@ def main():
                 f"| 학원 화면 `/e/` | {lost['placesBefore']:,} | {lost['placesAfter']:,} | {lost['placesGone']:,} | {lost['placesNew']:,} |", "",
                 "없어진 주소로 들어온 사람과, 그 학교를 저장해 둔 사람이 보는 화면은 `tests/find_check.py` 가 봅니다"
                 "(없어진 학원 · 학교 · 질문 주소, 저장한 학교에 새로 불린 학원, 저장한 학교의 화면이 그 주에 없을 때).", ""]
+    if vs:
+        out += ["## 주마다 달라진 것 (`pipeline/history.py` → `work/history.json`)", "",
+                f"- 앞 주에 불린 학원 {vs['places']['prev']:,}곳 가운데 가짜 다음 주에도 불린 곳 {vs['places']['kept']:,}곳, 새로 불린 곳 {vs['places']['new']:,}곳, 빠진 곳 {vs['places']['gone']:,}곳",
+                "- AI마다 앞 주 답에 넣은 이름을 다음 주에도 넣은 비율: " + " · ".join(f"{m['name']} {round(100 * m['kept'] / m['prev'])}%" for m in vs["byModel"]), ""]
     out += ["## 돌린 것", "", "| 단계 | 결과 | 걸린 시간 | 그 단계가 마지막에 적은 줄 |", "|---|---|---|---|"]
     said = lambda label, last: re.sub(r"(→|->) .*$", "", last).replace("|", "/").strip()[:110] if label.startswith(("화면", "점검")) else ""      # 계산 단계의 마지막 줄은 셈하는 중간값이라 옮기지 않는다
     out += [f"| {label} | {'통과' if rc == 0 else '**실패**'} | {sec}초 | {said(label, last)} |" for label, rc, sec, last in log]
@@ -163,7 +171,10 @@ def main():
             "물은 말 + 학원 이름 + 학교 이름이 38자 안인 길을 먼저 고르고(`site/render.py`), 좁은 화면에서 그 줄을 네 줄로 묶었습니다(`site/assets/style.css`).",
             "- 응답에 최근 4주 표나 업체 목록이 빠져 있어도 그 주의 답만으로 읽게 했습니다(`pipeline/build_snapshot.py`).", ""]
     (ROOT / "docs/rehearsal-report.md").write_text("\n".join(out), encoding="utf-8")
-    shutil.rmtree(top, ignore_errors=True)
+    if os.environ.get("KEEP_REHEARSAL"):                # 만든 화면을 눈으로 보려고 남겨 둘 때
+        print(f"rehearse_week: kept {repo}")
+    else:
+        shutil.rmtree(top, ignore_errors=True)
     print(f"rehearse_week: {'모두 통과' if ok else '실패'} → docs/rehearsal-report.md")
     return 0 if ok else 1
 
