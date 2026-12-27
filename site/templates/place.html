@@ -1,5 +1,7 @@
 {% extends "base.html" %}{% import "_m.html" as m %}{% import "_walk.html" as w %}
 {% block main %}
+{# ‘문제로 보내기’로 받은 주소(?ask=1#s-학교): 그 학교의 길을 그리기 전에 물음부터 켠다. 답이 되는 칠과 숫자는 style.css 의 .asking :target 이 가리고, 답하면 app.js 7 이 걷는다 #}
+<script>/[?&]ask=/.test(location.search)&&(document.documentElement.className+=' asking')</script>
 {{ m.crumbsNav(crumbs) }}
 <h1>{{ p.name }} 가는 길</h1>
 <p class="lede">{{ p.regionLabel }} · {{ p.leaves|join(' · ') }}{% if p.adult %} · 답의 맥락상 성인 대상으로 보이는 곳{% endif %}. 이번 주 AI {{ nModels }}곳 중 {{ p.models|length }}곳이 답에 넣은 학원입니다(<a href="#named">AI가 부른 기록</a>).</p>

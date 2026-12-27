@@ -69,7 +69,7 @@
 <details class="walk" id="s-{{ r.school }}" data-url="{{ p.url }}#s-{{ r.school }}"{% if open %} open{% endif %}>
   <summary><h3>{{ r.schoolName }} 정문에서 {{ r.short.min }}분</h3><span class="vl">{{ r.road.v.line }}</span></summary>
   <div class="cols">
-    <div class="ground">{{ scene(r.road) }}
+    <div class="ground">{{ scene(r.road, ask='link') }}
       {{ roadkey() }}
       {% if opt %}{{ sayopt() }}{% endif %}
     </div>
@@ -105,7 +105,7 @@
     <li><span>길을 눈으로 따라가 봅니다.</span> <button type="button" class="btn pri" data-map="{{ p.pid }}" data-school="{{ r.school }}">3D 지도에서 따라 걷기</button> <a class="btn" href="{{ base }}/3d/?p={{ p.pid }}&amp;s={{ r.school }}">GROV-3D에서 크게 보기</a></li>
     <li><span>위 질문을 들고 학원에 묻습니다.</span> <button type="button" class="btn" data-copy>물어볼 것 복사</button></li>
     <li><span>아이와 실제로 걸어 봅니다.</span> <a class="btn" href="{{ base }}/go/?p={{ p.pid }}&amp;s={{ r.school }}">걸으면서 위험 구간 알림 받기</a> <a class="btn" href="https://map.kakao.com/link/to/{{ uq(p.name) }},{{ p.lat }},{{ p.lon }}" rel="noopener">카카오맵 길찾기로 열기</a></li>
-    <li><span>같이 정할 사람에게 보냅니다.</span> <button type="button" class="btn" data-share="{{ r.schoolName }} 정문에서 {{ p.name }}까지: {{ r.road.v.line }}">이 길 보내기</button> <button type="button" class="btn" data-print>이 길만 인쇄</button></li>
+    <li><span>같이 정할 사람에게 보냅니다.</span> <button type="button" class="btn" data-share="{{ r.schoolName }} 정문에서 {{ p.name }}까지: {{ r.road.v.line }}">이 길 보내기</button>{% if r.road.has and r.road.room and r.road.v.kind == 'detour' %} <button type="button" class="btn" data-quiz="{{ r.schoolName }} 정문에서 {{ p.name }}까지 두 길이 있습니다. 어느 길이 덜 위험할까요?">문제로 보내기</button>{% endif %} <button type="button" class="btn" data-print>이 길만 인쇄</button></li>
   </ol>
   <div class="todo" data-todo="{{ p.pid }}.{{ r.school }}" hidden>
     <b>해 본 것 (이 기기에 기억합니다)</b>

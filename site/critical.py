@@ -22,7 +22,7 @@ IDS = {"/": r"near|saved", "/go/": r"goRoad|goLane|goPick"}
 #   모양은 HTML 끝의 전체 규칙이 온 뒤에 나타나게 한다(머리가 700바이트 짧다). 나타날 때 다른 것을 밀지 않는지는 tests/mobile_check.py 가 잰다
 EXACT = {"/": {".hits", ".film.side"}, "/go/": set()}
 # 첫 화면 아래에 있거나 다른 화면에만 있는 것: 위 이름과 함께 쓰였어도(.spotlist .act 처럼) 머리에는 넣지 않는다
-BELOW = r"spotlist|filters|next|hots|order|type-wait|walk|todo|quick|regs|hits|key|k|facts|tbl|fold|jump|mapbox|notice|film"
+BELOW = r"spotlist|filters|next|hots|order|type-wait|walk|todo|quick|regs|hits|key|k|facts|tbl|fold|jump|mapbox|notice|film|asking"
 BELOW_ONLY = {"/": r"tips", "/go/": r""}
 BARE = {page: re.compile(rf"^(:root|\*|html|body|main|a|b|strong|small|p|h1|{more}\[hidden\]|:focus-visible)(?![\w-])") for page, more in (("/", ""), ("/go/", "h2|"))}   # 같이 걷기 화면은 큰 화면에서 ‘걷기 전에’ 소제목까지 보인다
 # 처음 그릴 때는 쓰이지 않는 것: 손을 대야 나오는 모양(가리킴·누름·알림이 온 글판·걷는 아이의 말풍선). 이 규칙들은 HTML 끝의 전체 규칙에 있다

@@ -449,7 +449,7 @@
       else copy(s.dataset.send + ' ' + here).then(function () { s.textContent = '문장과 주소를 복사했습니다'; }, function () { s.textContent = here; });
       return;
     }
-    var b = e.target.closest('[data-copy],[data-share],[data-print]'); if (!b) return;
+    var b = e.target.closest('[data-copy],[data-share],[data-quiz],[data-print]'); if (!b) return;
     var art = b.closest('.walk'), url = walkUrl(art);
 
     if (b.hasAttribute('data-copy')) {                       /* 2. 물어볼 것 복사 */
@@ -460,6 +460,11 @@
     } else if (b.hasAttribute('data-share')) {               /* 4. 보내기 */
       if (navigator.share) navigator.share({ title: b.dataset.share, text: b.dataset.share, url: url }).catch(function () {});
       else copy(url).then(function () { b.textContent = '주소를 복사했습니다'; }, function () { b.textContent = url; });
+
+    } else if (b.hasAttribute('data-quiz')) {                /* 4. 문제로 보내기: 답은 넣지 않는다. 받은 사람의 화면에서 그 길이 ‘어느 길이 덜 위험할까’로 열린다 (7) */
+      var ask = url.replace('#', '?ask=1#');
+      if (navigator.share) navigator.share({ title: b.dataset.quiz, text: b.dataset.quiz, url: ask }).catch(function () {});
+      else copy(b.dataset.quiz + ' ' + ask).then(function () { b.textContent = '문제와 주소를 복사했습니다'; }, function () { b.textContent = ask; });
 
     } else {                                                 /* 4. 이 길만 인쇄 */
       var sec = art.closest('section'), shape = $('details.shape', art), was = shape && shape.open;
@@ -909,7 +914,7 @@
    - ‘미리 걷기’: 정문에서 학원까지 실제 걸음의 16배 빠르기로 걸으며 화면이 아이를 따라 내려간다. 진동과 소리가 나고 무슨 알림인지 말로도 읽는다(말하는 동안은 멈춘다).
      손으로 화면을 움직이면 멈추고 그 자리부터 손으로 걷는다. 움직임을 줄여 달라는 기기에서는 화면을 가끔만 옮긴다.
    - 갈림목의 이름표(가장 짧은 길 · 돌아가는 길)를 누르면 아이가 그 길로 옮겨 간다.
-   - 먼저 묻기(.ask): 첫 화면의 길은 ‘어느 길이 덜 위험할까’부터 묻는다. 붉은 포장과 발자국은 가려 두고(style.css 의 .ask), 화면을 내리면 아이가 갈림목까지 걸어가 기다린다.
+   - 먼저 묻기(.ask): 첫 화면의 길과, ‘문제로 보내기’로 받은 주소(?ask=1#s-학교)가 가리키는 학원 화면의 길은 ‘어느 길이 덜 위험할까’부터 묻는다. 붉은 포장과 발자국은 가려 두고(style.css 의 .ask), 화면을 내리면 아이가 갈림목까지 걸어가 기다린다.
      이름표를 누르거나, 이름표가 화면 위쪽으로 지나가도록 더 내리거나, 미리 걷기로 갈림목에 닿으면 칠이 나타나며 답을 적는다. 한 번 답하면 그 세션에서는 다시 묻지 않는다.
    거리는 두 가지 자로 센다: 그림의 자(그려 둔 선의 길이, len)와 화면에 적는 걷는 거리(m). 선은 모퉁이를 줄여 조금 짧아서, 적을 때는 m / len 을 곱한다. */
 (function () {
@@ -947,6 +952,9 @@
     var state = el.nextElementSibling && el.nextElementSibling.classList.contains('state') ? el.nextElementSibling : null;
     var which = 'short', L = SC.short, last = '', auto = false, frame = 0, tick = 0, btnText = btn.textContent, me = { sync: sync, stop: stop };
     var body = $('svg', kid), plates = $$('.plate', el), painted = $$('.rp-zl', el);   /* 아이 그림 · 갈림목의 표지 · 길바닥에 적은 구간 길이 */
+    var root = document.documentElement, card = el.closest('.walk');
+    var linked = root.classList.contains('asking') && el.dataset.ask != null && !!card && card.id === decodeURIComponent(location.hash.slice(1));   /* ‘문제로 보내기’로 받은 주소가 가리키는 길 (스크립트가 도는 때에는 :target 이 아직 정해지지 않았을 수 있어 주소로 견준다) */
+    if (linked) el.classList.add('ask');
     var ask = el.classList.contains('ask') && !!SC.safe && el.dataset.ask != null, fork = ask ? +el.dataset.ask : 0;   /* 먼저 묻는 중 · 갈림목까지 그림의 자로 몇 m */
     if (!ask && plates.length && !$('.plate.on', el)) { plates[0].classList.add('on'); plates[0].setAttribute('aria-pressed', 'true'); }   /* 묻지 않는 그림(이미 답한 세션): 가장 짧은 길부터 */
 
@@ -961,9 +969,11 @@
     function reveal(pick) {
       if (!ask) return '';
       ask = false; el.classList.remove('ask'); el.classList.add('told');
-      try { sessionStorage.setItem('hg.told', '1'); } catch (e) {}
+      if (linked) root.classList.remove('asking');     /* 옆의 숫자 표와 할 일을 보인다 */
+      else try { sessionStorage.setItem('hg.told', '1'); } catch (e) {}
       show('idle', (pick === 'safe' ? '맞습니다. ' : '') + '돌아가는 길이 덜 위험합니다', el.dataset.line, true); hold = Date.now() + 2600;
-      return pick === 'safe' ? el.dataset.right : pick === 'short' ? el.dataset.wrong : el.dataset.auto;
+      return (pick === 'safe' ? el.dataset.right : pick === 'short' ? el.dataset.wrong : el.dataset.auto) +
+        (linked ? ' <a href="' + (document.body.dataset.base || '') + '/#find">우리 아이 학교의 길도 찾아보기</a>' : '');
     }
     function rest() {                                 /* 정문에 서 있을 때의 글판 */
       last = ''; place(0, 'idle');
