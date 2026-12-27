@@ -171,6 +171,11 @@ footer a{color:#fff}
 .gain.note{line-height:1.5;margin-top:.2em}           /* a walk with no way round: one plain line */
 .say.above{position:static;margin:0 0 var(--s3)}     /* a walk that forks right at the gate: the lettering goes above the picture */
 .say.above .verdict{font-size:30px;transform:scaleY(1.2);margin-bottom:.6em}.say.above .gain{font-size:15px}
+/* asking first (.ask): the paint that gives the answer away is hidden and the big lettering asks instead. once a way is picked the picture is .told and the paint comes in over 0.6s (app.js 7) */
+.say .q{display:none}.ask .say .q{display:block}.ask .say>:not(.q){display:none}
+.ask .rp-hot,.ask .rp-zl,.ask .rp-edge,.ask .sheet use{opacity:0}
+.told .rp-hot,.told .rp-zl,.told .rp-edge,.told .sheet use{transition:opacity .6s}
+@media(prefers-reduced-motion:reduce){.told .rp-hot,.told .rp-zl,.told .rp-edge,.told .sheet use{transition:none}}
 /* the two ways, named where they part: press one and the child walks that way */
 .plates{position:absolute;left:0;right:0;height:0}
 .plate{position:absolute;left:27.37%;transform:translate(-50%,-50%);display:grid;justify-items:center;min-width:23.5%;min-height:var(--tap);padding:4px 6px;border:2px solid #000;border-radius:0;background:#fff;color:#000;font:inherit;font-size:12.5px;font-weight:700;line-height:1.25;white-space:nowrap;cursor:pointer}

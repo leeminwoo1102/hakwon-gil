@@ -26,7 +26,7 @@ BELOW = r"spotlist|filters|next|hots|order|type-wait|walk|todo|quick|regs|hits|k
 BELOW_ONLY = {"/": r"tips", "/go/": r""}
 BARE = {page: re.compile(rf"^(:root|\*|html|body|main|a|b|strong|small|p|h1|{more}\[hidden\]|:focus-visible)(?![\w-])") for page, more in (("/", ""), ("/go/", "h2|"))}   # 같이 걷기 화면은 큰 화면에서 ‘걷기 전에’ 소제목까지 보인다
 # 처음 그릴 때는 쓰이지 않는 것: 손을 대야 나오는 모양(가리킴·누름·알림이 온 글판·걷는 아이의 말풍선). 이 규칙들은 HTML 끝의 전체 규칙에 있다
-LATER = re.compile(r":hover|:focus(?!-visible)|::-webkit-search-cancel-button|\.board\.(near|hot|off)|\.kid\[data-k")
+LATER = re.compile(r":hover|:focus(?!-visible)|::-webkit-search-cancel-button|\.board\.(near|hot|off)|\.kid\[data-k|\.told(?![\w-])")   # .told: 물음에 답한 뒤의 그림
 
 
 def _names(page):
