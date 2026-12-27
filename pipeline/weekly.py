@@ -10,13 +10,14 @@
  4. 새 주인데 일요일이면 다음 날로 미룬다              일요일 한도(하루 100건)로는 175건을 못 받는다 (종료 코드 4)
  5. 새 주면 175개 질문을 raw/{주}/ 에 다시 받고         fetch_genrank.py
     이름·AI·동네 단서 → 답 글에서 가는 길을 말한 답 세기(said.py) → 위치 → 걷는 길 → 비율 순으로 다시 계산해 work/*.json 을 바꾸고, 읽은 주를 work/weeks.json 에 적는다 (종료 코드 0)
+    앞 주와 견준 수(이번 주에도 불린 학원 · 새로 불린 학원 · AI마다 지난 주 이름을 다시 부른 비율)는 work/history.json 에 한 줄 더한다 (history.py)
  6. 다 못 받으면 work/status.json 에만 적고 지난 주 데이터는 그대로 둔다 (종료 코드 2) → 모든 화면 위에 알림
     다음 실행에서 API가 다시 답하면 그 알림을 지운다 (종료 코드 5)
 
 화면 쪽에서도 측정 주가 9일 넘게 묵으면 알린다 (site/assets/app.js).
 이 순서를 가짜 API로 돌려 보는 점검: tests/weekly_check.py → docs/weekly-report.md (같은 주 · 새 주 · 일요일 · 실패 · 회복 · 한도 초과 뒤 이어 받기).
 """
-import datetime, json, os, pathlib, subprocess, sys
+import datetime, json, os, pathlib, shutil, subprocess, sys
 
 import fetch_genrank as F
 
@@ -82,9 +83,17 @@ def main():
     os.environ["GENRANK_RAW"] = str(ROOT / "raw" / live)
     if subprocess.call([sys.executable, str(HERE / "fetch_genrank.py")]) != 0:
         sys.exit(FAILED)
+    prev = ROOT / "work/_prev"                           # 앞 주와 견줄 것(이름과 AI)을 잠깐 떼어 둔다. git 에는 올리지 않는다
+    prev.mkdir(exist_ok=True)
+    for f in ("snapshot.json", "routes.json"):
+        if (ROOT / "work" / f).exists():
+            shutil.copyfile(ROOT / "work" / f, prev / f)
     for step in STEPS:
         subprocess.check_call([sys.executable, str(HERE / step)])
     remember(live)
+    if subprocess.call([sys.executable, str(HERE / "history.py"), str(prev)]) != 0:   # 주마다 달라진 것. 못 세어도 갱신은 그대로 간다
+        print("history: not written")
+    shutil.rmtree(prev, ignore_errors=True)
     print(f"week {live} stored in work/")
 
 

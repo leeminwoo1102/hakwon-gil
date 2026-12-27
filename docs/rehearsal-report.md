@@ -1,6 +1,6 @@
 # 다음 주 예행연습
 
-`python tools/rehearse_week.py` 가 2026-12-28 에 돌린 결과입니다. 저장해 둔 2026-12-20 주 응답을 흔들어 가짜 2026-12-27 주를 만들고, 저장소를 임시 폴더에 복사해 계산 6단계와 화면 만들기, 배포 전 점검 다섯을 진짜 코드로 끝까지 돌렸습니다. 진짜 API와 키는 쓰지 않았고, 가짜 응답은 저장소에 넣지 않습니다.
+`python tools/rehearse_week.py` 가 2026-12-28 에 돌린 결과입니다. 저장해 둔 2026-12-20 주 응답을 흔들어 가짜 2026-12-27 주를 만들고, 저장소를 임시 폴더에 복사해 계산 6단계와 앞 주와의 견줌, 화면 만들기, 배포 전 점검 다섯을 진짜 코드로 끝까지 돌렸습니다. 진짜 API와 키는 쓰지 않았고, 가짜 응답은 저장소에 넣지 않습니다.
 
 ## 가짜 다음 주에서 바꾼 것
 
@@ -18,6 +18,11 @@
 
 없어진 주소로 들어온 사람과, 그 학교를 저장해 둔 사람이 보는 화면은 `tests/find_check.py` 가 봅니다(없어진 학원 · 학교 · 질문 주소, 저장한 학교에 새로 불린 학원, 저장한 학교의 화면이 그 주에 없을 때).
 
+## 주마다 달라진 것 (`pipeline/history.py` → `work/history.json`)
+
+- 앞 주에 불린 학원 2,298곳 가운데 가짜 다음 주에도 불린 곳 1,576곳, 새로 불린 곳 288곳, 빠진 곳 722곳
+- AI마다 앞 주 답에 넣은 이름을 다음 주에도 넣은 비율: Claude Haiku 5.5 63% · Gemini 3.5 Flash-Lite 63% · GPT-6 Luna 62% · Google AI Overviews 60% · Naver AI Tab 61% · Naver AI Briefing 61%
+
 ## 돌린 것
 
 | 단계 | 결과 | 걸린 시간 | 그 단계가 마지막에 적은 줄 |
@@ -25,16 +30,17 @@
 | 계산 `pipeline/build_snapshot.py` | 통과 | 1초 |  |
 | 계산 `pipeline/said.py` | 통과 | 0초 |  |
 | 계산 `pipeline/geocode.py` | 통과 | 5초 |  |
-| 계산 `pipeline/routes.py` | 통과 | 22초 |  |
+| 계산 `pipeline/routes.py` | 통과 | 19초 |  |
 | 계산 `pipeline/spots.py` | 통과 | 1초 |  |
-| 계산 `pipeline/facts.py` | 통과 | 2초 |  |
-| 화면 `site/render.py` | 통과 | 9초 | pages=3288 places=1865 schools=1183 questions=172 regions=56 base='/hakwon-gil' type=1093자 163KB |
+| 계산 `pipeline/facts.py` | 통과 | 3초 |  |
+| 계산 `pipeline/history.py` (앞 주와 견줌) | 통과 | 1초 |  |
+| 화면 `site/render.py` | 통과 | 11초 | pages=3288 places=1865 schools=1183 questions=172 regions=56 base='/hakwon-gil' type=1093자 163KB |
 | 화면 `view3d/assemble.py` | 통과 | 1초 | 3d: files=4028 size=60.4MB |
 | 점검 출처 줄 `tests/source_check.py` | 통과 | 0초 | source_check: 31가지 · 어김 0가지 |
 | 점검 휴대폰 화면 `tests/mobile_check.py` | 통과 | 34초 | mobile_check: 24 screens, 0 failed |
 | 점검 첫 화면 입력 칸 `tests/find_check.py` | 통과 | 13초 | find_check: 28/28 통과 |
 | 점검 같이 걷기 `tests/go_check.py` | 통과 | 129초 | go_check: 26/26 통과 |
-| 점검 GROV-3D 화면 `tests/view3d_check.py` | 통과 | 65초 | view3d_check: 14/14 통과 |
+| 점검 GROV-3D 화면 `tests/view3d_check.py` | 통과 | 69초 | view3d_check: 14/14 통과 |
 
 ## 이 예행연습으로 찾아 고친 것
 

@@ -18,6 +18,8 @@
   6. 새 주를 받다가 하루 한도 초과  받은 데까지만 두고 저장한 주는 바꾸지 않는다 (종료 코드 2)
   7. 다음 날 다시 실행             이미 받은 질문은 건너뛰고 남은 것만 받아 새 주로 바꾼다 (종료 코드 0)
   3-1. 새 주를 읽으면 답 글에서 가는 길을 말한 답도 다시 센다 (pipeline/said.py → work/said.json: 낱말별 답 수와 옮겨 적을 문장만, 답 글은 저장하지 않음)
+  3-2. 새 주를 다 계산한 뒤 앞 주의 파일(이름과 AI)을 넘겨 ‘주마다 달라진 것’을 세게 한다 (pipeline/history.py → work/history.json). 떼어 둔 앞 주 파일은 지운다
+  3-3. 그 단계가 실패해도 새 주로 바꾸는 일은 끝난다
   + 모든 호출이 Authorization 머리말로 키를 보내고, 주소에는 키가 없다
 """
 import datetime, functools, http.server, json, os, pathlib, shutil, subprocess, sys, tempfile, threading
@@ -31,6 +33,12 @@ raw = pathlib.Path(os.environ["GENRANK_RAW"]) / "q"
 first = sorted(raw.glob("*.json"))[0]
 week = json.loads(first.read_text())["week_start"]
 (ROOT / "work/snapshot.json").write_text(json.dumps({"week": week, "questions": [{"slug": first.stem}]}))
+'''
+HIST = '''import json, pathlib, sys
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+d = pathlib.Path(sys.argv[1])
+prev = json.loads((d / "snapshot.json").read_text())["week"] if (d / "snapshot.json").exists() else None
+(ROOT / "work/history_seen.json").write_text(json.dumps({"prev": prev, "now": json.loads((ROOT / "work/snapshot.json").read_text())["week"]}))
 '''
 
 
@@ -102,6 +110,7 @@ def main():
     (top / "pipeline/build_snapshot.py").write_text(STUB)                       # 계산 단계의 대역: 받은 응답의 측정 주를 저장한 주로 옮겨 적는다
     for f in ("geocode.py", "routes.py", "spots.py", "facts.py"):
         (top / "pipeline" / f).write_text("")
+    (top / "pipeline/history.py").write_text(HIST)                              # 대역: 넘겨받은 앞 주와 지금 주를 적어 둔다 (진짜 history.py 는 tools/rehearse_week.py 가 돌린다)
     work = top / "work"
 
     def reset(week=OLD, status=None):
@@ -115,6 +124,7 @@ def main():
         env = dict(os.environ, GENRANK_API_KEY=KEY, GENRANK_API_BASE=f"http://127.0.0.1:{srv.server_address[1]}/api/v2", GENRANK_MIN_GAP="0", HAKWON_NOW=day + "T01:10:00+00:00")
         env.pop("GENRANK_RAW", None)
         r = subprocess.run([sys.executable, str(top / "pipeline/weekly.py")], env=env, capture_output=True, text=True, timeout=300)
+        run.out = r.stdout
         return r.returncode, r.stdout.strip().splitlines()[-1] if r.stdout.strip() else r.stderr.strip()[-120:]
 
     week = lambda: json.loads((work / "snapshot.json").read_text())["week"]
@@ -149,6 +159,15 @@ def main():
           t.get("week") == NEW and t.get("answers") == 2 * n and t["all"].get("car") == n and t["all"].get("tryit") == 1 and t["all"].get("spot") == 1 and t["all"].get("safe") == 1
           and t["all"].get("walk") == 1 and len(t["quotes"]) == 1 and "**" not in json.dumps(t, ensure_ascii=False) and "수업은 주 2회" not in json.dumps(t, ensure_ascii=False),
           f"work/said.json 의 주 {t.get('week')} · 옮겨 적을 문장 {len(t['quotes'])}개만 남기고 답 글은 저장하지 않음 · ‘진도보다’의 ‘도보’는 세지 않음")
+    seen = json.loads((work / "history_seen.json").read_text()) if (work / "history_seen.json").exists() else {}
+    check("3-2. 앞 주와 견줄 것을 넘김", "`pipeline/history.py` 에 앞 주의 snapshot · routes 가 든 폴더를 넘김", seen == {"prev": OLD, "now": NEW} and not (work / "_prev").exists() and said == f"week {NEW} stored in work/",
+          f"넘겨받은 앞 주 {seen.get('prev')} → 이번 주 {seen.get('now')} · 떼어 둔 work/_prev/ 는 지움")
+    shutil.rmtree(top / "raw", ignore_errors=True); reset()
+    (top / "pipeline/history.py").write_text("import sys; sys.exit(1)")
+    rc, said = run("2026-12-28")
+    check("3-3. 그 단계가 실패함", f"`pipeline/history.py` 가 종료 코드 1 · weekly.py 종료 코드 {rc}", rc == 0 and week() == NEW and "history: not written" in run.out and said == f"week {NEW} stored in work/" and not (work / "_prev").exists(),
+          f"저장한 주 {week()} 로 바뀜(갱신은 그대로 끝남) · 기록에 ‘history: not written’")
+    (top / "pipeline/history.py").write_text(HIST)
     # 4. API가 답하지 않음
     reset(); api.week = NEW; api.fail = 500
     rc, said = run("2026-12-28")

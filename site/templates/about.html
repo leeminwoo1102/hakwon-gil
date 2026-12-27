@@ -121,7 +121,22 @@
   <p class="fine">AI가 부른 이름 {{ '{:,}'.format(head.named) }}개 중 상호명으로 위치를 찾은 것은 {{ '{:,}'.format(head.locatedNames) }}개({{ head.locatedPct }}%)입니다. 이름이 두 곳과 맞아 가릴 수 없거나, 질문의 지역 밖에서만 같은 이름이 나오면 넣지 않았습니다. 한 질문의 답에서 이름 여러 개로 불린 같은 곳은 한 곳으로 셉니다.</p>
 <p>AI가 부른 학원으로 가는 길이 4개 이상인 학교 {{ sp.schools4 }}곳 중 {{ sp.half }}곳({{ pct(sp.half, sp.schools4) }}%)은, 길의 절반 이상이 같은 위험 상위 3% 칸(50m)을 지납니다. 가장 많이 겹치는 곳은 {{ spTop.where }}의 한 칸으로 길 {{ spTop.walks }}개가 지납니다. 안전시설을 놓는다면 가장 많은 길에 닿는 곳입니다: <a href="{{ base }}/spots/">먼저 고칠 자리 30곳</a></p>
 
-<h2 id="zone">보호구역이 끝나는 곳에서 사고가 다시 늘고, AI가 추천한 학원은 {% if zone.beyond >= 66 %}대부분{% elif zone.beyond >= 50 %}절반 넘게{% else %}{{ zone.beyond }}%가{% endif %} 그 바깥에 있습니다</h2>
+{% if vs %}<h2 id="weeks">지난 주와 견주면</h2>
+<p>측정 주가 바뀔 때마다 앞 주와 이번 주를 견줘 수만 남깁니다(<code>pipeline/history.py</code> → <code>work/history.json</code>). {{ vs.label }} 측정에서 AI가 부른 학원 {{ '{:,}'.format(vs.places.prev) }}곳 가운데 {{ weekLabel }}에도 불린 곳은 {{ '{:,}'.format(vs.places.kept) }}곳({{ vs.keptPct }}%)입니다. {{ '{:,}'.format(vs.places.gone) }}곳이 빠지고 {{ '{:,}'.format(vs.places.new) }}곳이 새로 들어왔습니다. 길의 위험 등급은 주마다 바뀌지 않으므로, 달라지는 것은 AI가 부르는 이름입니다.</p>
+  <table class="tbl">
+    <caption>AI마다 지난 주 답에 넣은 이름을 이번 주에도 넣었나 · {{ vs.label }} → {{ weekLabel }} 측정 (같은 질문에서 같은 이름)</caption>
+    <thead><tr><th scope="col">AI</th><th scope="col">지난 주 이름</th><th scope="col">이번 주에도</th></tr></thead>
+    <tbody>{% for x in vs.byModel %}<tr><th scope="row">{{ x.name }}</th><td>{{ '{:,}'.format(x.prev) }}개</td><td><b>{{ x.pct }}%</b> <small>{{ '{:,}'.format(x.kept) }}개</small></td></tr>{% endfor %}</tbody>
+  </table>
+  {{ m.src(m.u('/r', '지역 질문 ' ~ nQuestions ~ '개의 AI 답, 지역 목록') ~ ' · 두 주를 견준 수는 이 사이트의 계산') }}
+{% if vs.row %}  <table class="tbl">
+    <caption>두 주의 같은 숫자</caption>
+    <thead><tr><th scope="col">측정 주</th><th scope="col">건너는 곳을 말한 답</th><th scope="col">위험 구간을 지나는 길</th><th scope="col">AI 1곳 → {{ byCount[-1].ais }}곳 이상</th></tr></thead>
+    <tbody>{% for x in [vs.row, hist[-1]] %}<tr><th scope="row"><span class="nb">{{ x.week[5:7]|int }}월 {{ x.week[8:10]|int }}일</span></th><td>{{ x.said.spot }}편 <small class="nb">{{ '{:,}'.format(x.answers) }}편 중</small></td><td>{{ pct(x.walks.through3, x.walks.n) }}% <small class="nb">{{ '{:,}'.format(x.walks.n) }}개 중</small></td><td><span class="nb">{{ x.byCount[0][2] }}% → {{ x.byCount[-1][2] }}%</span> <small class="nb">z {{ x.z }}</small></td></tr>{% endfor %}</tbody>
+  </table>
+  {{ m.src(m.u('/r', '지역 목록') ~ ' · 길, 등급, 비율은 이 사이트의 계산') }}{% endif %}
+
+{% endif %}<h2 id="zone">보호구역이 끝나는 곳에서 사고가 다시 늘고, AI가 추천한 학원은 {% if zone.beyond >= 66 %}대부분{% elif zone.beyond >= 50 %}절반 넘게{% else %}{{ zone.beyond }}%가{% endif %} 그 바깥에 있습니다</h2>
   <p>어린이보호구역은 학교 주 출입문에서 반경 300m 안의 도로 가운데 일정 구간에 지정합니다(필요하면 500m까지). GROV 연구에서 전국 초등학교 출입구 {{ '{:,}'.format(RS.schoolCurve.entrances) }}곳 둘레의 보행사고 {{ '{:,}'.format(RS.schoolCurve.accidents) }}건({{ RS.schoolCurve.window }})을 거리별로 재 보면, 출입구 바로 앞을 빼고 160m까지는 같은 조건의 다른 곳보다 사고가 적고 250m를 넘으면 다시 많아집니다. 이번 주 AI가 이름을 부른 학원은 {{ zone.beyond }}%가 정문에서 직선 {{ zone.m }}m 밖에 있습니다.</p>
   <table class="curve">
     <caption>초등학교 출입구에서의 거리별 보행사고 수준과 AI 추천 학원의 위치<small>사고 수준 1.0 = 인구·상가·교차로·도로 조건이 같은 칸에서 기대되는 사고 수 · 학원 위치는 {{ weekLabel }} 측정</small></caption>
@@ -169,7 +184,7 @@
 </ul>
 
 <h2>시연 영상</h2>
-<p>화면을 내리면 아이가 걷는 첫 화면, 갈림목에서 고르는 돌아가는 길, 아이 학교의 학원마다 나오는 한 줄, 실제로 걸을 때의 알림까지 {{ videoLen }}에 담았습니다: <a href="{{ video }}" rel="noopener">{{ video|replace('https://', '') }}</a>. 첫 화면을 바꾸기 전에 찍은 영상도 있습니다. 붙여 넣은 AI 답을 걷는 길로 다시 줄 세우는 것과 로드뷰({{ videoPrevLen }}): <a href="{{ videoPrev }}" rel="noopener">{{ videoPrev|replace('https://', '') }}</a>, 학교 화면과 3D 지도, 먼저 고칠 자리({{ videoFullLen }}): <a href="{{ videoFull }}" rel="noopener">{{ videoFull|replace('https://', '') }}</a>. 배포한 화면을 휴대폰 폭(390px)으로 띄워 실제로 내리고 눌러 가며 찍었습니다. 잘라 낸 것은 화면을 불러오는 시간과, 같이 걷기의 미리 보기에서 첫 알림까지 걷는 가운데 구간입니다. 화면 녹화에는 소리가 담기지 않아, 알림 소리는 앱과 같은 높이(660Hz 한 번)로 다시 넣었고 읽어 주는 문장은 앱이 읽는 것과 같은 문장을 음성 합성(Supertonic 3)으로 입혔습니다. 화면을 내릴 때의 걸음 소리와 누르는 소리는 영상에 입힌 것이고 앱에서 나는 소리가 아닙니다. 실제 휴대폰에서는 그 기기의 한국어 음성으로 읽습니다. 영상에는 화면의 자막을 그대로 옮긴 한국어 자막이 있습니다.</p>
+<p>“어느 쪽이 덜 위험할까요”라는 문제로 시작해, 두 길을 차례로 걸어 보고 아이 학교를 넣는 데까지 {{ videoLen }}에 담았습니다: <a href="{{ video }}" rel="noopener">{{ video|replace('https://', '') }}</a>. 문제를 내는 첫 6초 동안만 붉은 포장과 구간 표시를 가렸고, 그 뒤는 화면에 나오는 그대로입니다. 걷는 장면으로 시작해 걸을 때의 알림까지 담은 영상({{ videoWalkLen }}): <a href="{{ videoWalk }}" rel="noopener">{{ videoWalk|replace('https://', '') }}</a>. 첫 화면을 바꾸기 전에 찍은 영상도 있습니다. 붙여 넣은 AI 답을 걷는 길로 다시 줄 세우는 것과 로드뷰({{ videoPrevLen }}): <a href="{{ videoPrev }}" rel="noopener">{{ videoPrev|replace('https://', '') }}</a>, 학교 화면과 3D 지도, 먼저 고칠 자리({{ videoFullLen }}): <a href="{{ videoFull }}" rel="noopener">{{ videoFull|replace('https://', '') }}</a>. 배포한 화면을 휴대폰 폭(390px)으로 띄워 실제로 내리고 눌러 가며 찍었습니다. 잘라 낸 것은 화면을 불러오는 시간과, 같이 걷기의 미리 보기에서 첫 알림까지 걷는 가운데 구간입니다. 화면 녹화에는 소리가 담기지 않아, 알림 소리는 앱과 같은 높이(660Hz 한 번)로 다시 넣었고 말소리는 음성 합성(Supertonic 3)으로 입혔습니다. 화면을 내릴 때의 걸음 소리와 누르는 소리는 영상에 입힌 것이고 앱에서 나는 소리가 아닙니다. 실제 휴대폰에서는 그 기기의 한국어 음성으로 읽습니다. 영상에는 한국어 자막이 있습니다.</p>
 
 <h2>GROV-3D 화면</h2>
 <p>길마다 있는 ‘GROV-3D에서 크게 보기’는 <a href="{{ base }}/3d/">GROV-3D 화면</a>을 엽니다. GROV-3D는 이 서비스를 만든 사람이 먼저 만들어 둔 전국 보행 위험 3D 지도(Three.js)이고, 이번 공모전에서 새로 한 일은 거기에 GenRank.com API로 받은 ‘AI가 이름을 부른 학원’과 그 학원까지 걷는 길을 얹은 것입니다(저장소의 <code>view3d/overlay.js</code>).</p>

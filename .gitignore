@@ -9,3 +9,4 @@ __pycache__/
 *.pyc
 work/_fonts/
 work/_scene.png
+work/_prev/
