@@ -186,6 +186,7 @@ footer a{color:#fff}
 .asking :target .rp-hot,.asking :target .rp-zl,.asking :target .rp-edge,.asking :target .sheet use{opacity:0}
 .asking :target .say .q{display:block}.asking :target .say>:not(.q){display:none}
 .asking :target .info,.asking :target .vl{visibility:hidden}
+.asking :target .info::before{content:"1번과 2번 가운데 하나를 고르면, 두 길의 숫자와 위험 구간의 로드뷰가 여기에 나옵니다.";visibility:visible;display:block;margin:0 0 var(--s3);padding:var(--s3) 0;border-top:2px solid var(--ink);border-bottom:1px solid var(--rule);font-weight:700}
 /* the two ways, named where they part: press one and the child walks that way */
 .plates{position:absolute;left:0;right:0;height:0}
 .plate{position:absolute;left:27.37%;transform:translate(-50%,-50%);display:grid;justify-items:center;min-width:23.5%;min-height:var(--tap);padding:4px 6px;border:2px solid #000;border-radius:0;background:#fff;color:#000;font:inherit;font-size:12.5px;font-weight:700;line-height:1.25;white-space:nowrap;cursor:pointer}
