@@ -530,7 +530,9 @@ def main():
          strict={"rows": F["byCountOne"], "z": F["countTrendZOne"], "merged": F["merged"], "dir": leaning(F["byCountOne"], F["countTrendZOne"])["dir"]} if F.get("byCountOne") else None,   # 합친 이름을 빼고 다시 센 값
          sp=SP["stats"], spTop=SP["top"][0])
     emit("/", "home.html", M.home(head, len(models), SAID),
-         [("학원 가는 길", "/")], art={"scene": True, "cap": f'이번 주 길: {exr["schoolName"]} 정문 → {ex["name"]}' if exr else ""}, ex=ex, exr=exr, exq=ex["qs"][0], exn=len(schools.get(exr["school"], [])) if exr else 0, sample=sample,
+         [("학원 가는 길", "/")], art={"scene": True, "cap": f'이번 주 길: {exr["schoolName"]} 정문 → {ex["name"]}' if exr else "",
+              "ask": bool(exr and road and road["has"] and road["room"] and road["v"]["kind"] == "detour")},      # 먼저 묻는 길이면 공유 그림도 물음으로(_walk.html 의 scene 과 같은 조건)
+         ex=ex, exr=exr, exq=ex["qs"][0], exn=len(schools.get(exr["school"], [])) if exr else 0, sample=sample,
          road=road, cutSteps=roadpaint.steps_ko(head["cutExtra"]), nQuestions=len(snap["questions"]),
          regs=reg_rows, quick=quick, newCount=sum(1 for p in places if p["new"]), churn=F["churn"], **facts_ctx)
     emit("/go/", "go.html", M.go(), [("학원 가는 길", "/"), ("같이 걷기", "/go/")], ex=ex, exr=exr)

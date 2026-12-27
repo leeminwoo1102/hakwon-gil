@@ -24,6 +24,8 @@
     <noscript><p class="state">이 검색은 스크립트가 필요합니다. 아래 <a href="{{ base }}/r/">지역 목록</a>에서 학교를 고를 수 있습니다.</p></noscript>
   </form>
   {{ film('side') }}
+  {# 넓은 화면에서만: 길 그림 옆 빈 자리에, 이 서비스가 있는 까닭 한 문단(좁은 화면에서는 그림 아래 ‘이번 주 AI가 추천한 학원까지’에 같은 말이 표와 함께 있다) #}
+  {% if said %}<p class="why">AI에게 학원을 물으면 이름은 나와도 건너는 길은 나오지 않습니다. 이번 주 AI {{ nModels }}곳의 학원 추천 답 {{ '{:,}'.format(said.answers) }}편 가운데 횡단보도·신호등·보호구역을 말한 답은 {% if said.all.spot == 0 %}<b>0편</b>입니다{% else %}<b>{{ said.all.spot }}편</b>뿐입니다{% endif %}. <a href="#facts">AI별 표 보기</a> <span class="src">출처: <a href="{{ GR }}/r" rel="noopener">GenRank.com 지역&nbsp;질문 {{ nQuestions }}개의 AI&nbsp;답</a> · <span class="nb">{{ weekLabel }} 측정</span></span></p>{% endif %}
   </div>
   {% if exr %}
   {# 이번 주 길: 매주 데이터에서 다시 고른다(render.py). 그림과 아이를 걷게 하는 값(data-road)을 HTML 에 함께 넣어, 따로 받는 것 없이 움직인다 #}

@@ -174,8 +174,14 @@ footer a{color:#fff}
 /* asking first (.ask): the paint that gives the answer away is hidden and the big lettering asks instead. once a way is picked the picture is .told and the paint comes in over 0.6s (app.js 7) */
 .say .q{display:none}.ask .say .q{display:block}.ask .say>:not(.q){display:none}
 .ask .rp-hot,.ask .rp-zl,.ask .rp-edge,.ask .sheet use{opacity:0}
-.told .rp-hot,.told .rp-zl,.told .rp-edge,.told .sheet use{transition:opacity .6s}
-@media(prefers-reduced-motion:reduce){.told .rp-hot,.told .rp-zl,.told .rp-edge,.told .sheet use{transition:none}}
+/* the answer: the red paint is laid down the road from the gate towards the academy, one stretch after the other (--i), then its length, the orange lines and the footprints fade in */
+.told .rp-hot{stroke-dasharray:1;animation:lay .7s cubic-bezier(.45,.1,.25,1) calc(var(--i,0)*.3s) backwards}
+@keyframes lay{from{stroke-dashoffset:1}}
+.told .rp-zl,.told .rp-edge,.told .sheet use{transition:opacity .5s .45s}
+@media(prefers-reduced-motion:reduce){.told .rp-hot{animation:none}.told .rp-zl,.told .rp-edge,.told .sheet use{transition:none}}
+/* while it asks, each sign carries its number on a yellow tab (the tab is part of the button) */
+.ask .plate::before{content:"1";position:absolute;left:-2px;bottom:100%;width:30px;height:26px;border:2px solid #000;border-bottom:0;background:var(--sign);color:#000;font-size:17px;font-weight:900;line-height:24px;text-align:center}
+.ask .plate+.plate::before{content:"2"}
 /* a way sent as a question (?ask=1#s-school, from ‘문제로 보내기’): the way the link points at hides its answer before the script runs, numbers beside it included */
 .asking :target .rp-hot,.asking :target .rp-zl,.asking :target .rp-edge,.asking :target .sheet use{opacity:0}
 .asking :target .say .q{display:block}.asking :target .say>:not(.q){display:none}
@@ -222,7 +228,9 @@ footer a{color:#fff}
 .film b::before{content:"";display:inline-block;margin-right:8px;border-left:13px solid var(--sign);border-top:8px solid transparent;border-bottom:8px solid transparent}
 .film:hover b,.film:focus-visible b{text-decoration:underline}
 .film.side{display:none}
-@media(min-width:720px){.lead .film{display:flex;margin-top:28px}.trip .film{display:none}}
+.why{display:none}                                   /* the reason for this service, beside the picture on wide screens only (shown at 720px+ below) */
+@media(min-width:720px){.lead .film{display:flex;margin-top:28px}
+.lead .why{display:block;margin:24px 0 0;font-size:16px;line-height:1.7;color:#d6d8db}.why b{color:var(--paint);font-weight:900}.why>a{color:var(--paint);white-space:nowrap}.why .src{display:block;margin-top:8px;color:#c3c6ca}.why .src a{color:inherit}.trip .film{display:none}}
 @media (min-width:720px){                         /* a tablet or a desk: the promise and the school field stay put on the left while the walk goes down the right */
   .hero{--inset:max(28px,calc(50vw - 520px));display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:0 36px;align-items:start;padding-top:28px}
   .lead{position:sticky;top:var(--s5)}

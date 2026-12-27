@@ -176,6 +176,10 @@ def main():
     cats = [p for p in (gr_paths(after) if after else []) if p.startswith("/c/")]
     leafs = {p.name for p in (DIST / "c").iterdir() if p.is_dir()}
     check("6. 발견 목록 다음이 출처 줄, 카테고리 링크가 종목 수만큼", is_src(after) and {c[3:] for c in cats} == leafs and label in after.text(), f"카테고리 링크 {len(cats)}개 / 종목 {len(leafs)}개")
+    why = one(lambda n: n.tag == "p" and "why" in n.cls)      # 넓은 화면에서 길 그림 옆에 보이는 문단(AI 답 가운데 건너는 곳을 말한 답 수)
+    if why is not None:
+        expect += 1
+        check("1-1. 길 그림 옆 문단 안에 출처와 측정 주", "출처:" in why.text() and has(gr_paths(why), "/r") and label in why.text(), why.text()[-70:])
     again = one(lambda n: n.a.get("id") == "again")
     p1 = next((n for n in again.els() if n.tag == "p"), None)
     check("7. ‘다음 측정’ 절: 숫자 문단 다음이 출처 줄", is_src(p1.next()) and label in p1.next().text(), p1.next().text()[:90] if p1 and p1.next() else "없음")

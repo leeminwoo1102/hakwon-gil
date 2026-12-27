@@ -221,12 +221,14 @@ def paint(place, route, school_url="", place_url="", ai=0, uid="rp"):
             xa, ya, _ = L.at(at); xb, yb, _ = L.at(at + ln)
             body += [f'<path class="rp-kerb" d="M{xa - LANE / 2 - 16:.1f},{yy:.1f}h{LANE + 32:.0f}"/>' for yy in (ya, yb)]
         body.append(L.part(lo, hi, LANE, "rp-walk"))
+        nth = 0
         for a, b, lv in rr:
             a, b = max(a, lo), min(b, hi)
             if b <= a:
                 continue
             if lv == 3:
-                body.append(L.part(a, b, LANE, "rp-hot"))
+                # pathLength 1 · --i: 물음에 답하면 붉은 포장이 정문 쪽부터 차례로 깔린다(style.css 의 .told .rp-hot)
+                body.append(L.part(a, b, LANE, "rp-hot").replace('<path ', f'<path pathLength="1" style="--i:{nth}" ', 1)); nth += 1
             elif lv == 2:
                 edge = (lo + TRANS, hi - TRANS) if key == "safe" else (lo, hi)      # 휘는 자리에는 가장자리 선을 긋지 않는다
                 ea, eb = max(a, edge[0]), min(b, edge[1])

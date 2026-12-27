@@ -135,6 +135,21 @@ def card(a, b, c, week, art=None):
             im.paste(sc, (1200 - 40 - w, 22)); wide = 1200 - 40 - w - 60 - 30
         f_tag = font(34); tw = d.textlength("학원 가는 길", font=f_tag)
         d.rectangle([60, 54, 60 + tw + 36, 54 + 58], fill=SIGN); d.text((78, 62), "학원 가는 길", font=f_tag, fill=INK)
+        if art.get("ask") and art["scene"]:                  # 먼저 묻는 첫 화면: 물음을 길바닥 글자로 크게(작게 줄여 보는 목록에서도 읽히게), 그 아래 한 줄 설명
+            f_q = font(108); y = 134
+            for ln in ("어느 길이", "덜 위험할까"):
+                tw = round(d.textlength(ln, font=f_q)); t = Image.new("RGBA", (tw + 8, 136), (0, 0, 0, 0))
+                ImageDraw.Draw(t).text((0, 0), ln, font=f_q, fill=SIGN)
+                t = t.resize((t.width, round(t.height * 1.16)), Image.LANCZOS)      # 화면의 길바닥 글자처럼 세로로 조금 늘인다
+                im.paste(t, (58, y), t); y += 140
+            f3 = font(29, False); y += 26
+            for ln in wrap2(d, b, f3, wide):
+                d.text((60, y), ln, font=f3, fill=PAPER); y += 40
+            f4 = font(20, False); rows = ([art["cap"]] if art.get("cap") else []) + [f"출처: GenRank.com · {week} 주 측정 · GROV 보행 위험 격자"]
+            y = 606 - 29 * len(rows)
+            for ln in rows:
+                d.text((60, y), wrap(d, ln, f4, wide, 1)[0], font=f4, fill="#c3c6ca"); y += 30
+            return im.convert("P", palette=Image.ADAPTIVE, colors=96)
         f1 = font(52); y = 150
         for ln in wrap(d, b, f1, wide, 4):
             d.text((60, y), ln, font=f1, fill=PAPER); y += 70

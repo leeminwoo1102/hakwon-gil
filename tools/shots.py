@@ -6,7 +6,7 @@
 
 만드는 것
   docs/mobile-1-first.jpg … mobile-9-go.jpg   390×844(배율 2) 휴대폰 화면 아홉
-  docs/phone.jpg    그 가운데 다섯을 나란히: 첫 화면, 화면을 내려 위험 구간에 들어선 때, 돌아가는 길을 누른 때, AI 답 표와 그 아래 출처 줄, 학교 화면
+  docs/phone.jpg    그 가운데 다섯을 나란히: 첫 화면, 화면을 내려 위험 구간에 들어선 때(먼저 묻는 주에는 1번을 고른 때), 돌아가는 길을 누른 때, AI 답 표와 그 아래 출처 줄, 학교 화면
   docs/widths.jpg   폭 320·768·1280 에서 연 첫 화면 (320은 한 열, 720부터 두 열)
 
 잰 값(가로 넘침, 누르는 곳 높이, 첫 화면 자리)은 tests/mobile_check.py 가 따로 재서 docs/mobile-report.md 에 적는다.
@@ -39,8 +39,15 @@ def phones(b, url):
     pg.goto(url + "/", wait_until="load"); pg.wait_for_timeout(1200); save(pg, "mobile-1-first.jpg")
     R = json.loads(pg.get_attribute("#scene", "data-road")); hot = R["short"]["hot"][0]
     place = pg.locator("#example .walk").get_attribute("data-url"); school = pg.locator("#example .fine a").first.get_attribute("href")
-    pg.evaluate(TO, ["#scene", (hot[0] + hot[1]) / 2, "short"]); pg.wait_for_timeout(500); save(pg, "mobile-2-walk.jpg")
-    pg.click("#scene .plate[data-r=safe]"); pg.wait_for_timeout(500); save(pg, "mobile-3-detour.jpg")
+    asks = "ask" in (pg.get_attribute("#scene", "class") or "")
+    (DOCS / ".asks").write_text("1" if asks else "")      # 묶음 그림의 글을 맞춘다(--sheets 로 따로 묶을 때도)
+    if asks:      # 먼저 묻는 주: ② 는 1번(가장 짧은 길)을 고른 때. 붉은 포장이 깔리고 답이 나온다. ③ 은 돌아가는 길을 누른 때(글판이 답을 2.6초 들고 있다가 걷는 말로 돌아온 뒤)
+        pg.evaluate("(() => { const p = document.querySelector('#scene .plate'); scrollTo(0, p.getBoundingClientRect().top + scrollY - innerHeight * 0.34); })()"); pg.wait_for_timeout(400)
+        pg.click("#scene .plate[data-r=short]"); pg.wait_for_timeout(1600); save(pg, "mobile-2-walk.jpg")
+        pg.wait_for_timeout(1400); pg.click("#scene .plate[data-r=safe]"); pg.wait_for_timeout(700); save(pg, "mobile-3-detour.jpg")
+    else:
+        pg.evaluate(TO, ["#scene", (hot[0] + hot[1]) / 2, "short"]); pg.wait_for_timeout(500); save(pg, "mobile-2-walk.jpg")
+        pg.click("#scene .plate[data-r=safe]"); pg.wait_for_timeout(500); save(pg, "mobile-3-detour.jpg")
     pg.click("#scene .plate[data-r=short]")
     # AI 답 표: 표와 그것을 푸는 문단, 출처 줄이 함께 보이게. 표가 없는 주에는 발견 절의 머리부터
     pg.evaluate("""(() => { const t = document.querySelector('#facts .tbl.said'); if (!t) { document.querySelector('#facts').scrollIntoView(); scrollBy(0, -8); return; }
@@ -113,7 +120,9 @@ def main():
     finally:
         srv.shutdown()
     m = lambda n: Image.open(DOCS / f"mobile-{n}.jpg").convert("RGB")
-    sheet([(m("1-first"), "① 첫 화면 390×844"), (m("2-walk"), "② 화면을 내려 위험 구간에"), (m("3-detour"), "③ 돌아가는 길을 누름"), (m("4-facts"), "④ AI 답 표와 출처 줄"), (m("5-school"), "⑤ 학교 화면")], 844, DOCS / "phone.jpg")
+    asks = (DOCS / ".asks").exists() and (DOCS / ".asks").read_text() == "1"
+    two = "② 1번을 고르면 붉은 포장이 깔림" if asks else "② 화면을 내려 위험 구간에"
+    sheet([(m("1-first"), "① 첫 화면 390×844" + (": 먼저 묻는다" if asks else "")), (m("2-walk"), two), (m("3-detour"), "③ 돌아가는 길을 누름"), (m("4-facts"), "④ AI 답 표와 출처 줄"), (m("5-school"), "⑤ 학교 화면")], 844, DOCS / "phone.jpg")
     sheet(wide, 600, DOCS / "widths.jpg")
 
 

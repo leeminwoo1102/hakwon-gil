@@ -963,12 +963,13 @@
     function show(kind, head, tail, keep) { if (!keep && Date.now() < hold) return; board.className = 'board ' + kind; now.textContent = head; sub.textContent = tail || ''; }
     function quiz(wait) {                              /* 묻는 중의 글판. wait: 아이가 갈림목에 서서 기다리는 중 */
       if (wait) show('idle', '어느 길로 갈까요', '표지를 누르거나, 화면을 더 내리면 답이 나옵니다.');
-      else show('idle', '표지를 눌러 골라 보세요', '화면을 내려 걸어가도 됩니다. 아이가 갈림목에서 기다립니다.');
+      else show('idle', '1번과 2번 가운데 골라 보세요', '화면을 내려 걸어가도 됩니다. 아이가 갈림목에서 기다립니다.');
     }
     /* 물음을 끝낸다. pick: 누른 길(short · safe), 없으면 아이가 갈림목에 닿아 저절로. 돌려주는 것: 그림 아래에 적을 한 줄 */
     function reveal(pick) {
       if (!ask) return '';
       ask = false; el.classList.remove('ask'); el.classList.add('told');
+      if (pick && navigator.vibrate) try { navigator.vibrate(30); } catch (e) {}      /* 고른 손끝에 짧게 한 번 */
       if (linked) root.classList.remove('asking');     /* 옆의 숫자 표와 할 일을 보인다 */
       else try { sessionStorage.setItem('hg.told', '1'); } catch (e) {}
       show('idle', (pick === 'safe' ? '맞습니다. ' : '') + '돌아가는 길이 덜 위험합니다', el.dataset.line, true); hold = Date.now() + 2600;

@@ -387,6 +387,8 @@ def main():
         if a.shot:      # 첫 화면의 길바닥 그림 윗부분(정문, 길바닥 글자, 갈림목, 첫 붉은 구간): 화면에 그려진 그대로 두 배 크기로
             ctx = b.new_context(viewport={"width": 390, "height": 1500}, device_scale_factor=2, locale="ko-KR"); pg = ctx.new_page()
             pg.goto(f"{base}/", wait_until="load"); pg.evaluate("document.fonts.ready"); pg.wait_for_timeout(600)
+            if pg.evaluate("document.getElementById('scene').classList.contains('ask')"):      # 먼저 묻는 주: 물음은 공유 그림에 크게 따로 적으므로(site/share_image.py) 길바닥 글자는 빼고 찍는다
+                pg.add_style_tag(content="#scene .say{visibility:hidden}")
             box = pg.locator("#scene .sheet").bounding_box()
             pathlib.Path(a.shot).parent.mkdir(parents=True, exist_ok=True)
             pg.screenshot(path=a.shot, clip={"x": box["x"] - 14, "y": box["y"], "width": box["width"] + 14, "height": min(box["height"], 540)})      # 왼쪽 14px: 눈금의 걸음 수가 그림 밖으로 조금 나온다

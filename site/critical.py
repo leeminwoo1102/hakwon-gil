@@ -20,13 +20,14 @@ IDS = {"/": r"near|saved", "/go/": r"goRoad|goLane|goPick"}
 # 비어 있어도 자리를 차지하는 것: 찾은 목록의 빈 틀(<ul id="hits">)은 여백을 0으로 하는 규칙 하나만 머리에 둔다 (목록의 줄 모양은 찾은 뒤에야 쓰인다)
 #   시연 영상 칸(.film)도 그렇다: 좁은 화면에서는 길 그림 아래(첫 화면 밖), 두 열부터는 학교 찾기 아래에 보인다. 머리에는 ‘학교 찾기 아래 것은 감춘다’는 규칙 하나만 두고,
 #   모양은 HTML 끝의 전체 규칙이 온 뒤에 나타나게 한다(머리가 700바이트 짧다). 나타날 때 다른 것을 밀지 않는지는 tests/mobile_check.py 가 잰다
-EXACT = {"/": {".hits", ".film.side"}, "/go/": set()}
+EXACT = {"/": {".hits", ".film.side", ".why"}, "/go/": set()}      # .why: 넓은 화면에서만 보이는 문단. 머리에는 ‘감춘다’만 둔다
 # 첫 화면 아래에 있거나 다른 화면에만 있는 것: 위 이름과 함께 쓰였어도(.spotlist .act 처럼) 머리에는 넣지 않는다
-BELOW = r"spotlist|filters|next|hots|order|type-wait|walk|todo|quick|regs|hits|key|k|facts|tbl|fold|jump|mapbox|notice|film|asking"
+BELOW = r"spotlist|filters|next|hots|order|type-wait|walk|todo|quick|regs|hits|key|k|facts|tbl|fold|jump|mapbox|notice|film|asking|why"
 BELOW_ONLY = {"/": r"tips", "/go/": r""}
 BARE = {page: re.compile(rf"^(:root|\*|html|body|main|a|b|strong|small|p|h1|{more}\[hidden\]|:focus-visible)(?![\w-])") for page, more in (("/", ""), ("/go/", "h2|"))}   # 같이 걷기 화면은 큰 화면에서 ‘걷기 전에’ 소제목까지 보인다
 # 처음 그릴 때는 쓰이지 않는 것: 손을 대야 나오는 모양(가리킴·누름·알림이 온 글판·걷는 아이의 말풍선). 이 규칙들은 HTML 끝의 전체 규칙에 있다
-LATER = re.compile(r":hover|:focus(?!-visible)|::-webkit-search-cancel-button|\.board\.(near|hot|off)|\.kid\[data-k|\.told(?![\w-])")   # .told: 물음에 답한 뒤의 그림
+LATER = re.compile(r":hover|:focus(?!-visible)|::-webkit-search-cancel-button|\.board\.(near|hot|off|cross)|\.kid\[data-k|\.kid b|\.told(?![\w-])")   # .told: 물음에 답한 뒤의 그림 · .kid b: 걷기 시작해야 나오는 걸음 수(처음에는 비어 있다)
+LATER_AT = ("@keyframes lay",)      # 답한 뒤에야 쓰는 움직임
 
 
 def _names(page):
@@ -75,6 +76,8 @@ def pick(css, page="/"):
             if "print" in head: continue
             inner = pick(body, page)                # @media 안의 @media 까지
             if inner: keep.append(head + "{\n" + inner + "}")
+        elif head.startswith(LATER_AT):
+            continue
         elif head.startswith("@") or wanted(head, page):
             keep.append(f"{head}{{{body}}}")
     return "\n".join(keep) + "\n" if keep else ""
