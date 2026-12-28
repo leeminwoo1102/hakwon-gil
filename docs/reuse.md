@@ -4,7 +4,7 @@
 
 ## 0. 가장 빨리: `starter/`
 
-GenRank.com API의 주간 갱신만 필요하면 [`starter/`](../starter/)의 파일 넷과 워크플로 하나를 복사한다. 표준 라이브러리만 쓰고, 가짜 API 점검(14가지)이 함께 들어 있다. 아래 1번은 같은 뼈대에 이 서비스의 계산 단계를 붙인 본체의 설명이다.
+GenRank.com API의 주간 갱신만 필요하면 [`starter/`](../starter/)의 파일 넷과 워크플로 하나를 복사한다. 표준 라이브러리만 쓰고, 가짜 API 점검(15가지)이 함께 들어 있다. 아래 1번은 같은 뼈대에 이 서비스의 계산 단계를 붙인 본체의 설명이다.
 
 ## 1. GenRank.com API를 서버 없이 매주 다시 읽기
 
@@ -14,8 +14,8 @@ GenRank.com API의 주간 갱신만 필요하면 [`starter/`](../starter/)의 �
 | --- | --- |
 | `.github/workflows/site.yml` | 매일 한 번(`cron: "10 1 * * *"`, 10:10 KST) `pipeline/weekly.py`를 돌리고, 바뀐 것이 있을 때만 다시 만들어 배포한다. 키는 저장소 Secret `GENRANK_API_KEY`에서만 읽는다 |
 | `pipeline/weekly.py` | 질문 1건으로 지금 측정 주(`week_start`)를 본다. 저장해 둔 주와 같으면 아무것도 받지 않고 끝낸다. 새 주면 전체를 다시 받고 계산 단계(`STEPS`)를 차례로 돌린다 |
-| `pipeline/fetch_genrank.py` | 실제 호출. 호출 사이 2.3초(분당 30건 아래), 429면 `Retry-After`만큼 쉬고, 하루 한도(`QUOTA_EXCEEDED`)면 멈춘 뒤 다음 실행에서 이어 받는다 |
-| `tests/weekly_check.py` | 내 컴퓨터 안의 가짜 API로 같은 주 · 새 주 · 일요일 · 실패 · 회복 · 한도 초과 뒤 이어 받기를 실제로 돌려 본다 |
+| `pipeline/fetch_genrank.py` | 실제 호출. 호출 사이 2.3초(분당 30건 아래), 429면 `Retry-After`만큼 쉬고, 하루 한도(`QUOTA_EXCEEDED`)면 멈춘다. 다음 실행이 다시 받는다: GitHub Actions의 새 러너에서는 그 주를 처음부터, 받은 응답(`raw/`)이 남은 내 컴퓨터에서는 남은 것만 |
+| `tests/weekly_check.py` | 내 컴퓨터 안의 가짜 API로 같은 주 · 새 주 · 일요일 · 실패 · 회복 · 한도 초과 뒤 다시 실행(새 러너에서 처음부터, 같은 폴더에서 남은 것만)을 실제로 돌려 본다 |
 | `tests/live_check.py` | 배포 뒤 점검. 방금 올린 판이 실제 주소에 보일 때까지 기다린 뒤(`--build`) 주소를 종류마다 열어 본다. 배포 직후에는 지난 판의 `sitemap.xml`이 잠깐 남아 있어, 기다리지 않으면 없어진 주소를 열게 된다(12월 28일에 실제로 겪음) |
 
 내 저장소로 옮기는 순서

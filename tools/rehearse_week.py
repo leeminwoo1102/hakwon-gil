@@ -16,7 +16,7 @@ AI 답은 주마다 바뀐다(이번 주 이름의 셋 중 하나는 지난 3주
   3. 화면을 만들고(site/render.py, view3d/assemble.py) 배포 전 점검 다섯을 돌린다: 출처 줄 · 휴대폰 화면 · 첫 화면 입력 칸 · 같이 걷기 · GROV-3D
   4. 이번 주와 견준 것(없어진 학교·학원 화면 수)과 결과를 docs/rehearsal-report.md 에 적는다. 하나라도 실패하면 종료 코드 1
 
-가짜 API로 주간 갱신의 순서(같은 주 · 새 주 · 일요일 · 실패 · 이어 받기)를 보는 점검은 tests/weekly_check.py 이고,
+가짜 API로 주간 갱신의 순서(같은 주 · 새 주 · 일요일 · 실패 · 다시 실행)를 보는 점검은 tests/weekly_check.py 이고,
 이 파일은 그 점검이 대역으로 바꿔 둔 계산 단계와 화면까지 진짜 코드로 돌린다.
 """
 import copy, datetime, json, os, pathlib, random, re, shutil, subprocess, sys, tempfile, time

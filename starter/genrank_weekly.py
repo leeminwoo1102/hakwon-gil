@@ -16,7 +16,8 @@
   5  같은 주        지난번 실패 알림이 남아 있었고, API가 다시 답해 그 알림을 지웠다 (status.json 만 바뀜)
   4  새 주, 일요일   물을 질문이 일요일 한도(하루 100건)를 넘으면 다음 날로 미룬다. 넘지 않으면 분당 10건 아래로 천천히 받는다
   0  새 주          전부 다시 받아 build() 를 돌리고 data/week.json 을 바꿨다
-  2  다 못 받음      지난 주 데이터를 그대로 두고 data/status.json 에만 적는다. 받은 응답은 raw/ 에 남아 다음 실행이 이어 받는다
+  2  다 못 받음      지난 주 데이터를 그대로 두고 data/status.json 에만 적는다. 다음 실행이 다 받으면 새 주로 바뀐다.
+                   받은 응답은 raw/ 에 남는다: 같은 폴더에서 다시 돌리면 남은 것만 받고, GitHub Actions 처럼 실행마다 새 러너면 그 주를 처음부터 다시 받는다
 
 지키는 것
   - 키는 환경 변수 GENRANK_API_KEY 에서만 읽는다(저장소 Secret, 내 컴퓨터는 .env). 주소·코드·화면에 넣지 않는다.
@@ -124,7 +125,7 @@ def write_status(ok, http, asked, received, miss=0):
 
 
 def fetch(k, raw, todo, gap):
-    """질문을 raw/q/ 에 하나씩 받는다. 이미 받은 것과 404 였던 것은 건너뛴다 → 끊긴 다음 날 이어 받는다. → (받은 수, 없는 수, 마지막 HTTP)"""
+    """질문을 raw/q/ 에 하나씩 받는다. 이미 받은 것과 404 였던 것은 건너뛴다 → raw/ 가 남아 있는 곳에서는 끊긴 데서 이어 받는다(새 러너에는 raw/ 가 없어 전부 다시 받는다). → (받은 수, 없는 수, 마지막 HTTP)"""
     (raw / "q").mkdir(parents=True, exist_ok=True)
     lp = raw / "fetch_log.json"
     log = read_json(lp, {})
@@ -143,12 +144,12 @@ def fetch(k, raw, todo, gap):
         if st == 200:
             out.write_bytes(body); done += 1
         elif st == 429:
-            print("quota exceeded — stopping; the next run picks up from here", h.get("X-Quota-Remaining", ""))
+            print(f"quota exceeded (X-Quota-Remaining {h.get('X-Quota-Remaining', '?')}) — stopping; what was received stays in raw/")
             break
         elif st == 404:
             log[slug] = 404; miss += 1; lp.write_text(json.dumps(log))
         else:
-            break                                       # 5xx·연결 끊김: 여기서 멈추고 다음 실행에서 이어 받는다
+            break                                       # 5xx·연결 끊김: 여기서 멈춘다. 다음 실행이 다시 받는다(raw/ 가 남아 있으면 남은 것만)
     return done, miss, st
 
 

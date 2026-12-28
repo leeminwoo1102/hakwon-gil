@@ -15,7 +15,8 @@
     다음 실행에서 API가 다시 답하면 그 알림을 지운다 (종료 코드 5)
 
 화면 쪽에서도 측정 주가 9일 넘게 묵으면 알린다 (site/assets/app.js).
-이 순서를 가짜 API로 돌려 보는 점검: tests/weekly_check.py → docs/weekly-report.md (같은 주 · 새 주 · 일요일 · 실패 · 회복 · 한도 초과 뒤 이어 받기).
+이 순서를 가짜 API로 돌려 보는 점검: tests/weekly_check.py → docs/weekly-report.md (같은 주 · 새 주 · 일요일 · 실패 · 회복 · 한도 초과 뒤 다시 실행).
+GitHub Actions 는 실행마다 새 러너라, 받다가 끊긴 주는 다음 실행이 처음부터 다시 받는다(raw/ 는 git 에 없다). raw/ 가 남아 있는 내 컴퓨터에서는 남은 것만 받는다.
 """
 import datetime, json, os, pathlib, shutil, subprocess, sys
 

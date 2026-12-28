@@ -16,7 +16,8 @@
   4. API가 답하지 않음(HTTP 500)  저장한 주는 그대로 두고 work/status.json 에 실패를 적는다 → 모든 화면 위에 알림 (종료 코드 2)
   5. 그 뒤 API가 다시 답함         알림을 지운다 (종료 코드 5)
   6. 새 주를 받다가 하루 한도 초과  받은 데까지만 두고 저장한 주는 바꾸지 않는다 (종료 코드 2)
-  7. 다음 날 다시 실행             이미 받은 질문은 건너뛰고 남은 것만 받아 새 주로 바꾼다 (종료 코드 0)
+  7. 다음 날 다시 실행             GitHub Actions 는 실행마다 새로 받아 온 저장소에서 돈다(raw/ 는 git 에 없다) → 그 주를 처음부터 다시 받아 새 주로 바꾸고 알림을 지운다 (종료 코드 0)
+  7-1. 받은 응답이 남은 폴더에서    내 컴퓨터처럼 raw/ 가 남아 있으면 이미 받은 질문은 건너뛰고 남은 것만 받는다 (종료 코드 0)
   3-1. 새 주를 읽으면 답 글에서 가는 길을 말한 답도 다시 센다 (pipeline/said.py → work/said.json: 낱말별 답 수와 옮겨 적을 문장만, 답 글은 저장하지 않음)
   3-2. 새 주를 다 계산한 뒤 앞 주의 파일(이름과 AI)을 넘겨 ‘주마다 달라진 것’을 세게 한다 (pipeline/history.py → work/history.json). 떼어 둔 앞 주 파일은 지운다
   3-3. 그 단계가 실패해도 새 주로 바꾸는 일은 끝난다
@@ -186,10 +187,20 @@ def main():
     check("6. 새 주를 받다가 하루 한도 초과", f"API {len(api.calls)}건(61번째 질문에서 429 QUOTA_EXCEEDED) · 종료 코드 {rc}",
           rc == 2 and week() == OLD and got(NEW) == 60 and not st["ok"] and st["tried"]["received"] == 60 and st["tried"]["asked"] == n,
           f"받은 {got(NEW)}개만 raw/{NEW}/ 에 두고 저장한 주 {week()} 그대로 · status.json: {st['tried']['asked']}건 중 {st['tried']['received']}건, HTTP {st['tried']['http']}")
-    # 7. 다음 날 이어 받기
+    # 7. 다음 날 다시 실행 — 실제 워크플로처럼: GitHub Actions 는 실행마다 새로 받아 온 저장소에서 돈다. raw/ 는 git 에 올리지 않으므로 거기에는 없다
+    keep = top / "_after6"
+    shutil.copytree(top / "raw", keep / "raw"); shutil.copytree(work, keep / "work")
+    shutil.rmtree(top / "raw")
     api.quota = None
     rc, said = run("2026-12-29")
-    check("7. 다음 날 다시 실행", f"API {len(api.calls)}건(확인 1 + 지역 목록 1 + 남은 질문 {n - 60}) · 종료 코드 {rc}",
+    check("7. 다음 날 다시 실행(새 러너, raw/ 없음)", f"API {len(api.calls)}건(확인 1 + 지역 목록 1 + 질문 {n}: 처음부터 다시) · 종료 코드 {rc}",
+          rc == 0 and len(api.calls) == n + 2 and week() == NEW and got(NEW) == n and status()["ok"] and status()["tried"] is None,
+          f"응답 {got(NEW)}개, 저장한 주 {week()}, status.json: ok={status()['ok']} → 알림 지움 · GitHub Actions 의 예약 실행이 이 경우")
+    # 7-1. 받은 응답이 남아 있는 폴더에서 다시 실행 (내 컴퓨터에서 돌릴 때): 6번 직후의 상태로 되돌려 놓고 본다
+    shutil.rmtree(top / "raw"); shutil.rmtree(work)
+    shutil.copytree(keep / "raw", top / "raw"); shutil.copytree(keep / "work", work)
+    rc, said = run("2026-12-29")
+    check("7-1. 받은 응답이 남은 폴더에서 다시 실행", f"API {len(api.calls)}건(확인 1 + 지역 목록 1 + 남은 질문 {n - 60}) · 종료 코드 {rc}",
           rc == 0 and len(api.calls) == n - 60 + 2 and week() == NEW and got(NEW) == n and status()["ok"],
           f"이미 받은 60개는 건너뜀, 응답 {got(NEW)}개, 저장한 주 {week()}")
     check("키를 보내는 방법", f"호출마다 `Authorization: Bearer …` 머리말", api.bad_auth == 0 and api.key_in_url == 0, f"머리말 없는 호출 {api.bad_auth}건 · 주소에 키가 든 호출 {api.key_in_url}건")

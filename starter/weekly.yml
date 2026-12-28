@@ -29,7 +29,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: 주간 갱신 점검 (가짜 API로 같은 주 · 새 주 · 일요일 · 실패 · 회복 · 한도 초과 뒤 이어 받기)
+      - name: 주간 갱신 점검 (가짜 API로 같은 주 · 새 주 · 일요일 · 실패 · 회복 · 한도 초과 뒤 다시 실행)
         run: python test_weekly.py
       - name: 새 주 측정 확인과 다시 읽기 (GenRank.com API)
         id: week

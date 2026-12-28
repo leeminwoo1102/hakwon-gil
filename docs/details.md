@@ -44,7 +44,7 @@ AI가 추천한 학원까지, 아이가 몇 걸음 돌아가면 덜 위험한지
 | 디자인 | 아래 ‘화면 규칙’. 첫 화면 HTML의 `<style>`에 규칙이 그대로 있음 | `site/assets/style.css`, `site/critical.py` · `docs/mobile-report.md` |
 | 검색 | 아래 ‘주소’, `/q/`, `sitemap.xml` | `site/page_meta.py`, `site/share_image.py` · `tests/live_check.py` |
 | GenRank.com 연결 | 자료가 나오는 덩어리마다 바로 그 자리에 ‘출처: GenRank.com · 측정 주 · 그 질문·브랜드·카테고리·지역 페이지’ 줄(첫 화면에 9곳) | `site/templates/_m.html`의 `src`, `u`, `brand` · `tests/source_check.py` 32가지(`docs/source-report.md`) |
-| 주간 갱신 | `/about/`의 ‘지금까지 읽은 주’, 아래 실행 기록 | `pipeline/weekly.py`, `.github/workflows/site.yml` · `tests/weekly_check.py` 11가지 |
+| 주간 갱신 | `/about/`의 ‘지금까지 읽은 주’, 아래 실행 기록 | `pipeline/weekly.py`, `.github/workflows/site.yml` · `tests/weekly_check.py` 12가지 |
 | 안 될 때 | 아래 ‘안 될 때 화면에 나오는 말’ | `app.js` 맨 위 `HG.NOTE`(문구)·`HG.told`(받는 중 → 느림 → 실패와 다시 시도), 2·5·6, `site/templates/base.html`의 `p.notice` |
 
 ## 화면 규칙
@@ -97,7 +97,7 @@ AI가 추천한 학원까지, 아이가 몇 걸음 돌아가면 덜 위험한지
 <p class="src">출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a> · 2026년 12월 27일 주 측정 · 질문 페이지 <a href="https://www.genrank.com/ko-kr/q/services-education-art--gg-ilsan">genrank.com/ko-kr/q/services-education-art--gg-ilsan</a> · 브랜드 페이지 <a href="https://www.genrank.com/ko-kr/e/후곡씨앤씨미술학원-gg-ilsan">genrank.com/ko-kr/e/후곡씨앤씨미술학원-gg-ilsan</a> · 길, 걸음 수, 위험 등급은 이 사이트의 계산</p>
 ```
 
-**응답은 저장해 두고 쓰고, 새 주 측정이 나왔을 때만 다시 읽습니다.** `.github/workflows/site.yml`의 `cron: "10 1 * * *"`(매일 10:10 KST)이 `pipeline/weekly.py`를 돌려 질문 1건으로 측정 주만 확인하고, 저장한 주와 같으면 끝냅니다. 새 주면 175개를 다시 받아 계산하고 `work/*.json`을 커밋한 뒤 화면을 다시 만들어 배포합니다. 일요일(하루 100건)은 다음 날로 미루고, 다 못 받으면 지난 주를 그대로 두고 모든 화면 위에 알립니다. 이 순서는 가짜 API로 11가지를 돌려 봅니다(`tests/weekly_check.py` → `docs/weekly-report.md`). 새 주의 데이터로도 계산과 화면, 배포 전 점검이 도는지는 저장한 응답을 흔들어 만든 가짜 다음 주로 미리 끝까지 돌려 봅니다(`tools/rehearse_week.py` → `docs/rehearsal-report.md`: 학교 화면 1,236 → 1,183쪽, 없어지는 236쪽의 주소로 온 사람에게는 가까운 학교를 보여 줌).
+**응답은 저장해 두고 쓰고, 새 주 측정이 나왔을 때만 다시 읽습니다.** `.github/workflows/site.yml`의 `cron: "10 1 * * *"`(매일 10:10 KST)이 `pipeline/weekly.py`를 돌려 질문 1건으로 측정 주만 확인하고, 저장한 주와 같으면 끝냅니다. 새 주면 175개를 다시 받아 계산하고 `work/*.json`을 커밋한 뒤 화면을 다시 만들어 배포합니다. 일요일(하루 100건)은 다음 날로 미루고, 다 못 받으면 지난 주를 그대로 두고 모든 화면 위에 알립니다. 이 순서는 가짜 API로 12가지를 돌려 봅니다(`tests/weekly_check.py` → `docs/weekly-report.md`). 새 주의 데이터로도 계산과 화면, 배포 전 점검이 도는지는 저장한 응답을 흔들어 만든 가짜 다음 주로 미리 끝까지 돌려 봅니다(`tools/rehearse_week.py` → `docs/rehearsal-report.md`: 학교 화면 1,236 → 1,183쪽, 없어지는 236쪽의 주소로 온 사람에게는 가까운 학교를 보여 줌).
 
 **실제로 돈 기록.** 아래는 GitHub Actions가 예약(schedule)으로 돌린 실행이고, 주는 그 실행 로그에 `pipeline/weekly.py`가 적은 값입니다(`stored week … · live week …`). 예약 시각은 10:10 KST인데 GitHub가 늦게 시작해 실제로 돈 때는 아래와 같습니다.
 
