@@ -540,7 +540,9 @@ def main():
 
     # ---- sitemap, robots, 404
     urls = "".join(f"<url><loc>{SITE}{quote(p)}</loc><lastmod>{week}</lastmod></url>" for p in pages + ["/3d/"])   # /3d/ 는 view3d/assemble.py 가 만든다
-    (DIST / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>', encoding="utf-8")
+    # <!-- build … -->: 배포 뒤 점검(tests/live_check.py --build)이 이 표시를 보고, 방금 올린 판이 실제 주소에 보일 때까지 기다린다(배포 직후에는 지난 판의 sitemap 이 잠깐 남아 있다)
+    build = re.sub(r"[^\w.-]", "", os.environ.get("BUILD_ID", "local"))
+    (DIST / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?><!-- build {build} --><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>', encoding="utf-8")
     (DIST / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
     (DIST / "404.html").write_text(env.get_template("404.html").render(title="찾는 주소가 없습니다 | 학원 가는 길", desc="주소가 바뀌었거나 이번 주 측정에서 빠진 곳입니다.", path="/404.html", og="none", crumbs=[], jsonld="{}",
                                                                       lostRegions=json.dumps({k: v["label"] for k, v in regions.items()}, ensure_ascii=False)), encoding="utf-8")
