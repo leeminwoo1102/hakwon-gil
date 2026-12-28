@@ -35,6 +35,8 @@ jobs:
         run: python tests/weekly_check.py
       - name: 배포 뒤 점검의 기다림 점검 (가짜 서버로 지난 판이 남아 있다가 바뀌는 경우 · 끝내 안 바뀌는 경우 · 새 주소가 늦게 열리는 경우)
         run: python tests/live_check.py --selftest
+      - name: 가져다 쓰는 묶음 점검 (starter/ — 파일 하나짜리 주간 갱신을 가짜 API로 14가지)
+        run: python starter/test_weekly.py
       - name: 새 주 측정 확인과 다시 읽기 (GenRank.com API)
         id: week
         env:
