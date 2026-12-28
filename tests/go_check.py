@@ -219,7 +219,7 @@ def main():
         if asks:
             a0 = pg.evaluate(ASK); b0 = pg.evaluate(SCENE, "#scene")
             check("첫 화면: 먼저 묻는다", a0["ask"] and a0["q"] and not a0["answer"] and a0["paint"] == 0 and not a0["pressed"] and "덜 위험할까" in a0["qText"] and bool(a0["answerText"].strip())
-                  and "골라 보세요" in b0["now"] and "위험 구간" not in b0["sub"] and not got,
+                  and ("골라 보세요" in b0["now"] or ("내리면 아이가 걷습니다" in b0["now"] and "갈림목" in b0["sub"])) and "위험 구간" not in b0["sub"] and not got,      # 갈림목이 먼 주에는 번호 표지가 첫 화면 아래에 있어, 글판이 내리라는 말부터 한다
                   f"큰 글자 ‘{a0['qText']}’ · 붉은 포장 가림(불투명도 {a0['paint']}) · 글판 ‘{b0['now']}’ · 답의 글 ‘{a0['answerText'].strip()}’은 HTML 에 그대로 · 자료 요청 {len(got)}건")
             fork = float(a0["fork"])
             pg.evaluate(TO, ["#scene", max(0, fork - 25)]); pg.wait_for_timeout(300); a1 = pg.evaluate(ASK); b1 = pg.evaluate(SCENE, "#scene")
@@ -274,6 +274,29 @@ def main():
             check("첫 화면: 표지를 눌러 고른다", ps["still"] and pf["still"] and ps["told"] and pf["told"] and ps["paint"] == 1 and pf["paint"] == 1 and ps["pressed"] == ["short"] and pf["pressed"] == ["safe"]
                   and "가장 짧은 길에는 사고 위험 상위 3% 구간이" in ps["state"] and ps["state"].startswith("가장 짧은 길") and pf["state"].startswith("맞습니다") and pf["now"].startswith("맞습니다"),
                   f"가장 짧은 길을 누름: ‘{ps['state'][:60]}…’ · 돌아가는 길을 누름: 글판 ‘{pf['now']}’, ‘{pf['state'][:40]}…’")
+            # 낮은 화면(주소 줄이 보이는 휴대폰 브라우저, 390×664): 번호 표지가 아직 글판 아래에 있으면 글판은 내리라는 말부터 하고, 표지가 보이면 고르라는 말로 바뀐다
+            ctx = b.new_context(viewport={"width": 390, "height": 664}, has_touch=True, is_mobile=True); pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
+            pg.goto(f"{base}/", wait_until="load"); pg.wait_for_timeout(500)
+            VIS = "() => { const p = document.querySelector('#scene .plate').getBoundingClientRect(), bd = document.querySelector('#scene .board').getBoundingClientRect(); return p.top >= 0 && p.bottom <= bd.top; }"
+            v0 = pg.evaluate(VIS); l0 = pg.evaluate(SCENE, "#scene"); hint = pg.locator("#scene .say .gain.q").inner_text().replace("\n", " ")
+            pg.evaluate("(() => { const p = document.querySelector('#scene .plate').getBoundingClientRect(), bd = document.querySelector('#scene .board').getBoundingClientRect(); scrollBy(0, Math.max(0, p.bottom - bd.top + 24)); })()"); pg.wait_for_timeout(300)   # 표지가 글판 바로 위에 다 보일 만큼만
+            v1 = pg.evaluate(VIS); l1 = pg.evaluate(SCENE, "#scene"); al = pg.evaluate(ASK); ctx.close()
+            check("첫 화면: 번호 표지가 아직 안 보이는 낮은 화면에서는 내리라는 말부터", (v0 or ("내리면 아이가 걷습니다" in l0["now"] and "갈림목" in l0["sub"])) and "갈림목" in hint and v1 and al["ask"] and ("골라 보세요" in l1["now"] or "갈까요" in l1["now"]),
+                  f"390×664 맨 위: 표지 {'보임' if v0 else '글판 아래'}, 글판 ‘{l0['now']}’ / ‘{l0['sub']}’, 그림의 말 ‘{hint}’ → 표지가 보이게 내리면 ‘{l1['now']}’")
+            # 눌러 고른 때: 깔리는 첫 붉은 구간이 글판 아래에 가려 있으면 보일 만큼만 화면이 내려간다(답을 적은 큰 글자는 화면에 남는다). 움직임을 줄여 달라는 기기에서는 내려가지 않는다
+            HOT = """() => { const s = document.getElementById('scene'), tops = [...s.querySelectorAll('.rp-hot')].map(e => e.getBoundingClientRect()).filter(r => r.height > 0).sort((a, b) => a.top - b.top), r = tops[0],
+              floor = innerHeight - s.querySelector('.board').offsetHeight - 12; return {y: Math.round(scrollY), need: r ? Math.round(Math.min(r.bottom, r.top + 150) - floor) : 0, say: Math.round(s.querySelector('.say').getBoundingClientRect().top)}; }"""
+            lifts = {}
+            for name, opts in (("보통", {}), ("움직임 줄이기", {"reduced_motion": "reduce"})):
+                ctx = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True, **opts); pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
+                pg.goto(f"{base}/", wait_until="load"); pg.wait_for_timeout(500); h0 = pg.evaluate(HOT)
+                pg.evaluate("document.querySelector('#scene .plate[data-r=short]').click()"); pg.wait_for_timeout(1500)      # 화면을 건드리지 않고 그 자리에서 누른다
+                lifts[name] = dict(before=h0, after=pg.evaluate(HOT), told=pg.evaluate(ASK)["told"]); ctx.close()
+            ln, lr = lifts["보통"], lifts["움직임 줄이기"]
+            check("첫 화면: 맨 위에서 눌러 고르면 깔린 붉은 포장이 보이게 화면이 조금 내려간다",
+                  ln["told"] and lr["told"] and lr["after"]["y"] == lr["before"]["y"]
+                  and ((ln["before"]["need"] <= 24 and ln["after"]["y"] == ln["before"]["y"]) or (ln["after"]["y"] > ln["before"]["y"] and (ln["after"]["need"] <= 2 or ln["after"]["say"] <= 14) and ln["after"]["say"] >= 0)),
+                  f"390×844 맨 위에서 1번을 누름: 첫 붉은 구간이 글판 아래로 {ln['before']['need']}px 가려 있다가 화면이 {ln['after']['y'] - ln['before']['y']}px 내려가 {('다 보임' if ln['after']['need'] <= 2 else str(ln['after']['need']) + 'px 남음')} · 답의 큰 글자는 화면 위에서 {ln['after']['say']}px 자리 · 움직임 줄이기 설정이면 {lr['after']['y'] - lr['before']['y']}px")
             ctx = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True); ctx.add_init_script(SPEECH); pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
             pg.goto(f"{base}/", wait_until="load"); pg.wait_for_timeout(500); pg.click("#scene [data-walk]"); t0 = time.time(); w = {"ask": True}
             while time.time() - t0 < 20 and w["ask"]:

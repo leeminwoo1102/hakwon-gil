@@ -8,6 +8,7 @@
   docs/mobile-1-first.jpg … mobile-9-go.jpg   390×844(배율 2) 휴대폰 화면 아홉
   docs/phone.jpg    그 가운데 다섯을 나란히: 첫 화면, 화면을 내려 위험 구간에 들어선 때(먼저 묻는 주에는 1번을 고른 때), 돌아가는 길을 누른 때, AI 답 표와 그 아래 출처 줄, 학교 화면
   docs/widths.jpg   폭 320·768·1280 에서 연 첫 화면 (320은 한 열, 720부터 두 열)
+  docs/demo.gif     첫 화면을 실제로 쓰는 모습(390×760 을 한 장씩 찍어 이음): 화면을 내려 갈림목까지 걷고(먼저 묻는 주에는 거기서 1번을 골라 붉은 포장이 깔리고), 가장 짧은 길을 끝까지 걷고, 갈림목에서 돌아가는 길을 눌러 다시 걷는다
 
 잰 값(가로 넘침, 누르는 곳 높이, 첫 화면 자리)은 tests/mobile_check.py 가 따로 재서 docs/mobile-report.md 에 적는다.
 """
@@ -85,6 +86,58 @@ def widths(b, url):
     return out
 
 
+def walk_gif(b, url):
+    """첫 화면을 쓰는 모습을 한 장씩 찍어 docs/demo.gif 로 묶는다(390×760 을 320×624 로 줄여 64색)."""
+    ctx = b.new_context(viewport={"width": 390, "height": 760}, device_scale_factor=1, is_mobile=True, has_touch=True, locale="ko-KR")
+    pg = ctx.new_page(); pg.goto(url + "/", wait_until="load"); pg.wait_for_timeout(1200)
+    R = json.loads(pg.get_attribute("#scene", "data-road")); frames = []
+
+    def snap(n=1):
+        im = Image.open(io.BytesIO(pg.screenshot(type="jpeg", quality=80))).convert("RGB").resize((320, 624), Image.LANCZOS)
+        frames.extend([im] * n)
+
+    end_y = pg.evaluate("""() => { const s = document.querySelector('#scene .sheet'), r = s.getBoundingClientRect(), R = JSON.parse(document.querySelector('#scene').dataset.road), k = r.width / R.w;
+        return Math.round(r.top + scrollY + R.y1 * k - innerHeight * 0.46); }""")
+    asks = "ask" in (pg.get_attribute("#scene", "class") or "")
+    snap(12 if asks else 8)                                   # 첫 화면(먼저 묻는 주에는 물음이 서 있는 화면)
+    if asks:
+        # 화면을 내려 갈림목까지 걷는다(번호 표지가 화면의 40% 높이에 오게). 아이가 갈림목에서 기다린다
+        py = pg.evaluate("(() => { const p = document.querySelector('#scene .plate').getBoundingClientRect(); return Math.round(p.top + scrollY - innerHeight * 0.40); })()")
+        for i in range(1, 11):
+            pg.evaluate(f"window.scrollTo(0, {py * i / 10})"); pg.wait_for_timeout(70); snap()
+        snap(6)
+        pg.click("#scene .plate[data-r=short]")               # 1번을 고른다: 붉은 포장이 깔리는 동안을 여러 장으로
+        for _ in range(9):
+            pg.wait_for_timeout(110); snap()
+        snap(6)
+    steps = 34 if asks else 40
+    y0 = pg.evaluate("scrollY")
+    for i in range(1, steps + 1):
+        pg.evaluate(f"window.scrollTo(0, {y0 + (end_y - y0) * i / steps})"); pg.wait_for_timeout(70); snap()
+    snap(7)
+    fork = R["safe"]["at"][1][2] if "safe" in R else 0        # 갈림목(두 길이 갈라지는 자리)
+    pg.evaluate(TO, ["#scene", fork + 60, "short"]); pg.wait_for_timeout(250); snap(4)
+    if "safe" in R:
+        pg.click("#scene .plate[data-r=safe]"); pg.wait_for_timeout(250); snap(8)
+    y0 = pg.evaluate("scrollY")
+    for i in range(1, 25):
+        pg.evaluate(f"window.scrollTo(0, {y0 + (end_y - y0) * i / 24})"); pg.wait_for_timeout(70); snap()
+    snap(12)
+    # 색 판은 여러 장면을 이어 붙인 그림에서 뽑는다: 첫 장면만 보면 붉은 포장과 빨간 글판의 색이 빠진다
+    seen = []
+    for f in frames[::6]:
+        if all(f is not g for g in seen):
+            seen.append(f)
+    mosaic = Image.new("RGB", (320 * len(seen), 624))
+    for i, f in enumerate(seen):
+        mosaic.paste(f, (320 * i, 0))
+    pal = mosaic.quantize(colors=64, method=Image.MEDIANCUT)
+    q = [f.quantize(palette=pal, dither=Image.NONE) for f in frames]
+    q[0].save(DOCS / "demo.gif", save_all=True, append_images=q[1:], duration=110, loop=0, optimize=False, disposal=1)
+    print("saved demo.gif", len(q), "frames", os.path.getsize(DOCS / "demo.gif"), "bytes")
+    ctx.close()
+
+
 def font(size):
     """그림 아래 글씨: 저장소에 든 Gothic A1(typeface/gothic-a1-ttf.tar.gz)."""
     tmp = pathlib.Path(tempfile.gettempdir()) / "hg-gothic-a1"
@@ -115,6 +168,7 @@ def main():
             b = p.chromium.launch(executable_path=exe, args=["--no-sandbox"])
             if "--sheets" not in sys.argv:
                 phones(b, url)
+                walk_gif(b, url)
             wide = widths(b, url)
             b.close()
     finally:

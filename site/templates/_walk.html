@@ -23,7 +23,7 @@
 {% if not road.room %}<div class="say above">{{ verdict(road.v, tag) }}</div>{% endif %}
 <div class="scene"{% if id %} id="{{ id }}"{% endif %} data-road='{{ road.meta|tojson }}'{% if then %} data-then="{{ then }}"{% endif %}{% if ask %} data-ask="{{ road.fork }}" data-right="맞습니다. {{ road.v.line }}." data-wrong="가장 짧은 길에는 사고 위험 상위 3% 구간이 {{ road.rows[0].l3 }}m 있습니다. {{ road.v.line }}." data-auto="돌아가는 길이 덜 위험합니다. {{ road.v.line }}." data-line="{{ road.v.line }}"{% endif %}>
   <div class="sheet">
-    {% if road.room %}<div class="say" style="top:{{ '%.2f'|format(100 * road.sayTop / road.h) }}%">{% if ask %}<p class="verdict q">어느 길이 <br>덜 위험할까</p><p class="gain q">1번과 2번 가운데 하나를 눌러 보세요</p>
+    {% if road.room %}<div class="say" style="top:{{ '%.2f'|format(100 * road.sayTop / road.h) }}%">{% if ask %}<p class="verdict q">어느 길이 <br>덜 위험할까</p><p class="gain q">갈림목에서 1번과 2번 가운데 골라 보세요</p>
       {% endif %}{{ verdict(road.v, tag) }}</div>{% endif %}
     {{ road.svg }}
     {% if road.has %}<div class="plates" role="group" aria-label="걸어 볼 길 고르기" style="top:{{ '%.2f'|format(100 * road.forkY / road.h) }}%">

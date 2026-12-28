@@ -916,6 +916,7 @@
    - 갈림목의 이름표(가장 짧은 길 · 돌아가는 길)를 누르면 아이가 그 길로 옮겨 간다.
    - 먼저 묻기(.ask): 첫 화면의 길과, ‘문제로 보내기’로 받은 주소(?ask=1#s-학교)가 가리키는 학원 화면의 길은 ‘어느 길이 덜 위험할까’부터 묻는다. 붉은 포장과 발자국은 가려 두고(style.css 의 .ask), 화면을 내리면 아이가 갈림목까지 걸어가 기다린다.
      이름표를 누르거나, 이름표가 화면 위쪽으로 지나가도록 더 내리거나, 미리 걷기로 갈림목에 닿으면 칠이 나타나며 답을 적는다. 한 번 답하면 그 세션에서는 다시 묻지 않는다.
+     눌러 고른 때 깔리는 첫 붉은 구간이 글판 아래에 가려 있으면 보일 만큼만 화면을 내려 준다(lift). 번호 표지가 아직 화면에 없으면 글판은 내리라는 말부터 한다.
    거리는 두 가지 자로 센다: 그림의 자(그려 둔 선의 길이, len)와 화면에 적는 걷는 거리(m). 선은 모퉁이를 줄여 조금 짧아서, 적을 때는 m / len 을 곱한다. */
 (function () {
   'use strict';
@@ -962,8 +963,19 @@
     var hold = 0;                                     /* 답을 적은 글판은 이때까지 그대로 둔다(화면을 내리던 중에 답이 나와도 읽을 틈이 있게) */
     function show(kind, head, tail, keep) { if (!keep && Date.now() < hold) return; board.className = 'board ' + kind; now.textContent = head; sub.textContent = tail || ''; }
     function quiz(wait) {                              /* 묻는 중의 글판. wait: 아이가 갈림목에 서서 기다리는 중 */
+      var pr = plates[0].getBoundingClientRect();
       if (wait) show('idle', '어느 길로 갈까요', '표지를 누르거나, 화면을 더 내리면 답이 나옵니다.');
+      else if (pr.bottom > window.innerHeight - board.offsetHeight) show('idle', '화면을 내리면 아이가 걷습니다', '갈림목에 1번과 2번이 있습니다. 거기서 골라 보세요.');   /* 번호 표지가 아직 글판 아래에 있다(휴대폰 브라우저의 낮은 화면) */
       else show('idle', '1번과 2번 가운데 골라 보세요', '화면을 내려 걸어가도 됩니다. 아이가 갈림목에서 기다립니다.');
+    }
+    /* 눌러 고른 뒤: 깔리는 첫 붉은 구간이 글판 아래에 가려 있으면 보일 만큼만 화면을 내린다. 답을 적은 큰 글자가 화면 위로 나가지 않는 데까지. 움직임을 줄여 달라는 기기에서는 내리지 않는다 */
+    function lift() {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var hots = $$('.rp-hot', el), say = $('.say', el), r = null, i, b;
+      for (i = 0; i < hots.length; i++) { b = hots[i].getBoundingClientRect(); if (b.height > 0 && (!r || b.top < r.top)) r = b; }
+      if (!r) return;
+      var d = Math.min(Math.min(r.bottom, r.top + 150) - (window.innerHeight - board.offsetHeight - 12), say ? say.getBoundingClientRect().top - 12 : 1e9);
+      if (d > 24) try { window.scrollBy({ top: Math.round(d), behavior: 'smooth' }); } catch (e) { window.scrollBy(0, Math.round(d)); }
     }
     /* 물음을 끝낸다. pick: 누른 길(short · safe), 없으면 아이가 갈림목에 닿아 저절로. 돌려주는 것: 그림 아래에 적을 한 줄 */
     function reveal(pick) {
@@ -1030,7 +1042,11 @@
         if (!on && hit(tb, r)) over = true;
       }
       tag.style.visibility = over ? 'hidden' : '';
-      for (i = 0; i < painted.length; i++) { r = painted[i].getBoundingClientRect(); painted[i].style.opacity = !ask && (hit(kb, r) || (!over && hit(tb, r))) ? 0.14 : ''; }   /* 묻는 중에는 글자가 가려져 있다 */
+      for (i = 0; i < painted.length; i++) {           /* 갈림목 표지가 덮은 구간 글자는 감춘다(반만 보여 읽히지 않는다). 묻는 중에는 글자가 가려져 있다 */
+        r = painted[i].getBoundingClientRect(); on = false;
+        for (var j = 0; j < plates.length; j++) if (hit(plates[j].getBoundingClientRect(), r)) on = true;
+        painted[i].style.opacity = on ? 0 : !ask && (hit(kb, r) || (!over && hit(tb, r))) ? 0.14 : '';
+      }
     }
     function step(g, quiet) {                         /* 알림은 상태가 바뀔 때만: 30m 앞 한 번, 들어설 때 두 번, 신호 없는 횡단보도 앞 한 번, 구간을 지나면 짧게 */
       var a = at(g), kind = a[0], words = a[3];
@@ -1095,9 +1111,10 @@
     }
     function choose(r) {                              /* 걸을 길을 바꾼다(가장 짧은 길 · 돌아가는 길). 묻는 중이었으면 그것이 답이다 */
       if (!SC[r]) return;
-      var said = reveal(r);
+      var asked = ask, said = reveal(r);
       $$('[data-r]', el).forEach(function (x) { var on = x.dataset.r === r; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
       stop(); which = r; L = SC[r]; tell(said); if (seen()) sync(); else rest();
+      if (asked) lift();
     }
     el.addEventListener('click', function (e) {
       var p = e.target.closest('[data-r]');
