@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""work/*.json -> dist/ : 정적 사이트 만들기  (python site/render.py). 화면 내용이 전부 첫 HTML에 들어가도록 미리 만든다 (API 키는 여기서 읽지 않는다).
+"""work/*.json(GenRank.com API 응답을 pipeline/ 이 받아 계산해 둔 것) -> dist/ : 정적 사이트 만들기  (python site/render.py). 화면 내용이 전부 첫 HTML에 들어가도록 미리 만든다 (API 키는 여기서 읽지 않는다).
 
 따로 열리는 주소:  /e/{학원}/ 학원(브랜드)   /q/{질문}/ 질문   /c/{종목}/ 종목(카테고리)   /r/{지역}/ 지역   /s/{학교}/ 학교
 페이지마다 다른 제목 · 설명 · 공유 그림 글귀는 page_meta.py 가 만든다 (emit() 의 meta 인자).

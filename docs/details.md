@@ -185,6 +185,8 @@ mkdir -p /tmp/srv && ln -sfn "$PWD/dist" /tmp/srv/hakwon-gil && python -m http.s
 
 ## 자료와 조건
 
+`LICENSE`(MIT)는 이 저장소의 코드에 적용된다. 데이터와 묶음은 아래 표의 조건을 따른다.
+
 | 데이터 | 출처와 수집 방법 | 조건 |
 |---|---|---|
 | AI 답변 | GenRank.com API v2 (키 발급 계정으로 호출) | 출처: GenRank.com 표기, 원본 링크, 측정 주. 순위·점수는 옮기지 않음. 답 글은 저장하지 않음 |

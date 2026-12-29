@@ -2,9 +2,9 @@
 
 이 저장소는 MIT 라이선스다. 아래 세 가지는 「학원 가는 길」과 따로 떼어 다른 서비스에 쓸 수 있게 한 파일에 모아 두었다. 고칠 곳과 먼저 돌려 볼 점검을 함께 적는다.
 
-## 0. 가장 빨리: `starter/`
+## 0. 가장 빨리: `starter` 가지
 
-GenRank.com API의 주간 갱신만 필요하면 [`starter/`](../starter/)의 파일 넷과 워크플로 하나를 복사한다. 표준 라이브러리만 쓰고, 가짜 API 점검(15가지)이 함께 들어 있다. 1분 영상: [GenRank.com API, 새 주에만 다시 읽기](https://youtu.be/tsit0Uliuso). 아래 1번은 같은 뼈대에 이 서비스의 계산 단계를 붙인 본체의 설명이다.
+GenRank.com API의 주간 갱신만 필요하면 이 저장소의 [`starter` 가지](https://github.com/leeminwoo1102/hakwon-gil/tree/starter)에 있는 파일 넷과 워크플로 하나를 가져간다(`git clone -b starter --single-branch https://github.com/leeminwoo1102/hakwon-gil genrank-weekly`). 표준 라이브러리만 쓰고, 가짜 API 점검(15가지)이 함께 들어 있다. 1분 영상: [GenRank.com API, 새 주에만 다시 읽기](https://youtu.be/tsit0Uliuso). 아래 1번은 같은 뼈대에 이 서비스의 계산 단계를 붙인 본체의 설명이다.
 
 ## 1. GenRank.com API를 서버 없이 매주 다시 읽기
 

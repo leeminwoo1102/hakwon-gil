@@ -2,7 +2,7 @@
 
 AI가 추천한 학원까지, 아이가 몇 걸음 돌아가면 덜 위험한지 찾아 주는 웹 서비스. 초등 저학년 아이의 학원을 알아보는 부모가 AI에게 “일산 미술학원 추천해 줘”라고 물은 뒤 상담 전화를 걸기 전에, 그리고 주말에 아이와 그 길을 걸을 때 연다. 학원 이름은 GenRank.com API로 받은 이번 주 AI 6곳의 답에서, 길의 위험은 전국 50m 보행 위험 격자(GROV, 만든 사람의 연구)에서 온다.
 
-[서비스](https://leeminwoo1102.github.io/hakwon-gil/) · [시연 영상 29초](https://youtu.be/900wDhfNBiU) · [가져다 쓰기](starter/)
+[서비스](https://leeminwoo1102.github.io/hakwon-gil/) · [시연 영상 29초](https://youtu.be/900wDhfNBiU) · [가져다 쓰기](docs/reuse.md)
 
 ![실제 휴대폰 화면(390×844) 다섯: 먼저 묻는 첫 화면, 1번을 고른 때, 돌아가는 길을 누른 때, AI 답 표와 출처 줄, 학교 화면](docs/phone.jpg)
 
