@@ -118,6 +118,20 @@ def _runs(line, cum):
     return out
 
 
+def fit(lengths, total):
+    """붉은 구간마다 적을 길이(m, 정수). 그림의 선은 모퉁이를 줄여 실제 걷는 길보다 조금 짧아서, 선에서 잰 길이를 그대로 반올림하면
+    그 길의 위험 구간 전체(total: pipeline/routes.py 가 걷는 길에서 잰 값)와 1~2m씩 어긋난다. 그래서 total 을 구간 길이에 비례해 나누고,
+    반올림에서 남는 몫은 나머지가 큰 구간부터 1m씩 준다. 합은 언제나 total 이다 (그림의 글자, 그림을 옮긴 글, 로드뷰 목록이 같이 쓴다)."""
+    s = sum(lengths)
+    if not lengths or s <= 0 or total <= 0:
+        return [int(round(x)) for x in lengths]
+    raw = [x * total / s for x in lengths]
+    out = [int(x) for x in raw]
+    for i in sorted(range(len(raw)), key=lambda i: (out[i] - raw[i], i))[:total - sum(out)]:
+        out[i] += 1
+    return out
+
+
 def shared(short, safe, cs):
     """두 길이 정문에서 함께 걷는 길이(m)와 학원 앞에서 다시 함께 걷는 길이(m)."""
     a = [tuple(q[:2]) for q in short]; b = [tuple(q[:2]) for q in safe]
@@ -214,6 +228,11 @@ def paint(place, route, school_url="", place_url="", ai=0, uid="rp"):
     if has:
         B = _Lane("b", lb, CB, pre, suf, y0, s, la)
         lanes.append(("safe", B, _runs(b_line, cb), route.get("safeX", []), pre, lb - suf))
+    # 붉은 구간마다 적을 길이: 길 전체의 위험 구간(short.l3 · safe.l3)에 맞춰 나눈 값. {길: {구간이 시작하는 m: 적을 m}}
+    fitted = {}
+    for key, L, rr, xs, lo, hi in lanes:
+        hr = [(a, b) for a, b, lv in rr if lv == 3 and b > a]
+        fitted[key] = dict(zip((a for a, b in hr), fit([b - a for a, b in hr], route[key]["l3"])))
     body = []
     for key, L, rr, xs, lo, hi in reversed(lanes):         # 돌아가는 길을 먼저 그리고 가장 짧은 길을 그 위에
         xs = [[x[0], max(min(x[1], CROSS_MAX), 12.0 / s), x[2]] for x in xs if lo - 1 <= x[0] <= hi + 1]      # 그리는 길이: 12px 이상, 30m 이하
@@ -257,10 +276,12 @@ def paint(place, route, school_url="", place_url="", ai=0, uid="rp"):
         o.append(f'<path class="rp-tick" d="M{GUT - 6:.0f},{y:.1f}h12"/><text class="rp-tm" x="{GUT - 10:.0f}" y="{y + 4:.1f}">{k}m</text><text class="rp-ts" x="{GUT - 10:.0f}" y="{y + 18:.1f}">{steps(k):,}걸음</text>')
         k += 100
     for key, L, rr, xs, lo, hi in lanes:                    # 붉은 구간의 길이를 그 위에 적는다: 횡단보도를 피해 가장 넓은 빈 자리에
-        for a, b, lv in rr:
-            a, b = max(a, lo), min(b, hi)
+        for a0, b0, lv in rr:
+            a, b = max(a0, lo), min(b0, hi)
             if lv != 3 or b - a < 20:
                 continue
+            # 적을 길이: 갈림목에 걸려 일부만 이 길에 그려진 구간은 그려진 만큼만
+            metres = fitted[key][a0] if (a, b) == (a0, b0) else int(round(fitted[key][a0] * (b - a) / (b0 - a0)))
             cuts = sorted((max(a, at - 14), min(b, at + ln + 2)) for at, ln, sig in xs if at + ln > a and at < b)
             free, cur = [], a
             for c0, c1 in cuts:
@@ -274,7 +295,7 @@ def paint(place, route, school_url="", place_url="", ai=0, uid="rp"):
                 continue
             x, y, _ = L.at((f0 + f1) / 2)
             # 한 묶음(rp-zl): 아이가 그 글자 위에 서 있는 동안에는 흐리게 한다 (app.js 7 의 clear)
-            o.append(f'<g class="rp-zl"><text class="rp-zn" x="{x:.1f}" y="{y + 1:.1f}">{round(b - a)}m</text><text class="rp-zt" x="{x:.1f}" y="{y + 17:.1f}">위험 구간</text></g>')
+            o.append(f'<g class="rp-zl"><text class="rp-zn" x="{x:.1f}" y="{y + 1:.1f}">{metres}m</text><text class="rp-zt" x="{x:.1f}" y="{y + 17:.1f}">위험 구간</text></g>')
     o.append(f'<rect class="rp-mask" x="{CA - LANE / 2 - 20:.0f}" y="{y0 - 46:.0f}" width="{W - (CA - LANE / 2 - 20):.0f}" height="46"/>')      # 정문에서 바로 갈라지는 길이 정문 위로 삐져나오지 않게 덮는다
     # 정문: 문패와 문기둥. 학원: 건물과 간판
     gate = route["schoolName"].replace("초등학교", "초") + " 정문"
@@ -291,7 +312,7 @@ def paint(place, route, school_url="", place_url="", ai=0, uid="rp"):
     o.append("</svg>")
     # 그림을 글로: 화면을 읽어 주는 기기와, 그림을 보지 않고 HTML 을 읽는 쪽이 같은 내용을 얻게
     m1 = route["short"]
-    hot = [(round(a), round(b - a)) for a, b, lv in lanes[0][2] if lv == 3 and b - a >= 1]
+    hot = [(round(a), fitted["short"][a]) for a, b, lv in lanes[0][2] if lv == 3 and b - a >= 1]
     say = f'{route["schoolName"]} 정문에서 {name}까지. 가장 짧은 길은 {m1["len"]}m입니다. '
     if hot:
         say += "정문에서 " + ", ".join(f"{a}m 지점부터 {n}m" for a, n in hot[:4]) + ("가" if len(hot) == 1 else " 구간이") + f' 사고 위험 상위 3% 구간이고(모두 {m1["l3"]}m), '
