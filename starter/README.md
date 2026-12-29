@@ -4,6 +4,8 @@
 
 1분 영상으로 보기: [GenRank.com API, 새 주에만 다시 읽기](https://youtu.be/tsit0Uliuso) (터미널 화면은 아래 점검의 가짜 API로 실제로 돌린 출력이다).
 
+가져다 쓰다 막힌 곳이나 틀린 곳은 [Issues](https://github.com/leeminwoo1102/hakwon-gil/issues)에 한 줄 남겨 주면 고친다. 쓸모가 있었다면 저장소의 스타가 다음 사람이 이 묶음을 찾는 데 도움이 된다.
+
 | 파일 | 하는 일 |
 |---|---|
 | `genrank_weekly.py` | 질문 1건으로 측정 주(`week_start`)만 확인한다. 저장한 주와 같으면 끝내고, 새 주면 전부 다시 받아 `data/`를 바꾼다 |

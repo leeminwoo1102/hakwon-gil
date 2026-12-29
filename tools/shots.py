@@ -6,7 +6,7 @@
 
 만드는 것
   docs/mobile-1-first.jpg … mobile-9-go.jpg   390×844(배율 2) 휴대폰 화면 아홉
-  docs/phone.jpg    그 가운데 다섯을 나란히: 첫 화면, 화면을 내려 위험 구간에 들어선 때(먼저 묻는 주에는 1번을 고른 때), 돌아가는 길을 누른 때, AI 답 표와 그 아래 출처 줄, 학교 화면
+  docs/phone.jpg    그 가운데 다섯을 나란히: 첫 화면, 화면을 내려 위험 구간에 들어선 때(먼저 묻는 주에는 1번을 고른 때), 돌아가는 길을 누른 때, 데이터에서 찾은 것의 첫머리, 학교 화면
   docs/widths.jpg   폭 320·768·1280 에서 연 첫 화면 (320은 한 열, 720부터 두 열)
   docs/demo.gif     첫 화면을 실제로 쓰는 모습(390×760 을 한 장씩 찍어 이음): 화면을 내려 갈림목까지 걷고(먼저 묻는 주에는 거기서 1번을 골라 붉은 포장이 깔리고), 가장 짧은 길을 끝까지 걷고, 갈림목에서 돌아가는 길을 눌러 다시 걷는다
 
@@ -50,11 +50,8 @@ def phones(b, url):
         pg.evaluate(TO, ["#scene", (hot[0] + hot[1]) / 2, "short"]); pg.wait_for_timeout(500); save(pg, "mobile-2-walk.jpg")
         pg.click("#scene .plate[data-r=safe]"); pg.wait_for_timeout(500); save(pg, "mobile-3-detour.jpg")
     pg.click("#scene .plate[data-r=short]")
-    # AI 답 표: 표와 그것을 푸는 문단, 출처 줄이 함께 보이게. 표가 없는 주에는 발견 절의 머리부터
-    pg.evaluate("""(() => { const t = document.querySelector('#facts .tbl.said'); if (!t) { document.querySelector('#facts').scrollIntoView(); scrollBy(0, -8); return; }
-      let s = t.nextElementSibling; while (s && !s.classList.contains('src')) s = s.nextElementSibling;
-      const top = t.getBoundingClientRect().top + scrollY - 8, need = s ? s.getBoundingClientRect().bottom + scrollY - innerHeight + 16 : top;
-      scrollTo(0, Math.max(top, need)); })()""")      # 표의 끝줄(모두 …편)과 그 아래 출처 줄이 화면 안에 들어오게
+    # 데이터에서 찾은 것의 첫머리: 가장 큰 발견 한 문장, 그 아래 두 띠(건널 곳을 말한 AI 답 대 위험 구간을 지나는 길), 첫째 발견
+    pg.evaluate("(() => { const f = document.querySelector('#facts'); scrollTo(0, f.getBoundingClientRect().top + scrollY - 8); })()")
     pg.wait_for_timeout(400); save(pg, "mobile-4-facts.jpg")
     pg.goto(host + school, wait_until="load"); pg.wait_for_timeout(900)
     pg.evaluate("document.querySelector('#rows').scrollIntoView(); window.scrollBy(0,-150)"); pg.wait_for_timeout(300); save(pg, "mobile-5-school.jpg")
@@ -176,7 +173,7 @@ def main():
     m = lambda n: Image.open(DOCS / f"mobile-{n}.jpg").convert("RGB")
     asks = (DOCS / ".asks").exists() and (DOCS / ".asks").read_text() == "1"
     two = "② 1번을 고르면 붉은 포장이 깔림" if asks else "② 화면을 내려 위험 구간에"
-    sheet([(m("1-first"), "① 첫 화면 390×844" + (": 먼저 묻는다" if asks else "")), (m("2-walk"), two), (m("3-detour"), "③ 돌아가는 길을 누름"), (m("4-facts"), "④ AI 답 표와 출처 줄"), (m("5-school"), "⑤ 학교 화면")], 844, DOCS / "phone.jpg")
+    sheet([(m("1-first"), "① 첫 화면 390×844" + (": 먼저 묻는다" if asks else "")), (m("2-walk"), two), (m("3-detour"), "③ 돌아가는 길을 누름"), (m("4-facts"), "④ 데이터에서 찾은 것"), (m("5-school"), "⑤ 학교 화면")], 844, DOCS / "phone.jpg")
     sheet(wide, 600, DOCS / "widths.jpg")
 
 

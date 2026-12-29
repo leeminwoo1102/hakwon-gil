@@ -14,10 +14,11 @@
     3. ‘이 길이라면’ 절의 맨 끝이 출처 줄이다
     4. AI 답 표 바로 다음(문단 하나까지)이 출처 줄이다
     5. 옮겨 적은 AI 답 한 문장 아래에 그 질문의 /q/ 링크와 측정 주가 있다
-    6. 발견 목록 바로 다음이 출처 줄이고, 카테고리 /c/ 링크가 종목 수만큼 있다
+    6. 발견마다 그 끝이 출처 줄이다(AI 답을 센 발견은 표 아래 출처 줄과 옮겨 적은 답의 출처). 문 앞을 견준 발견에는 카테고리 /c/ 링크가 종목 수만큼 있다
+    6-1. ‘가장 적게 돌아가는 길’ 문단 바로 다음이 출처 줄이고, 그 학원의 /q/ 와 /e/ 링크가 있다 (그 주에 그런 길이 있을 때)
     7. ‘다음 측정’ 절은 숫자 문단 바로 다음이 출처 줄이다
     8. 지역 절에 /r 링크가 있는 출처 줄이 있다
-    9. 출처 줄이 위 덩어리 수만큼(모두 있는 주에는 8개) 있다
+    9. 출처 줄이 위 덩어리 수만큼(모두 있는 주에는 12개) 있다
   화면 종류마다 3장씩 (학원 /e/ · 질문 /q/ · 종목 /c/ · 지역 /r/ · 학교 /s/)과 목록·방법·자리 화면
    10. 출처 줄이 있고, 그 화면의 자료가 나온 바로 그 페이지로 간다 (학원 화면이면 그 학원의 /e/, 질문 화면이면 그 질문의 /q/ …)
   모든 화면에서 본 것
@@ -142,7 +143,7 @@ def main():
 
     # ── 첫 화면
     cap = one(lambda n: "cap" in n.cls)
-    expect = 3                                    # 발견 목록, 다음 측정, 지역: 어느 주에나 있다
+    expect = 2                                    # 다음 측정, 지역: 어느 주에나 있다 (발견은 아래에서 하나씩 센다)
     if cap is None:
         check("1. ‘이번 주 길’ 문장", True, "이번 주에는 본보기 길이 없어 문장과 그림을 그리지 않음")
     else:
@@ -172,10 +173,28 @@ def main():
             fc = (qt.find(lambda n: n.tag == "figcaption") or [None])[0]
             check("5. 옮겨 적은 AI 답 아래 그 질문의 링크와 측정 주", is_src(fc) and has(gr_paths(fc), "/q/") and label in fc.text(), fc.text()[:90] if fc else "없음")
     ol = (facts.find(lambda n: n.tag == "ol" and "facts" in n.cls) or [None])[0]
-    after = ol.next() if ol else None
-    cats = [p for p in (gr_paths(after) if after else []) if p.startswith("/c/")]
+    items = [k for k in (ol.els() if ol else []) if k.tag == "li"]
     leafs = {p.name for p in (DIST / "c").iterdir() if p.is_dir()}
-    check("6. 발견 목록 다음이 출처 줄, 카테고리 링크가 종목 수만큼", is_src(after) and {c[3:] for c in cats} == leafs and label in after.text(), f"카테고리 링크 {len(cats)}개 / 종목 {len(leafs)}개")
+    ends, cats = [], []
+    for li in items:
+        last = li.els()[-1] if li.els() else None
+        if last is not None and last.tag == "figure":                 # 옮겨 적은 AI 답: 출처는 그 아래 글(figcaption), 위 5번에서 센다
+            last = (last.find(lambda n: n.tag == "figcaption") or [None])[0]
+        else:
+            expect += 1
+        ends.append(is_src(last) and label in last.text())
+        cats += [p for p in (gr_paths(last) if last is not None else []) if p.startswith("/c/")]
+    check("6. 발견마다 끝이 출처 줄, 문 앞 발견에 카테고리 링크가 종목 수만큼", bool(items) and all(ends) and {c[3:] for c in cats} == leafs,
+          f"발견 {len(items)}개 · 끝이 출처 줄인 것 {sum(ends)}개 · 카테고리 링크 {len(cats)}개 / 종목 {len(leafs)}개")
+    case = next((n for li in items for n in li.els() if n.tag == "p" and "가장 적게 돌아가는 길" in n.text()), None)
+    if case is None:
+        check("6-1. ‘가장 적게 돌아가는 길’ 다음이 출처 줄", True, "이번 주에는 그런 길이 없어 적지 않음")
+    else:
+        nx = case.next(); to = [urllib.parse.unquote(h) for h in case.links() if "/e/" in h]
+        ps = [urllib.parse.unquote(p) for p in (gr_paths(nx) if nx is not None else [])]
+        slug = to[0].split("/e/")[1].split("/")[0] if to else ""
+        check("6-1. ‘가장 적게 돌아가는 길’ 다음이 출처 줄, 그 학원의 질문·브랜드 링크", is_src(nx) and has(ps, "/q/") and bool(slug) and any(p.startswith("/e/") for p in ps)
+              and (DIST / "e" / slug / "index.html").exists(), " ".join(p for p in ps if p[:3] in ("/q/", "/e/")) + f" · 이 사이트의 /e/{slug}/")
     why = one(lambda n: n.tag == "p" and "why" in n.cls)      # 넓은 화면에서 길 그림 옆에 보이는 문단(AI 답 가운데 건너는 곳을 말한 답 수)
     if why is not None:
         expect += 1

@@ -4,23 +4,23 @@ AI가 추천한 학원까지, 아이가 몇 걸음 돌아가면 덜 위험한지
 
 [서비스](https://leeminwoo1102.github.io/hakwon-gil/) · [시연 영상 29초](https://youtu.be/900wDhfNBiU) · [가져다 쓰기](starter/)
 
-![실제 휴대폰 화면(390×844) 다섯: 먼저 묻는 첫 화면, 1번을 고른 때, 돌아가는 길을 누른 때, AI 답 표와 출처 줄, 학교 화면](docs/phone.jpg)
+![실제 휴대폰 화면(390×844) 다섯: 먼저 묻는 첫 화면, 1번을 고른 때, 돌아가는 길을 누른 때, 찾은 것(AI 답 0.2% 대 길 64.8%), 학교 화면](docs/phone.jpg)
 
 ## 다른 점
 
 - 첫 화면이 길 하나다. 정문에서 학원까지를 길바닥 그림으로 펴고 ‘어느 길이 덜 위험할까’를 먼저 묻는다. 1번이나 2번을 누르면 붉은 포장이 깔리며 답이 나오고, 화면을 내리면 아이가 걷는다. 위험 구간에서 글판이 빨개진다.
-- 답을 걸음 수로 준다. 갈림목에서 ‘돌아가는 길’을 누르면 “스무 걸음 돌아가면 위험 구간 103m → 0m, 신호 없는 횡단보도 2번 → 0번”. 길 4,581개마다 같은 그림과 한 줄이 있다.
+- 답을 걸음 수로 준다. 갈림목에서 ‘돌아가는 길’을 누르면 “스무 걸음 돌아가면 위험 구간 103m → 0m, 신호 없는 횡단보도 2번 → 0번”.
 - AI에게 받은 답을 통째로 붙여 넣으면 그 답의 학원을 아이 학교에서 걷는 길로 다시 줄 세운다. 실제로 걸을 때는 위험 구간 30m 앞에서 휴대폰이 진동하고 “30미터 앞부터 사고 위험 구간입니다”라고 말한다. 같은 길을 GROV-3D 지도에서 따라 걷는다.
 - 그 길을 문제로 보낸다. 받는 사람은 붉은 포장이 가려진 두 길에서 먼저 고르고, 답을 본 뒤 자기 아이 학교를 넣는다(`?ask=1#s-학교`).
 
-![실제 휴대폰 화면을 찍어 이은 것: 1번을 고르면 붉은 포장이 깔리고, 화면을 내리면 아이가 걷는다](docs/demo.gif)
+![실제 휴대폰 화면을 찍어 이은 것: 고르고 끝까지 걷는다](docs/demo.gif)
 
 ## 실행 방법
 
 ```bash
-pip install -r requirements.txt && cp .env.example .env   # .env 의 GENRANK_API_KEY= 뒤에 키
+pip install -r requirements.txt && cp .env.example .env  # .env 의 GENRANK_API_KEY= 뒤에 키
 python pipeline/weekly.py
-SITE_URL=http://localhost:8000 python site/render.py && python view3d/assemble.py   # 화면 → dist/ (키 없이 됨)
+SITE_URL=http://localhost:8000 python site/render.py && python view3d/assemble.py  # 화면 → dist/ (키 없이 됨)
 python -m http.server -d dist 8000
 ```
 
@@ -34,9 +34,9 @@ python -m http.server -d dist 8000
 키는 환경 변수 `GENRANK_API_KEY`(저장소 Secret)에서만 읽는다. 응답은 `work/*.json`에 저장해 두고 쓰고, 새 주 측정이 나왔을 때만 다시 읽는다. `.github/workflows/site.yml`의 `cron: "10 1 * * *"`이 날마다 `pipeline/weekly.py`를 돌린다:
 
 ```python
-live, st = live_week(key, probe)     # 질문 1건으로 최신 측정 주 확인
+live, st = live_week(key, probe)  # 질문 1건으로 최신 측정 주 확인
 if live == have and not force:
-    sys.exit(SAME_WEEK)     # 같은 주면 다시 읽지 않음. 새 주면 175건을 다시 읽고 배포
+    sys.exit(SAME_WEEK)  # 같은 주면 다시 읽지 않음. 새 주면 175건을 다시 읽고 배포
 ```
 
 예약 실행이 실제로 남긴 기록(한국 시간):
@@ -54,18 +54,23 @@ GenRank.com에서 온 자료가 나오는 덩어리마다 바로 그 자리에 �
 {{ label }} <a href="{{ GR }}{{ path }}" rel="noopener">genrank.com/ko-kr{{ path|urldecode }}</a>
 ```
 
-첫 화면에 9곳. 화면마다 그 자료가 나온 바로 그 페이지로 가는지 `tests/source_check.py`가 본다(32가지).
+첫 화면에 12곳. 화면마다 그 자료가 나온 바로 그 페이지로 가는지 `tests/source_check.py`가 본다(33가지).
 
 ## 데이터에서 찾은 것 (2026-12-27 주 측정)
 
-- AI 여러 곳이 함께 부른 학원일수록 문 앞이 위험하다. 문 앞 75m에 사고 위험 상위 3% 칸이 있는 학원: 1곳 41.0% → 2곳 50.4% → 3곳 53.1% → 4곳 이상 59.6%, 같은 지역·종목의 학원 전체 129,176곳은 40.6% (추세 z = 4.52, 지난 주 3.78, `pipeline/facts.py`).
-- AI 6곳의 학원 추천 답 1,049편에 횡단보도·신호등·보호구역·스쿨존을 말한 답은 2편이다(지난 주 0편). 셔틀·차량은 292편, ‘동선’은 117편. 길이 안전한지를 말한 31편 중 20편이 Gemini 3.5 Flash-Lite 한 곳의 답이다 (`pipeline/said.py`).
-- 걷는 길 4,581개 중 2,970개(64.8%)가 사고 위험 상위 3% 구간을 지난다. 그 절반(1,479개)은 예순 걸음(30m, 중앙값) 돌아가면 위험 구간이 85m 줄어든다 (`pipeline/routes.py`의 `worth()`).
-- 지난 주에 불린 학원 2,299곳 중 이번 주에도 불린 곳은 1,197곳(52.1%)이다. AI마다 지난 주 이름을 다시 부른 비율: Gemini 3.5 Flash-Lite 34.7% ~ Naver AI Tab 60.2% (`pipeline/history.py`).
+**AI 답 1,049편 중 아이가 건너는 곳을 말한 답은 2편인데, 그 답이 추천한 학원까지 걷는 길은 셋 중 둘이 사고 위험 상위 3% 구간을 지난다.**
+
+1. 답 글에 횡단보도·신호등·스쿨존 같은 낱말이 나온 것은 2편(지난 주 0편), 셔틀·차량은 292편 (`pipeline/said.py`).
+2. 길 4,581개 중 2,970개(64.8%)가 지나고, 거리로는 3,378km 중 607km다.
+3. 그 절반(1,479개)은 예순 걸음(30m, 중앙값) 돌아가면 위험 구간이 85m 줄어든다. 442개는 스무 걸음 이내이고, 두 걸음에 위험 구간 109m가 0m가 되는 길도 있다(울산 강남초 → 울산 그린섬미술학원) (`pipeline/routes.py`의 `worth()`).
+4. AI 여러 곳이 함께 부른 학원일수록 문 앞이 위험하다. 문 앞 75m에 위험 상위 3% 칸이 있는 학원: 1곳 41.0% → 2곳 50.4% → 3곳 53.1% → 4곳 이상 59.6%, 같은 지역·종목의 학원 전체 129,176곳은 40.6% (추세 z = 4.52, `pipeline/facts.py`).
+5. AI 추천은 한 주에 절반 가까이 바뀐다. 지난 주에 불린 학원 2,299곳 중 이번 주에도 불린 곳은 1,197곳(52.1%), AI마다 34.7% ~ 60.2% (`pipeline/history.py`).
+
+17가지를 다시 계산해 견준 표 `docs/facts-check.md`.
 
 ## 화면 규칙
 
-스쿨존의 길바닥에서 가져왔다: 아스팔트, 흰 칠, 노란 글자, 붉은 미끄럼방지 포장. 빨강은 위험 상위 3% 구간에만 쓴다. 그라데이션, 그림자, 유리, 둥근 상자, 한쪽 색 띠 카드, 이모지는 그려진 요소 4,701개의 계산된 스타일로 세어 0이다. `site/assets/style.css`에서 옮긴 줄(선언 일부):
+스쿨존의 길바닥에서 가져왔다: 아스팔트, 흰 칠, 노란 글자, 붉은 미끄럼방지 포장. 빨강은 위험 상위 3% 구간에만 쓴다. 그라데이션, 그림자, 유리, 둥근 상자, 한쪽 색 띠 카드, 이모지는 그려진 요소 4,763개의 계산된 스타일로 세어 0이다. `site/assets/style.css`에서 옮긴 줄(선언 일부):
 
 ```css
 :root{--road:#26282c;--pave:#d4d6d8;--paint:#f4f4f0;--sign:#ffd400;--hot:#de2016;--warm:#ff8b00;--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:48px;--tap:44px}
@@ -92,14 +97,14 @@ y 764  아래에 붙은 글판 390×80과 ‘미리 걷기’ 95×44
 정적 HTML 3,689쪽. 주소마다 한 장을 만들고 제목, 설명, 공유 그림을 따로 단다. `site/render.py`(인자 줄임):
 
 ```python
-emit(f"/e/{p['slug']}/", "place.html", M.place(p, best), …)        # 브랜드(학원) 2,210쪽
-emit(f"/q/{q['slug']}/", "question.html", M.question(q, rl, len(named), f), …)   # 질문 175쪽
-emit(f"/c/{lr['leaf']}/", "category.html", M.category(lr), …)       # 카테고리(종목) 5쪽
-    title, desc, og_lines = meta     # emit() 안: page_meta.py 가 쪽마다 따로 만든 제목, 설명, 공유 그림 글
-    og = hashlib.sha1(path.encode()).hexdigest()[:12]     # 쪽마다 다른 공유 그림 /og/{og}.png
+emit(f"/e/{p['slug']}/", "place.html", M.place(p, best), …)  # 브랜드(학원) 2,210쪽
+emit(f"/q/{q['slug']}/", "question.html", M.question(q, rl, len(named), f), …)  # 질문 175쪽
+emit(f"/c/{lr['leaf']}/", "category.html", M.category(lr), …)  # 카테고리(종목) 5쪽
+  title, desc, og_lines = meta  # emit() 안: page_meta.py 가 쪽마다 따로 만든 제목, 설명, 공유 그림 글
+  og = hashlib.sha1(path.encode()).hexdigest()[:12]  # 쪽마다 다른 공유 그림 /og/{og}.png
 ```
 
-쪽마다의 실제 제목: 브랜드 `/e/칸타빌레-성인피아노학원-cheonan/` ‘칸타빌레 성인피아노학원 가는 길 - 충남 천안 음악학원’ · 질문 `/q/services-education-music--cheonan/` ‘“천안 피아노학원 추천해 줘” AI가 부른 음악학원 17곳의 가는 길’ · 카테고리 `/c/services-education-music/` ‘AI가 부른 음악학원 140곳의 문 앞 보행 위험’.
+쪽마다의 실제 제목: 브랜드 `/e/익산-굿디자인미술학원-iksan/` ‘익산 굿디자인미술학원 가는 길 - 전북 익산 미술학원’ · 질문 `/q/services-education-art--iksan/` ‘“익산 미술학원 추천해 줘” AI가 부른 미술학원 5곳의 가는 길’ · 카테고리 `/c/services-education-art/` ‘AI가 부른 미술학원 536곳의 문 앞 보행 위험’.
 
 ## 안 될 때 화면에 나오는 말
 
@@ -107,11 +112,11 @@ emit(f"/c/{lr['leaf']}/", "category.html", M.category(lr), …)       # 카테�
 
 ```js
 var NOTE = HG.NOTE = {
-  slow: '학교 목록이 평소보다 느립니다. 조금만 기다려 주세요…',   /* 느린 응답: 3.5초 뒤 */
-  none: function (q, wa) { return '“' + q + '”' + wa + ' 맞는 초등학교나 학원이 없습니다. ‘○○초’처럼 이름 앞부분만 넣어 보세요.'; },   /* 빈 결과 */
+  slow: '학교 목록이 평소보다 느립니다. 조금만 기다려 주세요…',  /* 느린 응답: 3.5초 뒤 */
+  none: function (q, wa) { return '“' + q + '”' + wa + ' 맞는 초등학교나 학원이 없습니다. ‘○○초’처럼 이름 앞부분만 넣어 보세요.'; },  /* 빈 결과 */
   …
   var slow = setTimeout(function () { box.textContent = words.slow; }, slowMs || 3500);
-    box.innerHTML = words.fail + '<button type="button" class="btn" id="' + id + '">다시 시도</button>' + (words.tail || '');
+  box.innerHTML = words.fail + '<button type="button" class="btn" id="' + id + '">다시 시도</button>' + (words.tail || '');
 ```
 
 API 오류는 모든 화면 위에(`site/templates/base.html`, 일부 줄임):

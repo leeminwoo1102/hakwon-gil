@@ -13,7 +13,7 @@ AI 답은 주마다 바뀐다(이번 주 이름의 셋 중 하나는 지난 3주
        - AI 답마다 부른 이름의 35%를 빼고, 그 질문에서 최근 4주에 불린 다른 이름을 0~3개 넣고, 네 번에 한 번은 그 질문에서 처음 보는 이름을 하나 넣는다
        - 답 25편에 1편은 빈 답으로 바꾼다
   2. 저장소를 임시 폴더에 복사해 그 응답으로 계산 6단계(pipeline/weekly.py 의 STEPS)를 그대로 돌린다
-  3. 화면을 만들고(site/render.py, view3d/assemble.py) 배포 전 점검 다섯을 돌린다: 출처 줄 · 휴대폰 화면 · 첫 화면 입력 칸 · 같이 걷기 · GROV-3D
+  3. 화면을 만들고(site/render.py, view3d/assemble.py) 배포 전 점검 여섯을 돌린다: 출처 줄 · 휴대폰 화면 · 첫 화면 입력 칸 · 같이 걷기 · GROV-3D · 찾은 것 다시 계산
   4. 이번 주와 견준 것(없어진 학교·학원 화면 수)과 결과를 docs/rehearsal-report.md 에 적는다. 하나라도 실패하면 종료 코드 1
 
 가짜 API로 주간 갱신의 순서(같은 주 · 새 주 · 일요일 · 실패 · 다시 실행)를 보는 점검은 tests/weekly_check.py 이고,
@@ -131,6 +131,9 @@ def main():
         for label, f, extra in CHECKS:
             good, _ = run([sys.executable, f"tests/{f}", "--base", "/hakwon-gil"] + extra, repo, env, f"점검 {label} `tests/{f}`", log)
             ok = ok and good
+        # 첫 화면에 적힌 ‘데이터에서 찾은 것’의 숫자를 그 주의 자료에서 다시 계산해 견준다(README는 이번 주 것이라 견주지 않는다)
+        good, _ = run([sys.executable, "tools/facts_check.py", "--no-readme"], repo, env, "점검 찾은 것 다시 계산 `tools/facts_check.py`", log)
+        ok = ok and good
     # 이번 주와 견준 것: 화면이 없어지는 학교와 학원 (다시 온 사람이 저장해 둔 주소)
     lost = {}; vs = None
     if ok:
@@ -144,7 +147,7 @@ def main():
                 "placesBefore": len(before["places"]), "placesAfter": len(after["places"]), "placesGone": len(pb - pa), "placesNew": len(pa - pb)}
     out = ["# 다음 주 예행연습", "",
            f"`python tools/rehearse_week.py` 가 {datetime.date.today()} 에 돌린 결과입니다. 저장해 둔 {old} 주 응답을 흔들어 가짜 {new} 주를 만들고, "
-           "저장소를 임시 폴더에 복사해 계산 6단계와 앞 주와의 견줌, 화면 만들기, 배포 전 점검 다섯을 진짜 코드로 끝까지 돌렸습니다. 진짜 API와 키는 쓰지 않았고, 가짜 응답은 저장소에 넣지 않습니다.", "",
+           "저장소를 임시 폴더에 복사해 계산 6단계와 앞 주와의 견줌, 화면 만들기, 배포 전 점검 여섯을 진짜 코드로 끝까지 돌렸습니다. 진짜 API와 키는 쓰지 않았고, 가짜 응답은 저장소에 넣지 않습니다.", "",
            "## 가짜 다음 주에서 바꾼 것", "",
            f"- 측정 주 {old} → {new}",
            f"- 사라진 질문 {len(gone)}개: " + ", ".join(f"`{g}`" for g in gone),

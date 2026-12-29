@@ -259,6 +259,10 @@ footer a{color:#fff}
 /* two lengths drawn to one scale: what you walk more (pavement with footprints' yellow) against the red stretch you no longer walk */
 .duo{display:grid;gap:3px;margin:0 0 var(--s2);font-size:14.5px}
 .duo i{display:block;height:26px;min-width:6px}.duo i.walk{background:var(--sign);outline:2px solid var(--ink);outline-offset:-2px;margin-bottom:8px}.duo i.hot{background:var(--hot)}
+/* red is kept for top-3% stretches only: a strip that counts AI answers (.tally) is filled with asphalt. A share as small as 0.2% still shows as one tick */
+.pv.tally i{background:var(--road);min-width:3px}
+/* the gap, two strips on one scale: how many AI answers name a place to cross, against how many walks pass a top-3% stretch */
+.gap{display:grid;gap:3px;margin:0 0 var(--s4);font-size:14.5px}.gap small{color:var(--mute)}.gap .pv{margin-bottom:var(--s2)}
 .tbl{width:100%;border-collapse:collapse;font-size:15px;margin:var(--s2) 0 var(--s3);font-variant-numeric:tabular-nums}
 .tbl caption{text-align:left;font-size:14px;color:var(--mute);padding-bottom:6px}
 .tbl th,.tbl td{text-align:left;padding:9px var(--s2) 9px 0;border-bottom:1px solid var(--rule);vertical-align:top}

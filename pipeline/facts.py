@@ -6,6 +6,7 @@
  - AI 몇 곳이 함께 불렀는지에 따라 (1곳, 2곳, 3곳, 4곳 이상) · 어느 AI가 불렀는지에 따라
    (여러 이름을 한 자리로 합친 곳을 빼고도 같은 경향인지 따로 센다: byCountOne)
  - 학교 정문에서 걷는 길: 위험 상위 3% 구간을 지나는 비율, 돌아가면 줄어드는 길이
+   걷는 거리로 본 값(km), 돌아가는 길이 스무 걸음(10m) 이내인 길, 학교로 묶어 본 값(schools), 가장 적게 돌아가는 길 하나(case)
  - 정문에서의 직선거리로 본 길(zone): AI가 부른 학원이 정문에서 얼마나 떨어져 있고, 길의 위험 상위 3% 구간이 300m 안팎 어디에 놓이는가.
    거리 구간은 GROV 연구의 학교 근접 위험 곡선(inputs/research.json)과 같은 구간을 쓴다.
 """
@@ -63,6 +64,38 @@ def zone(R, schools=None):
             "hotBeyond": round(100 * h_out / max(1.0, h_in + h_out), 1),
             "bins": [{"lo": lo, "hi": hi, "km": round(tot[k] / 1000, 1), "hotShare": round(100 * hot[k] / max(1.0, tot[k]), 1),
                       "places": round(100 * at[k] / n, 1)} for k, (lo, hi) in enumerate(ZONE_BINS)]}
+
+
+CASE_M = 100                                      # 가장 적게 돌아가는 길을 고를 때: 사라지는 위험 구간이 이만큼은 되어야 한다
+
+
+def extra(r):
+    """돌아가는 길로 더 걷는 거리(m)."""
+    return max(0, r["safe"]["len"] - r["short"]["len"])
+
+
+def case(R):
+    """가장 적게 돌아가는 길 하나(첫 화면이 ‘이 길에서 골라 보기’로 잇는다). 위험 상위 3% 구간이 CASE_M 이상 있다가 돌아가는 길에서는 0m가 되고,
+    주황 구간(상위 7%)과 신호 없는 횡단보도가 늘지 않으며, 그 길 그림이 ‘어느 길이 덜 위험할까’를 먼저 물을 수 있는(갈림목 위에 물음을 적을 자리가 있는:
+    site/roadpaint.py 의 has · room) 길 가운데 더 걷는 거리가 가장 짧은 길. 같으면 사라지는 구간이 긴 길, 그다음은 부른 AI가 많은 학원, 그다음은 이름 순.
+    of 는 앞의 두 조건(사라지는 구간, 늘지 않는 것)에 맞는 길의 수. 없으면 None."""
+    sys.path.insert(0, str(ROOT / "site"))
+    import roadpaint
+    rows = []
+    for p in R["places"]:
+        ais = len({m for v in p["venues"] for m in v["models"]})
+        for r in p["routes"]:
+            a, b = r["short"], r.get("safe")
+            if r.get("gain") != 1 or r.get("round") or a["l3"] < CASE_M or b["l3"] != 0 or b["l2"] > a["l2"] or b["unsig"] > a["unsig"]:
+                continue
+            rows.append(((extra(r), -a["l3"], -ais, p["key"], r["school"]), p, r, ais))
+    for _, p, r, ais in sorted(rows, key=lambda t: t[0]):
+        road = roadpaint.paint(dict(p, name=p["venues"][0]["name"]), r)
+        if road["has"] and road["room"] and road["v"]["kind"] == "detour":
+            a, b = r["short"], r["safe"]
+            return {"place": p["key"], "school": r["school"], "schoolName": r["schoolName"], "ais": ais, "of": len(rows),
+                    "len": a["len"], "safeLen": b["len"], "extra": extra(r), "l3": a["l3"], "l2": [a["l2"], b["l2"]], "unsig": [a["unsig"], b["unsig"]]}
+    return None
 
 
 def door_levels(cells, x, y):
@@ -143,6 +176,21 @@ def main():
              cutHotMedian=int(np.median([r["short"]["l3"] - r["safe"]["l3"] for r in cut])) if cut else 0,
              cutHotZero=len(zero), cutHotZeroExtraMedian=int(np.median([max(0, r["safe"]["len"] - r["short"]["len"]) for r in zero])) if zero else 0,
              lessUnsig=sum(1 for r in walks if r.get("gain") == 2), lessWarm=sum(1 for r in walks if r.get("gain") == 3))
+    # 걷는 거리로: 가장 짧은 길을 모두 더한 길이와 그 가운데 위험 상위 3% 구간. 돌아가는 길을 모두 걸으면 더 걷는 거리와 줄어드는 구간
+    w.update(km=round(sum(r["short"]["len"] for r in walks) / 1000, 1), hotKm=round(sum(r["short"]["l3"] for r in walks) / 1000, 1),
+             cutHotExtraKm=round(sum(extra(r) for r in cut) / 1000, 1), cutHotKm=round(sum(r["short"]["l3"] - r["safe"]["l3"] for r in cut) / 1000, 1),
+             # 돌아가는 길이 얼마나 가까운가: 스무 걸음(10m) 이내로 더 걷는 길, 그 가운데 위험 구간이 아예 없어지는 길
+             cutHotIn10=sum(1 for r in cut if extra(r) <= 10), cutHotIn10Zero=sum(1 for r in zero if extra(r) <= 10))
+    # 학교로 묶어: AI가 부른 학원 어디로 가든 가장 짧은 길이 위험 구간을 지나는 학교, 권하는 돌아가는 길로 가도 그런 학교 (학원이 3곳 이상인 학교만 따로)
+    by_school = collections.defaultdict(list)
+    for r in walks:
+        by_school[r["school"]].append(r)
+    left = lambda r: r["safe"]["l3"] if r.get("gain") == 1 else r["short"]["l3"]
+    many = [v for v in by_school.values() if len(v) >= 3]
+    sch = {"n": len(by_school), "allHot": sum(1 for v in by_school.values() if all(r["short"]["l3"] > 0 for r in v)),
+           "allHotEvenSafe": sum(1 for v in by_school.values() if all(left(r) > 0 for r in v)),
+           "n3": len(many), "allHot3": sum(1 for v in many if all(r["short"]["l3"] > 0 for r in v)),
+           "allHotEvenSafe3": sum(1 for v in many if all(left(r) > 0 for r in v))}
     a = agg["all"]
     p1, n1, p2, n2 = a["top3"] / max(1, a["located"]), a["located"], a["baseTop3"] / max(1, a["base"]), a["base"]
     pp = (a["top3"] + a["baseTop3"]) / max(1, n1 + n2)
@@ -184,7 +232,7 @@ def main():
     churn = {"pairs": len(pairs), "every": sum(1 for k in pairs if k == 4), "onlyNow": sum(1 for k in pairs if k == 1)}
     ZS = {}
     out = {"week": snap["week"], "z": round(z, 2), "gaps": gaps, "byCount": by_count, "byModel": by_model, "countTrendZ": trend(by_count),
-           "byCountOne": by_count_one, "countTrendZOne": trend(by_count_one), "merged": sum(1 for p in R["places"] if len(p["venues"]) > 1), "churn": churn, "perQuestion": per_q, "groups": {k: dict(v) for k, v in agg.items()}, "walks": w, "zone": zone(R, ZS), "zoneSchools": {k: [int(round(x)) for x in v] for k, v in ZS.items()},
+           "byCountOne": by_count_one, "countTrendZOne": trend(by_count_one), "merged": sum(1 for p in R["places"] if len(p["venues"]) > 1), "churn": churn, "perQuestion": per_q, "groups": {k: dict(v) for k, v in agg.items()}, "walks": w, "schools": sch, "case": case(R), "zone": zone(R, ZS), "zoneSchools": {k: [int(round(x)) for x in v] for k, v in ZS.items()},
            "places": len(R["places"]), "placesWithSchool": sum(1 for p in R["places"] if p["routes"])}
     json.dump(out, open(ROOT / "work/facts.json", "w", encoding="utf-8"), ensure_ascii=False)
     a = agg["all"]

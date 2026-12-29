@@ -292,7 +292,21 @@ def main():
             # named·locatedNames 는 이름 수(부른 이름의 몇 %에 위치를 붙였나), located 는 곳 수(한 질문에서 여러 이름으로 불린 같은 곳은 한 번)
             "named": A["named"], "located": A["located"], "locatedNames": A.get("locatedNames", A["located"]), "locatedPct": pct(A.get("locatedNames", A["located"]), A["named"]),
             "top3": pct(A["top3"], A["located"]), "baseTop3": pct(A["baseTop3"], A["base"]), "base": A["base"],
-            "schools": len(schools), "places": len(places)}
+            "schools": len(schools), "places": len(places),
+            # 걷는 거리로 본 값(km), 돌아가는 길이 스무 걸음(10m) 이내인 길 (pipeline/facts.py)
+            "km": W.get("km"), "hotKm": W.get("hotKm"), "hotKmPct": pct(W["hotKm"], W["km"]) if W.get("km") else None, "cutIn10": W.get("cutHotIn10", 0),
+            "cutIn10Zero": W.get("cutHotIn10Zero", 0), "cutExtraKm": W.get("cutHotExtraKm"), "cutKm": W.get("cutHotKm")}
+    # 학교로 묶은 값: AI가 부른 학원 세 곳 이상이 걸어갈 거리에 있는 학교 가운데, 어느 학원으로 가든 가장 짧은 길이 위험 구간을 지나는 학교
+    sch = F.get("schools")
+    if sch:
+        sch = dict(sch, allHotPct=pct(sch["allHot"], sch["n"]), allHot3Pct=pct(sch["allHot3"], sch["n3"]), allHotEvenSafe3Pct=pct(sch["allHotEvenSafe3"], sch["n3"]))
+    # 가장 적게 돌아가는 길 하나(pipeline/facts.py 의 case): 그 학원 화면의 그 학교 길로 잇는다. 길 그림이 두 길을 따로 그린 것일 때만
+    case = F.get("case")
+    if case:
+        cp = by_key.get(case["place"]); cr = next((r for r in cp["routes"] if r["school"] == case["school"]), None) if cp else None
+        case = dict(case, name=cp["name"], url=cp["url"], regionLabel=cp["regionLabel"], q=cp["qs"][0], steps=roadpaint.steps_ko(case["extra"]),
+                    line=cr["road"]["v"]["line"]) if cr and cr["road"]["has"] else None
+    env.globals.update(sch=sch, case=case)
     leaf_rows = []
     for lf in LEAVES:
         g = F["groups"].get("leaf:" + lf)

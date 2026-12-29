@@ -25,7 +25,7 @@
   </form>
   {{ film('side') }}
   {# 넓은 화면에서만: 길 그림 옆 빈 자리에, 이 서비스가 있는 까닭 한 문단(좁은 화면에서는 그림 아래 ‘이번 주 AI가 추천한 학원까지’에 같은 말이 표와 함께 있다) #}
-  {% if said %}<p class="why">AI에게 학원을 물으면 이름은 나와도 건너는 길은 나오지 않습니다. 이번 주 AI {{ nModels }}곳의 학원 추천 답 {{ '{:,}'.format(said.answers) }}편 가운데 횡단보도·신호등·보호구역을 말한 답은 {% if said.all.spot == 0 %}<b>0편</b>입니다{% else %}<b>{{ said.all.spot }}편</b>뿐입니다{% endif %}. <a href="#facts">AI별 표 보기</a> <span class="src">출처: <a href="{{ GR }}/r" rel="noopener">GenRank.com 지역&nbsp;질문 {{ nQuestions }}개의 AI&nbsp;답</a> · <span class="nb">{{ weekLabel }} 측정</span></span></p>{% endif %}
+  {% if said %}<p class="why">AI에게 학원을 물으면 이름은 나와도 건너는 길은 나오지 않습니다. 이번 주 AI {{ nModels }}곳의 학원 추천 답 {{ '{:,}'.format(said.answers) }}편 가운데 횡단보도·신호등·보호구역을 말한 답은 {% if said.all.spot == 0 %}<b>0편</b>입니다{% else %}<b>{{ said.all.spot }}편</b>뿐입니다{% endif %}.{% if head.through >= 50 %} 그 답이 추천한 학원까지 걷는 길은 <span class="nb">{% if 62 <= head.through <= 71 %}셋 중 둘이{% else %}절반 넘게{% endif %}</span>(<b>{{ head.through }}%</b>) 사고 위험 상위 3% 구간을 지납니다.{% endif %} <a href="#facts">이번 주에 찾은 것 보기</a> <span class="src">출처: <a href="{{ GR }}/r" rel="noopener">GenRank.com 지역&nbsp;질문 {{ nQuestions }}개의 AI&nbsp;답</a> · <span class="nb">{{ weekLabel }} 측정</span></span></p>{% endif %}
   </div>
   {% if exr %}
   {# 이번 주 길: 매주 데이터에서 다시 고른다(render.py). 그림과 아이를 걷게 하는 값(data-road)을 HTML 에 함께 넣어, 따로 받는 것 없이 움직인다 #}
@@ -52,21 +52,37 @@
 {% endif %}
 
 <section id="facts">
-  <h2>이번 주 AI가 추천한 학원까지, 길 {{ '{:,}'.format(head.walks) }}개를 걸어 보았습니다</h2>
-  {% if said %}{% set A = said.all %}{% set sq = said.quotes[0] if said.quotes else none %}
-  <p class="lede">AI {{ nModels }}곳이 학원 추천 질문 {{ said.questions }}개에 내놓은 답 {{ '{:,}'.format(said.answers) }}편에 {% if A.spot == 0 %}<span class="nb">‘횡단보도’도</span> <span class="nb">‘신호등’도</span> 한 번 나오지 않습니다{% else %}길에서 건너는 곳을 말한 답은 {{ A.spot }}편뿐입니다{% endif %}. 그래서 그 답에 나온 학원마다, 걸어갈 거리의 초등학교 정문에서 걷는 길을 모두 계산했습니다.</p>
-  {# 그 근거: AI마다 센 표. 표 바로 아래에 이 답들이 나온 GenRank.com 페이지 #}
-  {{ m.saidtable() }}
-  <p>학원 차가 다닌다는 말({{ A.car }}편)과 동선을 살피라는 당부({{ A.route }}편)가 대부분입니다. 길이 안전한지를 말한 답은 {{ A.safe }}편{% if said.top %}이고, 그중 {{ said.top.safe }}편이 {{ said.top.name }} 한 곳의 답입니다{% else %}입니다{% endif %}.{% if said.none %} {{ said.none|join(', ') }}의 답에는 한 편도 없습니다.{% endif %}</p>
-  <p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ m.u('/r', '지역 질문 ' ~ said.questions ~ '개의 AI 답, 지역 목록') }} · 낱말을 센 값은 이 사이트의 계산 · <a href="{{ base }}/about/#said">센 낱말과 규칙</a></p>
-  {% if sq %}{{ m.saidquote(sq) }}{% endif %}
+  {# 이번 주 데이터에서 찾은 것. 맨 위가 가장 큰 것 하나: AI 답에는 건너는 곳이 (거의) 없는데, 그 답이 추천한 학원까지의 길은 절반 넘게 위험 구간을 지난다.
+     이 말은 그 주의 숫자가 그럴 때만 쓴다(건너는 곳을 말한 답이 100편에 1편이 안 되고, 위험 구간을 지나는 길이 절반 이상). 아니면 걸어 본 길의 수만 적는다.
+     그 아래는 근거와 나머지 발견을 차례로: 숫자마다 길바닥 그림과 같은 색의 띠(보도 위의 붉은 포장이 그 비율), 덩어리마다 바로 아래에 출처 줄 #}
+  {% set A = said.all if said else none %}
+  {% set many = '셋 중 둘은' if 62 <= head.through <= 71 else '절반 넘게' if head.through >= 50 else head.through ~ '%가' %}
+  {% set gapOn = said and A.spot * 100 < said.answers and head.through >= 50 %}
+  {% if gapOn %}<h2>AI는 아이가 건너는 곳을 {% if A.spot %}거의 {% endif %}말하지 않는데, <span class="nb">길 {{ many }}</span> 위험 구간을 지납니다</h2>
+  <div class="gap">
+    <span>건너는 곳을 말한 AI 답 <b>{{ A.spot }}편</b> <small>{{ '{:,}'.format(said.answers) }}편 가운데</small></span>
+    <p class="pv tally" role="img" aria-label="AI 답 {{ '{:,}'.format(said.answers) }}편 가운데 {{ A.spot }}편">{% if A.spot %}<i style="width:{{ '%.2f'|format(100 * A.spot / said.answers) }}%"></i>{% endif %}<b>{{ '%.1f'|format(100 * A.spot / said.answers) }}%</b></p>
+    <span>위험 구간을 지나는 길 <b>{{ '{:,}'.format(head.throughN) }}개</b> <small>{{ '{:,}'.format(head.walks) }}개 가운데</small></span>
+    <p class="pv" role="img" aria-label="길 {{ '{:,}'.format(head.walks) }}개 가운데 {{ '{:,}'.format(head.throughN) }}개"><i style="width:{{ head.through }}%"></i><b>{{ head.through }}%</b></p>
+  </div>
+  <p class="lede">AI {{ nModels }}곳이 학원 추천 질문 {{ said.questions }}개에 내놓은 답을 읽고, 그 답에 나온 학원마다 걸어갈 거리의 초등학교 정문에서 걷는 길 {{ '{:,}'.format(head.walks) }}개를 모두 계산했습니다. 이번 주에 찾은 것을 차례로 적습니다.</p>
+  {% else %}<h2>이번 주 AI가 추천한 학원까지, 길 {{ '{:,}'.format(head.walks) }}개를 걸어 보았습니다</h2>
+  {% if said %}<p class="lede">AI {{ nModels }}곳이 학원 추천 질문 {{ said.questions }}개에 내놓은 답을 읽고, 그 답에 나온 학원마다 걸어갈 거리의 초등학교 정문에서 걷는 길을 모두 계산했습니다.</p>{% endif %}
   {% endif %}
-  {# 발견 셋. 숫자마다 길바닥 그림과 같은 색의 띠를 둔다: 보도(회색) 위의 붉은 포장이 그 비율이다 #}
   <ol class="facts">
+    {% if said %}{% set sq = said.quotes[0] if said.quotes else none %}<li>
+      <h3>AI 답에는 학원 차가 {{ A.car }}편, 건너는 곳이 {{ A.spot }}편 나옵니다</h3>
+      <p>답 {{ '{:,}'.format(said.answers) }}편의 글에서 낱말을 세었습니다. ‘건너는 곳’은 {{ said.words.spot }} 가운데 한 낱말이라도 나온 답을 센 것입니다. 학원 차가 다닌다는 말({{ A.car }}편)과 동선을 살피라는 당부({{ A.route }}편)가 대부분입니다. 길이 안전한지를 말한 답은 {{ A.safe }}편{% if said.top %}이고, 그중 {{ said.top.safe }}편이 {{ said.top.name }} 한 곳의 답입니다{% else %}입니다{% endif %}.{% if said.none %} {{ said.none|join(', ') }}의 답에는 한 편도 없습니다.{% endif %}</p>
+      {# 그 근거: AI마다 센 표. 표 바로 아래에 이 답들이 나온 GenRank.com 페이지 #}
+      {{ m.saidtable() }}
+      <p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ m.u('/r', '지역 질문 ' ~ said.questions ~ '개의 AI 답, 지역 목록') }} · 낱말을 센 값은 이 사이트의 계산 · <a href="{{ base }}/about/#said">센 낱말과 규칙</a></p>
+      {% if sq %}{{ m.saidquote(sq) }}{% endif %}
+    </li>{% endif %}
     <li>
-      <h3>길 {% if 62 <= head.through <= 71 %}셋 중 둘은{% elif head.through >= 50 %}절반 넘게{% else %}{{ head.through }}%가{% endif %} 위험 구간을 지납니다</h3>
+      <h3>길 {{ many }} 위험 구간을 지납니다</h3>
       <p class="pv" role="img" aria-label="길 {{ '{:,}'.format(head.walks) }}개 가운데 {{ '{:,}'.format(head.throughN) }}개"><i style="width:{{ head.through }}%"></i><b>{{ head.through }}%</b></p>
-      <p>정문에서 학원까지 가장 짧은 길 {{ '{:,}'.format(head.walks) }}개 가운데 {{ '{:,}'.format(head.throughN) }}개가 사고 위험 상위 3% 구간을 지납니다. 신호 없는 횡단보도를 건너는 길은 {{ head.unsig }}%입니다.</p>
+      <p>정문에서 학원까지 가장 짧은 길 {{ '{:,}'.format(head.walks) }}개 가운데 {{ '{:,}'.format(head.throughN) }}개가 사고 위험 상위 3% 구간을 지납니다.{% if head.km %} 걷는 거리로는 {{ '{:,}'.format(head.km|round|int) }}km 가운데 {{ '{:,}'.format(head.hotKm|round|int) }}km({{ head.hotKmPct }}%)입니다.{% endif %} 신호 없는 횡단보도를 건너는 길은 {{ head.unsig }}%입니다.{% if sch and sch.n3 %} 학교로 묶으면, AI가 추천한 학원 세 곳 이상이 걸어갈 거리에 있는 초등학교 {{ '{:,}'.format(sch.n3) }}곳 가운데 {{ '{:,}'.format(sch.allHot3) }}곳({{ sch.allHot3Pct }}%)은 어느 학원으로 가든 가장 짧은 길이 위험 구간을 지납니다.{% endif %}</p>
+      {{ m.src(m.u('/r', '지역 질문 ' ~ nQuestions ~ '개의 AI 답, 지역 목록') ~ ' · 길과 위험 등급은 이 사이트의 계산') }}
     </li>
     {% if head.cutN %}<li>
       <h3>그 가운데 {% if 45 <= head.cutShare <= 55 %}절반은{% else %}{{ head.cutShare }}%는{% endif %}, {{ cutSteps }} 돌아가면 위험 구간이 {{ head.cutM }}m 줄어듭니다</h3>
@@ -74,16 +90,26 @@
         <span>더 걷는 길 <b>{{ head.cutExtra }}m</b></span><i class="walk" style="width:{{ '%.1f'|format(100 * head.cutExtra / [head.cutExtra, head.cutM]|max) }}%"></i>
         <span>줄어드는 위험 구간 <b>{{ head.cutM }}m</b></span><i class="hot" style="width:{{ '%.1f'|format(100 * head.cutM / [head.cutExtra, head.cutM]|max) }}%"></i>
       </p>
-      <p>위험 구간을 지나는 길 {{ '{:,}'.format(head.throughN) }}개 가운데 {{ '{:,}'.format(head.cutN) }}개({{ head.cutShare }}%)에는 돌아가는 길이 있습니다. 위험 구간이 10m 넘게 줄거나 없어지고, 신호 없는 횡단보도는 늘지 않는 길입니다. 더 걷는 거리와 줄어드는 위험 구간은 중앙값이고, {{ '{:,}'.format(head.cutZero) }}개는 위험 구간이 아예 없어집니다.</p>
+      <p>위험 구간을 지나는 길 {{ '{:,}'.format(head.throughN) }}개 가운데 {{ '{:,}'.format(head.cutN) }}개({{ head.cutShare }}%)에는 돌아가는 길이 있습니다. 위험 구간이 10m 이상 줄거나 없어지고, 신호 없는 횡단보도는 늘지 않는 길입니다. 더 걷는 거리와 줄어드는 위험 구간은 중앙값이고, {{ '{:,}'.format(head.cutZero) }}개는 위험 구간이 아예 없어집니다.{% if head.cutIn10 %} {{ '{:,}'.format(head.cutIn10) }}개는 더 걷는 거리가 스무 걸음(10m) 이내입니다.{% endif %}</p>
+      {% if case %}<p>위험 구간이 100m 이상 사라지는 길 {{ case.of }}개 가운데 <b>가장 적게 돌아가는 길</b>은 {{ case.regionLabel }} {{ case.schoolName }} 정문에서 AI {{ case.ais }}곳이 부른 <a href="{{ case.url }}#s-{{ case.school }}">{{ case.name }}</a>까지입니다. {% if case.extra >= 1 %}{{ case.steps }}({{ case.extra }}m) 돌아가면{% else %}걷는 거리는 {{ case.len }}m로 같은데 길만 바꾸면{% endif %} 위험 구간 {{ case.l3 }}m가 0m가 됩니다. <a href="{{ case.url }}#s-{{ case.school }}">이 길 걸어 보기</a></p>
+      {{ m.src(m.u('/r', '지역 질문 ' ~ nQuestions ~ '개의 AI 답, 지역 목록') ~ ' · ' ~ m.u('/q/' ~ case.q.slug, '질문 페이지') ~ ' · ' ~ m.u('/e/' ~ uq(case.q.eslug), '브랜드 페이지') ~ ' · 길과 위험 구간은 이 사이트의 계산 · ' ~ ('<a href="' ~ base ~ '/about/#facts">고른 규칙</a>')|safe) }}
+      {% else %}{{ m.src(m.u('/r', '지역 질문 ' ~ nQuestions ~ '개의 AI 답, 지역 목록') ~ ' · 길과 위험 구간은 이 사이트의 계산') }}{% endif %}
     </li>{% endif %}
     <li>
       <h3>{% if ct.dir > 0 %}AI 여럿이 함께 추천한 학원일수록 문 앞이 위험합니다{% elif ct.dir < 0 %}AI 여럿이 함께 추천한 학원일수록 문 앞이 덜 위험합니다{% else %}함께 추천한 AI 수와 문 앞 위험 사이에 뚜렷한 경향은 없습니다{% endif %}</h3>
       <ul class="pvs">{% for c in byCount %}<li><span>AI {{ c.ais }}곳{% if loop.last and byCount|length > 1 %} 이상{% endif %} <small>{{ '{:,}'.format(c.n) }}곳</small></span> <p class="pv" role="img" aria-label="{{ c.share }}%"><i style="width:{{ c.share }}%"></i><b>{{ c.share }}%</b></p></li> {% endfor %}{% if head.base %}<li class="ref"><span>학원 전체 <small>{{ '{:,}'.format(head.base) }}곳</small></span> <p class="pv" role="img" aria-label="{{ head.baseTop3 }}%"><i style="width:{{ head.baseTop3 }}%"></i><b>{{ head.baseTop3 }}%</b></p></li>{% endif %}</ul>
       <p>문 앞 75m 안에 사고 위험 상위 3% 칸이 있는 학원의 비율입니다. 이번 주 함께 부른 AI 수로 나눴고, ‘학원 전체’는 같은 지역·종목의 모든 학원입니다.{% if ct.dir %} {% if ct.mono %}함께 부른 AI가 한 곳 늘 때마다 비율이 {% if ct.dir > 0 %}올라갑니다{% else %}내려갑니다{% endif %}{% else %}함께 부른 AI가 많을수록 비율이 {% if ct.dir > 0 %}높아지는{% else %}낮아지는{% endif %} 경향입니다{% endif %}(추세 검정 z = {{ trendZ }}).{% endif %}{% if ct.dir > 0 %} 널리 알려진 학원은 사람과 차가 몰리는 큰길가에 있기 때문으로 보입니다.{% endif %} AI가 부른 횟수는 학원의 품질 순위가 아닙니다.</p>
+      <p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ m.u('/r', '지역 질문 ' ~ nQuestions ~ '개의 AI 답, 지역 목록') }} · 카테고리 페이지 {% for r in leafRows %}{% if loop.first %}{{ m.u('/c/' ~ r.leaf, r.ko) }}{% else %} · <a href="{{ GR }}/c/{{ r.leaf }}" rel="noopener">{{ r.ko }}</a>{% endif %}{% endfor %} · 길, 등급, 비율은 이 사이트의 계산</p>
     </li>
+    {% if vs %}<li>
+      {% set gone = 100 - vs.keptPct %}<h3>AI가 추천하는 학원은 한 주에 {% if 45 <= gone < 50 %}절반 가까이{% elif 50 <= gone <= 65 %}절반 넘게{% else %}{{ '%.1f'|format(gone) }}%가{% endif %} 바뀝니다</h3>
+      <p class="fine">AI마다 지난 주 답에 넣은 이름을 이번 주에도 넣은 비율</p>
+      <ul class="pvs">{% for x in vs.byModel %}<li><span>{{ x.name }}</span> <p class="pv tally" role="img" aria-label="{{ x.pct }}%"><i style="width:{{ x.pct }}%"></i><b>{{ x.pct }}%</b></p></li> {% endfor %}</ul>
+      <p>지난 주({{ vs.short }} 측정)에 AI가 부른 학원 {{ '{:,}'.format(vs.places.prev) }}곳 가운데 이번 주에도 불린 곳은 {{ '{:,}'.format(vs.places.kept) }}곳({{ vs.keptPct }}%)이고, {{ '{:,}'.format(vs.places.gone) }}곳({{ '%.1f'|format(gone) }}%)은 이번 주에 불리지 않았습니다. 위의 띠는 같은 질문에서 같은 이름을 센 것입니다. 그래서 이 화면의 길과 숫자는 측정 주마다 다시 계산합니다.</p>
+      {{ m.src(m.u('/r', '지역 질문 ' ~ nQuestions ~ '개의 AI 답, 지역 목록') ~ ' · 지난 주(' ~ vs.short ~ ' 측정)와 견준 수는 이 사이트의 계산') }}
+    </li>{% endif %}
   </ol>
-  <p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ m.u('/r', '지역 질문 ' ~ nQuestions ~ '개의 AI 답, 지역 목록') }} · 카테고리 페이지 {% for r in leafRows %}{% if loop.first %}{{ m.u('/c/' ~ r.leaf, r.ko) }}{% else %} · <a href="{{ GR }}/c/{{ r.leaf }}" rel="noopener">{{ r.ko }}</a>{% endif %}{% endfor %} · 길, 등급, 비율은 이 사이트의 계산</p>
-  <p><a href="{{ base }}/about/#facts">표 전체와 센 방법</a> · <a href="{{ base }}/about/#said">AI가 가는 길을 말한 방식</a> · <a href="{{ base }}/spots/">길이 가장 많이 겹치는 위험한 자리 30곳</a></p>
+  <p><a href="{{ base }}/about/#facts">표 전체와 센 방법</a> · <a href="{{ base }}/about/#said">AI가 가는 길을 말한 방식</a>{% if vs %} · <a href="{{ base }}/about/#weeks">지난 주와 견준 표</a>{% endif %} · <a href="{{ base }}/spots/">길이 가장 많이 겹치는 위험한 자리 30곳</a></p>
 </section>
 
 <section id="again">
