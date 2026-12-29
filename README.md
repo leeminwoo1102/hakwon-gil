@@ -8,20 +8,17 @@ AI가 추천한 학원까지, 아이가 몇 걸음 돌아가면 덜 위험한지
 
 ## 다른 점
 
-- 첫 화면이 길 하나다. 정문에서 학원까지를 길바닥 그림으로 펴고 ‘어느 길이 덜 위험할까’를 먼저 묻는다. 1번이나 2번을 누르면 붉은 포장이 깔리며 답이 나오고, 화면을 내리면 아이가 걷는다. 위험 구간에서 글판이 빨개진다.
+- 첫 화면이 길 하나다. 정문에서 학원까지를 길바닥 그림으로 펴고 어느 길이 덜 위험한지 먼저 묻는다. 화면을 내리면 아이가 걷는다. 위험 구간에서 글판이 빨개진다.
 - 답을 걸음 수로 준다. 갈림목에서 ‘돌아가는 길’을 누르면 “스무 걸음 돌아가면 위험 구간 103m → 0m, 신호 없는 횡단보도 2번 → 0번”. 길 4,581개마다 같은 그림과 한 줄이 있다.
 - AI에게 받은 답을 통째로 붙여 넣으면 그 답의 학원을 아이 학교에서 걷는 길로 다시 줄 세운다. 실제로 걸을 때는 위험 구간 30m 앞에서 휴대폰이 진동하고 “30미터 앞부터 사고 위험 구간입니다”라고 말한다. 같은 길을 GROV-3D 지도에서 따라 걷는다.
-- 그 길을 문제로 보낸다. 받는 사람은 붉은 포장이 가려진 두 길에서 먼저 고르고, 답을 본 뒤 자기 아이 학교를 넣는다(`?ask=1#s-학교`).
-
-![실제 휴대폰 화면을 찍어 이은 것: 1번을 고르면 붉은 포장이 깔리고, 화면을 내리면 아이가 걷는다](docs/demo.gif)
 
 ## 실행 방법
 
 ```bash
 pip install -r requirements.txt && cp .env.example .env   # .env 의 GENRANK_API_KEY= 뒤에 키
-python pipeline/weekly.py
+python pipeline/weekly.py    # 새 주면 API를 읽고 계산해 work/*.json 에 저장
 SITE_URL=http://localhost:8000 python site/render.py && python view3d/assemble.py   # 화면 → dist/ (키 없이 됨)
-python -m http.server -d dist 8000
+python -m http.server -d dist 8000    # localhost:8000 에서 연다
 ```
 
 ## 쓴 GenRank.com API 경로
@@ -31,7 +28,7 @@ python -m http.server -d dist 8000
 | `GET /api/v2/regions?language=ko` | 지역 56곳과 물은 말 175개의 목록 (`/r/`, `/q/`) |
 | `GET /api/v2/questions/{leaf}--{region}/results?language=ko` | 학원 이름과 ‘AI 6곳 중 N곳이 부름’(`entities`), ‘4주 중 N주’(`cells_4w`), 답 글에서 센 낱말(`response_text`), 자료 옆 측정 주(`week_start`) |
 
-키는 환경 변수 `GENRANK_API_KEY`(저장소 Secret)에서만 읽는다. 응답은 `work/*.json`에 저장해 두고 쓰고, 새 주 측정이 나왔을 때만 다시 읽는다. `.github/workflows/site.yml`의 `cron: "10 1 * * *"`이 날마다 `pipeline/weekly.py`를 돌린다:
+읽는 곳은 `pipeline/fetch_genrank.py` 하나다. 키는 환경 변수 `GENRANK_API_KEY`(저장소 Secret)에서만 읽는다. 응답은 `work/*.json`에 저장해 두고 쓰고, 새 주 측정이 나왔을 때만 다시 읽는다. `.github/workflows/site.yml`의 `cron: "10 1 * * *"`이 날마다 `pipeline/weekly.py`를 돌린다:
 
 ```python
 live, st = live_week(key, probe)     # 질문 1건으로 최신 측정 주 확인
@@ -42,6 +39,7 @@ if live == have and not force:
 예약 실행이 실제로 남긴 기록(한국 시간):
 
 ```
+12월 27일 16:04  stored week 2026-12-20 · live week 2026-12-27 → new week, but it is Sunday (100 calls a day) — reading tomorrow
 12월 28일 16:58  stored week 2026-12-20 · live week 2026-12-27 → week 2026-12-27 stored in work/
 ```
 
@@ -70,22 +68,21 @@ GenRank.com에서 온 자료가 나오는 덩어리마다 바로 그 자리에 �
 ```css
 :root{--road:#26282c;--pave:#d4d6d8;--paint:#f4f4f0;--sign:#ffd400;--hot:#de2016;--warm:#ff8b00;--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:48px;--tap:44px}
 body{font:400 17px/1.7 "Gothic A1","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;word-break:keep-all}
-@media (min-width:720px){.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px)}}
+@media (min-width:720px){.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px)}.lead{position:sticky;top:var(--s5)}}
 ```
 
 390×844 휴대폰에 띄워 잰 첫 화면(맨 위 그림 ①, `tests/mobile_check.py`, y는 위에서 px):
 
 ```
-y   0  노란 머리띠 60px
 y  76  한 줄 설명 22px·900
 y 189  학교 입력 칸 240×52, 그 옆 ‘내 위치’ 81×52
-y 377  길 그림 358×1082: 길바닥 글자 34px·900(y 381), 번호 표지 1·2 84×46(y 682), 고르면 깔리는 첫 붉은 구간(y 741)
+y 377  길 그림 358×1082: 길바닥 글자 34px·900(y 381), 번호 표지 84×46 둘(y 682), 첫 붉은 구간(y 741)
 y 764  아래에 붙은 글판 390×80과 ‘미리 걷기’ 95×44
 ```
 
 ![폭 320, 768, 1280에서 연 첫 화면: 320은 한 열, 768과 1280은 두 열](docs/widths.jpg)
 
-390·360·320px 화면 24개에서 가로 넘침 0, 누르는 곳 44px 이상, Lighthouse 휴대폰 성능 98~99·접근성 100. 어기면 배포하지 않는다(`docs/mobile-report.md`). 그림은 모두 완성된 화면을 `tools/shots.py`가 진짜 브라우저에 띄워 찍은 것이다(휴대폰 화면 아홉 장은 `docs/mobile-*.jpg`).
+720px부터 두 열이다. 390·360·320px 화면 24개에서 가로 넘침 0, 누르는 곳 44px 이상, Lighthouse 휴대폰 성능 98~99·접근성 100. 어기면 배포하지 않는다(`docs/mobile-report.md`).
 
 ## 주소
 
@@ -99,7 +96,7 @@ emit(f"/c/{lr['leaf']}/", "category.html", M.category(lr), …)       # 카테�
     og = hashlib.sha1(path.encode()).hexdigest()[:12]     # 쪽마다 다른 공유 그림 /og/{og}.png
 ```
 
-쪽마다의 실제 제목: 브랜드 `/e/칸타빌레-성인피아노학원-cheonan/` ‘칸타빌레 성인피아노학원 가는 길 - 충남 천안 음악학원’ · 질문 `/q/services-education-music--cheonan/` ‘“천안 피아노학원 추천해 줘” AI가 부른 음악학원 17곳의 가는 길’ · 카테고리 `/c/services-education-music/` ‘AI가 부른 음악학원 140곳의 문 앞 보행 위험’.
+쪽마다의 실제 제목: 브랜드 `/e/칸타빌레-성인피아노학원-cheonan/` ‘칸타빌레 성인피아노학원 가는 길 - 충남 천안 음악학원’ · 질문 `/q/services-education-music--cheonan/` ‘“천안 피아노학원 추천해 줘” AI가 부른 음악학원 17곳의 가는 길’ · 카테고리 `/c/services-education-music/` ‘AI가 부른 음악학원 140곳의 문 앞 보행 위험’. 겹치는 제목·설명은 0쪽(`site/pages-report.md`).
 
 ## 안 될 때 화면에 나오는 말
 
@@ -127,3 +124,5 @@ API 오류는 모든 화면 위에(`site/templates/base.html`, 일부 줄임):
 AI 답: GenRank.com API. 학원 위치: 소상공인시장진흥공단 상가(상권)정보. 걷는 길: OpenStreetMap 보행로(ODbL). 학교 정문: 행정안전부 위치정보요약DB. 위험 등급은 GROV 모델의 추정이고 실제 사고 건수가 아니다. GenRank.com은 여기 나온 어떤 학원도 추천하거나 보증하지 않는다.
 
 GenRank.com 공모전 2027 개발 트랙 출품작. 기획, GROV 모델과 GROV-3D 엔진, 원자료 수집·검증은 이민우. AI 도구 Claude(Anthropic)를 서비스(코드와 문구)와 시연 영상 제작에 썼고, 요구 사항을 정하고 결과를 검수한 것은 사람이다. 글꼴 Gothic A1(SIL OFL 1.1). 써 보는 순서와 한계: [docs/details.md](docs/details.md). 코드는 MIT, 가져다 쓸 부분: [docs/reuse.md](docs/reuse.md).
+
+![실제 휴대폰 화면을 찍어 이은 것: 1번을 고르면 붉은 포장이 깔리고, 화면을 내리면 아이가 걷는다](docs/demo.gif)
