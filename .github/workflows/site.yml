@@ -22,6 +22,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 35          # 평소 8분. 어느 단계든 멈추면 6시간을 기다리지 않고 실패로 끝낸다
     outputs:
       deploy: ${{ steps.week.outputs.deploy }}
     steps:
@@ -67,7 +68,13 @@ jobs:
           REPO_URL: ${{ github.server_url }}/${{ github.repository }}
           BUILD_ID: ${{ github.run_id }}          # sitemap.xml 에 적어 두고, 배포 뒤 점검이 이 판이 보일 때까지 기다린다
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
+          # 공유 그림에 쓰는 글꼴. apt 저장소가 답하지 않아 이 단계가 14분 동안 멈춘 적이 있다(2026-12-30) → 시간 제한을 두고 세 번까지 다시 한다
+          APT="sudo timeout 180 apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15"
+          for n in 1 2 3; do
+            $APT update -qq && $APT install -y -qq fonts-noto-cjk && break
+            echo "::warning::apt 시도 $n 이 실패했거나 시간을 넘겼습니다. 10초 뒤 다시 합니다"; sleep 10
+          done
+          dpkg -s fonts-noto-cjk >/dev/null 2>&1 || { echo "::error::fonts-noto-cjk 를 설치하지 못했습니다"; exit 1; }
           python site/render.py
           python view3d/assemble.py
           python site/share_image.py
