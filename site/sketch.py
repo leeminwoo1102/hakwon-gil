@@ -11,6 +11,7 @@ hots(place, route)    가장 짧은 길의 위험 상위 3% 구간마다: 정문
 advice(route)         ‘이 길이라면 물어볼 것’: 그 길의 숫자(위험 구간 길이, 신호 없는 횡단보도 수, 보도 없는 구간, 돌아가면 줄어드는 양)로 만든 문장
 """
 import math
+from roadpaint import fit
 
 ZONE_M = 300.0     # 어린이보호구역 지정 기준 거리
 
@@ -165,6 +166,9 @@ def hots(place, route, most=3):
         cum += d
     if cur is not None:
         runs.append(cur)
+    # 적는 길이는 길 전체의 위험 구간(route["short"]["l3"])에 맞춰 나눈 값: 그림 위의 글자(roadpaint.paint)와 같은 수가 나온다
+    for r, m in zip(runs, fit([r["len"] for r in runs], route["short"]["l3"])):
+        r["m"] = m
     out = []
     for r in runs:
         if r["len"] < 10:
@@ -175,7 +179,7 @@ def hots(place, route, most=3):
                 t = (half - start) / d if d else 0.0
                 lon, lat = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
                 break
-        out.append({"at": int(round(r["at"])), "len": int(round(r["len"])), "lat": round(lat, 6), "lon": round(lon, 6)})
+        out.append({"at": int(round(r["at"])), "len": r["m"], "lat": round(lat, 6), "lon": round(lon, 6)})
     out = sorted(sorted(out, key=lambda h: -h["len"])[:most], key=lambda h: h["at"])
     return out
 
