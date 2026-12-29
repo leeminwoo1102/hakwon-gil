@@ -2,6 +2,8 @@
 
 서버 없이(GitHub Actions + GitHub Pages) GenRank.com API를 **새 주 측정이 나왔을 때만** 다시 읽는 가장 작은 묶음이다. 표준 라이브러리만 쓰는 파이썬 파일 넷과 워크플로 하나. 「학원 가는 길」이 실제로 돌리고 있는 주간 갱신에서 서비스에 묶인 부분을 떼어 냈다.
 
+1분 영상으로 보기: [GenRank.com API, 새 주에만 다시 읽기](https://youtu.be/tsit0Uliuso) (터미널 화면은 아래 점검의 가짜 API로 실제로 돌린 출력이다).
+
 | 파일 | 하는 일 |
 |---|---|
 | `genrank_weekly.py` | 질문 1건으로 측정 주(`week_start`)만 확인한다. 저장한 주와 같으면 끝내고, 새 주면 전부 다시 받아 `data/`를 바꾼다 |
