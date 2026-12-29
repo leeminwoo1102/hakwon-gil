@@ -1,0 +1,4 @@
+.env
+raw/
+dist/
+__pycache__/
