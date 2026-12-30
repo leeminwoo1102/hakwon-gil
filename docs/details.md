@@ -41,7 +41,7 @@ AI가 추천한 학원까지, 아이가 몇 걸음 돌아가면 덜 위험한지
 | 다시 올 이유 | 첫 화면 맨 위 ‘저장한 학교’ 상자, ‘다시 걷기’, `/s/…/next.ics` | `app.js` 2 · `tests/find_check.py`의 ‘저장한 학교에 새로 불린 학원’ |
 | 넣은 것에 따라 달라짐 | 학교 이름, 학원 이름, 물은 말, 붙여 넣은 AI 답, 내 위치, 종목·AI·순서, 갈림목에서 고른 길 | `app.js` 2·4·7 · `tests/find_check.py` 28가지 |
 | 결과 뒤에 할 일 | 길마다 ‘이제 할 일’ 네 단계와 ‘해 본 것’ 표시 | `site/templates/_walk.html`, `app.js` 3 |
-| 디자인 | 아래 ‘화면 규칙’. 첫 화면 HTML의 `<style>`에 규칙이 그대로 있음 | `site/assets/style.css`, `site/critical.py` · `docs/mobile-report.md` |
+| 디자인 | 아래 ‘화면 규칙’. 규칙은 `site/assets/style.css` 한 파일에 그대로 있음 | `site/assets/style.css` · `docs/mobile-report.md` |
 | 검색 | 아래 ‘주소’, `/q/`, `sitemap.xml` | `site/page_meta.py`, `site/share_image.py` · `tests/live_check.py` |
 | GenRank.com 연결 | 자료가 나오는 덩어리마다 바로 그 자리에 ‘출처: GenRank.com · 측정 주 · 그 질문·브랜드·카테고리·지역 페이지’ 줄(첫 화면에 9곳) | `site/templates/_m.html`의 `src`, `u`, `brand` · `tests/source_check.py` 32가지(`docs/source-report.md`) |
 | 주간 갱신 | `/about/`의 ‘지금까지 읽은 주’, 아래 실행 기록 | `pipeline/weekly.py`, `.github/workflows/site.yml` · `tests/weekly_check.py` 12가지 |
@@ -64,7 +64,7 @@ AI가 추천한 학원까지, 아이가 몇 걸음 돌아가면 덜 위험한지
 | 누르는 곳 | 모두 높이 44px 이상 |
 | 폭 | 320px부터 한 열. 720px부터 첫 화면은 두 열(왼쪽에 한 줄 설명과 학교 찾기가 화면에 붙어 있고 오른쪽에서 길이 내려감), 760px부터 학원 화면의 펼친 길은 그림 옆에 숫자와 할 일 |
 | 쓰지 않는 것 | 그라데이션, 그림자, 흐림(유리), 둥근 상자, 한쪽 색 띠 카드, 이모지. 그려진 요소 4,701개의 계산된 스타일로 세어 모두 0 |
-| 첫 HTML | 첫 화면과 같이 걷기 화면은 꾸밈 규칙을 HTML의 `<style>`에 넣어 요청 한 번으로 그림. 머리에는 그 화면의 첫 화면에 쓰는 규칙 11,862자만 두어 본문이 15,510바이트째부터 나오고, 전체 규칙 32,713자는 HTML 끝에 둠. 길 그림과 그림을 움직이는 값도 같은 HTML 안에 있어 따로 받는 것이 없음 |
+| 첫 HTML | 첫 화면은 머리를 짧게 둠: 꾸밈 규칙은 `assets/style.css` 한 파일로 받고, 본문은 HTML 의 3KB 안에서 시작. 한 줄 설명 → 학교 찾기 → ‘이번 주 길’과 그 GenRank.com 질문 · 브랜드 · 카테고리 페이지 링크(6KB 안) → 길 그림 → ‘이 길이라면 이렇게 합니다’(20KB 안)의 차례. 길 그림과 그림을 움직이는 값은 같은 HTML 안에 있고, 지도가 읽는 숫자 더미는 본문 끝에 둠. 넘으면 배포하지 않음(`docs/mobile-report.md` ‘첫 화면 HTML 의 앞쪽’). 길 위에서 쓰는 같이 걷기 화면(`/go/`)만 꾸밈 규칙을 HTML 안에 넣어 요청 한 번으로 그림(`site/critical.py`) |
 
 390·360·320px에서 24개 화면을 재서 가로 넘침이 없고, 가장 낮은 버튼이 44px, 가장 작은 글자가 13px입니다. 머리의 규칙만으로 그린 첫 화면이 전체 규칙으로 그린 것과 한 픽셀도 다르지 않은지 10가지 크기에서 찍어 견줍니다. Lighthouse 휴대폰: 성능 98~99 · 접근성 100 · 권장 사항 100 · 검색 100. 어기면 배포하지 않습니다(`tests/mobile_check.py` → `docs/mobile-report.md`).
 

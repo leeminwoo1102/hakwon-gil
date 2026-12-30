@@ -1,5 +1,35 @@
 /* 학원 가는 길 · app.js — 브라우저에서 도는 것 전부 (API 키는 여기 없다: 읽는 JSON은 모두 GenRank.com API 응답을 서버 쪽에서 받아 주마다 계산해 둔 것 — pipeline/weekly.py).
+   맨 위가 빈 결과 · 느린 응답 · 받기 실패를 화면에 알리는 코드다(NOTE: 알리는 말, HG.told: 알리는 방법). 구획 일곱의 목록은 그 바로 아래에 있다. */
+(function () {
+  'use strict';
+  var HG = window.HG = { B: document.body.dataset.base || '', WEEK: document.body.dataset.week };
+  var NOTE = HG.NOTE = {
+    wait: '학교 목록을 불러오는 중입니다…',
+    slow: '학교 목록이 평소보다 느립니다. 조금만 기다려 주세요…',   /* 느린 응답: 3.5초 뒤 */
+    fail: '학교 목록을 불러오지 못했습니다. 연결을 확인하고 ',   /* 받기 실패: 15초가 지나거나 끊기면, [다시 시도] 버튼과 함께 */
+    none: function (q, wa) { return '“' + q + '”' + wa + ' 맞는 초등학교나 학원이 없습니다. ‘○○초’처럼 이름 앞부분만 넣어 보세요.'; }   /* 빈 결과 */
+  };
+  /* 받는 동안 · 느릴 때(3.5초 뒤) · 못 받았을 때를 같은 방식으로 알린다: box 에 글을 쓰고, 못 받으면 [다시 시도] 버튼(id)을 붙여 again 을 다시 부른다 */
+  HG.told = function (url, box, words, again, id, slowMs) {
+    box.className = 'state'; box.textContent = words.wait;
+    var slow = setTimeout(function () { box.textContent = words.slow; }, slowMs || 3500);
+    return HG.getJSON(url).then(function (d) { clearTimeout(slow); return d; }, function (e) {
+      clearTimeout(slow); box.className = 'state err';
+      box.innerHTML = words.fail + '<button type="button" class="btn" id="' + id + '">다시 시도</button>' + (words.tail || '');
+      HG.$('#' + id).onclick = again;
+      throw e;
+    });
+  };
+  HG.getJSON = function (url, ms) {      /* 15초 제한을 둔 fetch: 느림과 실패를 화면에 알리려고 */
+    var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, ms || 15000);
+    return fetch(url, { signal: ctl.signal }).then(function (r) {
+      clearTimeout(t);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    });
+  };
 
+  /* 이 파일의 구획
    1. 공통      fetch 15초 제한 · 화면에 알리는 말(HG.NOTE: 빈 결과, 느린 응답, 받기 실패, 위치)과 알리는 방법(HG.told: 받는 중 → 느림 → 실패와 다시 시도) · localStorage ·
                 측정 주가 9일 넘게 묵으면 맨 위 알림 · 없는 주소(지난주에만 있던 학원·학교·질문)에서는 이번 주에 갈 곳으로
    2. 학교 찾기  학교 이름 · 학원 이름 · AI에게 물은 말 · 지역·종목 · AI에게 받은 답을 통째로 붙여 넣기(그 답의 학원을 아이 학교에서 걷는 길로 다시 줄 세움) · 다시 온 사람에게는 저장한 학교의 새 학원과 지난번 걷던 길을 먼저
@@ -11,41 +41,23 @@
    6. 같이 걷기  실제로 걸을 때 위험 상위 3% 구간 30m 앞과 들어설 때, 신호 없는 횡단보도 앞에서 진동·소리·말 — 위치 권한 거부 · 위치 부정확 · 길에서 벗어남
    7. 길바닥 그림 정문에서 학원까지를 위에서 아래로 편 그림: 화면을 내리면 아이가 그 자리로 걷고, 위험 구간에서 글판이 빨개지며 진동 · ‘미리 걷기’ · 갈림목에서 길 고르기 */
 
-/* ===== 1. 공통 ===== */
-/* 모든 페이지가 먼저 쓰는 작은 공통 부분.
-   브라우저에는 API 키가 없다: 여기서 읽는 JSON은 전부 GenRank.com API 응답(학원 이름 · 그 학원을 부른 AI 수 · 측정 주)을 pipeline/ 이 받아 학교 정문에서 걷는 길로 계산해 둔 것이다.
-   - HG.getJSON : 15초 제한을 둔 fetch (느림·실패를 화면에 알리려고)
-   - HG.NOTE    : 화면에 알리는 말(빈 결과 · 느린 응답 · 받기 실패 · 위치), HG.told : 받는 동안 · 느릴 때 · 못 받았을 때를 같은 방식으로 알림
-   - HG.store   : localStorage (저장한 학교, 해 본 일). 막혀 있으면 null
-   - 측정 주가 9일 넘게 묵었으면 화면 맨 위에 알린다
-   - 입력 칸을 누르면 화면에 없는 글자용 글꼴 조각 목록을 받는다 */
-(function () {
-  'use strict';
-  var HG = window.HG = {
-    B: document.body.dataset.base || '',
-    WEEK: document.body.dataset.week,
-    $: function (s, r) { return (r || document).querySelector(s); },
-    $$: function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); },
-    esc: function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); },
-    getJSON: function (url, ms) {
-      var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, ms || 15000);
-      return fetch(url, { signal: ctl.signal }).then(function (r) {
-        clearTimeout(t);
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        return r.json();
-      });
-    },
-    store: function (k, v) {
-      try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; }
-    }
+  /* ===== 1. 공통 ===== */
+  /* 모든 페이지가 먼저 쓰는 작은 공통 부분.
+     브라우저에는 API 키가 없다: 여기서 읽는 JSON은 전부 GenRank.com API 응답(학원 이름 · 그 학원을 부른 AI 수 · 측정 주)을 pipeline/ 이 받아 학교 정문에서 걷는 길로 계산해 둔 것이다.
+     - HG.getJSON : 15초 제한을 둔 fetch (느림·실패를 화면에 알리려고)
+     - HG.NOTE    : 화면에 알리는 말(빈 결과 · 느린 응답 · 받기 실패 · 위치), HG.told : 받는 동안 · 느릴 때 · 못 받았을 때를 같은 방식으로 알림
+     - HG.store   : localStorage (저장한 학교, 해 본 일). 막혀 있으면 null
+     - 측정 주가 9일 넘게 묵었으면 화면 맨 위에 알린다
+     - 입력 칸을 누르면 화면에 없는 글자용 글꼴 조각 목록을 받는다 */
+  HG.$ = function (s, r) { return (r || document).querySelector(s); };
+  HG.$$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  HG.esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  HG.store = function (k, v) {
+    try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; }
   };
-  /* 화면에 알리는 말은 여기 한곳에 둔다: 빈 결과 · 느린 응답 · 받기 실패 · 위치 · 새 주 측정이 늦을 때.
+  /* 알리는 말의 나머지: 위치 · 걸어갈 거리에 학원이 없는 학교 · 지도 · 새 주 측정이 늦을 때.
      GenRank.com API를 다 못 읽은 주의 알림(받은 수와 HTTP 코드)은 화면을 만들 때 넣는다: site/templates/base.html 의 p.notice */
-  var NOTE = HG.NOTE = {
-    wait: '학교 목록을 불러오는 중입니다…',
-    slow: '학교 목록이 평소보다 느립니다. 조금만 기다려 주세요…',                                  /* 느린 응답: 3.5초 뒤 */
-    fail: '학교 목록을 불러오지 못했습니다. 연결을 확인하고 ',                                        /* 받기 실패: 15초가 지나거나 끊기면, [다시 시도] 버튼과 함께 */
-    none: function (q, wa) { return '“' + q + '”' + wa + ' 맞는 초등학교나 학원이 없습니다. ‘○○초’처럼 이름 앞부분만 넣어 보세요.'; },   /* 빈 결과 */
+  Object.assign(NOTE, {
     nonePasted: '넣은 글에서 초등학교나 이번 주 AI가 부른 학원 이름을 찾지 못했습니다. 학교 이름 앞부분만 넣어 보세요.',
     bare: '정문에서 1.2km 안에 이번 주 AI가 이름 부른 학원 가운데 위치를 찾은 곳이 없습니다. ',    /* 학원이 없는 학교: 자료가 있는 가까운 학교를 대신 보여 준다 */
     where: '위치를 받지 못했습니다. 권한을 허용하거나 학교 이름으로 찾아 주세요.',
@@ -56,18 +68,7 @@
     mapFail: '지도를 불러오지 못했습니다. 위 약도와 표는 그대로 볼 수 있습니다. ',
     locFail: '지도를 불러오지 못했습니다. 길바닥 그림과 표는 그대로 볼 수 있습니다.',   /* 첫 화면의 지도 */
     stale: function (week) { return '지금 보이는 AI 답변은 ' + week + ' 주 측정분입니다. 새 주 측정이 아직 반영되지 않았습니다.'; }
-  };
-  /* 받는 동안 · 느릴 때 · 못 받았을 때를 같은 방식으로 알린다: box 에 글을 쓰고, 못 받으면 [다시 시도] 버튼(id)을 붙여 again 을 다시 부른다 */
-  HG.told = function (url, box, words, again, id, slowMs) {
-    box.className = 'state'; box.textContent = words.wait;
-    var slow = setTimeout(function () { box.textContent = words.slow; }, slowMs || 3500);
-    return HG.getJSON(url).then(function (d) { clearTimeout(slow); return d; }, function (e) {
-      clearTimeout(slow); box.className = 'state err';
-      box.innerHTML = words.fail + '<button type="button" class="btn" id="' + id + '">다시 시도</button>' + (words.tail || '');
-      HG.$('#' + id).onclick = again;
-      throw e;
-    });
-  };
+  });
   /* 글꼴: type.css 에는 이 사이트 화면에 나오는 글자만 들어 있다(site/typecut.py). 검색 칸에는 그 밖의 글자도 칠 수 있으므로,
      입력 칸을 처음 누를 때 나머지 글자 조각의 목록(fonts.css)을 받는다. type.css 앞에 넣어서, 겹치는 글자는 계속 type.css 것을 쓴다. */
   document.addEventListener('focusin', function more(e) {
@@ -697,12 +698,16 @@
   /* --- 가. 첫 화면의 지도 --- */
   (function () {
     var box = $('#loc'), el = box && $('#locmap'), scene = $('#scene'); if (!box || !el || !scene) return;
-    var wide = window.matchMedia('(min-width:720px)'), home = box.parentNode, after = $('#locslot'), m = null, D = null, R = null, told = !scene.classList.contains('ask'), last = null, grow = 0, started = false, pad = null, fit = null;
+    var wide = window.matchMedia('(min-width:720px)'), home = $('.lead') || box.parentNode, after = $('#locslot'), m = null, D = null, R = null, told = !scene.classList.contains('ask'), last = null, grow = 0, started = false, pad = null, fit = null;
     var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, look = null, cam = 0, over = null, PITCH = 52, LOW = 2.4, HIGH = 6.6;
     var seen = '', turn = 0, peek = null, pvGate = null, pvLines = null;      /* 무대에서 미리 보는 학교(아래 preview) */
-    function seat() {                                  /* 좁은 화면: 길바닥 그림 아래로 옮긴다 */
-      var to = wide.matches ? home : (after || home);
-      if (to === home) { if (box.parentNode !== home) home.insertBefore(box, $('.why', home) || null); box.classList.remove('put'); }
+    function seat() {                                  /* 넓은 화면: 왼쪽 열(학교 입력 칸 아래)로 · 좁은 화면: 길바닥 그림 아래(HTML 에 적힌 자리)로 */
+      var to = wide.matches ? home : (after || home), why = $('.why');
+      if (to === home) {
+        if (box.parentNode !== home) home.insertBefore(box, $('.why', home) || null);
+        if (why && why.parentNode !== home) home.appendChild(why);      /* 지도 아래의 한 문단도 같이 */
+        box.classList.remove('put');
+      }
       else { if (box.previousElementSibling !== after) after.after(box); box.classList.add('put'); }
       if (m) { m.resize(); if (fit) fit(); }
     }
@@ -903,7 +908,7 @@
     }
     function start() {
       if (started) return; started = true;
-      var d; try { d = JSON.parse(box.dataset.loc); } catch (e) { return fail(); }
+      var d; try { d = JSON.parse(($('#locdata') || {}).textContent || box.dataset.loc); } catch (e) { return fail(); }      /* 좌표와 격자 등급: 본문 끝의 #locdata */
       loadLib().then(function () { seat(); draw(d); }).catch(fail);
     }
     scene.addEventListener('hg:walk', function (e) { put(e.detail); });
