@@ -79,3 +79,18 @@
   #hud [data-action="lang"], #hud [data-action="quality"], #hud [data-action="flat"] { display: none !important; }
 }
 @media print { #hg-dots, #hg-chips { display: none; } }
+
+/* 엔진의 윗줄과 옆 판: 유리 · 빛 · 둥근 모서리 대신 사이트의 표지판 모양(검은 판, 노란 줄, 각진 테). 글자는 사이트의 글꼴 */
+.topbar { padding: 0 !important; }
+.glass { background: #000 !important; background-image: none !important; border-radius: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.topbar-glass.glass { border: 0 !important; border-bottom: 4px solid var(--hg-sign) !important; padding: 8px 16px !important; }
+.glass .p-glow, .glass .p-tick, .brand-mark { display: none !important; }
+.brand-name { font: 900 20px/1.2 'Gothic A1', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif !important; letter-spacing: 0 !important; color: #fff !important; text-shadow: none !important; }
+.brand-name .bn-x { color: var(--hg-sign) !important; }
+.brand-chip { font: 400 12px/1.3 'Gothic A1', sans-serif !important; letter-spacing: .02em !important; background: none !important; border: 0 !important; padding: 0 !important; color: #cfcab8 !important; box-shadow: none !important; }
+.crumb, .cbtn { border-radius: 0 !important; background: #000 !important; background-image: none !important; box-shadow: none !important; border: 2px solid #fff !important; color: #fff !important; text-shadow: none !important;
+  font-family: 'Gothic A1', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif !important; }
+.crumb.on { background: var(--hg-sign) !important; color: #000 !important; border-color: var(--hg-sign) !important; }
+.crumbs { background: none !important; background-image: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+.cbtn .q-dot { box-shadow: none !important; }
+#rail-left { background: #000 !important; background-image: none !important; border-radius: 0 !important; box-shadow: none !important; }
