@@ -122,9 +122,9 @@ for t in weekly source find mobile go view3d; do python tests/${t}_check.py; don
 mkdir -p /tmp/srv && ln -sfn "$PWD/dist" /tmp/srv/hakwon-gil && python -m http.server -d /tmp/srv 8000
 ```
 
-`pipeline/` API 읽기와 계산(fetch_genrank → build_snapshot → said → geocode → routes → spots → facts, 묶어서 weekly) · `site/` 화면(`roadpaint.py` 길바닥 그림, `sketch.py` 약도와 길 띠, `render.py`, `templates/`, `assets/app.js`) · `view3d/` GROV-3D 화면(overlay.js가 GenRank.com 측정값과 길을 엔진에 얹음) · `work/` 저장한 주간 데이터 · `inputs/` 보행 그래프, 상가 정보, 학교 정문, GROV 연구 요약값 · `tests/` 점검 · `tools/` 입력 자료를 만든 스크립트, 다음 주 예행연습, IndexNow
+`pipeline/` API 읽기와 계산(fetch_genrank → build_snapshot → said → geocode → routes → spots → facts, 묶어서 weekly) · `site/` 화면(`roadpaint.py` 길바닥 그림, `sketch.py` 약도와 길 띠, `render.py`, `templates/`, `assets/app.js`) · `view3d/` GROV-3D 화면(overlay.js가 GenRank.com 측정값과 길을 엔진에 얹음) · `work/` 저장한 주간 데이터 · `inputs/` 보행 그래프, 상가 정보, 학교 정문, GROV 연구 요약값 · `tests/` 점검 · `tools/` 입력 자료를 만든 스크립트, 다음 주 예행연습, IndexNow, 지도 스타일 꺼내기(`map_style.py` → `docs/asphalt-style.json`)
 
-가져다 써도 되는 것(MIT): 한도에 맞춰 쉬었다 이어 받는 API 읽기(`pipeline/fetch_genrank.py`), 새 주일 때만 다시 읽는 주간 갱신과 그 예약(`pipeline/weekly.py`, `.github/workflows/site.yml`), 가짜 API로 그 순서를 돌려 보는 점검(`tests/weekly_check.py`), 화면마다 첫 화면에 쓰는 CSS만 고르는 `site/critical.py`, 화면에 나오는 글자만 남기는 글꼴 자르기(`site/typecut.py`), 길을 위에서 아래로 펴 그리는 `site/roadpaint.py`.
+가져다 써도 되는 것(MIT): 한도에 맞춰 쉬었다 이어 받는 API 읽기(`pipeline/fetch_genrank.py`), 새 주일 때만 다시 읽는 주간 갱신과 그 예약(`pipeline/weekly.py`, `.github/workflows/site.yml`), 가짜 API로 그 순서를 돌려 보는 점검(`tests/weekly_check.py`), 화면마다 첫 화면에 쓰는 CSS만 고르는 `site/critical.py`, 화면에 나오는 글자만 남기는 글꼴 자르기(`site/typecut.py`), 길을 위에서 아래로 펴 그리는 `site/roadpaint.py`, 지도의 아스팔트 바탕 스타일(`docs/asphalt-style.json`). 고칠 곳과 순서: [reuse.md](reuse.md) · in English: [en.md](en.md).
 
 ## 주소
 

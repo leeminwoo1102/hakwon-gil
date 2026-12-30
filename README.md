@@ -123,6 +123,10 @@ API 오류는 모든 화면 위에(`site/templates/base.html`, 일부 줄임):
 
 첫 화면(넓은 화면은 학교 입력 칸 아래, 휴대폰은 길바닥 그림 아래)과 학교 화면 맨 위에 그 길의 실제 지도가 있다. 답을 고르면 위험 격자(상위 3% · 7%)가 땅에서 솟고, 길바닥 그림의 아이를 따라 지도의 점이 같이 걷는다. 학교 화면에서는 학원을 누르면 그 길이 굵어지고 목록의 그 줄로 간다. 바탕은 OpenFreeMap 벡터 타일에 이 사이트의 색(아스팔트 · 보도 · 표지판 노랑)을 입힌 것이고, 지도를 그리는 MapLibre GL JS는 저장소에 두지 않고 만들 때 받아 같이 싣는다(`site/render.py`의 `vendor_map`, sha512 고정). 지도를 받지 못하면 그 자리에 그렇게 알리고 길바닥 그림과 표는 그대로다.
 
+![넓은 화면의 첫 화면: 번호를 고르면 지도에서 위험 격자가 솟고, 화면을 내리면 길바닥 그림의 아이와 지도의 점이 같이 걷는다](docs/map.gif)
+
+바탕 스타일만 따로 꺼낸 파일: [docs/asphalt-style.json](docs/asphalt-style.json) (MapLibre 스타일 문서, `tools/map_style.py`가 `style()`에서 꺼낸다).
+
 ## 자료와 도구
 
 AI 답: GenRank.com API. 학원 위치: 소상공인시장진흥공단 상가(상권)정보. 걷는 길: OpenStreetMap 보행로(ODbL). 바탕 지도: OpenFreeMap(© OpenStreetMap contributors). 학교 정문: 행정안전부 위치정보요약DB. 위험 등급은 GROV 모델의 추정이고 실제 사고 건수가 아니다. GenRank.com은 여기 나온 어떤 학원도 추천하거나 보증하지 않는다.
@@ -130,3 +134,5 @@ AI 답: GenRank.com API. 학원 위치: 소상공인시장진흥공단 상가(�
 GenRank.com 공모전 2027 개발 트랙 출품작. 기획, GROV 모델과 GROV-3D 엔진, 원자료 수집·검증은 이민우. AI 도구 Claude(Anthropic)를 서비스(코드와 문구)와 시연 영상 제작에 썼고, 요구 사항을 정하고 결과를 검수한 것은 사람이다. 글꼴 Gothic A1(SIL OFL 1.1). 써 보는 순서와 한계: [docs/details.md](docs/details.md). 코드는 MIT, 가져다 쓸 부분: [docs/reuse.md](docs/reuse.md).
 
 ![실제 휴대폰 화면을 찍어 이은 것: 1번을 고르면 붉은 포장이 깔리고, 화면을 내리면 아이가 걷는다](docs/demo.gif)
+
+In English, for developers: [docs/en.md](docs/en.md). 가져다 썼거나 쓸모가 있었다면 ★ 하나가 다음 사람이 이 저장소를 찾는 데 도움이 된다.

@@ -53,6 +53,18 @@ GenRank.com API의 주간 갱신만 필요하면 이 저장소의 [`starter` 가
 
 화면 크기(`SIZES`)는 파일 위쪽에 있고, 재는 화면의 주소와 고르는 기준(선택자)은 내 화면에 맞게 바꿔 쓴다.
 
+## 4. 지도: 아스팔트 바탕과 솟는 격자
+
+첫 화면과 학교 화면의 지도는 MapLibre GL JS와 OpenFreeMap 벡터 타일로 그린다. 틀이나 빌드 단계 없이 `site/assets/app.js` 5번 구획(`HG.mapkit`)에 모여 있다.
+
+- 바탕 스타일만 따로: [`docs/asphalt-style.json`](asphalt-style.json). 층 8개, 스프라이트 없음. 땅은 아스팔트, 찻길은 한 단계 밝고 큰길일수록 넓게, 건물은 윤곽만, 이름은 흰 칠 색이라 그 위에 노랑이나 빨강으로 그린 것이 가장 먼저 보인다. `new maplibregl.Map({ style: '…/asphalt-style.json' })`처럼 주소로 바로 쓸 수 있다. 이름은 `name:ko`를 먼저 쓰므로 다른 말로 바꾸려면 `text-field` 두 곳을 고친다. 화면은 이 파일을 읽지 않고 `style()`만 쓴다. `python tools/map_style.py`가 `style()`에서 이 사본을 꺼내고 `--check`가 둘이 같은지 본다.
+- 솟는 격자: `cells()`가 50m 칸을 높이와 색이 있는 네모(GeoJSON)로 만든다. `fill-extrusion` 층을 높이 0으로 두었다가 답을 고르면 `setPaintProperty`로 0.7초 동안 올린다. 움직임을 줄여 달라고 한 기기에서는 바로 다 올린 모습을 보인다.
+- 따라 걷는 점: `along(pts, f)`가 길의 처음부터 f(0~1)만큼 간 자리를 돌려준다. 길바닥 그림이 스크롤에 맞춰 `hg:walk`를 내보내고, 지도는 점 하나의 좌표만 바꾼다.
+- 받기와 실패: 라이브러리는 저장소에 두지 않고 만들 때 npm에서 받아 sha512를 견준 뒤 같이 싣는다(`site/render.py`의 `vendor_map`). 그 파일을 못 받으면 CDN에서 받고, 그래도 안 되면 지도 자리에 그렇게 알리고 나머지 화면은 그대로 둔다. 휴대폰에서는 지도 자리가 화면에 가까워졌을 때(첫 화면)나 처음 손을 댔을 때(학교 화면) 받는다.
+- 타일은 OpenFreeMap(© OpenMapTiles, 자료 © OpenStreetMap contributors)이다. 출처 표시를 지우지 않는다.
+
+영어 설명: [`docs/en.md`](en.md).
+
 ## 쓰면서 지킬 것
 
 - GenRank.com API 응답을 쓰는 화면에는 측정 주와 "출처: GenRank.com"을 적는다. 지수 전체나 상당 부분을 다른 데이터베이스로 다시 내놓지 않는다(GenRank.com 이용 약관).

@@ -1,0 +1,287 @@
+{
+  "version": 8,
+  "name": "hakwon-gil asphalt",
+  "metadata": {
+    "source": "https://github.com/leeminwoo1102/hakwon-gil (site/assets/app.js, style())",
+    "license": "MIT",
+    "tiles": "OpenFreeMap · © OpenMapTiles · data © OpenStreetMap contributors (keep the attribution control on)",
+    "labels": "name:ko first, then name — change the two text-field expressions for another language"
+  },
+  "glyphs": "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+  "sources": {
+    "omt": {
+      "type": "vector",
+      "url": "https://tiles.openfreemap.org/planet"
+    }
+  },
+  "layers": [
+    {
+      "id": "bg",
+      "type": "background",
+      "paint": {
+        "background-color": "#26282c"
+      }
+    },
+    {
+      "id": "green",
+      "type": "fill",
+      "source": "omt",
+      "source-layer": "landcover",
+      "paint": {
+        "fill-color": "#2a2e2b"
+      }
+    },
+    {
+      "id": "park",
+      "type": "fill",
+      "source": "omt",
+      "source-layer": "park",
+      "paint": {
+        "fill-color": "#2a2e2b"
+      }
+    },
+    {
+      "id": "water",
+      "type": "fill",
+      "source": "omt",
+      "source-layer": "water",
+      "paint": {
+        "fill-color": "#1b1d20"
+      }
+    },
+    {
+      "id": "road",
+      "type": "line",
+      "source": "omt",
+      "source-layer": "transportation",
+      "filter": [
+        "all",
+        [
+          "==",
+          [
+            "geometry-type"
+          ],
+          "LineString"
+        ],
+        [
+          "!",
+          [
+            "in",
+            [
+              "get",
+              "class"
+            ],
+            [
+              "literal",
+              [
+                "rail",
+                "transit",
+                "ferry"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": [
+          "match",
+          [
+            "get",
+            "class"
+          ],
+          [
+            "motorway",
+            "trunk",
+            "primary"
+          ],
+          "#646a73",
+          [
+            "secondary",
+            "tertiary"
+          ],
+          "#575c64",
+          [
+            "path",
+            "track"
+          ],
+          "#41454b",
+          "#4a4f56"
+        ],
+        "line-width": [
+          "interpolate",
+          [
+            "exponential",
+            1.6
+          ],
+          [
+            "zoom"
+          ],
+          12,
+          [
+            "match",
+            [
+              "get",
+              "class"
+            ],
+            [
+              "motorway",
+              "trunk",
+              "primary"
+            ],
+            1.6,
+            [
+              "secondary",
+              "tertiary"
+            ],
+            1,
+            0.4
+          ],
+          16,
+          [
+            "match",
+            [
+              "get",
+              "class"
+            ],
+            [
+              "motorway",
+              "trunk",
+              "primary"
+            ],
+            13,
+            [
+              "secondary",
+              "tertiary"
+            ],
+            9,
+            [
+              "path",
+              "track"
+            ],
+            1.5,
+            5
+          ],
+          18,
+          [
+            "match",
+            [
+              "get",
+              "class"
+            ],
+            [
+              "motorway",
+              "trunk",
+              "primary"
+            ],
+            40,
+            [
+              "secondary",
+              "tertiary"
+            ],
+            26,
+            [
+              "path",
+              "track"
+            ],
+            4,
+            14
+          ]
+        ]
+      }
+    },
+    {
+      "id": "bld",
+      "type": "fill",
+      "source": "omt",
+      "source-layer": "building",
+      "minzoom": 14,
+      "paint": {
+        "fill-color": "#30343a",
+        "fill-outline-color": "#4b5057"
+      }
+    },
+    {
+      "id": "road-name",
+      "type": "symbol",
+      "source": "omt",
+      "source-layer": "transportation_name",
+      "minzoom": 15,
+      "layout": {
+        "symbol-placement": "line",
+        "text-field": [
+          "coalesce",
+          [
+            "get",
+            "name:ko"
+          ],
+          [
+            "get",
+            "name"
+          ]
+        ],
+        "text-font": [
+          "Noto Sans Regular"
+        ],
+        "text-size": 12.5
+      },
+      "paint": {
+        "text-color": "#d0d3d7",
+        "text-halo-color": "#26282c",
+        "text-halo-width": 1.6
+      }
+    },
+    {
+      "id": "poi",
+      "type": "symbol",
+      "source": "omt",
+      "source-layer": "poi",
+      "minzoom": 14,
+      "filter": [
+        "in",
+        [
+          "get",
+          "class"
+        ],
+        [
+          "literal",
+          [
+            "school",
+            "park",
+            "railway",
+            "hospital",
+            "town_hall",
+            "library",
+            "college"
+          ]
+        ]
+      ],
+      "layout": {
+        "text-field": [
+          "coalesce",
+          [
+            "get",
+            "name:ko"
+          ],
+          [
+            "get",
+            "name"
+          ]
+        ],
+        "text-font": [
+          "Noto Sans Regular"
+        ],
+        "text-size": 11.5,
+        "text-max-width": 7
+      },
+      "paint": {
+        "text-color": "#b4b8be",
+        "text-halo-color": "#26282c",
+        "text-halo-width": 1.5
+      }
+    }
+  ]
+}
