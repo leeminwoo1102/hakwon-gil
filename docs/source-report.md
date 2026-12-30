@@ -4,7 +4,7 @@
 
 | 본 것 | 결과 | 화면에서 읽은 것 |
 |---|---|---|
-| 1. ‘이번 주 길’ 문장 안에 질문·브랜드 링크와 측정 주 | 통과 | /q/services-education-art--gg-ilsan /e/후곡씨앤씨미술학원-gg-ilsan |
+| 1. ‘이번 주 길’ 문장 안에 질문·브랜드 링크와 측정 주 | 통과 | /q/services-education-art--gg-ilsan /e/후곡씨앤씨미술학원-gg-ilsan /c/services-education-art |
 | 2. 길 그림 아래 주소까지 적은 출처 줄 | 통과 | 출처: GenRank.com · 2026년 12월 27일 주 측정 · 질문 페이지 genrank.com/ko-kr/q/services-education-art-- |
 | 3. ‘이 길이라면’ 절의 끝이 출처 줄 | 통과 | 출처: GenRank.com · 2026년 12월 27일 주 측정 · 브랜드 페이지 genrank.com/ko-kr/e/후곡씨앤씨미술학원-gg-ilsan · 경기 |
 | 4. AI 답 표 다음(문단 하나까지)이 출처 줄 | 통과 | 출처: GenRank.com · 2026년 12월 27일 주 측정 · 지역 질문 175개의 AI 답, 지역 목록 genrank.com/ko-kr/r · 낱말을 센 |
@@ -34,7 +34,7 @@
 | 10. /c/ | 통과 | 출처 줄 1개 |
 | 10. /about/ | 통과 | 출처 줄 10개 |
 | 10. /spots/ | 통과 | 출처 줄 1개 |
-| 11. GenRank.com 링크는 정해진 꼴이고 rel=noopener | 통과 | 화면 168장의 링크 2,545개 · 다른 꼴 0개 · rel 없음 0개 |
+| 11. GenRank.com 링크는 정해진 꼴이고 rel=noopener | 통과 | 화면 168장의 링크 2,546개 · 다른 꼴 0개 · rel 없음 0개 |
 | 12. 출처 줄의 측정 주가 저장한 주와 같음 | 통과 | 2026년 12월 27일 주 · 다른 주 0개 |
 
 모두 32가지 · 어김 0가지

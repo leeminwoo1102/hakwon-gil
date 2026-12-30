@@ -266,7 +266,7 @@ def main():
         SAID["q"] = {s: dict(zip(["answers"] + SAID["kinds"], v)) for s, v in SAID["byQuestion"].items()}
     env.globals.update(said=SAID, nQuestions=len(snap["questions"]))      # 물은 말 수: 출처 줄의 ‘지역 질문 N개의 AI 답’에 쓴다(주마다 달라질 수 있다)
     css = (ROOT / "site/assets/style.css").read_text(encoding="utf-8")
-    env.globals.update(cssFirst={p: Markup(critical.first_screen(css, p)) for p in ("/", "/go/")}, cssText=Markup(critical.plain(css)))   # 첫 화면과 같이 걷기 화면은 HTML 안에 넣는다: 머리에 첫 화면 규칙, 끝에 전체 (base.html, critical.py)
+    env.globals.update(cssFirst={p: Markup(critical.first_screen(css, p)) for p in ("/", "/go/")}, cssText=Markup(critical.plain(css)))   # 같이 걷기 화면(/go/)만 꾸밈 규칙을 HTML 안에 넣는다: 머리에 첫 화면 규칙, 끝에 전체 (base.html, critical.py). 첫 화면(/)은 style.css 를 따로 받아 머리를 짧게 둔다
     keep = ROOT / "work/_og_keep"
     if (DIST / "og").exists() and os.environ.get("KEEP_OG"):
         shutil.move(str(DIST / "og"), str(keep))

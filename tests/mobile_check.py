@@ -94,12 +94,24 @@ LAYOUT = r"""() => {
 }"""
 
 
-HEAD_ONLY = [("/", 390, 844), ("/", 390, 664), ("/", 360, 740), ("/", 320, 640), ("/", 768, 1024), ("/", 1280, 800), ("/go/", 390, 844), ("/go/", 320, 640), ("/go/", 768, 1024), ("/go/", 1280, 800)]
+HEAD_ONLY = [("/go/", 390, 844), ("/go/", 320, 640), ("/go/", 768, 1024), ("/go/", 1280, 800)]      # 같이 걷기 화면만 꾸밈 규칙을 HTML 안에 넣는다. 첫 화면은 style.css 를 따로 받는다(아래 front)
+FRONT = {"body": 3500, "link": 6500, "window": 20000}      # 첫 화면 HTML 의 앞쪽에 와야 하는 것(바이트): 본문 시작 · 첫 GenRank.com 세부 링크(질문 · 브랜드 · 카테고리) · ‘이 길이라면’ 구획
 
 
 LATE = ".lead .film, .lead .why, #locmap > *, .lgd"    # (.why: 넓고 높은 화면에서만 지도 아래에 보이는 문단. 맨 끝이라 아무것도 밀지 않는다 · #locmap > *: 지도 자리(크기 · 테)는 견주고, 뒤에 그려지는 지도의 그림은 견주지 않는다)
 # 전체 규칙이 온 뒤에야 나타나는 것(시연 영상 칸. 머리에는 감추는 규칙 하나만 둔다): 견줄 때는 두 화면에서 모두 감추고, 나타나도 학교 입력 칸을 밀지 않는지 따로 잰다
 FIND_BOX = "(() => { const e = document.getElementById('find'); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; })()"
+
+
+def front(dist):
+    """첫 화면 HTML 에서 본문과 출처 링크가 앞쪽에 있는가. 읽는 쪽(검색 로봇 · 미리보기 · 심사)은 HTML 을 앞에서부터 읽다가 끊는다.
+    → {body: 본문 시작, first: 첫 GenRank.com 링크의 주소, q·e·c: 질문·브랜드·카테고리 링크의 자리, example·facts: 구획의 자리, size: 전체} (모두 바이트)"""
+    html = (pathlib.Path(dist) / "index.html").read_text(encoding="utf-8")
+    at = lambda i: len(html[:i].encode("utf-8")) if i >= 0 else -1
+    links = [(m.start(), m.group(1)) for m in re.finditer(r'<a [^>]*href="https://www\.genrank\.com/ko-kr([^"]*)"', html)]
+    pos = lambda kind: next((at(i) for i, p in links if p.startswith("/" + kind + "/")), -1)
+    return {"body": at(html.index("<body")), "first": links[0][1] if links else "", "q": pos("q"), "e": pos("e"), "c": pos("c"),
+            "example": at(html.find('id="example"')), "facts": at(html.find('id="facts"')), "size": len(html.encode("utf-8")), "inline": len(re.findall(r"<style\b", html)) - len(re.findall(r"<noscript><style\b", html))}      # 스크립트 없는 브라우저용 한 줄(<noscript><style>)은 세지 않는다
 
 
 def head_only(b, url):
@@ -252,13 +264,27 @@ def main():
             if diff: fails.append(f"{w}×{h} {path}: 머리의 꾸밈 규칙만으로 그린 첫 화면이 다름 ({diff}) — site/critical.py 의 이름 목록에 빠진 것이 있음")
             if at > 16000: fails.append(f"{path}: 본문이 HTML 의 {at:,}바이트째에서야 시작함 (16,000 안이어야 함)")
         b.close()
+    F = front(a.dist)                                                     # 첫 화면 HTML 의 앞쪽
+    if F["inline"]: fails.append(f"/: HTML 안에 꾸밈 규칙(<style>)이 {F['inline']}개 들어 있음 — 첫 화면은 style.css 를 따로 받아 머리를 짧게 둔다")
+    if F["body"] > FRONT["body"]: fails.append(f"/: 본문이 HTML 의 {F['body']:,}바이트째에서야 시작함 ({FRONT['body']:,} 안이어야 함)")
+    if not F["first"].startswith("/q/"): fails.append(f"/: HTML 에 처음 나오는 GenRank.com 링크가 질문 페이지가 아님 ({F['first'] or '없음'})")
+    for k, name in (("q", "질문"), ("e", "브랜드"), ("c", "카테고리")):
+        if not 0 < F[k] <= FRONT["link"]: fails.append(f"/: GenRank.com {name} 페이지 링크가 HTML 의 {F[k]:,}바이트째 ({FRONT['link']:,} 안이어야 함)")
+    if not 0 < F["example"] <= FRONT["window"]: fails.append(f"/: ‘이 길이라면 이렇게 합니다’가 HTML 의 {F['example']:,}바이트째에서 시작함 ({FRONT['window']:,} 안이어야 함)")
+    # 코드 파일도 같다: 설명보다 코드가 먼저. 화면에 알리는 코드(app.js)와 새 주를 가르는 코드(weekly.py)가 파일 맨 앞에 있어야 한다
+    TOP = [("site/assets/app.js", "var NOTE = HG.NOTE = {", 600), ("site/assets/app.js", "HG.told = function", 1200), ("site/assets/app.js", "HG.getJSON = function", 1800),
+           ("pipeline/weekly.py", "def main():", 800), ("pipeline/weekly.py", "if live == have and not force:", 1400), ("pipeline/weekly.py", "read_new_week(live)", 1700)]
+    tops = []
+    for f, what, limit in TOP:
+        at = (ROOT / f).read_text(encoding="utf-8").find(what); tops.append((f, what, at, limit))
+        if not 0 <= at <= limit: fails.append(f"{f}: `{what}` 가 {at:,}자째에 있음 ({limit:,}자 안이어야 함)")
     srv.shutdown(); shutil.rmtree(top, ignore_errors=True)
 
     week = json.load(open(ROOT / "work/snapshot.json", encoding="utf-8"))["week"]
     out = ["# 휴대폰 화면 자동 점검", "",
            "`tests/mobile_check.py` 가 만든 파일입니다. 만든 화면을 Chrome 에 휴대폰 크기로 띄워 잰 값이고, 배포 전에 GitHub Actions 에서 같은 점검이 돕니다(어기면 배포하지 않음).", "",
            f"- 잰 날: {datetime.date.today().isoformat()} · 측정 주 {week} 데이터로 만든 화면",
-           f"- 결과: **{'모두 통과' if not fails else str(len(fails)) + '건 어김'}** ({len(rows)}개 화면 × 조건 8가지, 1280px 첫 화면의 두 열 배치, 머리의 꾸밈 규칙만으로 그린 첫 화면 {len(heads)}가지)",
+           f"- 결과: **{'모두 통과' if not fails else str(len(fails)) + '건 어김'}** ({len(rows)}개 화면 × 조건 8가지, 1280px 첫 화면의 두 열 배치, 첫 화면 HTML 의 앞쪽 자리, 머리의 꾸밈 규칙만으로 그린 같이 걷기 화면 {len(heads)}가지)",
            f"- 글꼴: 화면 글꼴(`assets/type.css`)에 든 글자 {len(have):,}자. 화면마다 그 밖의 글자가 없는지, 글꼴 파일을 따로 받지 않는지 봅니다. "
            f"검색 칸에 화면에 없는 글자(‘뷁’)를 쳤을 때 받은 글꼴 조각: {typed}개", "",
            "| 폭 | 화면 | 가로 넘침 | 누르는 것 (개수 · 가장 낮은 높이) | 본문 글자 · 줄 간격 | 가장 작은 글자 | 한 줄 글자 수 | 좌우 여백 | 열 | 화면 글꼴 밖 글자 · 따로 받은 글꼴 파일 |",
@@ -291,9 +317,22 @@ def main():
     for t in sorted(trace, key=lambda t: t["y"]):      # 화면에 놓인 순서대로
         out.append(f"| {t['y']} | {t['h']} | {t['w']} | {t['font']} · {t['weight']} | `{t['s']}` | {t['text']} |")
     full = len(critical.plain((ROOT / "site/assets/style.css").read_text(encoding="utf-8")))
-    out += ["", "## 머리의 꾸밈 규칙만으로 그린 첫 화면", "",
-            f"첫 화면(`/`)과 같이 걷기 화면(`/go/`)은 꾸밈 규칙을 HTML 안에 넣어 요청 한 번으로 그립니다. 머리(`<head>`)에는 첫 화면에 보이는 것의 규칙만 두고(`site/critical.py` 가 고름), "
-            f"전체 규칙 {full:,}자는 같은 HTML 의 맨 끝에 둡니다. 그래서 한 줄 설명과 학교 입력 칸이 HTML 앞쪽에 옵니다. "
+    out += ["", "## 첫 화면 HTML 의 앞쪽", "",
+            "첫 화면(`/`)은 꾸밈 규칙을 HTML 안에 넣지 않고 `assets/style.css` 한 파일로 받습니다. 그래서 머리(`<head>`)가 짧고, 한 줄 설명 · 학교 찾기 · ‘이번 주 길’과 그 출처 링크가 HTML 의 맨 앞쪽에 옵니다. "
+            "지도가 읽는 숫자 더미는 본문 끝(`#locdata`)에 둡니다. 아래 자리를 넘으면 배포하지 않습니다.", "",
+            "| 무엇 | HTML 에서의 자리 | 한도 |", "|---|---|---|",
+            f"| 본문(`<body>`) 시작 | {F['body']:,}바이트째 | {FRONT['body']:,} |",
+            f"| 처음 나오는 GenRank.com 링크 | `{F['first']}` | 질문 페이지 |",
+            f"| GenRank.com 질문 · 브랜드 · 카테고리 페이지 링크 | {F['q']:,} · {F['e']:,} · {F['c']:,}바이트째 | {FRONT['link']:,} |",
+            f"| ‘이 길이라면 이렇게 합니다’ 구획 | {F['example']:,}바이트째 | {FRONT['window']:,} |",
+            f"| ‘이번 주 AI가 추천한 학원까지’ 구획 | {F['facts']:,}바이트째 | (전체 {F['size']:,}바이트) |",
+            "", "코드 파일도 설명보다 코드가 먼저 오게 둡니다(파일 맨 앞에서 센 글자 수).", "",
+            "| 파일 | 맨 앞에 있어야 하는 코드 | 자리 | 한도 |", "|---|---|---|---|"]
+    out += [f"| `{f}` | `{what}` | {at:,}자째 | {limit:,} |" for f, what, at, limit in tops]
+    out += [
+            "", "## 머리의 꾸밈 규칙만으로 그린 같이 걷기 화면", "",
+            f"같이 걷기 화면(`/go/`)은 길 위에서 쓰는 화면이라 꾸밈 규칙을 HTML 안에 넣어 요청 한 번으로 그립니다. 머리(`<head>`)에는 첫 화면에 보이는 것의 규칙만 두고(`site/critical.py` 가 고름), "
+            f"전체 규칙 {full:,}자는 같은 HTML 의 맨 끝에 둡니다. "
             "아래는 HTML 끝의 규칙을 뺀 화면과 그대로 둔 화면을 같은 크기로 찍어 픽셀을 견준 결과입니다. 한 픽셀이라도 다르면 배포하지 않습니다.", "",
             "| 화면 | 크기 | 머리의 규칙 | 본문이 시작하는 자리 | 처음 보이는 화면 |", "|---|---|---|---|---|"]
     for path, w, h, n, at, diff in heads:
