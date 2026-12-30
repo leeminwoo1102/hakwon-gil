@@ -194,7 +194,7 @@ mkdir -p /tmp/srv && ln -sfn "$PWD/dist" /tmp/srv/hakwon-gil && python -m http.s
 | 보행망 | OpenStreetMap 한국 추출본(Geofabrik)을 보행 그래프로 가공 | © OpenStreetMap contributors, ODbL 1.0. `inputs/ped/*.bin`도 ODbL |
 | 학원 위치 | 공공데이터포털 ‘소상공인시장진흥공단_상가(상권)정보’ 교육 업종 187,341곳 | 이용허락범위 제한 없음 |
 | 초등학교 정문 | 행정안전부 ‘위치정보요약DB’의 출입구 중 학교 부지에 걸친 5,542개(2024-12) | 공개 제공 자료, 좌표만 사용 |
-| 지도 | OpenFreeMap(positron), MapLibre GL JS | © OpenStreetMap contributors |
+| 지도 | 바탕: OpenFreeMap 벡터 타일(색은 이 사이트의 것). 그리는 것: MapLibre GL JS 4.7.1(BSD-3-Clause) — 저장소에 두지 않고 만들 때 npm 에서 받아 같이 싣는다(sha512 고정, `site/render.py` 의 `vendor_map`) | © OpenStreetMap contributors |
 | GROV-3D 화면 | 엔진: GROV-3D(이민우, 공모전 전에 만든 것)의 빌드 묶음. 데이터: 격자 위치·등급, OpenStreetMap에서 만든 보행망·건물 타일(`view3d/pack/`) | 엔진 소스, 모델 원점수, 격자별 원자료는 싣지 않음. 타일은 ODbL 1.0 |
 
 ## 한계

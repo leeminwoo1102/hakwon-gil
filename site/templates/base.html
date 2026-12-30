@@ -35,7 +35,7 @@ if(!d.fonts||!d.fonts.load)return;h.classList.add('type-wait');setTimeout(done,4
 try{Promise.all(['400','700','900'].map(function(w){return d.fonts.load(w+' 1em "Gothic A1"')})).then(done,done)}catch(e){done()}})(document)</script>
 <script type="application/ld+json">{{ jsonld|safe }}</script>
 </head>
-<body{% if path == "/" %} class="home"{% endif %} data-base="{{ base }}" data-week="{{ week }}">
+<body{% if path == "/" %} class="home"{% endif %} data-base="{{ base }}" data-week="{{ week }}"{% if maplib %} data-ml="1"{% endif %}>
 <a class="skip" href="#main">본문으로</a>
 <header class="band">
   <a class="logo" href="{{ base }}/">학원 가는 길</a>

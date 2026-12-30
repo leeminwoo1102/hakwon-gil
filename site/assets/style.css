@@ -316,6 +316,7 @@ select{font:inherit;padding:6px;border:2px solid var(--ink);border-radius:0;back
 .rows .meta{font-size:14px;color:var(--mute)}.rows .meta a{white-space:nowrap}
 .rows .st{font-size:15px}
 .rows .st em{font-style:normal;font-weight:700;border-bottom:4px solid var(--sign)}
+.rows li.same .mini,.rows li.same .st{display:none}.rows li.same .meta::before{content:"위 학원과 같은 길 · ";color:var(--ink);font-weight:700}   /* same building, same walk: the strip and its line are not drawn twice */
 .bestway{margin:calc(-1*var(--s2)) 0 var(--s4);font-size:17px;line-height:1.7}.bestway em{font-style:normal;font-weight:700;border-bottom:4px solid var(--sign)}   /* the walk where a detour gains most, in the same underlined line as each row */
 .spotlist .act{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:6px}
 .tbl.spots td:nth-child(2),.tbl.spots th:nth-child(2){text-align:right;white-space:nowrap}

@@ -524,6 +524,8 @@
     count.className = 'state';
     if (!n) count.textContent = HG.NOTE.filter;
     else count.textContent = (who ? '‘' + ai.options[ai.selectedIndex].dataset.name + '’ 답에 이번 주 나온 ' : '') + n + '곳을 보여 드립니다.';
+    var prev = '';                                           /* 바로 위에 보이는 줄과 같은 길이면 띠와 한 줄을 접는다(같은 건물의 학원들) */
+    items.forEach(function (li) { if (li.hidden) return; li.classList.toggle('same', !!li.dataset.sig && li.dataset.sig === prev); prev = li.dataset.sig || ''; });
     try { document.dispatchEvent(new CustomEvent('hg:rows')); } catch (e) {}   /* 학교 화면의 지도(5 다)에게: 보이는 줄이 바뀌었다 */
   }
   $$('.chip', filters).forEach(function (c) {
@@ -577,10 +579,16 @@
   function loadLib() {
     if (window.maplibregl) return Promise.resolve();
     if (lib) return lib;
+    /* 지도 라이브러리(MapLibre GL JS 4.7.1): 배포할 때 같이 실은 것(<body data-ml>, site/render.py 의 vendor_map)을 이 사이트에서 받는다. 싣지 못한 배포이거나 받다가 실패하면 unpkg 에서 받는다 */
     lib = new Promise(function (ok, no) {
-      var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css'; document.head.appendChild(l);
-      var s = document.createElement('script'); s.src = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js';
-      s.onload = function () { ok(); }; s.onerror = function () { lib = null; no(new Error('lib')); }; document.head.appendChild(s);
+      var cdn = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl', own = document.body.dataset.ml ? B + '/assets/vendor/maplibre-gl' : '';
+      var from = function (u, bad) {
+        var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = u + '.css'; document.head.appendChild(l);
+        var s = document.createElement('script'); s.src = u + '.js';
+        s.onload = function () { ok(); }; s.onerror = function () { l.remove(); s.remove(); bad(); }; document.head.appendChild(s);
+      };
+      var give = function () { lib = null; no(new Error('lib')); };
+      if (own) from(own, function () { from(cdn, give); }); else from(cdn, give);
     });
     return lib;
   }

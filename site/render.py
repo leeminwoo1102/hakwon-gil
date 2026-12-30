@@ -4,7 +4,7 @@
 따로 열리는 주소:  /e/{학원}/ 학원(브랜드)   /q/{질문}/ 질문   /c/{종목}/ 종목(카테고리)   /r/{지역}/ 지역   /s/{학교}/ 학교
 페이지마다 다른 제목 · 설명 · 공유 그림 글귀는 page_meta.py 가 만든다 (emit() 의 meta 인자).
 그 밖에: 지도용 JSON(data/), sitemap.xml, robots.txt(전부 허용), 404, site/pages-report.md(제목·설명 겹침 검사)."""
-import json, os, re, math, gzip, hashlib, pathlib, shutil, collections, datetime, sys, tarfile
+import json, os, re, math, gzip, hashlib, pathlib, shutil, collections, datetime, sys, tarfile, base64, io, tempfile, urllib.request
 from urllib.parse import quote
 import numpy as np
 import page_meta as M
@@ -22,6 +22,32 @@ SITE = os.environ.get("SITE_URL", "https://example.github.io/hakwon-gil").rstrip
 BASE = os.environ.get("BASE_PATH", "/" + SITE.split("/", 3)[3] if SITE.count("/") > 2 else "").rstrip("/")
 GR = "https://www.genrank.com/ko-kr"
 REPO = os.environ.get("REPO_URL", "https://github.com/leeminwoo1102/hakwon-gil").rstrip("/")      # 코드가 있는 곳. 화면 맨 아래에서 잇는다(틀린 길을 알리는 이슈도 여기로). 워크플로가 그 저장소의 주소를 넣어 준다
+# 지도 라이브러리(MapLibre GL JS, BSD-3-Clause): 저장소에 두지 않고, 만들 때 npm 저장소에서 받아 dist/assets/vendor/ 에 같이 싣는다(버전 · 받은 묶음의 sha512 고정).
+# 그러면 화면은 지도 라이브러리를 이 사이트에서 받는다. 만들 때 받지 못했으면 화면이 unpkg 에서 받는다(app.js 5 의 loadLib)
+MAPLIB = ("4.7.1", "https://registry.npmjs.org/maplibre-gl/-/maplibre-gl-4.7.1.tgz",
+          "lgL7XpIwsgICiL82ITplfS7IGwrB1OJIw/pCvprDp2dhmSSEBgmPzYRvwYYYvJGJD7fxUv1Tvpih4nZ6VrLuaA==")
+
+
+def vendor_map():
+    ver, url, want = MAPLIB
+    cache = pathlib.Path(tempfile.gettempdir()) / f"maplibre-gl-{ver}.tgz"
+    try:
+        if not cache.exists():
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "hakwon-gil-build"}), timeout=30) as r:
+                cache.write_bytes(r.read())
+        data = cache.read_bytes()
+        if base64.b64encode(hashlib.sha512(data).digest()).decode() != want:      # 고정해 둔 것과 다른 묶음은 쓰지 않는다
+            cache.unlink(missing_ok=True)
+            raise ValueError("sha512")
+        out = DIST / "assets/vendor"
+        out.mkdir(parents=True, exist_ok=True)
+        with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tar:
+            for name, to in (("package/dist/maplibre-gl.js", "maplibre-gl.js"), ("package/dist/maplibre-gl.css", "maplibre-gl.css"), ("package/LICENSE.txt", "maplibre-gl.LICENSE.txt")):
+                (out / to).write_bytes(tar.extractfile(name).read())
+        return True
+    except Exception as e:
+        print(f"vendor: maplibre-gl {ver} 를 받지 못했습니다({type(e).__name__}: {e}). 화면은 unpkg 에서 받습니다")
+        return False
 VIDEO, VIDEO_LEN = "https://youtu.be/900wDhfNBiU", "29초"      # 시연 영상(세로): ‘어느 쪽이 덜 위험할까요’ 문제로 시작해 두 길을 걷고 아이 학교를 넣는 데까지. 공모전에 낸 시연 영상과 같은 것. 원본 파일은 저장소에 두지 않는다. 첫 화면의 영상 칸 그림은 site/assets/film.jpg(이 영상의 첫 장면)
 VIDEO_WALK, VIDEO_WALK_LEN = "https://youtu.be/wQIivo-a1j4", "38초"      # 걷는 장면으로 시작하는 영상(세로): 첫 화면, 아이 학교 넣기, 걸을 때의 알림
 VIDEO_PREV, VIDEO_PREV_LEN = "https://youtu.be/srdOtGeLd-o", "46초"      # 앞선 영상(세로, 첫 화면을 바꾸기 전): 붙여 넣은 AI 답을 걷는 길로 다시 줄 세우기, 로드뷰
@@ -254,6 +280,7 @@ def main():
     shutil.copytree(ROOT / "site/assets", DIST / "assets")
     with tarfile.open(ROOT / "typeface/gothic-a1.tar.gz") as tar:          # 화면에 없는 글자(검색 칸에 치는 글자)가 쓰는 글꼴 조각: typeface/README.md
         tar.extractall(DIST / "assets/fonts", filter="data")
+    env.globals.update(maplib=vendor_map())                                # 지도 라이브러리를 같이 실었는가 → <body data-ml>
     pages, ogs = [], []
 
     metas = []
@@ -346,6 +373,8 @@ def main():
         if sid not in sid_xy:
             continue
         lst = schools.get(sid, [])
+        for _p, _r in lst:                                                    # 같은 길(같은 건물로 가는 길)을 알아보는 표시: 목록에서 바로 위 줄과 같으면 띠와 한 줄을 접는다(school.html · app.js 4)
+            _r["sig"] = hashlib.md5(json.dumps(_r.get("shortLine") or [_p["pid"]]).encode()).hexdigest()[:8]
         lon, lat = T4326.transform(*sid_xy[sid])
         index.append([sid, meta["name"], " ".join((meta["address"] or "").split()[:2]) or (regions[lst[0][0]["region"]]["label"] if lst else ""),   # 주소가 빈 학교는 측정 지역 이름으로
                       round(lat, 4), round(lon, 4), len(lst)])

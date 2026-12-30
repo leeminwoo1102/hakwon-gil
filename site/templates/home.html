@@ -41,7 +41,7 @@
   <div class="trip" id="trip">
     {# 자료 바로 뒤에 출처: 이 물음과 이 학원이 나온 GenRank.com 페이지, 측정 주. 주소까지 적은 줄(m.src)은 그림 아래에 한 번 더 #}
     <p class="cap"><b>이번 주 길</b> <a href="{{ base }}/q/{{ exq.slug }}/">“{{ exq.text }}”</a>에 AI {{ exq.models|length }}곳이 답한 <a href="{{ ex.url }}#s-{{ exr.school }}">{{ ex.name }}</a>까지 <span class="src">출처: <a href="{{ GR }}/q/{{ exq.slug }}" rel="noopener">GenRank.com 질문&nbsp;페이지</a> · <a href="{{ GR }}/e/{{ uq(exq.eslug) }}" rel="noopener">브랜드&nbsp;페이지</a> · <span class="nb">{{ weekLabel }} 측정</span></span></p>
-    {{ w.scene(road, id='scene', then='find', tag='h2', ask='now') }}
+    {{ w.scene(road, id='scene', then='find', tag='h2', ask='now', gap=w.gapline(exq)|trim) }}
     {{ w.roadkey() }}
     {{ w.sayopt() }}
     <span id="locslot" hidden></span>{# 좁은 화면: 지도(#loc)가 이 뒤로 온다 #}

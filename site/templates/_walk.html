@@ -17,11 +17,16 @@
 {# ask: 먼저 묻는다 — ‘어느 길이 덜 위험할까요’. 돌아가는 길이 따로 그려져 있고(has) 그 길이 덜 위험하며(detour) 큰 글자를 그림 안에 적을 자리가 있는(room) 길만.
    HTML 에는 답이 그대로 있고(스크립트가 없으면 처음부터 답이 보인다), 물음은 아래의 한 줄 스크립트가 그림에 .ask 를 붙여 켠다:
    붉은 포장·구간 이름표·주황 선·발자국을 가리고 큰 글자 자리에 물음을 보인다(style.css 의 .ask). 표지를 누르거나 아이가 갈림목에 닿으면 답이 나온다(app.js 7).
+   답을 고른 뒤 그림 아래에 적는 말은 글판의 말(몇 걸음 돌아가면 …)을 되풀이하지 않는다: 그 물음에 답한 AI 답에 건너는 곳이 몇 번 나왔는지(gap)를 적는다.
    ask='now' 는 열자마자 묻는 그림(첫 화면), ask='link' 는 주소의 ?ask=학교 로 들어왔을 때만 묻는 그림(학원 화면: ‘이 길을 문제로 보내기’) #}
-{% macro scene(road, id='', then='', tag='p', ask='') -%}
+{# 그 물음에 답한 AI 답이 건너는 곳을 말했는가(pipeline/said.py 가 답의 낱말을 센 값). 답을 고른 뒤 그림 아래에 적는다 #}
+{% macro gapline(q) -%}
+{% set sq = said.q.get(q.slug) if said and q else none %}{% if sq and sq.answers %}“{{ q.text }}”에 답한 AI {{ sq.answers }}곳 가운데 횡단보도나 신호등처럼 건너는 곳을 말한 곳은 {% if sq.spot %}{{ sq.spot }}곳입니다{% else %}없습니다{% endif %}. 그래서 이 사이트가 그 길을 걸어 봤습니다.{% endif %}
+{%- endmacro %}
+{% macro scene(road, id='', then='', tag='p', ask='', gap='') -%}
 {% set ask = ask if road.has and road.room and road.v.kind == 'detour' else '' %}
 {% if not road.room %}<div class="say above">{{ verdict(road.v, tag) }}</div>{% endif %}
-<div class="scene"{% if id %} id="{{ id }}"{% endif %} data-road='{{ road.meta|tojson }}'{% if then %} data-then="{{ then }}"{% endif %}{% if ask %} data-ask="{{ road.fork }}" data-right="맞습니다. {{ road.v.line }}." data-wrong="가장 짧은 길에는 사고 위험 상위 3% 구간이 {{ road.rows[0].l3 }}m 있습니다. {{ road.v.line }}." data-auto="돌아가는 길이 덜 위험합니다. {{ road.v.line }}." data-line="{{ road.v.line }}"{% endif %}>
+<div class="scene"{% if id %} id="{{ id }}"{% endif %} data-road='{{ road.meta|tojson }}'{% if then %} data-then="{{ then }}"{% endif %}{% if ask %} data-ask="{{ road.fork }}" data-right="맞습니다. {{ gap or '아래 표에 두 길의 숫자가 있습니다.' }}" data-wrong="가장 짧은 길에는 사고 위험 상위 3% 구간이 {{ road.rows[0].l3 }}m 있습니다. {{ gap }}" data-auto="돌아가는 길이 덜 위험합니다. {{ gap }}" data-line="{{ road.v.line }}"{% endif %}>
   <div class="sheet">
     {% if road.room %}<div class="say" style="top:{{ '%.2f'|format(100 * road.sayTop / road.h) }}%">{% if ask %}<p class="verdict q">어느 길이 <br>덜 위험할까</p><p class="gain q">갈림목에서 1번과 2번 가운데 골라 보세요</p>
       {% endif %}{{ verdict(road.v, tag) }}</div>{% endif %}
@@ -69,7 +74,7 @@
 <details class="walk" id="s-{{ r.school }}" data-url="{{ p.url }}#s-{{ r.school }}"{% if open %} open{% endif %}>
   <summary><h3>{{ r.schoolName }} 정문에서 {{ r.short.min }}분</h3><span class="vl">{{ r.road.v.line }}</span></summary>
   <div class="cols">
-    <div class="ground">{{ scene(r.road, ask='link') }}
+    <div class="ground">{{ scene(r.road, ask='link', gap=gapline(p.qs[0] if p.qs else none)|trim) }}
       {{ roadkey() }}
       {% if opt %}{{ sayopt() }}{% endif %}
     </div>
