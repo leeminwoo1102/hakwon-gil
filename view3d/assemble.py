@@ -59,10 +59,29 @@ def unpack(name, dest):
         tar.extractall(dest)
 
 
+# 엔진의 색 가운데 둘을 사이트의 색으로 바꾼다(묶음 안의 색 이름표를 찾아 글자만 바꾼다. 엔진의 원본은 그대로다):
+#   돌아가는 길의 띠: 자홍 → 표지 노랑 · 아파트 건물의 윤곽: 보라 → 모형 흰색. 사이트의 다른 지도(app.js 5)와 같은 말이 되게.
+#   묶음이 바뀌어 이름표를 못 찾으면 멈춘다(조용히 옛 색으로 나가지 않게)
+TINT = [("safest:`#ff2fd2`", "safest:`#ffd400`"), ("HT=`#d16bff`,UT=`#f6dcff`", "HT=`#d9dbde`,UT=`#ffffff`")]
+
+
+def tint():
+    js = [p for p in (OUT / "assets").glob("index-*.js")]
+    if len(js) != 1:
+        raise SystemExit(f"view3d: 엔진의 index-*.js 가 {len(js)}개")
+    s = js[0].read_text(encoding="utf-8")
+    for old, new in TINT:
+        if s.count(old) != 1:
+            raise SystemExit(f"view3d: 엔진 묶음에서 {old} 를 {s.count(old)}번 찾음(1번이어야 함)")
+        s = s.replace(old, new)
+    js[0].write_text(s, encoding="utf-8")
+
+
 def main():
     if OUT.exists():
         shutil.rmtree(OUT)
     unpack("engine.tar.gz", OUT)
+    tint()
     unpack("grid.tar.gz", OUT / "data")
     unpack("tiles-ped.tar.gz", OUT / "data" / "roads")
     unpack("buildings.tar.gz", OUT / "data")

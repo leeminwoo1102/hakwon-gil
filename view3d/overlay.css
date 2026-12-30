@@ -36,7 +36,7 @@
 .hg-cmp th:first-child { width: 34%; }
 .k { display: inline-block; width: 18px; height: 5px; margin-right: 6px; vertical-align: middle; }
 .k.short { background: #fff; outline: 1px solid #000; }
-.k.safe { background: #ff3ec8; }
+.k.safe { background: var(--hg-sign); }
 
 .hg-legend { font-size: 13px; color: #cfcab8; }
 .c { display: inline-block; width: 12px; height: 12px; margin: 0 5px 0 0; vertical-align: -1px; }
