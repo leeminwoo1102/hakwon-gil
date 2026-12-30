@@ -61,14 +61,17 @@
 </section>
 {% endif %}
 
-<section id="facts">
-  <h2>이번 주 AI가 추천한 학원까지, 길 {{ '{:,}'.format(head.walks) }}개를 걸어 보았습니다</h2>
-  {% if said %}{% set A = said.all %}{% set sq = said.quotes[0] if said.quotes else none %}
-  <p class="lede">AI {{ nModels }}곳이 학원 추천 질문 {{ said.questions }}개에 내놓은 답 {{ '{:,}'.format(said.answers) }}편에 {% if A.spot == 0 %}<span class="nb">‘횡단보도’도</span> <span class="nb">‘신호등’도</span> 한 번 나오지 않습니다{% else %}길에서 건너는 곳을 말한 답은 {{ A.spot }}편뿐입니다{% endif %}. 그래서 그 답에 나온 학원마다, 걸어갈 거리의 초등학교 정문에서 걷는 길을 모두 계산했습니다.</p>
+{# 찾은 것: 길 위에서 잰 것이라 아스팔트 띠(.onroad) 위에 적는다. 넓은 화면에서는 제목과 한 문단(.f-head) 옆에 AI별 표(.f-said)가 온다 #}
+<section id="facts" class="onroad">
+  {% if said %}{% set A = said.all %}{% set sq = said.quotes[0] if said.quotes else none %}{% endif %}
+  <div class="f-head"><h2>이번 주 AI가 추천한 학원까지, 길 {{ '{:,}'.format(head.walks) }}개를 걸어 보았습니다</h2>
+  {% if said %}
+  <p class="lede">AI {{ nModels }}곳이 학원 추천 질문 {{ said.questions }}개에 내놓은 답 {{ '{:,}'.format(said.answers) }}편에 {% if A.spot == 0 %}<span class="nb">‘횡단보도’도</span> <span class="nb">‘신호등’도</span> 한 번 나오지 않습니다{% else %}길에서 건너는 곳을 말한 답은 {{ A.spot }}편뿐입니다{% endif %}. 그래서 그 답에 나온 학원마다, 걸어갈 거리의 초등학교 정문에서 걷는 길을 모두 계산했습니다.</p>{% endif %}</div>
+  {% if said %}
   {# 그 근거: AI마다 센 표. 표 바로 아래에 이 답들이 나온 GenRank.com 페이지 #}
-  {{ m.saidtable() }}
+  <div class="f-said">{{ m.saidtable() }}
   <p>학원 차가 다닌다는 말({{ A.car }}편)과 동선을 살피라는 당부({{ A.route }}편)가 대부분입니다. 길이 안전한지를 말한 답은 {{ A.safe }}편{% if said.top %}이고, 그중 {{ said.top.safe }}편이 {{ said.top.name }} 한 곳의 답입니다{% else %}입니다{% endif %}.{% if said.none %} {{ said.none|join(', ') }}의 답에는 한 편도 없습니다.{% endif %}</p>
-  <p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ m.u('/r', '지역 질문 ' ~ said.questions ~ '개의 AI 답, 지역 목록') }} · 낱말을 센 값은 이 사이트의 계산 · <a href="{{ base }}/about/#said">센 낱말과 규칙</a></p>
+  <p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ m.u('/r', '지역 질문 ' ~ said.questions ~ '개의 AI 답, 지역 목록') }} · 낱말을 센 값은 이 사이트의 계산 · <a href="{{ base }}/about/#said">센 낱말과 규칙</a></p></div>
   {% if sq %}{{ m.saidquote(sq) }}{% endif %}
   {% endif %}
   {# 발견 셋. 숫자마다 길바닥 그림과 같은 색의 띠를 둔다: 보도(회색) 위의 붉은 포장이 그 비율이다 #}
@@ -97,13 +100,14 @@
 </section>
 
 <section id="again">
-  <h2>다음 측정은 {{ nextUpdate }} 무렵</h2>
+  <div class="a-text"><h2>다음 측정은 {{ nextUpdate }} 무렵</h2>
   <p>AI 답은 매주 바뀝니다. {% if vs %}지난 주({{ vs.short }} 측정)에 AI가 부른 학원 {{ '{:,}'.format(vs.places.prev) }}곳 가운데 이번 주에도 불린 곳은 {{ '{:,}'.format(vs.places.kept) }}곳({{ vs.keptPct }}%)이고, {{ '{:,}'.format(vs.places.new) }}곳이 새로 불렸습니다.{% else %}이번 주 AI가 부른 이름의 {{ '%.1f'|format(100 * churn.onlyNow / churn.pairs) }}%는 그 AI가 지난 3주 동안 부르지 않던 곳이고, 최근 4주 만에 처음 불린 학원이 {{ '{:,}'.format(newCount) }}곳입니다.{% endif %} 학교를 저장해 두면 다음에 열 때 이 화면 맨 위에 새로 불린 학원부터 나옵니다.</p>
   <p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ m.u('/r', '지역 목록') }} · 바뀐 비율은 이 사이트의 계산</p>
+  </div>
   <p class="quick"><b>글자를 치지 않고 해 보기</b> <span class="regs"><button type="button" id="paste">복사한 AI 답 붙여 넣기</button>{% if sample %} <button type="button" id="sample" data-text="{{ sample }}" data-school="{{ exr.school }}">AI에게 받은 답 예시 넣어 보기</button>{% endif %}{% for q in quick %} <a href="{{ base }}/s/{{ q.id }}/">{{ q.name }} <small>{{ q.where }} · {{ q.n }}곳</small></a>{% endfor %}</span></p>
 </section>
 
-<section>
+<section id="regions">
   <h2>지역에서 고르기</h2>
   <details class="fold"><summary>이번 주 AI 답이 있는 지역 {{ regs|length }}곳 펼치기</summary>
   <p class="regs">{% for r in regs %}<a href="{{ base }}/r/{{ r.slug }}/">{{ r.label }}</a> {% endfor %}</p></details>

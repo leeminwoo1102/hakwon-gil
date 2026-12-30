@@ -181,7 +181,7 @@ def main():
         expect += 1
         check("1-1. 길 그림 옆 문단 안에 출처와 측정 주", "출처:" in why.text() and has(gr_paths(why), "/r") and label in why.text(), why.text()[-70:])
     again = one(lambda n: n.a.get("id") == "again")
-    p1 = next((n for n in again.els() if n.tag == "p"), None)
+    p1 = next((n for n in again.walk() if n.tag == "p"), None)      # 넓은 화면에서 글 묶음(.a-text)으로 감싸여 있다: 절 안의 첫 문단
     check("7. ‘다음 측정’ 절: 숫자 문단 다음이 출처 줄", is_src(p1.next()) and label in p1.next().text(), p1.next().text()[:90] if p1 and p1.next() else "없음")
     regs = one(lambda n: n.tag == "section" and any("지역에서 고르기" in h.text() for h in n.els() if h.tag == "h2"))
     rs = [n for n in (regs.els() if regs else []) if is_src(n)]
