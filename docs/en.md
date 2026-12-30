@@ -23,7 +23,7 @@ Academy pages follow the weekly measurement. If an academy drops out of next wee
 
 ## Parts you can lift
 
-The code is MIT. These five pieces were kept separable on purpose.
+The code is MIT. These five pieces are the ones most likely to be useful somewhere else.
 
 ### 1. An asphalt-dark basemap for OpenFreeMap
 
