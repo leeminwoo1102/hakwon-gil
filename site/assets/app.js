@@ -729,7 +729,7 @@
     var go = function () {
       seat();
       if (wide.matches || !('IntersectionObserver' in window)) { (window.requestIdleCallback || function (f) { setTimeout(f, 300); })(start); return; }
-      var io = new IntersectionObserver(function (en) { if (en.some(function (x) { return x.isIntersecting; })) { io.disconnect(); start(); } }, { rootMargin: '900px 0px' });
+      var io = new IntersectionObserver(function (en) { if (en.some(function (x) { return x.isIntersecting; })) { io.disconnect(); start(); } }, { rootMargin: '300px 0px' });   /* 좁은 화면: 지도 자리가 300px 앞으로 다가오면 받는다(첫 화면만 보고 가는 사람에게는 받지 않는다) */
       io.observe(box);
     };
     if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
@@ -738,7 +738,7 @@
   /* --- 다. 학교 화면의 지도 --- */
   /* 그 학교 정문에서 AI 추천 학원까지 가는 길 전부(data/s/{학교}.json 의 lines)를 실제 지도에 올린다. 길은 보도 색, 위험 상위 3% 구간은 빨강, 학원은 노란 점과 이름.
      학원을 누르면 그 길이 굵어지고 표지(이름 · 부른 AI 수 · 위험 구간)가 서며, 아래 목록의 그 줄이 보이게 온다. 목록에서 종목 · AI 를 고르면 지도의 학원도 같이 걸러진다.
-     약도(그려 둔 SVG)는 처음부터 보이고, 지도가 다 뜨면 그 자리를 넘겨받는다. 지도를 받지 못하면 약도가 그대로 남는다. */
+     약도(그려 둔 SVG)는 처음부터 보이고, 지도가 다 뜨면 같은 크기의 그 자리를 넘겨받는다. 지도를 받지 못하면 약도가 그대로 남는다. */
   (function () {
     var fig = $('.fanbox[data-s]'), el = fig && $('#smap', fig); if (!fig || !el) return;
     var m = null, pop = null, lis = {}, picked = '';
@@ -814,7 +814,7 @@
         ['doors', 'names'].forEach(function (id) { m.on('mouseenter', id, function () { m.getCanvas().style.cursor = 'pointer'; }); m.on('mouseleave', id, function () { m.getCanvas().style.cursor = ''; }); });
         var at = $('.maplibregl-ctrl-attrib', el); if (at) at.classList.remove('maplibregl-compact-show');
         filter();
-        fig.classList.add('live'); if (fig.parentNode.classList.contains('overview')) fig.parentNode.classList.add('live');
+        fig.classList.add('live');
         var cap = $('figcaption', fig);
         if (cap && !$('.osm', cap)) { var sp = document.createElement('span'); sp.className = 'osm'; sp.textContent = '점이 클수록 이번 주에 이름을 부른 AI가 많습니다 · 지도 © OpenStreetMap contributors · OpenFreeMap'; cap.appendChild(sp); }
         m.resize(); m.fitBounds(b, { padding: { top: 48, bottom: 40, left: 56, right: 56 }, maxZoom: 17, animate: false });
@@ -827,10 +827,17 @@
       rowsEl.addEventListener('mouseover', function (e) { var li = e.target.closest('li[data-pid]'); if (li && m && li.dataset.pid !== picked) pick(li.dataset.pid); });
       rowsEl.addEventListener('focusin', function (e) { var li = e.target.closest('li[data-pid]'); if (li && m && li.dataset.pid !== picked) pick(li.dataset.pid); });
     }
+    /* 넓은 화면: 화면이 다 뜬 뒤 한가할 때 받는다. 휴대폰: 처음 화면을 만지거나 내릴 때 받는다(읽기만 하는 동안에는 약도가 그 자리에 있고, 느린 휴대폰의 첫 화면을 지도가 붙잡지 않는다).
+       약도와 지도는 같은 크기의 칸을 쓰므로 바뀔 때 아래 글이 밀리지 않는다 */
+    var began = false, evs = ['pointerdown', 'touchstart', 'keydown', 'scroll', 'mousemove'];
+    function begin() {
+      if (began) return; began = true;
+      evs.forEach(function (ev) { window.removeEventListener(ev, begin); });
+      Promise.all([loadLib(), getJSON(B + '/data/s/' + fig.dataset.s + '.json')]).then(function (res) { draw(res[1]); }).catch(function () {});
+    }
     var go = function () {
-      (window.requestIdleCallback || function (f) { setTimeout(f, 300); })(function () {
-        Promise.all([loadLib(), getJSON(B + '/data/s/' + fig.dataset.s + '.json')]).then(function (res) { draw(res[1]); }).catch(function () {});
-      });
+      if (window.matchMedia('(min-width:760px)').matches) (window.requestIdleCallback || function (f) { setTimeout(f, 300); })(begin);
+      else evs.forEach(function (ev) { window.addEventListener(ev, begin, { passive: true }); });
     };
     if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
   })();

@@ -369,7 +369,8 @@ details.walk[open]>summary .vl{color:var(--mute)}
 .fan .spot{fill:none;stroke:var(--ink);stroke-width:2.5}
 .fanbox figcaption{font-size:13.5px;display:flex;flex-wrap:wrap;gap:var(--s1) 14px;align-items:center;margin-top:var(--s2)}
 /* the school's walks on a real map: it takes the sketch's place once it is drawn (app.js 5) */
-#smap{display:none;height:min(62vh,460px);background:#2a2d31;border:2px solid var(--ink)}
+#smap{display:none;height:360px;box-sizing:border-box;background:#2a2d31;border:2px solid var(--ink)}
+.fanbox .fan{width:100%;height:360px;box-sizing:border-box}   /* the sketch sits in the box the map will take, so nothing moves when the map arrives */
 .fanbox.live>svg{display:none}.fanbox.live #smap{display:block}
 .rows li.hit{outline:4px solid var(--sign);outline-offset:4px}
 .sp .maplibregl-popup-content{padding:8px 10px;border:2px solid #000;border-radius:0;box-shadow:none;background:var(--paint);color:#000;font:13.5px/1.45 "Gothic A1",sans-serif}
@@ -466,9 +467,8 @@ details.walk[open]>summary .vl{color:var(--mute)}
 @media (min-width:521px){.back-s #saved{min-height:256px}}
 @media (min-width:620px){.pair{grid-template-columns:1fr 1fr;gap:var(--s5)}}
 @media (min-width:760px){
-  .overview{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:0 var(--s5);align-items:start;margin:var(--s4) 0 var(--s2)}   /* school page: the sheet of walks beside its two numbers */
-  .overview .fanbox{margin:0}.overview .pair{grid-template-columns:minmax(0,1fr);margin:0}
-  .overview.live{grid-template-columns:minmax(0,1fr)}.overview.live .pair{grid-template-columns:1fr 1fr;gap:var(--s5);margin-top:var(--s4)}   /* once the real map is drawn it takes the full width; the two numbers go under it, side by side */
+  .overview{margin:var(--s4) 0 var(--s2)}   /* school page: the sheet of walks across the full width (the real map takes this same box), its two numbers side by side under it */
+  .overview .fanbox{margin:0 0 var(--s4)}.fanbox .fan,#smap{height:460px}
   .walk .cols{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:0 var(--s5);align-items:start}   /* the picture down the left, the numbers and what to do beside it */
   .walk .ground{margin:0 0 var(--s4);padding:var(--s4) var(--s4) 0}.walk .ground .board{margin:0 calc(-1*var(--s4))}
   .walk .info>.tbl:first-child{margin-top:0}
