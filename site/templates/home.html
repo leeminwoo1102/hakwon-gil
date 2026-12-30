@@ -29,7 +29,7 @@
   <div id="loc" class="loc" data-name="{{ ex.name }}" data-gate="{{ exr.schoolName|replace('등학교', '') }} 정문" data-ai="이번 주 AI {{ exq.models|length }}곳이 추천" data-loc="{{ exloc }}">
     <div class="frame"><div id="locmap" role="img" aria-label="{{ exr.schoolName }} 정문에서 {{ ex.name }}까지 두 길을 그린 지도"></div>
     <p class="lgd" hidden><span class="risk"><i class="k l3"></i>사고 위험 상위 3%</span> <span class="risk"><i class="k l2"></i>7%</span> <span><i class="k ai"></i>다른 AI 추천 학원{% if exn > 1 %} {{ exn - 1 }}곳{% endif %}</span></p></div>
-    <p class="src"><span class="say">같은 길을 지도에서 봅니다. 번호를 누르면 그 길을 고릅니다. </span>지도 © <span class="nb">OpenStreetMap contributors</span> · OpenFreeMap</p>
+    <p class="src"><span class="how">같은 길을 지도에서 봅니다. 번호를 누르면 그 길을 고릅니다. </span>지도 © <span class="nb">OpenStreetMap contributors</span> · OpenFreeMap</p>
   </div>
   <noscript><style>.loc{display:none!important}</style></noscript>
   {% endif %}

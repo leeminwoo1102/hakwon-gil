@@ -728,6 +728,7 @@
     /* 아이가 걷는 만큼 카메라가 그 뒤 위에서 따라 걷는다(길 방향으로 천천히 돈다). 출발 자리로 돌아오면 다시 동네 전체 */
     function follow(pts, f, here) {
       if (calm || !over) return;
+      if (!wide.matches) { if (look !== null) { look = null; over(0); } return; }      /* 좁은 화면에서는 지도가 길바닥 그림 아래에 있다: 걷는 동안 보이지 않으므로 따라가지 않고 길 전체를 보여 준다 */
       if (f <= 0.006) { if (look !== null) { look = null; cancelAnimationFrame(cam); over(900); } return; }
       var a = along(pts, Math.max(0, f - 0.05), D.lat), c = along(pts, Math.min(1, f + 0.08), D.lat);
       var brg = Math.atan2((c[0] - a[0]) * Math.cos(D.lat * Math.PI / 180), c[1] - a[1]) * 180 / Math.PI;

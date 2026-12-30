@@ -254,7 +254,7 @@ footer a{color:#fff}
   .lead .lgd{left:32px;right:auto;bottom:76px}
   .lead .loc .src{position:absolute;right:52px;bottom:76px;margin:0;padding:2px 6px;background:#000;font-size:13px;line-height:1.5}
   .lead .maplibregl-ctrl-bottom-right{bottom:68px}
-  .lead .loc .src .say,.lead .why{display:none}
+  .lead .loc .src .how,.lead .why{display:none}
   .lead .mk.no{width:34px;height:34px;font-size:19px;line-height:30px}
   .trip{padding:30px 34px 28px 30px}
 }
