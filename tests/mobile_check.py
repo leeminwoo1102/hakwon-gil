@@ -232,14 +232,29 @@ def main():
         if not 0 <= stuck <= 400:
             fails.append(f"1280px 첫 화면: 600px 내려간 뒤 학교 입력 칸이 화면에 붙어 있지 않음 (입력 칸의 화면 y {stuck})")
         pg.close()
-        # 책상 화면의 학원 페이지: 펼친 길은 왼쪽에 길바닥 그림, 오른쪽에 숫자와 할 일
+        # 책상 화면의 학원 페이지(1100px 이상): 왼쪽에 무대(모형 지도)가 붙어 있고, 오른쪽 한 열에 길바닥 그림 → 숫자와 할 일
         pg = b.new_page(viewport={"width": 1280, "height": 800})
         pg.goto(url + place_path, wait_until="load"); pg.wait_for_timeout(500)
-        C = pg.evaluate("""() => { const w = document.querySelector('details.walk[open]'), g = w.querySelector('.ground').getBoundingClientRect(), i = w.querySelector('.info').getBoundingClientRect();
-          return {over: document.documentElement.scrollWidth - innerWidth, gx: Math.round(g.left), gw: Math.round(g.width), ix: Math.round(i.left), iw: Math.round(i.width), sameRow: Math.abs(g.top - i.top) < 8}; }""")
+        PLACE = """() => { const w = document.querySelector('details.walk[open]'), g = w.querySelector('.ground').getBoundingClientRect(), i = w.querySelector('.info').getBoundingClientRect(),
+          s = document.querySelector('#pst'), sr = s ? s.getBoundingClientRect() : null;
+          return {over: document.documentElement.scrollWidth - innerWidth, gx: Math.round(g.left), gw: Math.round(g.width), ix: Math.round(i.left), iw: Math.round(i.width), sameRow: Math.abs(g.top - i.top) < 8,
+                  below: i.top >= g.bottom - 8, sx: sr ? Math.round(sr.left) : -1, sw: sr ? Math.round(sr.width) : 0, sh: sr ? Math.round(sr.height) : 0, st: sr ? Math.round(sr.top) : -1}; }"""
+        C = pg.evaluate(PLACE)
         lay["place"] = C
-        if C["over"] > 0 or not C["sameRow"] or C["ix"] < C["gx"] + C["gw"]:
-            fails.append(f"1280px 학원 화면: 그림과 숫자가 두 열로 놓이지 않음 ({C})")
+        if C["over"] > 0 or C["sw"] < 400 or C["gx"] < C["sx"] + C["sw"] or not C["below"] or abs(C["ix"] - C["gx"]) > 4:
+            fails.append(f"1280px 학원 화면: 왼쪽 무대 + 오른쪽 한 열(그림 → 숫자)이 아님 ({C})")
+        pg.evaluate("window.scrollTo(0, 600)"); pg.wait_for_timeout(300)
+        S2 = pg.evaluate(PLACE)
+        if not -2 <= S2["st"] <= 2:
+            fails.append(f"1280px 학원 화면: 600px 내려간 뒤 무대가 화면에 붙어 있지 않음 (무대의 화면 y {S2['st']})")
+        pg.close()
+        # 그보다 좁은 책상·태블릿(760~1099px): 무대 없이, 펼친 길은 왼쪽에 길바닥 그림 · 오른쪽에 숫자와 할 일
+        pg = b.new_page(viewport={"width": 1000, "height": 800})
+        pg.goto(url + place_path, wait_until="load"); pg.wait_for_timeout(500)
+        C2 = pg.evaluate(PLACE)
+        lay["place1000"] = C2
+        if C2["over"] > 0 or not C2["sameRow"] or C2["ix"] < C2["gx"] + C2["gw"] or C2["sw"] > 0:
+            fails.append(f"1000px 학원 화면: 그림과 숫자가 두 열로 놓이지 않음 ({C2})")
         pg.close()
         pg = b.new_page(viewport={"width": 1280, "height": 660})          # 노트북 화면 높이: 왼쪽 열의 학교 입력 칸과 오른쪽 열의 ‘미리 걷기’가 스크롤하지 않고 함께 보여야 한다
         pg.goto(url + "/", wait_until="load"); pg.wait_for_timeout(500)
@@ -282,7 +297,7 @@ def main():
             f"| 길바닥의 큰 글자 `.say` | x {P['say']['x']} y {P['say']['y']}, 폭 {P['say']['w']} × 높이 {P['say']['h']} | x {D['say']['x']} y {D['say']['y']}, 폭 {D['say']['w']} × 높이 {D['say']['h']} |" if P["say"] and D["say"] else "| 길바닥의 큰 글자 | 이번 주 길은 갈림목이 정문 가까이에 있어 그림 위에 적음 | 같음 |",
             f"| ‘미리 걷기’ 버튼 `[data-walk]` | {demo(P)}, 폭 {P['demo']['w']} × 높이 {P['demo']['h']}, 글판 폭 {P['board']['w']} | {demo(D)}, 폭 {D['demo']['w']}, 글판 폭 {D['board']['w']} |",
             f"| 이 길에서 할 일 `.walk` | {P['walkCols']}열: 로드뷰(폭 {P['hots']['w']}) → 물어볼 것 → 이제 할 일(폭 {P['next']['w']}) | {D['walkCols']}열 틀, 할 일 폭 {D['next']['w']} |" if P["hots"] and P["next"] else f"| 이 길에서 할 일 `.walk` | {P['walkCols']}열 | {D['walkCols']}열 |",
-            f"| 학원 페이지의 펼친 길 `details.walk` | 한 열: 그림 → 숫자 → 할 일 | 두 열: 그림 x {lay['place']['gx']} 폭 {lay['place']['gw']}, 그 옆 숫자와 할 일 x {lay['place']['ix']} 폭 {lay['place']['iw']} |"]
+            f"| 학원 페이지의 펼친 길 `details.walk` | 한 열: 그림 → 숫자 → 할 일 | 왼쪽에 붙어 있는 무대(모형 지도) 폭 {lay['place']['sw']} × 높이 {lay['place']['sh']}, 오른쪽 한 열 x {lay['place']['gx']} 폭 {lay['place']['gw']}에 그림 → 숫자와 할 일 (1000px 에서는 두 열: 그림 폭 {lay['place1000']['gw']}, 그 옆 x {lay['place1000']['ix']} 폭 {lay['place1000']['iw']}) |"]
     out += ["", "## 첫 화면이 390px 에서 놓이는 순서", "",
             f"위에서부터의 위치(y), 높이, 폭, 글자 크기·굵기입니다. 한 줄 설명 바로 아래가 학교 입력 칸이고(y {P['q']['y']}), 그 아래가 이번 주 길의 그림입니다(y {P['scene']['y']}). 화면 높이 {P['vh']}px 안에 입력 칸, ‘내 위치’ 버튼, 정문과 갈림목, 첫 붉은 구간(y {P['hot']}), 화면 아래에 붙은 글판의 ‘미리 걷기’ 버튼(y {P['demo']['y']})이 들어옵니다. "
             + "입력 칸의 아래 끝은 " + ", ".join(f"{m['w']}×{m['h']} 화면에서 높이의 {m['qEnd']}%" for m in rows if m["page"] == "첫 화면" and "qEnd" in m) + " 자리이고, "
