@@ -522,6 +522,15 @@ def main():
     if exr:
         road = roadpaint.paint(ex, exr, school_url=exr["schoolUrl"], place_url=f'{ex["url"]}#s-{exr["school"]}', ai=len(ex["models"]))
         road["svg"] = Markup(road["svg"])
+    # 첫 화면의 지도(app.js 5 가)가 읽는 값도 HTML 에 함께 넣는다(따로 받는 자료 없음): 그 학원이 선 자리, 위험 격자(상위 3% · 7%), 두 길의 좌표, 이 학교에서 걸어갈 수 있는 다른 AI 추천 학원의 자리
+    exloc = None
+    if exr:
+        exloc = json.dumps({"lat": ex["lat"], "lon": ex["lon"],
+                            "cx": round(ex["x"] - math.floor(ex["x"] / 50) * 50, 1), "cy": round(ex["y"] - math.floor(ex["y"] / 50) * 50, 1),
+                            "cells": [c for c in ex.get("cells", []) if c[2] >= 2],
+                            "short": exr["shortLine"], "safe": exr.get("safeLine"),
+                            "oth": [r["shortLine"][-1][:2] for p, r in schools.get(exr["school"], []) if p["pid"] != ex["pid"] and not r.get("round") and r.get("shortLine")]},
+                           ensure_ascii=False, separators=(",", ":"))
     facts_ctx = dict(
          z=F.get("z"), gaps=gaps,
          gapsMore=[g for g in gaps if g["gap"] > max(0, (head["top3"] or 0) - (head["baseTop3"] or 0))][:3] if (head["top3"] or 0) > (head["baseTop3"] or 0) else [],
@@ -533,7 +542,7 @@ def main():
          [("학원 가는 길", "/")], art={"scene": True, "cap": f'이번 주 길: {exr["schoolName"]} 정문 → {ex["name"]}' if exr else "",
               "ask": bool(exr and road and road["has"] and road["room"] and road["v"]["kind"] == "detour")},      # 먼저 묻는 길이면 공유 그림도 물음으로(_walk.html 의 scene 과 같은 조건)
          ex=ex, exr=exr, exq=ex["qs"][0], exn=len(schools.get(exr["school"], [])) if exr else 0, sample=sample,
-         road=road, cutSteps=roadpaint.steps_ko(head["cutExtra"]), nQuestions=len(snap["questions"]),
+         road=road, exloc=exloc, cutSteps=roadpaint.steps_ko(head["cutExtra"]), nQuestions=len(snap["questions"]),
          regs=reg_rows, quick=quick, newCount=sum(1 for p in places if p["new"]), churn=F["churn"], **facts_ctx)
     emit("/go/", "go.html", M.go(), [("학원 가는 길", "/"), ("같이 걷기", "/go/")], ex=ex, exr=exr)
     emit("/about/", "about.html", M.about(),

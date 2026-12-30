@@ -6,7 +6,7 @@
    GenRank.com에서 온 것이 나오는 덩어리마다 바로 아래에 출처 줄(m.src: 출처 · 측정 주 · 그 질문·브랜드·카테고리·지역 페이지 링크)을 둔다.
    긴 표(보호구역 거리 곡선, 종목·지역별 표)는 계산 방법(/about/)에 있다. #}
 {% block main %}
-{# 시연 영상 칸: 그림을 누르면 YouTube 에서 열린다(이 화면에 플레이어를 싣지 않는다). 좁은 화면에서는 길 그림 아래, 두 열부터는 학교 입력 칸 아래(side)에 하나만 보인다 #}
+{# 시연 영상 칸: 그림을 누르면 YouTube 에서 열린다(이 화면에 플레이어를 싣지 않는다). 길 그림 아래에 하나 있다 #}
 {% macro film(cls='') %}<a class="film{% if cls %} {{ cls }}{% endif %}" href="{{ video }}" target="_blank" rel="noopener"><img src="{{ base }}/assets/film.jpg" width="72" height="128" alt="" loading="lazy" decoding="async"><span><b>{{ videoLen }} 영상으로 보기</b> 어느 길이 덜 위험한지 묻는 문제로 시작해, 두 길을 걸어 보고 아이 학교를 넣는 데까지 담았습니다. YouTube에서 열립니다.</span></a>{% endmacro %}
 <section class="hero">
   <div class="lead">
@@ -23,8 +23,17 @@
     <ul id="hits" class="hits"></ul>
     <noscript><p class="state">이 검색은 스크립트가 필요합니다. 아래 <a href="{{ base }}/r/">지역 목록</a>에서 학교를 고를 수 있습니다.</p></noscript>
   </form>
-  {{ film('side') }}
-  {# 넓은 화면에서만: 길 그림 옆 빈 자리에, 이 서비스가 있는 까닭 한 문단(좁은 화면에서는 그림 아래 ‘이번 주 AI가 추천한 학원까지’에 같은 말이 표와 함께 있다) #}
+  {% if exr %}
+  {# 이번 주 길의 실제 모양(app.js 5 가): 아스팔트 색 지도 위에 정문 · 학원 · 두 길 · 이 학교에서 걸어갈 수 있는 다른 AI 추천 학원. 답을 고르면 위험 격자가 솟고, 길바닥 그림의 아이가 걷는 만큼 지도의 점이 같이 걷는다. 지도가 읽는 값(data-loc)은 그림의 값처럼 HTML 에 함께 들어 있다.
+     넓은 화면에서는 이 자리(학교 입력 칸 아래)에 붙어 있고, 좁은 화면에서는 길바닥 그림 아래(#locslot)로 옮겨진다. 지도를 받지 못하면 이 칸을 감춘다(길바닥 그림과 표는 그대로다) #}
+  <div id="loc" class="loc" data-name="{{ ex.name }}" data-gate="{{ exr.schoolName|replace('등학교', '') }} 정문" data-ai="이번 주 AI {{ exq.models|length }}곳이 추천" data-loc="{{ exloc }}">
+    <div class="frame"><div id="locmap" role="img" aria-label="{{ exr.schoolName }} 정문에서 {{ ex.name }}까지 두 길을 그린 지도"></div>
+    <p class="lgd" hidden><span class="risk"><i class="k l3"></i>사고 위험 상위 3%</span> <span class="risk"><i class="k l2"></i>7%</span> <span><i class="k ai"></i>다른 AI 추천 학원{% if exn > 1 %} {{ exn - 1 }}곳{% endif %}</span></p></div>
+    <p class="src">같은 길을 지도에서 봅니다. 번호를 누르면 그 길을 고릅니다. 지도 © <span class="nb">OpenStreetMap contributors</span> · OpenFreeMap</p>
+  </div>
+  <noscript><style>.loc{display:none!important}</style></noscript>
+  {% endif %}
+  {# 넓고 높은 화면에서만: 지도 아래에, 이 서비스가 있는 까닭 한 문단(좁은 화면에서는 그림 아래 ‘이번 주 AI가 추천한 학원까지’에 같은 말이 표와 함께 있다) #}
   {% if said %}<p class="why">AI에게 학원을 물으면 이름은 나와도 건너는 길은 나오지 않습니다. 이번 주 AI {{ nModels }}곳의 학원 추천 답 {{ '{:,}'.format(said.answers) }}편 가운데 횡단보도·신호등·보호구역을 말한 답은 {% if said.all.spot == 0 %}<b>0편</b>입니다{% else %}<b>{{ said.all.spot }}편</b>뿐입니다{% endif %}. <a href="#facts">AI별 표 보기</a> <span class="src">출처: <a href="{{ GR }}/r" rel="noopener">GenRank.com 지역&nbsp;질문 {{ nQuestions }}개의 AI&nbsp;답</a> · <span class="nb">{{ weekLabel }} 측정</span></span></p>{% endif %}
   </div>
   {% if exr %}
@@ -35,6 +44,7 @@
     {{ w.scene(road, id='scene', then='find', tag='h2', ask='now') }}
     {{ w.roadkey() }}
     {{ w.sayopt() }}
+    <span id="locslot" hidden></span>{# 좁은 화면: 지도(#loc)가 이 뒤로 온다 #}
     {{ m.src(m.u('/q/' ~ exq.slug, '질문 페이지') ~ ' · ' ~ m.u('/e/' ~ uq(exq.eslug), '브랜드 페이지') ~ ' · 길, 걸음 수, 위험 등급은 이 사이트의 계산') }}
     {{ film() }}
   </div>

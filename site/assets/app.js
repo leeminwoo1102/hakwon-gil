@@ -558,15 +558,19 @@
   });
 })();
 
-/* ===== 5. 3D 지도에서 따라 걷기 ===== */
-/* ‘3D 지도에서 따라 걷기’ ([data-map] 버튼).
-   누른 길의 좌표(data/p/{학원}.json)를 읽어 MapLibre 지도에 올린다: 위험 격자는 기둥(상위 3% › 7% › 20%),
-   가장 짧은 길은 먹선, 상위 3% 구간은 빨간 굵은 선, 돌아가는 길은 점선, 노란 점이 정문에서 학원까지 14초에 걷는다.
-   지도 라이브러리는 버튼을 누를 때만 받는다. 느리면 4초 뒤 알리고, 실패하면 다시 시도 버튼을 준다(약도와 표는 그대로). */
+/* ===== 5. 지도: 실제 길 모양 위의 위험 격자 ===== */
+/* 지도는 두 군데에 있다. 둘 다 같은 바탕(아스팔트 색 지도: OpenStreetMap 자료를 OpenFreeMap 이 나눠 주는 벡터 타일에 이 사이트의 색을 입힌 것)을 쓴다.
+   가. 첫 화면의 지도(#loc): 이번 주 길의 실제 모양. 정문 · 학원(이번 주에 이름을 부른 AI 수) · 두 길(1번, 2번) · 그 학교에서 걸어갈 수 있는 다른 AI 추천 학원(노란 점).
+       지도가 읽는 값은 HTML 에 함께 들어 있다(data-loc): 따로 받는 자료가 없고, 받는 것은 지도 라이브러리와 바탕 지도 타일뿐이다.
+       묻는 중에는 위험 격자를 감춰 둔다. 답을 고르면 격자가 땅에서 솟고(상위 3% 빨강 · 7% 주황), 길바닥 그림에서 아이가 걷는 만큼 지도의 노란 점이 같이 걷는다(길바닥 그림이 보내는 hg:walk · hg:told).
+       넓은 화면에서는 학교 입력 칸 아래에 붙어 있고, 좁은 화면에서는 길바닥 그림 아래에 온다. 지도 라이브러리는 화면이 다 뜬 뒤에(좁은 화면은 지도 자리가 가까워지면) 받는다.
+   나. ‘3D 지도에서 따라 걷기’([data-map] 버튼): 누른 길의 좌표(data/p/{학원}.json)를 읽어 격자를 기둥으로 세우고(상위 3% › 7% › 20%) 노란 점이 정문에서 학원까지 14초에 걷는다.
+       라이브러리는 버튼을 누를 때 받는다. 느리면 4초 뒤 알리고, 실패하면 다시 시도 버튼을 준다(길바닥 그림과 표는 그대로). */
 (function () {
   'use strict';
   var HG = window.HG, $ = HG.$, B = HG.B, getJSON = HG.getJSON;
   var lib = null, map = null, raf = 0;
+  var ROAD = '#26282c', PAVE = '#d4d6d8', HOT = '#de2016', WARM = '#ff8b00', SIGN = '#ffd400';
   function loadLib() {
     if (window.maplibregl) return Promise.resolve();
     if (lib) return lib;
@@ -577,6 +581,159 @@
     });
     return lib;
   }
+  /* 지도의 바탕: 길바닥과 같은 색. 땅은 아스팔트, 찻길은 한 단계 밝은 회색(큰길일수록 밝고 넓다), 건물은 윤곽만, 이름은 흰 칠 색 */
+  function style() {
+    var name = ['coalesce', ['get', 'name:ko'], ['get', 'name']];
+    return { version: 8, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+      sources: { omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } },
+      layers: [
+        { id: 'bg', type: 'background', paint: { 'background-color': ROAD } },
+        { id: 'green', type: 'fill', source: 'omt', 'source-layer': 'landcover', paint: { 'fill-color': '#2a2e2b' } },
+        { id: 'park', type: 'fill', source: 'omt', 'source-layer': 'park', paint: { 'fill-color': '#2a2e2b' } },
+        { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': '#1b1d20' } },
+        { id: 'road', type: 'line', source: 'omt', 'source-layer': 'transportation',
+          filter: ['all', ['==', ['geometry-type'], 'LineString'], ['!', ['in', ['get', 'class'], ['literal', ['rail', 'transit', 'ferry']]]]],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], '#646a73', ['secondary', 'tertiary'], '#575c64', ['path', 'track'], '#41454b', '#4a4f56'],
+            'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 12, ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], 1.6, ['secondary', 'tertiary'], 1, 0.4],
+              16, ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], 13, ['secondary', 'tertiary'], 9, ['path', 'track'], 1.5, 5],
+              18, ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], 40, ['secondary', 'tertiary'], 26, ['path', 'track'], 4, 14]] } },
+        { id: 'bld', type: 'fill', source: 'omt', 'source-layer': 'building', minzoom: 14, paint: { 'fill-color': '#30343a', 'fill-outline-color': '#4b5057' } },
+        { id: 'road-name', type: 'symbol', source: 'omt', 'source-layer': 'transportation_name', minzoom: 15,
+          layout: { 'symbol-placement': 'line', 'text-field': name, 'text-font': ['Noto Sans Regular'], 'text-size': 12.5 },
+          paint: { 'text-color': '#d0d3d7', 'text-halo-color': ROAD, 'text-halo-width': 1.6 } },
+        { id: 'poi', type: 'symbol', source: 'omt', 'source-layer': 'poi', minzoom: 14,
+          filter: ['in', ['get', 'class'], ['literal', ['school', 'park', 'railway', 'hospital', 'town_hall', 'library', 'college']]],
+          layout: { 'text-field': name, 'text-font': ['Noto Sans Regular'], 'text-size': 11.5, 'text-max-width': 7 },
+          paint: { 'text-color': '#b4b8be', 'text-halo-color': ROAD, 'text-halo-width': 1.5 } }
+      ] };
+  }
+  /* 격자 한 칸(50m)을 지도 좌표의 네모로. d: data/p/{학원}.json (cx · cy: 그 학원이 선 칸 안에서의 자리 m) */
+  function cellsOf(d, H, least) {
+    var kx = 111320 * Math.cos(d.lat * Math.PI / 180), ky = 110540, C = { 3: HOT, 2: WARM, 1: SIGN };
+    return { type: 'FeatureCollection', features: d.cells.filter(function (c) { return c[2] >= least; }).map(function (c) {
+      var x0 = (c[0] * 50 - d.cx) / kx + d.lon, y0 = (c[1] * 50 - d.cy) / ky + d.lat, x1 = x0 + 50 / kx, y1 = y0 + 50 / ky;
+      return { type: 'Feature', properties: { h: H[c[2]], c: C[c[2]] }, geometry: { type: 'Polygon', coordinates: [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]] } };
+    }) };
+  }
+  function ln(pts) { return { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: pts.map(function (p) { return [p[0], p[1]]; }) } }; }
+  function hotOf(pts) {                               /* 길 가운데 위험 상위 3% 칸을 지나는 토막들 */
+    var o = [];
+    for (var i = 0; i + 1 < pts.length; i++) if (Math.max(pts[i][2], pts[i + 1][2]) === 3) o.push(ln([pts[i], pts[i + 1]]));
+    return { type: 'FeatureCollection', features: o };
+  }
+  /* 길 위에서 처음부터 f(0~1)만큼 간 자리 */
+  function along(pts, f, lat) {
+    var kx = Math.cos((lat || pts[0][1]) * Math.PI / 180), seg = [], total = 0, i;
+    for (i = 0; i + 1 < pts.length; i++) { var L = Math.hypot((pts[i + 1][0] - pts[i][0]) * kx, pts[i + 1][1] - pts[i][1]); seg.push(L); total += L; }
+    var want = Math.max(0, Math.min(1, f)) * total; i = 0;
+    while (i < seg.length - 1 && want > seg[i]) { want -= seg[i]; i++; }
+    var t = seg[i] ? Math.min(1, want / seg[i]) : 0;
+    return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t];
+  }
+  function lines(m, id, pts, wide) {                  /* 걷는 길: 보도 색 선에 검은 테 */
+    m.addSource(id, { type: 'geojson', data: ln(pts) });
+    m.addLayer({ id: id + '-case', type: 'line', source: id, paint: { 'line-color': '#000000', 'line-width': wide + 4 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
+    m.addLayer({ id: id, type: 'line', source: id, paint: { 'line-color': PAVE, 'line-width': wide }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
+  }
+  function sign(m, p, html, cls, opt) {               /* 지도 위의 표지판(정문 · 학원 · 번호) */
+    var el = document.createElement(opt && opt.btn ? 'button' : 'div');
+    if (opt && opt.btn) { el.type = 'button'; el.setAttribute('aria-label', opt.btn); }
+    el.className = 'mk ' + cls; el.innerHTML = html;
+    new maplibregl.Marker({ element: el, anchor: (opt && opt.anchor) || 'bottom', offset: (opt && opt.offset) || [0, -10] }).setLngLat([p[0], p[1]]).addTo(m);
+    return el;
+  }
+  HG.mapkit = { load: loadLib, style: style, cells: cellsOf, line: ln, hot: hotOf, along: along };
+
+  /* --- 가. 첫 화면의 지도 --- */
+  (function () {
+    var box = $('#loc'), el = box && $('#locmap'), scene = $('#scene'); if (!box || !el || !scene) return;
+    var wide = window.matchMedia('(min-width:720px)'), home = box.parentNode, after = $('#locslot'), m = null, D = null, R = null, told = !scene.classList.contains('ask'), last = null, grow = 0, started = false, pad = null, fit = null;
+    function seat() {                                  /* 좁은 화면: 길바닥 그림 아래로 옮긴다 */
+      var to = wide.matches ? home : (after || home);
+      if (to === home) { if (box.parentNode !== home) home.insertBefore(box, $('.why', home) || null); box.classList.remove('put'); }
+      else { if (box.previousElementSibling !== after) after.after(box); box.classList.add('put'); }
+      if (m) { m.resize(); if (fit) fit(); }
+    }
+    function fail() { box.classList.add('off'); if (m) { try { m.remove(); } catch (e) {} m = null; } }
+    function rise() {                                  /* 답이 나오면: 격자가 0.7초에 솟는다 */
+      if (!m || !m.getLayer('cells')) return;
+      m.setLayoutProperty('hot', 'visibility', 'visible');
+      if (R.safe && m.getLayer('hot2')) m.setLayoutProperty('hot2', 'visibility', 'visible');
+      var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, t0 = performance.now();
+      cancelAnimationFrame(grow);
+      (function up(now) {
+        if (!m) return;
+        var k = calm ? 1 : Math.min(1, (now - t0) / 700), e = 1 - Math.pow(1 - k, 3);
+        m.setPaintProperty('cells', 'fill-extrusion-height', ['*', ['get', 'h'], e]);
+        m.setPaintProperty('cells', 'fill-extrusion-opacity', 0.84 * Math.min(1, e * 2));
+        if (k < 1) grow = requestAnimationFrame(up);
+      })(t0);
+      box.classList.add('told');
+    }
+    function put(d) {                                  /* 길바닥 그림의 아이가 선 자리로 */
+      last = d; if (!m || !R) return;
+      var pts = d.r === 'safe' && R.safe ? R.safe : R.short, src = m.getSource('me');
+      if (src) src.setData({ type: 'Point', coordinates: along(pts, d.f, D.lat) });
+    }
+    function draw(d) {
+      var r = d; D = d; R = r;
+      var b = new maplibregl.LngLatBounds(); r.short.concat(r.safe || []).forEach(function (p) { b.extend([p[0], p[1]]); });
+      pad = function () { var w = el.clientWidth, side = w < 420 ? 70 : 56; return { top: 66, bottom: 40, left: side, right: side }; };   /* 표지판이 지도 밖으로 잘리지 않을 만큼 */
+      fit = function () { if (m) m.fitBounds(b, { padding: pad(), pitch: 46, bearing: -12, animate: false }); };
+      try {
+        m = new maplibregl.Map({ container: el, style: style(), bounds: b, fitBoundsOptions: { padding: pad() }, pitch: 46, bearing: -12,
+          attributionControl: false, cooperativeGestures: true, localIdeographFontFamily: '"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif' });
+      } catch (e) { return fail(); }
+      m.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
+      var dead = false; m.on('error', function () { if (!dead && m && !m.loaded()) { dead = true; fail(); } });
+      m.on('load', function () {
+        m.addSource('cells', { type: 'geojson', data: cellsOf(d, { 3: 16, 2: 8 }, 2) });
+        m.addLayer({ id: 'cells', type: 'fill-extrusion', source: 'cells', paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-height': 0, 'fill-extrusion-opacity': 0 } });
+        if (r.safe) lines(m, 'safe', r.safe, 5);
+        lines(m, 'short', r.short, 5);
+        m.addSource('hot', { type: 'geojson', data: hotOf(r.short) });
+        m.addLayer({ id: 'hot', type: 'line', source: 'hot', paint: { 'line-color': HOT, 'line-width': 5 }, layout: { visibility: 'none' } });
+        if (r.safe) { m.addSource('hot2', { type: 'geojson', data: hotOf(r.safe) }); m.addLayer({ id: 'hot2', type: 'line', source: 'hot2', paint: { 'line-color': HOT, 'line-width': 5 }, layout: { visibility: 'none' } }); }
+        /* 이 학교에서 걸어갈 수 있는 다른 AI 추천 학원: 길의 끝점 */
+        var oth = (d.oth || []).map(function (e) { return { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [e[0], e[1]] } }; });
+        m.addSource('oth', { type: 'geojson', data: { type: 'FeatureCollection', features: oth } });
+        m.addLayer({ id: 'oth', type: 'circle', source: 'oth', paint: { 'circle-radius': 4.5, 'circle-color': SIGN, 'circle-stroke-color': '#000000', 'circle-stroke-width': 2 } });
+        m.addSource('me', { type: 'geojson', data: { type: 'Point', coordinates: [r.short[0][0], r.short[0][1]] } });
+        m.addLayer({ id: 'me', type: 'circle', source: 'me', paint: { 'circle-radius': 8, 'circle-color': SIGN, 'circle-stroke-color': '#000000', 'circle-stroke-width': 3 } });
+        sign(m, r.short[0], HG.esc(box.dataset.gate), 'gate');
+        sign(m, r.short[r.short.length - 1], HG.esc(box.dataset.name) + '<b>' + HG.esc(box.dataset.ai) + '</b>', 'dest');
+        if (r.safe) {                                  /* 번호 표지: 누르면 길바닥 그림에서 그 길을 고른 것과 같다 */
+          var pick = function (which) { return function () { var p = $('[data-r="' + which + '"]', scene); if (p) p.click(); }; };
+          sign(m, along(r.short, 0.45, d.lat), '1', 'no', { anchor: 'center', offset: [0, 0], btn: '1번 길 고르기' }).addEventListener('click', pick('short'));
+          sign(m, along(r.safe, 0.5, d.lat), '2', 'no', { anchor: 'center', offset: [0, 0], btn: '2번 길 고르기' }).addEventListener('click', pick('safe'));
+        }
+        var at = $('.maplibregl-ctrl-attrib', el); if (at) at.classList.remove('maplibregl-compact-show');   /* 출처는 지도 아래 글에 적혀 있다: 지도 위의 것은 접어 둔다 */
+        if (told) rise();
+        if (last) put(last);
+        var lg = $('.lgd', box); if (lg) lg.hidden = false;
+        box.classList.add('on');
+      });
+    }
+    function start() {
+      if (started) return; started = true;
+      var d; try { d = JSON.parse(box.dataset.loc); } catch (e) { return fail(); }
+      loadLib().then(function () { seat(); draw(d); }).catch(fail);
+    }
+    scene.addEventListener('hg:walk', function (e) { put(e.detail); });
+    scene.addEventListener('hg:told', function () { told = true; rise(); });
+    if (wide.addEventListener) wide.addEventListener('change', seat);
+    var rs = 0; window.addEventListener('resize', function () { clearTimeout(rs); rs = setTimeout(function () { if (m) { m.resize(); if (fit) fit(); } }, 200); });
+    var go = function () {
+      seat();
+      if (wide.matches || !('IntersectionObserver' in window)) { (window.requestIdleCallback || function (f) { setTimeout(f, 300); })(start); return; }
+      var io = new IntersectionObserver(function (en) { if (en.some(function (x) { return x.isIntersecting; })) { io.disconnect(); start(); } }, { rootMargin: '900px 0px' });
+      io.observe(box);
+    };
+    if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
+  })();
+
+  /* --- 나. 3D 지도에서 따라 걷기 --- */
   function openMap(btn) {
     var box = $('#mapbox'), st = $('#mapState'), art = btn.closest('.walk');
     art.after(box); box.hidden = false; st.className = 'state'; st.textContent = HG.NOTE.mapWait;
@@ -595,34 +752,25 @@
   }
   function draw(d, r, done, fail) {
     if (map) { cancelAnimationFrame(raf); map.remove(); map = null; }
-    var kx = 111320 * Math.cos(d.lat * Math.PI / 180), ky = 110540;
-    var H = { 3: 46, 2: 22, 1: 7 }, C = { 3: '#de2016', 2: '#ff8b00', 1: '#ffd400' };
-    var cells = d.cells.map(function (c) {
-      var x0 = (c[0] * 50 - d.cx) / kx + d.lon, y0 = (c[1] * 50 - d.cy) / ky + d.lat, x1 = x0 + 50 / kx, y1 = y0 + 50 / ky;
-      return { type: 'Feature', properties: { h: H[c[2]], c: C[c[2]] }, geometry: { type: 'Polygon', coordinates: [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]] } };
-    });
-    var ln = function (pts) { return { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: pts.map(function (p) { return [p[0], p[1]]; }) } }; };
-    var hot = [];
-    for (var i = 0; i + 1 < r.short.length; i++) if (Math.max(r.short[i][2], r.short[i + 1][2]) === 3) hot.push(ln([r.short[i], r.short[i + 1]]));
     var b = new maplibregl.LngLatBounds();
     r.short.concat(r.safe || []).forEach(function (p) { b.extend([p[0], p[1]]); });
-    map = new maplibregl.Map({ container: 'map', style: 'https://tiles.openfreemap.org/styles/positron', bounds: b, fitBoundsOptions: { padding: 60 }, pitch: 56, bearing: -18, attributionControl: { compact: true } });
+    map = new maplibregl.Map({ container: 'map', style: style(), bounds: b, fitBoundsOptions: { padding: 60 }, pitch: 56, bearing: -18, attributionControl: { compact: true },
+      localIdeographFontFamily: '"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif' });
     var failed = false;
     map.on('error', function (e) { if (!failed && !map.loaded()) { failed = true; fail(); } });
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
     map.on('load', function () {
-      map.addSource('cells', { type: 'geojson', data: { type: 'FeatureCollection', features: cells } });
+      map.addSource('cells', { type: 'geojson', data: cellsOf(d, { 3: 46, 2: 22, 1: 7 }, 1) });
       map.addLayer({ id: 'cells', type: 'fill-extrusion', source: 'cells', paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.86 } });
-      if (r.safe) { map.addSource('safe', { type: 'geojson', data: ln(r.safe) }); map.addLayer({ id: 'safe', type: 'line', source: 'safe', paint: { 'line-color': '#000000', 'line-width': 4, 'line-dasharray': [0.4, 1.6] }, layout: { 'line-cap': 'round' } }); }
-      map.addSource('short', { type: 'geojson', data: ln(r.short) });
-      map.addLayer({ id: 'short-case', type: 'line', source: 'short', paint: { 'line-color': '#ffffff', 'line-width': 10 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
-      map.addLayer({ id: 'short', type: 'line', source: 'short', paint: { 'line-color': '#000000', 'line-width': 5 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
-      map.addSource('hot', { type: 'geojson', data: { type: 'FeatureCollection', features: hot } });
-      map.addLayer({ id: 'hot', type: 'line', source: 'hot', paint: { 'line-color': '#de2016', 'line-width': 5 }, layout: { 'line-cap': 'round' } });
+      if (r.safe) { map.addSource('safe', { type: 'geojson', data: ln(r.safe) });
+        map.addLayer({ id: 'safe-case', type: 'line', source: 'safe', paint: { 'line-color': '#000000', 'line-width': 8 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
+        map.addLayer({ id: 'safe', type: 'line', source: 'safe', paint: { 'line-color': PAVE, 'line-width': 4, 'line-dasharray': [0.4, 1.6] }, layout: { 'line-cap': 'round' } }); }
+      lines(map, 'short', r.short, 5);
+      map.addSource('hot', { type: 'geojson', data: hotOf(r.short) });
+      map.addLayer({ id: 'hot', type: 'line', source: 'hot', paint: { 'line-color': HOT, 'line-width': 5 }, layout: { 'line-cap': 'round' } });
       map.addSource('me', { type: 'geojson', data: { type: 'Point', coordinates: [r.short[0][0], r.short[0][1]] } });
-      map.addLayer({ id: 'me', type: 'circle', source: 'me', paint: { 'circle-radius': 9, 'circle-color': '#ffd400', 'circle-stroke-color': '#000000', 'circle-stroke-width': 3 } });
-      var tag = function (p, t) { var el = document.createElement('div'); el.textContent = t; el.style.cssText = 'background:#000000;color:#ffffff;font:700 13px/1 "Gothic A1",sans-serif;padding:6px 8px'; new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([p[0], p[1]]).addTo(map); };
-      tag(r.short[0], r.name + ' 정문'); tag(r.short[r.short.length - 1], d.name);
+      map.addLayer({ id: 'me', type: 'circle', source: 'me', paint: { 'circle-radius': 9, 'circle-color': SIGN, 'circle-stroke-color': '#000000', 'circle-stroke-width': 3 } });
+      sign(map, r.short[0], HG.esc(r.name + ' 정문'), 'gate'); sign(map, r.short[r.short.length - 1], HG.esc(d.name), 'dest');
       walk(r.short); done();
     });
     $('#walkPlay').onclick = function () { walk(r.short); };
@@ -630,17 +778,12 @@
   }
   function walk(pts) {
     cancelAnimationFrame(raf);
-    var seg = [], total = 0;
-    for (var i = 0; i + 1 < pts.length; i++) { var L = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]); seg.push(L); total += L; }
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     var t0 = performance.now(), dur = 14000;
     (function step(now) {
       if (!map) return;
-      var want = Math.min(1, (now - t0) / dur) * total, i = 0;
-      while (i < seg.length - 1 && want > seg[i]) { want -= seg[i]; i++; }
-      var f = seg[i] ? Math.min(1, want / seg[i]) : 0;
       var src = map.getSource('me');
-      if (src) src.setData({ type: 'Point', coordinates: [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f] });
+      if (src) src.setData({ type: 'Point', coordinates: along(pts, (now - t0) / dur) });
       if (now - t0 < dur) raf = requestAnimationFrame(step);
     })(t0);
   }
@@ -959,6 +1102,7 @@
     var ask = el.classList.contains('ask') && !!SC.safe && el.dataset.ask != null, fork = ask ? +el.dataset.ask : 0;   /* 먼저 묻는 중 · 갈림목까지 그림의 자로 몇 m */
     if (!ask && plates.length && !$('.plate.on', el)) { plates[0].classList.add('on'); plates[0].setAttribute('aria-pressed', 'true'); }   /* 묻지 않는 그림(이미 답한 세션): 가장 짧은 길부터 */
 
+    function emit(n, d) { try { el.dispatchEvent(new CustomEvent(n, { bubbles: true, detail: d })); } catch (e) {} }   /* 첫 화면의 지도(5 가)에게: 아이가 선 자리 · 답이 나온 때 */
     function tell(html) { if (state) { state.className = 'state'; state.innerHTML = html; } }
     var hold = 0;                                     /* 답을 적은 글판은 이때까지 그대로 둔다(화면을 내리던 중에 답이 나와도 읽을 틈이 있게) */
     function show(kind, head, tail, keep) { if (!keep && Date.now() < hold) return; board.className = 'board ' + kind; now.textContent = head; sub.textContent = tail || ''; }
@@ -980,7 +1124,7 @@
     /* 물음을 끝낸다. pick: 누른 길(short · safe), 없으면 아이가 갈림목에 닿아 저절로. 돌려주는 것: 그림 아래에 적을 한 줄 */
     function reveal(pick) {
       if (!ask) return '';
-      ask = false; el.classList.remove('ask'); el.classList.add('told');
+      ask = false; el.classList.remove('ask'); el.classList.add('told'); emit('hg:told', { pick: pick || '' });
       if (pick && navigator.vibrate) try { navigator.vibrate(30); } catch (e) {}      /* 고른 손끝에 짧게 한 번 */
       if (linked) root.classList.remove('asking');     /* 옆의 숫자 표와 할 일을 보인다 */
       else try { sessionStorage.setItem('hg.told', '1'); } catch (e) {}
@@ -1029,6 +1173,7 @@
       kid.style.left = (100 * xy[0] / SC.w).toFixed(2) + '%'; kid.style.top = (100 * xy[1] / SC.h).toFixed(2) + '%';
       kid.classList.toggle('alt', Math.floor(s / 1.2) % 2 === 0);
       kid.dataset.k = kind;
+      emit('hg:walk', { r: which, f: L.len ? g / L.len : 0, k: kind });
       tag.textContent = kind === 'hot' ? '위험 구간' : kind === 'near' ? '곧 위험 구간' : kind === 'cross' ? '멈춤' : kind === 'done' ? '도착' : s < 2 ? '' : Math.round(s / SC.step).toLocaleString('ko-KR') + '걸음';
       clear();
     }
