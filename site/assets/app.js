@@ -681,7 +681,7 @@
         if (!m) return;
         var k = calm ? 1 : Math.min(1, (now - t0) / 700), e = 1 - Math.pow(1 - k, 3);
         m.setPaintProperty('cells', 'fill-extrusion-height', ['*', ['get', 'h'], e]);
-        m.setPaintProperty('cells', 'fill-extrusion-opacity', 0.84 * Math.min(1, e * 2));
+        if (m) m.setPaintProperty('cells', 'fill-extrusion-opacity', 0.84 * Math.min(1, e * 2));
         if (k < 1) grow = requestAnimationFrame(up);
       })(t0);
       box.classList.add('told');
@@ -701,8 +701,10 @@
           attributionControl: false, cooperativeGestures: true, localIdeographFontFamily: '"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif' });
       } catch (e) { return fail(); }
       m.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
-      var dead = false; m.on('error', function () { if (!dead && m && !m.loaded()) { dead = true; fail(); } });
+      var dead = false, ready = false;                /* 처음 뜨기 전에 난 오류만 ‘못 받음’이다. 뜬 뒤의 타일 한 장 실패는 지도를 내리지 않는다 */
+      m.on('error', function () { if (!dead && m && !ready) { dead = true; fail(); } });
       m.on('load', function () {
+        ready = true;
         m.addSource('cells', { type: 'geojson', data: cellsOf(d, { 3: 16, 2: 8 }, 2) });
         m.addLayer({ id: 'cells', type: 'fill-extrusion', source: 'cells', paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-height': 0, 'fill-extrusion-opacity': 0 } });
         if (r.safe) lines(m, 'safe', r.safe, 5);
@@ -800,8 +802,10 @@
       } catch (e) { m = null; return; }
       m.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
       m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
-      var dead = false; m.on('error', function () { if (!dead && m && !m.loaded()) { dead = true; fig.classList.remove('live'); try { m.remove(); } catch (e) {} m = null; } });
+      var dead = false, ready = false;
+      m.on('error', function () { if (!dead && m && !ready) { dead = true; fig.classList.remove('live'); try { m.remove(); } catch (e) {} m = null; } });
       m.on('load', function () {
+        ready = true;
         /* 정문에서 300m(어린이보호구역 지정 기준 거리): 점선 동그라미 */
         var zone = +fig.dataset.zone || 0, ring = [], kx = 111320 * Math.cos(gate[1] * Math.PI / 180), k;
         if (zone) { for (k = 0; k <= 72; k++) ring.push([gate[0] + zone * Math.cos(k * Math.PI / 36) / kx, gate[1] + zone * Math.sin(k * Math.PI / 36) / 110540]);
@@ -878,10 +882,11 @@
     r.short.concat(r.safe || []).forEach(function (p) { b.extend([p[0], p[1]]); });
     map = new maplibregl.Map({ container: 'map', style: style(), bounds: b, fitBoundsOptions: { padding: 60 }, pitch: 56, bearing: -18, attributionControl: { compact: true },
       localIdeographFontFamily: '"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif' });
-    var failed = false;
-    map.on('error', function (e) { if (!failed && !map.loaded()) { failed = true; fail(); } });
+    var failed = false, ready = false;
+    map.on('error', function (e) { if (!failed && !ready) { failed = true; fail(); } });
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
     map.on('load', function () {
+      ready = true;
       map.addSource('cells', { type: 'geojson', data: cellsOf(d, { 3: 46, 2: 22, 1: 7 }, 1) });
       map.addLayer({ id: 'cells', type: 'fill-extrusion', source: 'cells', paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.86 } });
       if (r.safe) { map.addSource('safe', { type: 'geojson', data: ln(r.safe) });
