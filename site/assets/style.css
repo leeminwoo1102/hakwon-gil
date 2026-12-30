@@ -242,6 +242,24 @@ footer a{color:#fff}
   .hero{--inset:max(32px,calc(50vw - 520px));grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:0 56px;padding-top:40px}
   .hero h1{font-size:34px;margin-bottom:var(--s5)}
 }
+@media (min-width:1100px){                        /* a desk: the left column becomes a stage as tall as the window — the neighbourhood as a model, with the promise and the school field standing on it as signs */
+  .hero{grid-template-columns:minmax(0,1fr) 500px;gap:0;padding:0}
+  .lead{top:0;height:100vh;min-height:600px;padding:28px 32px 0;overflow:hidden}
+  .lead>h1{position:relative;z-index:2;width:fit-content;max-width:590px;margin:0 0 12px;padding:13px 18px 15px;background:#000}
+  .lead>.saved,.lead>.find{position:relative;z-index:2;max-width:520px}
+  .lead .hits,.lead .order{max-height:calc(100vh - 330px);overflow:auto}
+  .lead .loc{position:absolute;inset:0;z-index:1;margin:0}
+  .lead .loc .frame,.lead #locmap{height:100%}
+  .lead #locmap{border:0}
+  .lead .lgd{left:32px;right:auto;bottom:76px}
+  .lead .loc .src{position:absolute;right:52px;bottom:76px;margin:0;padding:2px 6px;background:#000;font-size:13px;line-height:1.5}
+  .lead .maplibregl-ctrl-bottom-right{bottom:68px}
+  .lead .loc .src .say,.lead .why{display:none}
+  .lead .mk.no{width:34px;height:34px;font-size:19px;line-height:30px}
+  .trip{padding:30px 34px 28px 30px}
+}
+@media (min-width:1440px) and (min-height:700px){.lead .why{display:block;position:absolute;z-index:2;right:16px;top:28px;max-width:286px;margin:0;padding:12px 16px 13px;background:#000;font-size:14.5px;line-height:1.6}}
+@media (min-width:1560px) and (min-height:700px){.lead .why{right:24px;max-width:330px;font-size:15px}}
 
 /* 5. Facts and tables: one big number, then its denominator in words ---------------------- */
 .facts{list-style:none;margin:0 0 18px;padding:0}

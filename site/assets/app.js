@@ -735,8 +735,8 @@
       cancelAnimationFrame(cam);
       cam = requestAnimationFrame(function () {
         if (!m) return;
-        var h = el.clientHeight;
-        m.easeTo({ center: [here[0], here[1]], bearing: look, zoom: el.clientWidth < 520 ? 17.1 : 17.4, pitch: 54, duration: 260, easing: function (x) { return x; }, padding: { top: Math.round(h * 0.3), bottom: 0, left: 0, right: 0 } });
+        var h = el.clientHeight, big = el.clientWidth >= 600, top = big && pad ? pad().top : Math.round(h * 0.3);
+        m.easeTo({ center: [here[0], here[1]], bearing: look, zoom: el.clientWidth < 520 ? 17.1 : big ? 17.9 : 17.4, pitch: big ? 58 : 54, duration: 260, easing: function (x) { return x; }, padding: { top: top, bottom: 0, left: 0, right: 0 } });
       });
     }
     function put(d) {                                  /* 길바닥 그림의 아이가 선 자리로 */
@@ -748,7 +748,13 @@
     function draw(d) {
       var r = d; D = d; R = r;
       var b = new maplibregl.LngLatBounds(); r.short.concat(r.safe || []).forEach(function (p) { b.extend([p[0], p[1]]); });
-      pad = function () { var w = el.clientWidth, side = w < 420 ? 70 : 56; return { top: 66, bottom: 40, left: side, right: side }; };   /* 표지판이 지도 밖으로 잘리지 않을 만큼 */
+      var stage = window.matchMedia('(min-width:1100px)'), under = function () {   /* 무대(넓은 화면)에서는 한 줄 설명과 학교 입력 칸이 지도 위에 얹혀 있다: 그 아래부터가 길이 보일 자리 */
+        var f = $('#find'), s = el.getBoundingClientRect(); return f ? Math.max(0, Math.round(f.getBoundingClientRect().bottom - s.top)) : 0;
+      };
+      pad = function () {
+        if (stage.matches) return { top: under() + 40, bottom: 150, left: 90, right: 90 };
+        var w = el.clientWidth, side = w < 420 ? 70 : 56; return { top: 66, bottom: 40, left: side, right: side };   /* 표지판이 지도 밖으로 잘리지 않을 만큼 */
+      };
       var z = r.short[r.short.length - 1], a0 = r.short[0];                 /* 정문에서 학원 쪽을 보는 방향으로 선다 */
       var brg0 = Math.atan2((z[0] - a0[0]) * Math.cos(d.lat * Math.PI / 180), z[1] - a0[1]) * 180 / Math.PI + 12;
       over = function (ms) { if (m) m.fitBounds(b, { padding: pad(), pitch: PITCH, bearing: brg0, duration: ms || 0, animate: !!ms }); };
