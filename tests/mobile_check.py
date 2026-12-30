@@ -250,7 +250,7 @@ def main():
         heads = head_only(b, url)                                         # 머리의 규칙만으로 그린 첫 화면
         for path, w, h, n, at, diff in heads:
             if diff: fails.append(f"{w}×{h} {path}: 머리의 꾸밈 규칙만으로 그린 첫 화면이 다름 ({diff}) — site/critical.py 의 이름 목록에 빠진 것이 있음")
-            if at > 16000: fails.append(f"{path}: 본문이 HTML 의 {at:,}바이트째에서야 시작함 (16,000 안이어야 함)")
+            if at > 17000: fails.append(f"{path}: 본문이 HTML 의 {at:,}바이트째에서야 시작함 (17,000 안이어야 함)")   # 넓은 화면의 무대(1100px부터) 자리 규칙 650바이트가 머리에 있다: 책상 화면의 첫 그림이 한 번 더 움직이지 않게
         b.close()
     srv.shutdown(); shutil.rmtree(top, ignore_errors=True)
 
