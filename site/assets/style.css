@@ -586,6 +586,25 @@ details.walk[open]>summary .vl{color:var(--mute)}
   main:has(>.overview) h1{font-size:38px;line-height:1.2}
 }
 
+/* 10c. Academy page on a desk screen (>= 1100px): the stage again. The model with the two ways stays on the left and its camera walks
+   with the child in the road picture; the picture, the numbers and what to do go down the right in one column */
+.pst{display:none}
+.lgd .k.way.w{background:var(--paint)}
+@media (min-width:1100px){
+  main:has(>.pst){max-width:none;margin:0;padding:0 40px 64px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,520px);column-gap:40px;align-items:start}
+  main:has(>.pst)>*{grid-column:2}
+  main:has(>.pst)>.crumbs{margin-top:28px}
+  main:has(>.pst)>.pst{display:block;grid-column:1;grid-row:1/span 80;position:sticky;top:0;height:100vh;min-height:600px;background:var(--road)}
+  .pst #pstmap{position:absolute;inset:0}
+  .pst #pstmap .state{margin:0;padding:28px;color:#d6d8db}
+  .pst .lgd{left:24px;right:64px;bottom:108px}
+  .pst .src{position:absolute;left:24px;bottom:76px;margin:0;padding:2px 6px;background:#000;color:#c3c6ca;font-size:13px;line-height:1.5}
+  .pst .maplibregl-ctrl-bottom-right{bottom:68px}
+  main:has(>.pst) h1{font-size:38px;line-height:1.2}
+  main:has(>.pst) .walk .cols{display:block}      /* one column beside the stage: the road picture, then its numbers */
+  main:has(>.pst) .walk .ground{margin:0 0 var(--s4)}
+}
+
 /* 11. Print: one walk per sheet to take to the consultation -------------------------------- */
 @media print{.printing .walk:not(.print-me),.printing main>section:not(.print-sec),.printing h1~p,.printing .legend,.printing .print-sec>p,.printing .print-sec>h2{display:none}.band nav,.act,.find,.filters,.mapbox,.trip,.ground,.key,.opt,.jump,.shape>summary,details.walk>summary::after,.next .btn,.hots .btn,footer{display:none}.walk{break-inside:avoid}body{background:#fff}}
 

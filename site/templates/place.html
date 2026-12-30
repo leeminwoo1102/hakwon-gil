@@ -2,6 +2,12 @@
 {% block main %}
 {# ‘문제로 보내기’로 받은 주소(?ask=1#s-학교): 그 학교의 길을 그리기 전에 물음부터 켠다. 답이 되는 칠과 숫자는 style.css 의 .asking :target 이 가리고, 답하면 app.js 7 이 걷는다 #}
 <script>/[?&]ask=/.test(location.search)&&(document.documentElement.className+=' asking')</script>
+{# 넓은 화면(1100px 이상)의 무대: 왼쪽에 붙어 있는 그 동네 모형과 두 길. 길바닥 그림의 아이가 걷는 만큼 카메라가 따라 걷는다(app.js 5 라). 좁은 화면에서는 감춘다 #}
+{% if p.routes %}<div class="pst" id="pst" data-p="{{ p.pid }}" data-name="{{ p.name }}" data-ai="이번 주 AI {{ p.models|length }}곳이 추천">
+  <div id="pstmap" role="img" aria-label="초등학교 정문에서 {{ p.name }}까지 걷는 길을 그린 지도"></div>
+  <p class="lgd" hidden><span><i class="k way w"></i>가장 짧은 길</span> <span class="two"><i class="k way"></i>돌아가는 길</span> <span><i class="k l3"></i>사고 위험 상위 3%</span> <span><i class="k l2"></i>7%</span></p>
+  <p class="src">지도 © <span class="nb">OpenStreetMap contributors</span> · OpenFreeMap</p>
+</div>{% endif %}
 {{ m.crumbsNav(crumbs) }}
 <h1>{{ p.name }} 가는 길</h1>
 <p class="lede">{{ p.regionLabel }} · {{ p.leaves|join(' · ') }}{% if p.adult %} · 답의 맥락상 성인 대상으로 보이는 곳{% endif %}. 이번 주 AI {{ nModels }}곳 중 {{ p.models|length }}곳이 답에 넣은 학원입니다(<a href="#named">AI가 부른 기록</a>).</p>

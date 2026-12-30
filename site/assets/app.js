@@ -1060,6 +1060,102 @@
     if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
   })();
 
+  /* --- 라. 학원 화면의 무대(넓은 화면) --- */
+  /* 첫 화면의 무대와 같은 것을 학원 화면에도 세운다. 왼쪽에 그 동네 모형과 두 길(가장 짧은 길 흰 띠, 돌아가는 길 노란 띠, 사고 위험 상위 3% 구간은 붉은 띠,
+     위험 격자는 낮은 포장)이 붙어 있고, 오른쪽 길바닥 그림의 아이가 걷는 만큼 카메라가 따라 걷는다. 다른 학교의 길을 펼치면 무대도 그 길로 바뀐다.
+     읽는 것은 ‘3D 지도에서 따라 걷기’와 같은 자료(data/p/{학원}.json). 1100px 보다 좁은 화면에는 없다(그림과 ‘따라 걷기’가 그 일을 한다) */
+  (function () {
+    var box = $('#pst'), el = box && $('#pstmap', box); if (!box || !el) return;
+    if (!window.matchMedia('(min-width:1100px)').matches || !(window.CSS && CSS.supports && CSS.supports('selector(:has(*))'))) return;
+    var m = null, P = null, R = null, cur = '', look = null, cam = 0, marks = [], ww = 1, live = false, PITCH = 52, LOW = 2.4, HIGH = 6.6;      /* live: 지도의 층이 다 놓였다 */
+    var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var told = !document.documentElement.classList.contains('asking');      /* ‘문제로 보내기’로 온 사람: 답을 고르기 전에는 위험 격자와 붉은 띠를 감춘다 */
+    var pad = { top: 90, bottom: 150, left: 90, right: 90 }, fc = function (f) { return { type: 'FeatureCollection', features: f || [] }; };
+    function fail() { live = false; try { if (m) m.remove(); } catch (e) {} m = null; el.innerHTML = '<p class="state">' + HG.NOTE.mapFail + '</p>'; }
+    function route(sid) { return P.routes.filter(function (x) { return x.school === sid; })[0] || null; }
+    function brg(r) {      /* 가로로 긴 틀: 길이 왼쪽 아래(정문)에서 오른쪽 위(학원)로 눕게 */
+      var a = r.short[0], z = r.short[r.short.length - 1];
+      return Math.atan2((z[0] - a[0]) * Math.cos(P.lat * Math.PI / 180), z[1] - a[1]) * 180 / Math.PI + (el.clientWidth >= el.clientHeight ? -55 : 12);
+    }
+    function bounds(r) { var b = new maplibregl.LngLatBounds(); r.short.concat(r.safe || []).forEach(function (p) { b.extend([p[0], p[1]]); }); return b; }
+    function over(ms) { if (m && R) m.fitBounds(bounds(R), { padding: pad, pitch: PITCH, bearing: brg(R), duration: ms || 0, animate: !!ms, maxZoom: 18 }); }
+    function bands() {      /* 띠 너비는 화면에서 6px 쯤 되게 배율에 맞춘다 */
+      ww = Math.max(3.4, 6.5 * 78271.5 * Math.cos(P.lat * Math.PI / 180) / Math.pow(2, m.getZoom()));
+      var s = ribbons(R.short, PAINT, P.lat, ww), d = R.safe && R.safe.length > 1 ? ribbons(R.safe, SIGN, P.lat, ww) : null;
+      m.getSource('short').setData(s.base); m.getSource('hot').setData(s.hot);
+      m.getSource('safe').setData(d ? d.base : fc()); m.getSource('hot2').setData(d ? d.hot : fc());
+    }
+    function mark(p, html, cls) {
+      var e = document.createElement('div'); e.className = 'mk ' + cls; e.innerHTML = html;
+      return new maplibregl.Marker({ element: e, anchor: 'bottom', offset: [0, -10] }).setLngLat([p[0], p[1]]).addTo(m);
+    }
+    function show(sid, ms) {      /* 그 학교에서 오는 길로 */
+      var r = route(sid); if (!r || !m || !live) return;
+      cur = sid; R = r; look = null; cancelAnimationFrame(cam);
+      over(0); bands();
+      m.getSource('me').setData({ type: 'Point', coordinates: [r.short[0][0], r.short[0][1]] });
+      marks.forEach(function (x) { x.remove(); });
+      marks = [mark(r.short[0], HG.esc(r.name.replace(/등학교$/, '')) + ' 정문', 'gate'),
+               mark(r.short[r.short.length - 1], HG.esc(box.dataset.name) + '<b>' + HG.esc(box.dataset.ai) + '</b>', 'dest')];
+      var two = $('.lgd .two', box); if (two) two.hidden = !(r.safe && r.safe.length > 1);
+    }
+    function reveal() { if (live) ['cells', 'hot', 'hot2'].forEach(function (id) { if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', 'visible'); }); box.classList.add('told'); }
+    function follow(pts, f, here) {      /* 아이가 걷는 만큼 그 뒤 위에서 따라 걷는다. 출발 자리로 돌아오면 다시 길 전체 */
+      if (calm) return;
+      if (f <= 0.006) { if (look !== null) { look = null; cancelAnimationFrame(cam); over(900); } return; }
+      var a = along(pts, Math.max(0, f - 0.05), P.lat), c = along(pts, Math.min(1, f + 0.08), P.lat);
+      var b = Math.atan2((c[0] - a[0]) * Math.cos(P.lat * Math.PI / 180), c[1] - a[1]) * 180 / Math.PI;
+      if (look === null) look = b; else look += (((b - look + 540) % 360) - 180) * 0.3;
+      cancelAnimationFrame(cam);
+      cam = requestAnimationFrame(function () {
+        if (m) m.easeTo({ center: [here[0], here[1]], bearing: look, zoom: 17.9, pitch: 58, duration: 260, easing: function (x) { return x; }, padding: { top: 140, bottom: 0, left: 0, right: 0 } });
+      });
+    }
+    function draw() {
+      var open = $('details.walk[open]'), r = (open && route(open.id.slice(2))) || P.routes[0]; if (!r) return;
+      R = r;
+      try {
+        m = new maplibregl.Map({ container: el, style: style(true), bounds: bounds(r), fitBoundsOptions: { padding: pad, pitch: PITCH, bearing: brg(r), maxZoom: 18 }, pitch: PITCH, bearing: brg(r), maxPitch: 70,
+          attributionControl: false, cooperativeGestures: true, localIdeographFontFamily: '"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif' });
+      } catch (e) { return fail(); }
+      m.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
+      var dead = false, ready = false;                /* 처음 뜨기 전에 난 오류만 ‘못 받음’이다 */
+      m.on('error', function () { if (!dead && m && !ready) { dead = true; fail(); } });
+      m.on('load', function () {
+        ready = true;
+        var vis = { visibility: told ? 'visible' : 'none' }, was = told;
+        m.addSource('cells', { type: 'geojson', data: cellsOf(P, { 3: 2, 2: 1.2 }, 2) });
+        m.addLayer({ id: 'cells', type: 'fill-extrusion', source: 'cells', paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.94 }, layout: vis }, 'bld-shade');
+        ['safe', 'short'].forEach(function (id) { m.addSource(id, { type: 'geojson', data: fc() }); m.addLayer({ id: id, type: 'fill-extrusion', source: id, paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-height': LOW } }); });
+        ['hot2', 'hot'].forEach(function (id) { m.addSource(id, { type: 'geojson', data: fc() }); m.addLayer({ id: id, type: 'fill-extrusion', source: id, paint: { 'fill-extrusion-color': HOT, 'fill-extrusion-height': HIGH }, layout: vis }); });
+        m.addSource('me', { type: 'geojson', data: { type: 'Point', coordinates: [r.short[0][0], r.short[0][1]] } });
+        m.addLayer({ id: 'me', type: 'circle', source: 'me', paint: { 'circle-radius': 8, 'circle-color': SIGN, 'circle-stroke-color': '#000000', 'circle-stroke-width': 3 } });
+        m.on('zoomend', function () { if (!R) return; var w2 = Math.max(3.4, 6.5 * 78271.5 * Math.cos(P.lat * Math.PI / 180) / Math.pow(2, m.getZoom())); if (Math.abs(w2 - ww) / ww >= 0.25) bands(); });
+        var at = $('.maplibregl-ctrl-attrib', el); if (at) at.classList.remove('maplibregl-compact-show');
+        live = true; show(r.school, 0);
+        var lg = $('.lgd', box); if (lg) lg.hidden = false;
+        box.classList.add('on'); if (told) { if (!was) reveal(); box.classList.add('told'); }
+      });
+    }
+    /* 길바닥 그림이 알린다: 아이가 선 자리(hg:walk) · 답이 나온 때(hg:told). 어느 학교의 그림인지는 그 그림이 든 접이 칸의 이름으로 안다 */
+    document.addEventListener('hg:walk', function (e) {
+      if (!live || !m || !P || !R) return;
+      var w = e.target && e.target.closest ? e.target.closest('details.walk') : null, sid = w ? w.id.slice(2) : cur, d = e.detail || {};
+      if (sid && sid !== cur) show(sid, 0);
+      var pts = d.r === 'safe' && R.safe && R.safe.length > 1 ? R.safe : R.short, here = along(pts, d.f || 0, P.lat);
+      m.getSource('me').setData({ type: 'Point', coordinates: here });
+      follow(pts, d.f || 0, here);
+    });
+    document.addEventListener('hg:told', function () { if (!told) { told = true; reveal(); } });
+    document.addEventListener('toggle', function (e) {      /* 다른 학교의 길을 펼치면 무대도 그 길로 (toggle 은 위로 올라오지 않아 잡아서 듣는다) */
+      var w = e.target; if (live && w && w.matches && w.matches('details.walk') && w.open && w.id.slice(2) !== cur) show(w.id.slice(2), 0);
+    }, true);
+    var go = function () { (window.requestIdleCallback || function (f) { setTimeout(f, 300); })(function () {
+      Promise.all([loadLib(), getJSON(B + '/data/p/' + box.dataset.p + '.json')]).then(function (res) { P = res[1]; if (P && P.routes && P.routes.length) draw(); }).catch(fail);
+    }); };
+    if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
+  })();
+
   /* --- 나. 3D 지도에서 따라 걷기 --- */
   function openMap(btn) {
     var box = $('#mapbox'), st = $('#mapState'), art = btn.closest('.walk');
