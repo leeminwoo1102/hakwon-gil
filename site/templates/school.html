@@ -6,7 +6,9 @@
 {% if best %}{% set v = best[1].road.v %}<p class="bestway"><em>가장 많이 줄어드는 길: <a href="#p-{{ best[0].pid }}">{{ best[0].name }}</a>, {{ v.head[0] }} 돌아가면 {{ v.gain[0].what }} {{ v.gain[0].a }} → {{ v.gain[0].b }}</em></p>{% endif %}
 <div class="overview">
 {# 이 학교에서 가는 길 전부를 한 장에: 어느 쪽 길에 위험 구간이 몰려 있는지 목록을 읽기 전에 보인다. 동그라미는 아래 목록의 그 학원 줄로 간다 #}
-<figure class="fanbox">{{ fan|safe }}
+<figure class="fanbox" data-s="{{ s.id }}" data-zone="{{ zone.m }}" data-gate="{{ s.name|replace('등학교', '') }} 정문">{{ fan|safe }}
+  {# 지도가 다 뜨면 약도 자리를 넘겨받는다(app.js 5 다). 받지 못하면 약도가 그대로 남는다 #}
+  <div id="smap" role="img" aria-label="{{ s.name }} 정문에서 AI 추천 학원 {{ rows|length }}곳까지 가는 길을 그린 지도"></div>
   <figcaption><span><i class="k gate"></i>정문</span> <span><i class="k door"></i>학원(누르면 아래 그 줄로)</span> <span><i class="k l3"></i>가는 길의 사고 위험 상위 3% 구간</span> <span><i class="k z"></i>정문에서 {{ zone.m }}m</span>{% if spots and spots.spots %} <span><i class="k spot"></i>길이 가장 많이 겹치는 위험 칸</span>{% endif %}</figcaption>
 </figure>
 <div class="pair">

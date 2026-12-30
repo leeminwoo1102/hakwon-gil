@@ -368,6 +368,14 @@ details.walk[open]>summary .vl{color:var(--mute)}
 .fan .door{stroke-width:2}.fan a:hover .door,.fan a:focus .door{fill:var(--sign)}
 .fan .spot{fill:none;stroke:var(--ink);stroke-width:2.5}
 .fanbox figcaption{font-size:13.5px;display:flex;flex-wrap:wrap;gap:var(--s1) 14px;align-items:center;margin-top:var(--s2)}
+/* the school's walks on a real map: it takes the sketch's place once it is drawn (app.js 5) */
+#smap{display:none;height:min(62vh,460px);background:#2a2d31;border:2px solid var(--ink)}
+.fanbox.live>svg{display:none}.fanbox.live #smap{display:block}
+.rows li.hit{outline:4px solid var(--sign);outline-offset:4px}
+.sp .maplibregl-popup-content{padding:8px 10px;border:2px solid #000;border-radius:0;box-shadow:none;background:var(--paint);color:#000;font:13.5px/1.45 "Gothic A1",sans-serif}
+.sp .maplibregl-popup-content b{display:block;font-size:15px}.sp .maplibregl-popup-content span{display:block}
+.sp .maplibregl-popup-content a{display:inline-block;margin-top:4px;color:#000;font-weight:700}
+.sp .maplibregl-popup-tip{display:none}
 .k.gate{width:12px;background:var(--sign)}.k.door{width:12px;border-radius:50%}.k.spot{width:14px;height:14px;border-width:2.5px;vertical-align:-2px}
 .rows li:target{background:var(--sign);outline:8px solid var(--sign)}.rows li{scroll-margin-top:var(--s4)}
 .legend{font-size:13.5px;display:flex;flex-wrap:wrap;gap:var(--s1) 14px;align-items:center}
@@ -413,6 +421,8 @@ details.walk[open]>summary .vl{color:var(--mute)}
 .mk.no{width:26px;height:26px;padding:0;background:var(--sign);color:#000;border:2px solid #000;font:900 15px/22px "Gothic A1",sans-serif;text-align:center;cursor:pointer}
 .mk.no:focus-visible{outline:3px solid var(--paint);outline-offset:2px}
 .maplibregl-ctrl-attrib{font:13px/1.4 "Gothic A1",sans-serif}
+.maplibregl-ctrl-group,.maplibregl-ctrl-attrib.maplibregl-compact,.maplibregl-ctrl-attrib-button{border-radius:0!important;box-shadow:none!important}   /* map controls follow the house rules: square, no shadow */
+.maplibregl-ctrl-group{border:2px solid #000}
 
 /* 9. Phone-only rules: thumbs, one column, nothing sideways ------------------------------- */
 @media (max-width:520px){
@@ -458,6 +468,7 @@ details.walk[open]>summary .vl{color:var(--mute)}
 @media (min-width:760px){
   .overview{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:0 var(--s5);align-items:start;margin:var(--s4) 0 var(--s2)}   /* school page: the sheet of walks beside its two numbers */
   .overview .fanbox{margin:0}.overview .pair{grid-template-columns:minmax(0,1fr);margin:0}
+  .overview.live{grid-template-columns:minmax(0,1fr)}.overview.live .pair{grid-template-columns:1fr 1fr;gap:var(--s5);margin-top:var(--s4)}   /* once the real map is drawn it takes the full width; the two numbers go under it, side by side */
   .walk .cols{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:0 var(--s5);align-items:start}   /* the picture down the left, the numbers and what to do beside it */
   .walk .ground{margin:0 0 var(--s4);padding:var(--s4) var(--s4) 0}.walk .ground .board{margin:0 calc(-1*var(--s4))}
   .walk .info>.tbl:first-child{margin-top:0}
