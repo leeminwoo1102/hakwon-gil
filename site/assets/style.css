@@ -562,6 +562,30 @@ details.walk[open]>summary .vl{color:var(--mute)}
   #regions{padding-bottom:var(--s6)}
 }
 
+/* 10b. School page on a desk screen (>= 1100px): the same stage as the first screen. The model of the neighbourhood with every way
+   out of the gate stays on the left for the whole page; the words and the list go down the right */
+@media (min-width:1100px){
+  main:has(>.overview){max-width:none;margin:0;padding:0 40px 64px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,540px);column-gap:40px;align-items:start}
+  main:has(>.overview)>*{grid-column:2}
+  main:has(>.overview)>.crumbs{margin-top:28px}
+  main:has(>.overview)>.overview{display:contents}
+  main:has(>.overview) .pair{grid-column:2}
+  main:has(>.overview) .fanbox{grid-column:1;grid-row:1/span 80;position:sticky;top:0;height:100vh;min-height:600px;margin:0;background:var(--road)}
+  main:has(>.overview) .fanbox .fan{display:block;width:100%;height:100%;border:0}
+  main:has(>.overview) #smap{position:absolute;inset:0;height:auto;border:0}
+  main:has(>.overview) .fanbox figcaption{position:absolute;left:24px;right:64px;bottom:76px;z-index:2;margin:0;gap:4px 6px;color:#fff;pointer-events:none}
+  main:has(>.overview) .fanbox figcaption span{background:#000;padding:2px 7px}
+  main:has(>.overview) .fanbox figcaption .k{border-color:var(--paint)}
+  main:has(>.overview) .fanbox .maplibregl-ctrl-bottom-right{bottom:68px}
+  /* until the map arrives the drawn sketch stands on the same asphalt: its lines take the map's colours */
+  main:has(>.overview) .fan{padding:48px 48px 120px}
+  main:has(>.overview) .fan .way{stroke:var(--sign);stroke-width:1.2}main:has(>.overview) .fan .zone,main:has(>.overview) .fan .scale,main:has(>.overview) .fan .spot{stroke:var(--paint)}
+  main:has(>.overview) .fan .door{fill:var(--sign);stroke:#000;stroke-width:1.2}main:has(>.overview) .fan .hot{stroke-width:3}
+  main:has(>.overview) .fan text{fill:#fff;stroke:#000}
+  main:has(>.overview) .pair .num{font-size:30px}
+  main:has(>.overview) h1{font-size:38px;line-height:1.2}
+}
+
 /* 11. Print: one walk per sheet to take to the consultation -------------------------------- */
 @media print{.printing .walk:not(.print-me),.printing main>section:not(.print-sec),.printing h1~p,.printing .legend,.printing .print-sec>p,.printing .print-sec>h2{display:none}.band nav,.act,.find,.filters,.mapbox,.trip,.ground,.key,.opt,.jump,.shape>summary,details.walk>summary::after,.next .btn,.hots .btn,footer{display:none}.walk{break-inside:avoid}body{background:#fff}}
 

@@ -931,14 +931,14 @@
     function filter() {
       if (!m || !m.getLayer('ways')) return;
       var on = ['in', ['get', 'pid'], ['literal', shown()]];
-      ['ways-case', 'ways', 'hots', 'doors', 'names'].forEach(function (id) { m.setFilter(id, on); });
+      ['ways-case', 'ways', 'hots', 'doors', 'names'].forEach(function (id) { if (m.getLayer(id)) m.setFilter(id, on); });
       if (picked && lis[picked] && lis[picked].hidden) pick('');
     }
     function pick(pid, fromMap) {
       picked = pid;
       if (!m) return;
       var one = ['==', ['get', 'pid'], pid || '-'];
-      m.setFilter('way-on-case', one); m.setFilter('way-on', one); m.setFilter('hot-on', one);
+      ['way-on-case', 'way-on', 'hot-on'].forEach(function (id) { if (m.getLayer(id)) m.setFilter(id, one); });
       if (pop) { pop.remove(); pop = null; }
       var li = lis[pid]; if (!li) return;
       var f = m.querySourceFeatures('doors', { filter: one })[0] || null, at = f ? f.geometry.coordinates : null;
@@ -965,8 +965,13 @@
       });
       if (!ways.length) return;
       var fc = function (f) { return { type: 'FeatureCollection', features: f }; };
+      /* 무대(넓은 화면): 지도가 화면 왼쪽을 다 쓰고 목록은 오른쪽에서 내려간다. 첫 화면의 무대처럼 모형을 비스듬히 보고, 길은 선이 아니라 솟은 띠로 세운다.
+         그보다 좁은 화면: 같은 모형을 바로 위에서 본다(흰 건물과 그 그림자, 그 사이의 길) */
+      var st = window.matchMedia('(min-width:1100px)').matches && window.CSS && CSS.supports && CSS.supports('selector(:has(*))');
+      var padS = st ? { top: 70, bottom: 150, left: 80, right: 80 } : { top: 48, bottom: 40, left: 56, right: 56 }, view = st ? { pitch: 50, bearing: -18 } : { pitch: 0, bearing: 0 };
       try {
-        m = new maplibregl.Map({ container: el, style: style(true), bounds: b, fitBoundsOptions: { padding: { top: 48, bottom: 40, left: 48, right: 48 } }, attributionControl: false, cooperativeGestures: true, maxPitch: 0,   /* 같은 모형을 바로 위에서 본다: 흰 건물과 그 그림자, 그 사이의 길 */
+        m = new maplibregl.Map({ container: el, style: style(true), bounds: b, fitBoundsOptions: { padding: padS, pitch: view.pitch, bearing: view.bearing }, pitch: view.pitch, bearing: view.bearing,
+          attributionControl: false, cooperativeGestures: true, maxPitch: st ? 70 : 0,
           localIdeographFontFamily: '"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif' });
       } catch (e) { m = null; return; }
       m.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
@@ -980,14 +985,41 @@
         if (zone) { for (k = 0; k <= 72; k++) ring.push([gate[0] + zone * Math.cos(k * Math.PI / 36) / kx, gate[1] + zone * Math.sin(k * Math.PI / 36) / 110540]);
           m.addSource('zone', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: ring } } });
           m.addLayer({ id: 'zone', type: 'line', source: 'zone', paint: { 'line-color': '#f4f4f0', 'line-width': 1.5, 'line-dasharray': [2, 3], 'line-opacity': 0.7 } }); }
-        m.addSource('ways', { type: 'geojson', data: fc(ways) }); m.addSource('hots', { type: 'geojson', data: fc(hots) }); m.addSource('doors', { type: 'geojson', data: fc(doors) });
-        var round = { 'line-cap': 'round', 'line-join': 'round' };
-        m.addLayer({ id: 'ways-case', type: 'line', source: 'ways', paint: { 'line-color': '#000000', 'line-width': 6 }, layout: round });
-        m.addLayer({ id: 'ways', type: 'line', source: 'ways', paint: { 'line-color': SIGN, 'line-width': 3 }, layout: round });   /* 흰 건물 사이에서 묻히지 않게 길은 표지 노랑 */
-        m.addLayer({ id: 'hots', type: 'line', source: 'hots', paint: { 'line-color': HOT, 'line-width': 4 } });
-        m.addLayer({ id: 'way-on-case', type: 'line', source: 'ways', filter: ['==', ['get', 'pid'], '-'], paint: { 'line-color': '#000000', 'line-width': 11 }, layout: round });
-        m.addLayer({ id: 'way-on', type: 'line', source: 'ways', filter: ['==', ['get', 'pid'], '-'], paint: { 'line-color': '#ffffff', 'line-width': 7 }, layout: round });
-        m.addLayer({ id: 'hot-on', type: 'line', source: 'hots', filter: ['==', ['get', 'pid'], '-'], paint: { 'line-color': HOT, 'line-width': 7 } });
+        m.addSource('doors', { type: 'geojson', data: fc(doors) });
+        var none = ['==', ['get', 'pid'], '-'];
+        if (st) {
+          /* 띠: 길마다 노란 띠 하나와 위험 상위 3% 토막의 붉은 띠. 고른 길은 더 넓고 높은 흰 띠가 덮는다. 너비는 화면에서 6px 쯤 되게 배율에 맞춰 다시 잰다 */
+          var wOf = function () { return Math.max(3.2, 6 * 78271.5 * Math.cos(gate[1] * Math.PI / 180) / Math.pow(2, m.getZoom())); }, w0 = 0;
+          var bands = function () {
+            var w = wOf(), base = [], hot = [], on = [], onHot = [];
+            d.lines.forEach(function (l) {
+              if (!l[1].length || !lis[l[0]]) return;
+              var tag = function (f) { f.properties.pid = l[0]; return f; }, g = ribbons(l[1], SIGN, gate[1], w), g2 = ribbons(l[1], PAINT, gate[1], w * 1.7);
+              base = base.concat(g.base.features.map(tag)); hot = hot.concat(g.hot.features.map(tag));
+              on = on.concat(g2.base.features.map(tag)); onHot = onHot.concat(g2.hot.features.map(tag));
+            });
+            w0 = w; return { ways: fc(base), hots: fc(hot), on: fc(on), onHot: fc(onHot) };
+          };
+          var g0 = bands();
+          m.addSource('ways', { type: 'geojson', data: g0.ways }); m.addSource('hots', { type: 'geojson', data: g0.hots }); m.addSource('on', { type: 'geojson', data: g0.on }); m.addSource('on-hot', { type: 'geojson', data: g0.onHot });
+          m.addLayer({ id: 'ways', type: 'fill-extrusion', source: 'ways', paint: { 'fill-extrusion-color': SIGN, 'fill-extrusion-height': 2.4 } });
+          m.addLayer({ id: 'hots', type: 'fill-extrusion', source: 'hots', paint: { 'fill-extrusion-color': HOT, 'fill-extrusion-height': 5 } });
+          m.addLayer({ id: 'way-on', type: 'fill-extrusion', source: 'on', filter: none, paint: { 'fill-extrusion-color': PAINT, 'fill-extrusion-height': 3.4 } });
+          m.addLayer({ id: 'hot-on', type: 'fill-extrusion', source: 'on-hot', filter: none, paint: { 'fill-extrusion-color': HOT, 'fill-extrusion-height': 7.5 } });
+          m.on('zoomend', function () {
+            var w = wOf(); if (Math.abs(w - w0) / w0 < 0.25) return;
+            var g = bands(); m.getSource('ways').setData(g.ways); m.getSource('hots').setData(g.hots); m.getSource('on').setData(g.on); m.getSource('on-hot').setData(g.onHot);
+          });
+        } else {
+          m.addSource('ways', { type: 'geojson', data: fc(ways) }); m.addSource('hots', { type: 'geojson', data: fc(hots) });
+          var round = { 'line-cap': 'round', 'line-join': 'round' };
+          m.addLayer({ id: 'ways-case', type: 'line', source: 'ways', paint: { 'line-color': '#000000', 'line-width': 6 }, layout: round });
+          m.addLayer({ id: 'ways', type: 'line', source: 'ways', paint: { 'line-color': SIGN, 'line-width': 3 }, layout: round });   /* 흰 건물 사이에서 묻히지 않게 길은 표지 노랑 */
+          m.addLayer({ id: 'hots', type: 'line', source: 'hots', paint: { 'line-color': HOT, 'line-width': 4 } });
+          m.addLayer({ id: 'way-on-case', type: 'line', source: 'ways', filter: none, paint: { 'line-color': '#000000', 'line-width': 11 }, layout: round });
+          m.addLayer({ id: 'way-on', type: 'line', source: 'ways', filter: none, paint: { 'line-color': '#ffffff', 'line-width': 7 }, layout: round });
+          m.addLayer({ id: 'hot-on', type: 'line', source: 'hots', filter: none, paint: { 'line-color': HOT, 'line-width': 7 } });
+        }
         m.addLayer({ id: 'doors', type: 'circle', source: 'doors', paint: { 'circle-radius': ['+', 4.5, ['*', 1.1, ['get', 'ai']]], 'circle-color': SIGN, 'circle-stroke-color': '#000000', 'circle-stroke-width': 2.5 } });   /* 점이 클수록 이번 주에 이름을 부른 AI가 많다 */
         m.addLayer({ id: 'names', type: 'symbol', source: 'doors', layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-variable-anchor': ['top', 'bottom', 'left', 'right', 'top-left', 'top-right'], 'text-radial-offset': 0.9, 'text-max-width': 9, 'text-optional': true, 'symbol-sort-key': ['-', 0, ['get', 'ai']] },
           paint: { 'text-color': '#ffffff', 'text-halo-color': '#000000', 'text-halo-width': 2 } });
@@ -1003,7 +1035,7 @@
         fig.classList.add('live');
         var cap = $('figcaption', fig);
         if (cap && !$('.osm', cap)) { var sp = document.createElement('span'); sp.className = 'osm'; sp.textContent = '점이 클수록 이번 주에 이름을 부른 AI가 많습니다 · 지도 © OpenStreetMap contributors · OpenFreeMap'; cap.appendChild(sp); }
-        m.resize(); m.fitBounds(b, { padding: { top: 48, bottom: 40, left: 56, right: 56 }, maxZoom: 17, animate: false });
+        m.resize(); m.fitBounds(b, { padding: padS, pitch: view.pitch, bearing: view.bearing, maxZoom: 17, animate: false });
       });
     }
     document.addEventListener('hg:rows', filter);
