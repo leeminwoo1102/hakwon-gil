@@ -266,6 +266,8 @@ def main():
         SAID["q"] = {s: dict(zip(["answers"] + SAID["kinds"], v)) for s, v in SAID["byQuestion"].items()}
     env.globals.update(said=SAID, nQuestions=len(snap["questions"]))      # 물은 말 수: 출처 줄의 ‘지역 질문 N개의 AI 답’에 쓴다(주마다 달라질 수 있다)
     css = (ROOT / "site/assets/style.css").read_text(encoding="utf-8")
+    # 판 표시: 꾸밈 규칙과 스크립트의 주소 끝에 내용에서 뽑은 여덟 글자를 붙인다(?v=). 새 화면을 올린 직후에 옛 파일이 남아 새 HTML 과 어긋나지 않게(GitHub Pages 는 10분 동안 옛 파일을 줄 수 있다)
+    env.globals.update(ver={"css": hashlib.sha1(css.encode("utf-8")).hexdigest()[:8], "js": hashlib.sha1((ROOT / "site/assets/app.js").read_bytes()).hexdigest()[:8]})
     env.globals.update(cssFirst={p: Markup(critical.first_screen(css, p)) for p in ("/", "/go/")}, cssText=Markup(critical.plain(css)))   # 같이 걷기 화면(/go/)만 꾸밈 규칙을 HTML 안에 넣는다: 머리에 첫 화면 규칙, 끝에 전체 (base.html, critical.py). 첫 화면(/)은 style.css 를 따로 받아 머리를 짧게 둔다
     keep = ROOT / "work/_og_keep"
     if (DIST / "og").exists() and os.environ.get("KEEP_OG"):

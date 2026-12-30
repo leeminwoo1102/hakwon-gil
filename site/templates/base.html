@@ -12,8 +12,8 @@
    같이 걷기 화면(/go/)만 꾸밈 규칙을 HTML 안에 넣는다: 길 위에서 연결이 나빠도 요청 한 번으로 그려지게(머리에는 첫 화면에 보이는 것만 — site/critical.py, 전체 규칙은 그 HTML 맨 끝). #}
 {% if path == "/go/" %}<style>
 {{ cssFirst[path] }}</style>
-<link rel="prefetch" href="{{ base }}/assets/style.css">
-{% else %}<link rel="stylesheet" href="{{ base }}/assets/style.css">
+<link rel="prefetch" href="{{ base }}/assets/style.css?v={{ ver.css }}">
+{% else %}<link rel="stylesheet" href="{{ base }}/assets/style.css?v={{ ver.css }}">
 {% endif %}<meta property="og:type" content="website">
 <meta property="og:site_name" content="학원 가는 길">
 <meta property="og:locale" content="ko_KR">
@@ -57,6 +57,6 @@ try{Promise.all(['400','700','900'].map(function(w){return d.fonts.load(w+' 1em 
 </footer>
 {% if path == "/go/" %}<style id="rest">
 {{ cssText }}</style>
-{% endif %}<script src="{{ base }}/assets/app.js" defer></script>
+{% endif %}<script src="{{ base }}/assets/app.js?v={{ ver.js }}" defer></script>
 </body>
 </html>
