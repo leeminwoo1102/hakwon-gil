@@ -7,7 +7,7 @@
                 맞는 학교·학원 없음(빈 결과) · 걸어갈 거리에 학원 없음(→ 자료가 있는 가까운 학교) · 위치 권한 거부 · 5km 안에 학교 없음(→ 지역 목록)
    3. 이제 할 일 물어볼 것 복사 · 보내기 · 이 길만 인쇄 · 해 본 것 체크(학교 목록에 ‘확인 2/3’)
    4. 목록 고르기 종목 · 순서 · 성인 대상 빼기 · 처음 불린 곳 → 조건에 맞는 학원이 없으면 그렇게 알림 · 학교 저장
-   5. 3D 지도    정문에서 학원까지 따라 걷기 — 느림(4초) · 실패(“다시 시도” 버튼, 약도와 표는 그대로)
+   5. 지도       첫 화면과 학교 화면의 실제 지도(답을 고르면 위험 격자가 솟고, 그림의 아이를 따라 점이 걷는다) · 3D 지도에서 따라 걷기 — 느림(4초) · 실패(“다시 시도” 버튼, 약도와 표는 그대로)
    6. 같이 걷기  실제로 걸을 때 위험 상위 3% 구간 30m 앞과 들어설 때, 신호 없는 횡단보도 앞에서 진동·소리·말 — 위치 권한 거부 · 위치 부정확 · 길에서 벗어남
    7. 길바닥 그림 정문에서 학원까지를 위에서 아래로 편 그림: 화면을 내리면 아이가 그 자리로 걷고, 위험 구간에서 글판이 빨개지며 진동 · ‘미리 걷기’ · 갈림목에서 길 고르기 */
 
@@ -54,6 +54,7 @@
     mapWait: '지도를 불러오는 중입니다…',
     mapSlow: '지도가 평소보다 느립니다. 위 약도와 표는 이미 다 나와 있습니다…',                  /* 4초 뒤 */
     mapFail: '지도를 불러오지 못했습니다. 위 약도와 표는 그대로 볼 수 있습니다. ',
+    locFail: '지도를 불러오지 못했습니다. 길바닥 그림과 표는 그대로 볼 수 있습니다.',   /* 첫 화면의 지도 */
     stale: function (week) { return '지금 보이는 AI 답변은 ' + week + ' 주 측정분입니다. 새 주 측정이 아직 반영되지 않았습니다.'; }
   };
   /* 받는 동안 · 느릴 때 · 못 받았을 때를 같은 방식으로 알린다: box 에 글을 쓰고, 못 받으면 [다시 시도] 버튼(id)을 붙여 again 을 다시 부른다 */
@@ -657,7 +658,11 @@
       else { if (box.previousElementSibling !== after) after.after(box); box.classList.add('put'); }
       if (m) { m.resize(); if (fit) fit(); }
     }
-    function fail() { box.classList.add('off'); if (m) { try { m.remove(); } catch (e) {} m = null; } }
+    function fail() {                                  /* 지도를 받지 못했다: 자리는 그대로 두고(다른 것이 밀리지 않게) 그 안에 알린다. 길바닥 그림과 표는 그대로다 */
+      if (m) { try { m.remove(); } catch (e) {} m = null; }
+      box.classList.add('off'); el.innerHTML = '<p class="state">' + HG.NOTE.locFail + '</p>';
+      var lg = $('.lgd', box); if (lg) lg.hidden = true;
+    }
     function rise() {                                  /* 답이 나오면: 격자가 0.7초에 솟는다 */
       if (!m || !m.getLayer('cells')) return;
       m.setLayoutProperty('hot', 'visibility', 'visible');

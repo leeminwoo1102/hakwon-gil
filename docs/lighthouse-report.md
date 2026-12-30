@@ -1,6 +1,6 @@
 # Lighthouse 점검 (휴대폰 조건)
 
-`python tests/lighthouse_check.py` 가 2026-12-29 에 만든 화면(dist/)을 Lighthouse 13.9.1 기본 조건(휴대폰 크기, 느린 4G, CPU 4배 느리게)으로 잰 값입니다. 이 컴퓨터 안의 서버에서 쟀고, 실제 주소(GitHub Pages)처럼 HTML·CSS·JS·JSON 은 gzip 으로 보냈습니다. 캐시가 없는, 처음 온 사람의 조건입니다.
+`python tests/lighthouse_check.py` 가 2026-12-30 에 만든 화면(dist/)을 Lighthouse 13.9.1 기본 조건(휴대폰 크기, 느린 4G, CPU 4배 느리게)으로 잰 값입니다. 이 컴퓨터 안의 서버에서 쟀고, 실제 주소(GitHub Pages)처럼 HTML·CSS·JS·JSON 은 gzip 으로 보냈습니다. 캐시가 없는, 처음 온 사람의 조건입니다.
 
 | 화면 | 성능 | 접근성 | 권장 사항 | 검색 | 가장 큰 내용이 그려지는 때 | 화면 밀림(CLS) | 멈춤 시간 |
 |---|---|---|---|---|---|---|---|

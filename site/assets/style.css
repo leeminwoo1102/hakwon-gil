@@ -403,7 +403,7 @@ details.walk[open]>summary .vl{color:var(--mute)}
 #map{height:min(68vh,520px);background:#2a2d31}
 /* the week's walk on a real map, in the colours of the road (app.js 5): its place is under the school field on wide screens, kept from the first paint; on a phone it comes under the picture (.put) */
 .loc{display:none;margin:18px 0 0}
-.loc.put{display:block}.loc.off{display:none!important}
+.loc.put{display:block}.loc.off #locmap .state{margin:0;padding:14px;color:#d6d8db;font-size:14px}
 #locmap{height:300px;background:#2a2d31;border:2px solid var(--paint)}
 .loc .src{margin-top:8px}
 .loc .frame{position:relative}

@@ -25,7 +25,7 @@
   </form>
   {% if exr %}
   {# 이번 주 길의 실제 모양(app.js 5 가): 아스팔트 색 지도 위에 정문 · 학원 · 두 길 · 이 학교에서 걸어갈 수 있는 다른 AI 추천 학원. 답을 고르면 위험 격자가 솟고, 길바닥 그림의 아이가 걷는 만큼 지도의 점이 같이 걷는다. 지도가 읽는 값(data-loc)은 그림의 값처럼 HTML 에 함께 들어 있다.
-     넓은 화면에서는 이 자리(학교 입력 칸 아래)에 붙어 있고, 좁은 화면에서는 길바닥 그림 아래(#locslot)로 옮겨진다. 지도를 받지 못하면 이 칸을 감춘다(길바닥 그림과 표는 그대로다) #}
+     넓은 화면에서는 이 자리(학교 입력 칸 아래)에 붙어 있고, 좁은 화면에서는 길바닥 그림 아래(#locslot)로 옮겨진다. 지도를 받지 못하면 이 칸 안에 그렇게 알린다(길바닥 그림과 표는 그대로다) #}
   <div id="loc" class="loc" data-name="{{ ex.name }}" data-gate="{{ exr.schoolName|replace('등학교', '') }} 정문" data-ai="이번 주 AI {{ exq.models|length }}곳이 추천" data-loc="{{ exloc }}">
     <div class="frame"><div id="locmap" role="img" aria-label="{{ exr.schoolName }} 정문에서 {{ ex.name }}까지 두 길을 그린 지도"></div>
     <p class="lgd" hidden><span class="risk"><i class="k l3"></i>사고 위험 상위 3%</span> <span class="risk"><i class="k l2"></i>7%</span> <span><i class="k ai"></i>다른 AI 추천 학원{% if exn > 1 %} {{ exn - 1 }}곳{% endif %}</span></p></div>
