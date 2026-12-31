@@ -579,6 +579,8 @@
   var lib = null, map = null, raf = 0;
   var ROAD = '#26282c', PAVE = '#d4d6d8', HOT = '#de2016', WARM = '#ff8b00', SIGN = '#ffd400', MODEL = '#e4e5e7', PAINT = '#fafaf7';
   var FINE = window.matchMedia('(min-width:720px)').matches;      /* 넓은 화면에서는 건물과 띠의 모서리를 매끈하게 그린다 */
+  /* 화면이 다 뜬 뒤 한가할 때. 바쁜 화면에서도 0.9초 안에는 시작한다 */
+  function soon(f) { if (window.requestIdleCallback) window.requestIdleCallback(function () { f(); }, { timeout: 900 }); else setTimeout(f, 300); }
   function loadLib() {
     if (window.maplibregl) return Promise.resolve();
     if (lib) return lib;
@@ -986,7 +988,7 @@
     var rs = 0; window.addEventListener('resize', function () { clearTimeout(rs); rs = setTimeout(function () { if (m) { m.resize(); if (fit) fit(); } }, 200); });
     var go = function () {
       seat();
-      if (wide.matches || !('IntersectionObserver' in window)) { (window.requestIdleCallback || function (f) { setTimeout(f, 300); })(start); return; }
+      if (wide.matches || !('IntersectionObserver' in window)) { soon(start); return; }
       var io = new IntersectionObserver(function (en) { if (en.some(function (x) { return x.isIntersecting; })) { io.disconnect(); start(); } }, { rootMargin: '300px 0px' });   /* 좁은 화면: 지도 자리가 300px 앞으로 다가오면 받는다(첫 화면만 보고 가는 사람에게는 받지 않는다) */
       io.observe(box);
     };
@@ -1128,7 +1130,7 @@
       Promise.all([loadLib(), getJSON(B + '/data/s/' + fig.dataset.s + '.json')]).then(function (res) { draw(res[1]); }).catch(function () {});
     }
     var go = function () {
-      if (window.matchMedia('(min-width:760px)').matches) (window.requestIdleCallback || function (f) { setTimeout(f, 300); })(begin);
+      if (window.matchMedia('(min-width:760px)').matches) soon(begin);
       else evs.forEach(function (ev) { window.addEventListener(ev, begin, { passive: true }); });
     };
     if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
@@ -1233,7 +1235,7 @@
     document.addEventListener('toggle', function (e) {      /* 다른 학교의 길을 펼치면 무대도 그 길로 (toggle 은 위로 올라오지 않아 잡아서 듣는다) */
       var w = e.target; if (live && w && w.matches && w.matches('details.walk') && w.open && w.id.slice(2) !== cur) show(w.id.slice(2), 0);
     }, true);
-    var go = function () { (window.requestIdleCallback || function (f) { setTimeout(f, 300); })(function () {
+    var go = function () { soon(function () {
       Promise.all([loadLib(), getJSON(B + '/data/p/' + box.dataset.p + '.json')]).then(function (res) { P = res[1]; if (P && P.routes && P.routes.length) draw(); }).catch(fail);
     }); };
     if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
@@ -1347,7 +1349,7 @@
       var off = function () { clearTimeout(later); later = setTimeout(function () { if (live && near) overview(reg); }, 700); };
       if (rs) { rs.addEventListener('mouseover', on); rs.addEventListener('focusin', on); rs.addEventListener('mouseleave', off); rs.addEventListener('focusout', off); }
     }
-    var go = function () { (window.requestIdleCallback || function (f) { setTimeout(f, 300); })(function () { loadLib().then(draw).catch(fail); }); };
+    var go = function () { soon(function () { loadLib().then(draw).catch(fail); }); };
     if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
   })();
 
