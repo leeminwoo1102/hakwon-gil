@@ -25,6 +25,9 @@
                                  신호등 없는 횡단보도 앞에서는 걸어도 이동하지 않고, 왼쪽을 본 다음 오른쪽을 봐야(방향 센서) 건너감. 오른쪽부터 보면 넘어가지 않음.
                                  ‘자동 재생’으로 끝까지 가면 결과와 ‘안전경로로 걸어 보기’ 표시. 지도를 받지 못해도 길만 그려 똑같이 연습. 센서가 없으면 스페이스바와 화살표 키 사용
   - 학원 페이지의 경로 그림         학교마다 그림이 있고 가장 가까운 학교의 경로만 펼쳐져 있음. 주소의 #s-학교로 들어오면 그 경로가 펼쳐짐. 화면을 내리면 아이가 걸어감
+  - 학원에 보낼 문의 글             ‘문의할 내용 복사’를 누르면 그 학교 이름과 질문 네 개, 그 경로의 주소가 담긴 글을 표시
+  - 이 경로만 인쇄                 비교표, 확인할 점, 학원에 물어볼 내용, 체크리스트, 약도가 A4 한 장에 모두 들어감
+  - 넓은 화면의 학원 지도           학교 페이지에서 들어오면(#s-학교) 지도도 그 학교에서 출발하는 경로를 표시
   - 신호등 없는 횡단보도 앞 알림    위험 구간 밖에 신호등 없는 횡단보도가 있는 경로를 미리 보기로 따라가면, 그 앞에서 노란 안내판과 음성 안내가 나옴
   - 휴대폰 화면                   390px와 360px에서 가로 넘침 없음, 누르는 요소 44px 이상
   - 스크립트 오류 0건              아이와 함께 걷기 화면과, 같은 app.js를 사용하는 첫 화면, 계산 방법, 학교, 학원 화면에서 확인
@@ -439,6 +442,12 @@ def main():
             line = pg.inner_text(f"#s-{far} summary .vl")
             check("학원 페이지의 경로 그림", len(opened) == n and opened[0] and not any(opened[1:]) and unfolded and k1["top"] > k0["top"] + 5 and k1["kind"] != "idle" and ("더 걸으면" in line or "같은 거리로" in line),
                   f"학교 {n}곳의 길 가운데 처음에는 첫 길만 펼침 → 주소 #s-{far} 로 열면 그 길이 펼쳐짐: ‘{line}’ · 화면을 내리면 아이 자리 {k0['top']}% → {k1['top']}%, 안내판 ‘{k1['now']}’")
+            who = pg.inner_text(f"#s-{far} summary h3").split(" 정문")[0]
+            pg.click(f"#s-{far} [data-copy]"); pg.wait_for_timeout(300); sent = pg.inner_text(f"#s-{far} .sent")
+            check("학원에 보낼 문의 글: 그 학교 이름과 질문 네 개, 그 경로의 주소", sent.startswith("안녕하세요. " + who) and sent.count("?") >= 4 and sent.rstrip().endswith(f"#s-{far}"), sent.replace("\n", " ")[:150])
+            pg.evaluate("() => { window.print = () => {}; const t = window.setTimeout; window.setTimeout = (f, ms) => ms === 500 ? 0 : t(f, ms); }")      # 인쇄용으로 바뀐 화면을 그대로 둠
+            pg.click(f"#s-{far} [data-print]"); sheets = len(re.findall(rb"/Type\s*/Page[^s]", pg.pdf(format="A4", prefer_css_page_size=True)))
+            check("이 경로만 인쇄: A4 한 장", sheets == 1, f"{sheets}장 · 맨 아래 {pg.get_attribute(f'#s-{far}', 'data-foot').splitlines()[1]}")
             ctx.close()
         # ---- 3-5. 신호등 없는 횡단보도 앞 알림: 위험 구간 밖에 신호등 없는 횡단보도가 있는 경로를 골라, 아이와 함께 걷기 화면의 미리 보기를 끝까지 재생
         xr = next(((q, r) for q in routes_all for r in q["routes"] if 150 <= r["short"]["len"] <= 450 and not r.get("round")
@@ -503,6 +512,10 @@ def main():
             check("넓은 화면의 지도: 화면을 내리면 아이를 따라가고, 맨 위로 돌아오면 전체 경로를 다시 표시", c1[0] - c0[0] > 0.5 and all(abs(x - y) < 0.02 for x, y in zip(c0, c2)),
                   f"확대 배율 처음 {c0[0]:.2f} → 걷는 중 {c1[0]:.2f} → 맨 위 {c2[0]:.2f}")
             check("자동 재생 중에 검색창을 누르면 멈춤", on == "정지" and off == "자동 재생", f"버튼 ‘{on}’ → 검색창을 누른 뒤 ‘{off}’")
+            if many:      # 학교 페이지에서 학원으로 들어오면(#s-학교) 왼쪽 지도도 그 학교의 경로를 표시
+                pg.goto(f"{base}/e/{slug}/#s-{far}", wait_until="load"); want = who.replace("등학교", "") + " 정문"
+                gate = until(pg, "() => (document.querySelector('.mk.gate') || {innerText: ''}).innerText.trim()", lambda v: bool(v), 30)
+                check("넓은 화면의 학원 지도: 주소의 학교에서 출발하는 경로를 표시", gate in ("", want), f"지도의 출발 지점 ‘{gate or '지도를 받지 못해 확인하지 않음'}’ · 주소의 학교 {who}")
             b2.close()
         except Exception as e:
             check("넓은 화면의 지도", True, "지도 타일을 받지 못해 확인하지 않음: " + str(e).splitlines()[0][:80])

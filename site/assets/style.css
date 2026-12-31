@@ -526,8 +526,9 @@ details.walk[open]>summary .vl{color:var(--mute)}
 .next li{counter-increment:n;position:relative;display:flex;flex-wrap:wrap;gap:6px var(--s2);padding:10px 0 12px 36px;border-bottom:1px solid var(--rule)}   /* the buttons of a step sit side by side and wrap where the column is narrow */
 .next li::before{content:counter(n);position:absolute;left:0;top:6px;font-weight:900;font-size:20px}
 .next span{flex:1 1 100%;font-size:15px}
+.next .sent{flex:1 1 100%;margin:var(--s1) 0 0;padding:var(--s3) var(--s4);background:#fff;color:#000;border:2px solid #000;font-size:15px;line-height:1.6;white-space:pre-line;overflow-wrap:anywhere}   /* the message that was just copied, so the parent can read it before sending */
 .todo{margin:10px 0 0;padding:10px var(--s3);background:var(--field)}
-.todo b{display:block;font-size:14px;margin-bottom:var(--s1)}
+.todo b{display:block;font-size:14px;margin-bottom:var(--s1)}.todo small{font-size:inherit;font-weight:inherit}
 .todo label{display:flex;align-items:center;gap:var(--s2);min-height:var(--tap);font-size:15px}
 
 /* 8. Map: a window cut into asphalt ------------------------------------------------------- */
@@ -642,7 +643,7 @@ details.walk[open]>summary .vl{color:var(--mute)}
   #facts .walks{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-rows:auto 1fr;gap:0 24px;min-height:min(900px,96vh)}
   #facts .w-pic{--cx:73%;grid-column:1/-1;grid-row:1/span 2;height:auto;min-height:640px;margin:0 calc(-1*var(--inset))}
   #facts .w-text{position:relative;z-index:1}
-  #facts .w-text{grid-column:1;grid-row:2;align-self:end;max-width:500px;padding-bottom:56px}#facts .w-text h3{font-size:44px;line-height:1.18;letter-spacing:-.055em;margin-bottom:var(--s5)}
+  #facts .w-text{grid-column:1;grid-row:2;align-self:end;max-width:500px;padding-bottom:56px}#facts .w-text h3{font-size:clamp(36px,3.28vw,42px);line-height:1.18;letter-spacing:-.055em;margin-bottom:var(--s5)}
   #facts .w-text .w-n{font-size:28px;line-height:1.2;margin-bottom:var(--s4);white-space:nowrap}
   #facts .w-text p{font-size:16.5px}#facts .w-how{font-size:15px!important}
   #more .said-b{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0 64px;align-items:start;padding:36px 0 var(--s4)}
@@ -760,8 +761,28 @@ details.walk[open]>summary .vl{color:var(--mute)}
 }
 @media (min-width:1100px) and (min-height:860px){.toc a{min-height:33px}.side{padding-top:44px}}
 
-/* 11. Print: one walk per sheet to take to the consultation -------------------------------- */
-@media print{.printing .walk:not(.print-me),.printing main>section:not(.print-sec),.printing h1~p,.printing .legend,.printing .print-sec>p,.printing .print-sec>h2{display:none}.band nav,.act,.find,.filters,.mapbox,.trip,.ground,.key,.opt,.jump,.shape>summary,details.walk>summary::after,.next .btn,.hots .btn,footer{display:none}.walk{break-inside:avoid}body{background:#fff}}
+/* 11. Print: one walk on one sheet to take to the consultation -------------------------------- */
+@media print{
+  @page{margin:12mm 13mm}
+  body{background:#fff}.band nav,.act,.find,.filters,.mapbox,.trip,.ground,.key,.opt,.jump,.shape>summary,details.walk>summary::after,.next .btn,.hots .btn,footer{display:none}
+  .walk{break-inside:avoid}.walk .cols{display:block}.k,.sk{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  /* the button "print this route only" (app.js 3): title, numbers, points to check, the questions for the academy, the checklist and the sketch, in two columns */
+  .printing main>:not(h1):not(.print-sec),.printing .print-sec>:not(.print-me),.printing .print-me>.cols~*,.printing .print-me .info>p:last-child,.printing .next li:not(:nth-child(2)),.printing .sent{display:none}
+  .printing .print-sec{margin:0;padding:0;border:0;background:#fff}.printing .print-sec::before,.printing .print-sec::after{content:none}
+  .printing .print-me{display:block;margin:0;padding:0;border:0!important;break-inside:auto}
+  .printing .band{min-height:0;padding:0 0 1mm}.printing .band *{padding-top:0;padding-bottom:0;min-height:0}.printing h1{margin:4mm 0 0;font-size:19pt}
+  .printing .print-me>summary{display:block;margin:0;padding:1mm 0}.printing .print-me>summary>*{display:block;margin:0;text-align:left}.printing .print-me>summary h3{font-size:13pt}.printing .todo small{display:none}
+  .printing .print-me.plain::before{content:attr(data-head);display:block;margin:5mm 0 4mm;font-size:16pt;font-weight:900;line-height:1.3;letter-spacing:-.04em;column-span:all}
+  .printing .print-me::after{content:attr(data-foot);display:block;break-before:avoid;margin-top:4mm;padding-top:3mm;border-top:1px solid #000;font-size:9pt;line-height:1.6;white-space:pre-line;overflow-wrap:anywhere;column-span:all}
+  .printing .print-me .info,.printing .print-me.plain{columns:2;column-gap:9mm}.printing .print-me :is(li,td,th,label){font-size:9.5pt;line-height:1.42}.printing .tips li{margin-bottom:1mm}
+  .printing .print-me :is(td,th){padding:1mm 2mm}.printing .print-me .sub{margin:3mm 0 1mm;font-size:11pt}.printing .print-me .fine{margin:1mm 0;font-size:8.5pt}.printing .hots li{padding:1mm 0}
+  .printing .todo{margin:3mm 0 0;padding:0;background:none}.printing .todo label{min-height:0;padding:.8mm 0}.printing .todo b{font-size:11pt}
+  .printing .print-me .info>*,.printing .do-a>*,.printing .do-b>*{break-inside:avoid}.printing .print-me .sub{break-after:avoid}
+  .printing .tosay{margin:3mm 0 0;padding:3mm 4mm 1mm;border-width:2px}.printing .tosay .sub{margin-top:0}.printing .next{border-top:2px solid #000}.printing .next li{display:block;padding:2mm 0;border:0}.printing .next li::before{content:none}
+  .printing .next [data-copy]{display:block;min-height:0;margin:1mm 0 0;padding:0;border:0;background:none;box-shadow:none;font-size:0;text-align:left}
+  .printing .next [data-copy]::before{content:attr(data-copy);display:block;font-size:9.5pt;font-weight:400;line-height:1.55;white-space:pre-line}
+  .printing .shape{margin:3mm 0 0}.printing .legend{gap:0 10px;margin:1mm 0 0;font-size:8pt}
+}
 
 /* 12. Walk-along (/go/): one board that says where you are on the walk, readable at arm's length */
 .board{display:flex;flex-direction:column;justify-content:center;min-height:182px;margin:var(--s4) 0 var(--s3);scroll-margin-top:var(--s3);padding:var(--s4);border:4px solid var(--ink);background:#fff}

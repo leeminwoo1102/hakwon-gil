@@ -140,7 +140,7 @@
     bk.addEventListener(ev, function (e) {
       var a = e.target.closest('a'), v = a && a.dataset.v.split('|'), was = HG.$('.on', bk); if (!v) return;
       if (was) was.classList.remove('on'); a.classList.add('on');
-      bn.innerHTML = '<b>' + HG.esc(a.textContent.trim()) + '</b>위치가 확인된 AI 추천 학원 ' + (+v[0]) + '곳 중 ' + HG.esc(v[1]) + '%는 학원 앞에 사고 위험 상위 3% 지점이 있습니다. 같은 지역 학원 전체는 ' + HG.esc(v[2]) + '%입니다.';
+      bn.innerHTML = '<b>' + HG.esc(a.textContent.trim()) + '</b>위치가 확인된 AI 추천 학원 ' + (+v[0]) + '곳 중 <span class="nb">' + HG.esc(v[1]) + '%는</span> 학원 앞에 사고 위험 상위 3% 지점이 있습니다. 같은 지역 학원 전체는 <span class="nb">' + HG.esc(v[2]) + '%입니다.</span>';
     });
   });
   if (!toc.length) return;
@@ -162,7 +162,7 @@
   'use strict';
   var HG = window.HG, $ = HG.$, esc = HG.esc, B = HG.B, NOTE = HG.NOTE;
   var q = $('#q'); if (!q) return;
-  var state = $('#findState'), hits = $('#hits'), DATA = null, loading = null, placesP = null;
+  var state = $('#findState'), hits = $('#hits'), DATA = null, loading = null, placesP = null, enter = false;
   var HINT = state.textContent;      /* 처음 안내 문구는 HTML에 있는 그대로 사용(site/templates/home.html) */
   /* 좁은 화면에서는 ‘내 위치’ 버튼 때문에 예시 문구가 잘리므로 학교 이름 하나만 표시 */
   var fit = function () { if (q.clientWidth) q.placeholder = q.clientWidth < 250 ? '예: 둔산초' : '예: 둔산초, 일산 미술학원'; };
@@ -373,9 +373,23 @@
         (parts.length === 1 && m.length && cut ? '학교 ' + m.length + '곳 중 ' + ms.length + '곳을 보여 드립니다.' : (inText ? '입력한 글에서 ' : '') + found + (/개$/.test(found) ? '를' : '을') + ' 찾았습니다.' + (cut ? ' 그중 ' + ((only ? 0 : top.length) + ms.length + ps.length) + '개를 보여 드립니다.' : '')) +
         (cut && !inText ? ' 이름을 더 자세히 입력해 보세요.' : ''));
       order(inText ? a.slice(0, 8) : []);      /* 붙여넣은 답변의 학원을 위험 구간 순서로 정리 */
+      if (enter) { enter = false; open1(); }
     }).catch(function () {});
   }
-  q.addEventListener('input', function () { orderSchool = ''; run(); });
+  q.addEventListener('input', function () { orderSchool = ''; enter = false; run(); });
+  /* 엔터: 결과가 하나면 바로 열고, 여러 개면 첫 결과로 초점을 옮김(한 번 더 누르면 열림). 아직 받는 중이면 결과가 나온 뒤에 실행.
+     한글을 조합하는 중에 누른 엔터는 조합이 끝난 뒤에 처리. 위아래 화살표로 결과 사이를 이동 */
+  function open1() { var a = HG.$$('a', hits); if (a.length === 1) a[0].click(); else if (a.length) a[0].focus(); return a.length; }
+  function press() { if (!open1()) enter = norm(q.value).length >= 2; }
+  q.addEventListener('keydown', function (e) {
+    if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.key === 'Enter') {
+      if (e.isComposing) q.addEventListener('compositionend', function () { setTimeout(press, 0); }, { once: true }); else { e.preventDefault(); press(); }
+    } else if (e.key === 'ArrowDown' && !e.isComposing && hits.children.length) { e.preventDefault(); $('a', hits).focus(); }
+  });
+  hits.addEventListener('keydown', function (e) {
+    var a = HG.$$('a', hits), i = a.indexOf(document.activeElement); if (i < 0 || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
+    e.preventDefault(); (e.key === 'ArrowDown' ? a[Math.min(a.length - 1, i + 1)] : i ? a[i - 1] : q).focus();
+  });
   /* ‘예시 답변으로 체험하기’: 이번 주 AI가 추천한 학원 이름으로 만든 문장을 검색창에 넣어 바로 결과를 보여 줌 */
   var sample = $('#sample');
   if (sample) sample.addEventListener('click', function () {
@@ -469,7 +483,7 @@
 /* 결과를 본 뒤 바로 이어서 할 수 있는 일.
    경로(.walk)마다 ‘이렇게 준비해 보세요’ 버튼이 있음(site/templates/_walk.html의 after 매크로).
    1. .feel        집에서 미리 걸어 보기 → 아래 9
-   2. [data-copy]  이 경로의 숫자로 만든 ‘문의할 내용’을 주소와 함께 복사
+   2. [data-copy]  학원에 그대로 보낼 수 있는 문의 글(site/sketch.py의 inquiry)을 이 경로의 주소와 함께 복사하고, 복사한 글을 버튼 아래에 표시
    3. a[href^="https://map.kakao.com/link/to/"]  카카오맵 길찾기(링크이므로 스크립트 없음)
    4. [data-share] 이 경로 공유하기: 얼마나 더 걸으면 위험 구간을 피할 수 있는지와 주소(공유 기능이 없으면 주소 복사)
       [data-print] 이 경로만 인쇄: 경로 그림 대신 약도와 숫자, 문의할 내용을 인쇄
@@ -515,15 +529,18 @@
     var art = b.closest('.walk') || $('#example .walk'), url = walkUrl(art);        /* 첫 화면의 그림 아래 버튼은 표가 있는 영역(#example)의 버튼과 같은 기능 */
 
     if (b.hasAttribute('data-copy')) {                       /* 2. 문의할 내용 복사 */
-      var text = $$('.tips li', art).map(function (li) { return '- ' + li.textContent; }).join('\n') + '\n' + url;
-      copy(text).then(function () { b.textContent = '복사했습니다. 메시지나 메모에 붙여넣어 주세요'; },
-        function () { b.textContent = '복사하지 못했습니다. 위 글을 길게 눌러 직접 복사해 주세요'; });
+      var say = b.nextElementSibling || b.parentNode.appendChild(document.createElement('p'));
+      say.className = 'sent'; say.textContent = b.dataset.copy + '\n\n가는 길: ' + decodeURI(url);
+      copy(b.dataset.copy + '\n\n가는 길: ' + url).then(function () { b.textContent = '복사했습니다. 학원에 보낼 메시지에 붙여넣으세요'; },
+        function () { b.textContent = '아래 글을 길게 눌러 복사하세요'; });
 
     } else if (b.hasAttribute('data-share')) send(b, b.dataset.share, url);            /* 4. 공유하기 */
     else if (b.hasAttribute('data-quiz')) quiz(b, b.dataset.quiz, url);
     else {                                                 /* 4. 이 경로만 인쇄 */
       var sec = art.closest('section'), shape = $('details.shape', art), was = shape && shape.open;
       if (shape) shape.open = true;                          /* 인쇄할 때는 경로 그림 대신 접혀 있는 약도를 펼쳐서 출력 */
+      art.dataset.head = ($('[data-share]', art) || b).dataset.share || '';      /* A4 한 장: 맨 위에 경로와 결과(첫 화면), 맨 아래에 주소와 출처 */
+      art.dataset.foot = decodeURI(url) + '\n학원 추천: GenRank.com · 보행로: © OpenStreetMap contributors · 경로와 위험 구간은 이 사이트에서 계산';
       document.body.classList.add('printing'); art.classList.add('print-me'); if (sec) sec.classList.add('print-sec');
       window.print();
       setTimeout(function () { document.body.classList.remove('printing'); art.classList.remove('print-me'); if (sec) sec.classList.remove('print-sec'); if (shape) shape.open = was; }, 500);
@@ -1314,8 +1331,11 @@
         if (m) m.easeTo({ center: [here[0], here[1]], bearing: look, zoom: 17.9, pitch: 58, duration: 260, easing: function (x) { return x; }, padding: { top: 140, bottom: 0, left: 0, right: 0 } });
       });
     }
+    /* 학교 페이지에서 들어오면 주소에 학교가 있음(#s-학교). 가장 가까운 학교의 경로도 펼쳐져 있으므로, 주소의 학교를 먼저 표시 */
+    function linked() { var t = document.getElementById(decodeURIComponent(location.hash.slice(1))); return t && t.matches('details.walk') ? t : null; }
+    window.addEventListener('hashchange', function () { var w = linked(); if (live && w && w.id.slice(2) !== cur) show(w.id.slice(2), 0); });
     function draw() {
-      var open = $('details.walk[open]'), r = (open && route(open.id.slice(2))) || route(box.dataset.s) || P.routes[0]; if (!r) return;
+      var open = linked() || $('details.walk[open]'), r = (open && route(open.id.slice(2))) || route(box.dataset.s) || P.routes[0]; if (!r) return;
       R = r;
       try {
         m = mapOf({ container: el, style: style(true), bounds: bounds(r), fitBoundsOptions: { padding: pad, pitch: PITCH, bearing: brg(r), maxZoom: 18 }, pitch: PITCH, bearing: brg(r) });

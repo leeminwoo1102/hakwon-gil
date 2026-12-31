@@ -12,7 +12,7 @@ import typecut
 import critical
 import regionblocks
 import walksheet
-from sketch import sketch, mini, fan, knot, advice, hots
+from sketch import sketch, mini, fan, knot, advice, inquiry, hots
 import roadpaint
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 from markupsafe import Markup
@@ -45,6 +45,25 @@ def og_id(path):
     return hashlib.sha1(path.encode()).hexdigest()[:12]
 
 
+# "64.8%는", "(49.8%)는"이 줄 끝에서 "는"만 다음 줄로 넘어가지 않게 묶습니다(브라우저는 %나 괄호 뒤에서 줄을 바꿀 수 있음).
+HOLD = re.compile(r"(\d[\d.,]*%[가-힣]+|\([^()<>]{1,12}\)[가-힣]+)")
+
+
+def hold_particles(html):
+    """본문의 글에만 적용합니다. 태그의 속성, 스크립트, 그림(svg), 선택 목록은 그대로 둡니다."""
+    head, tag, body = html.partition("<body")
+    parts = re.split(r"(<(?:script|style|svg|option|textarea)\b[\s\S]*?</(?:script|style|svg|option|textarea)>)", body)
+    for i in range(0, len(parts), 2):
+        s = re.sub(r"<b>(\d[\d.,]*%)</b>([가-힣]+)", r'<span class="nb"><b>\1</b>\2</span>', parts[i])
+        t = re.split(r"(<[^>]+>)", s)
+        for k in range(0, len(t), 2):
+            if k and 'class="nb"' in t[k - 1]:
+                continue
+            t[k] = HOLD.sub(r'<span class="nb">\1</span>', t[k])
+        parts[i] = "".join(t)
+    return head + tag + "".join(parts)
+
+
 def write_page(env, path, template, meta, crumbs, ld=(), **ctx):
     """페이지 하나를 HTML로 저장합니다. title, desc, og는 base.html의 <title>, meta description, og:image에 들어갑니다."""
     title, desc, _ = meta  # 페이지마다 다른 제목과 설명, 공유 이미지 /og/{og_id}.png
@@ -54,7 +73,7 @@ def write_page(env, path, template, meta, crumbs, ld=(), **ctx):
                                              jsonld=json.dumps(trail + list(ld), ensure_ascii=False), **ctx)
     out = DIST / path.strip("/") / "index.html"
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(html, encoding="utf-8")
+    out.write_text(hold_particles(html), encoding="utf-8")
 
 
 # 지도 라이브러리(MapLibre GL JS, BSD-3-Clause): 저장소에 넣지 않고, 빌드할 때 npm에서 받아 dist/assets/vendor/에 함께 배포합니다(버전과 sha512 고정).
@@ -256,7 +275,7 @@ def main():
                                  key=lambda t: (-t[1], t[0]))} for v in p["venues"]]
         p["steady"] = len({m for v in p["venues"] for m, k in v.get("w4", {}).items() if k[1] == 4 and k[0] == 4 and m in v["models"]})
         for r in p["routes"]:
-            r["svg"] = sketch(p, r); r["tips"] = advice(r); r["hot"] = hots(p, r)
+            r["svg"] = sketch(p, r); r["tips"] = advice(r); r["ask"] = inquiry(r); r["hot"] = hots(p, r)
             r["schoolUrl"] = f"{BASE}/s/{r['school']}/"
             # 경로 그림(site/roadpaint.py): 학원 페이지에 학교마다 하나. 그림마다 다른 id를 사용
             r["road"] = roadpaint.paint(p, r, school_url=r["schoolUrl"], ai=len(ms), uid=f'rp-{r["school"]}')

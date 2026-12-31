@@ -40,7 +40,7 @@
      HTML에서는 경로 그림 아래(#locslot 뒤)에 있고, 넓은 화면(720px 이상)에서는 바로 아래 스크립트가 왼쪽 열(학교 검색창 아래)로 옮김. 지도를 받지 못하면 이 영역에 안내를 표시(경로 그림과 표는 그대로 볼 수 있음) #}
   <div id="loc" class="loc" data-name="{{ ex.name }}" data-gate="{{ exr.schoolName|replace('등학교', '') }} 정문" data-ai="이번 주 AI {{ exq.models|length }}개가 추천">
     <div class="frame"><div id="locmap" role="img" aria-label="{{ exr.schoolName }} 정문에서 {{ ex.name }}까지 가는 두 경로를 그린 지도"></div>
-    <p class="lgd" hidden><span class="risk"><i class="k l3"></i>사고 위험 상위 3%</span> <span class="risk"><i class="k l2"></i>7%</span> <span><i class="k ai"></i>AI가 추천한 다른 학원{% if exn > 1 %} {{ exn - 1 }}곳{% endif %}</span></p></div>
+    <p class="lgd" hidden><span class="risk"><i class="k l3"></i>사고 위험 상위 3%</span> <span class="risk"><i class="k l2"></i>상위 7%</span> <span><i class="k ai"></i>AI가 추천한 다른 학원{% if exn > 1 %} {{ exn - 1 }}곳{% endif %}</span></p></div>
     <p class="src"><span class="how">같은 경로를 지도에서 볼 수 있습니다. 번호를 누르면 경로가 바뀝니다. </span>지도 © <span class="nb">OpenStreetMap contributors</span> · OpenFreeMap</p>
   </div>
   <noscript><style>.loc{display:none!important}</style></noscript>
@@ -63,7 +63,7 @@
   <h2>왜 안전경로로 보내야 할까요?</h2>
   <ol class="whys">
     <li>
-      <h3>아이들의 보행 사고는 학원 가는 시간에 가장 많습니다</h3>
+      <h3>아이들의 보행 사고는 <span class="nb">학원 가는 시간에</span> 가장 많습니다</h3>
       <ul class="day">{% for t, tag, p in [('오전 8~10시', '등교', 10.5), ('낮 12~2시', '', 10.3), ('오후 2~4시', '하교', 24.1), ('오후 4~6시', '학원', 27.4), ('저녁 6~8시', '', 17.7)] %}<li{% if p == 27.4 %} class="on"{% endif %}><i style="height:{{ '%.1f'|format(100 * p / 27.4) }}%"><b>{{ p }}%</b></i><span>{{ t }}</span><em>{{ tag }}</em></li> {% endfor %}</ul>
       <p>초등학생이 걷다가 당한 교통사고 14,618건을 시간대별로 나눈 결과입니다. 오후 4~6시 사고는 등교 시간대의 2.6배입니다. 맞벌이 부모라면 아직 퇴근하지 못했을 시간입니다. 가족과 함께 걷는 아이의 비율도 등굣길 <span class="nb">36%에서</span> 하굣길 15%로 줄어듭니다.</p>
       <p class="src">도로교통공단 2014~2018년 통계, <a href="https://www.newsis.com/view/NISX20190822_0000747690" rel="noopener">뉴시스 2019년 8월 22일 보도</a> · 가족 동행 비율은 현대해상 교통기후환경연구소가 서울 초등학생 925명을 조사한 결과, <a href="https://www.dailian.co.kr/news/view/1207297/" rel="noopener">데일리안 2023년 3월 2일 보도</a></p>
@@ -92,7 +92,7 @@
     </div>
   </div>
   {% if head.cutN %}<div class="relief">
-    <h3>하지만 그중 {% if 45 <= head.cutShare <= 55 %}절반은{% else %}{{ head.cutShare }}%는{% endif %} {{ cutMore }} <span class="nb">위험 구간이</span> <span class="nb">{{ head.cutM }}m 줄어듭니다</span></h3>
+    <h3>하지만 그중 {% if 45 <= head.cutShare <= 55 %}절반은{% else %}{{ head.cutShare }}%는{% endif %} <span class="nb">{{ cutMore }}</span> <span class="nb">위험 구간이</span> <span class="nb">{{ head.cutM }}m 줄어듭니다</span></h3>
     <p class="duo" role="img" aria-label="더 걷는 거리 {{ head.cutExtra }}m, 줄어드는 위험 구간 {{ head.cutM }}m">
       <span>더 걷는 거리 <b>{{ head.cutExtra }}m</b></span><i class="walk" style="width:{{ '%.1f'|format(100 * head.cutExtra / [head.cutExtra, head.cutM]|max) }}%"></i>
       <span>줄어드는 위험 구간 <b>{{ head.cutM }}m</b></span><i class="hot" style="width:{{ '%.1f'|format(100 * head.cutM / [head.cutExtra, head.cutM]|max) }}%"></i>
@@ -129,7 +129,7 @@
   {# 숫자마다 경로 그림과 같은 색의 막대를 사용. 두 번째는 경로가 겹치는 정도를 선의 굵기로 표시한 그림(site/sketch.py의 knot) #}
   <ol class="facts">
     {% if over %}<li class="meet">
-      <h3>{% if 45 <= over.share <= 57 %}학교 2곳 중 1곳은{% else %}학교의 {{ over.share }}%는{% endif %} 학원 가는 길의 절반 이상이 같은 위험 지점을 지납니다</h3>
+      <h3>{% if 45 <= over.share <= 57 %}학교 2곳 중 1곳은{% else %}학교의 {{ over.share }}%는{% endif %} <span class="nb">학원 가는 길의</span> <span class="nb">절반 이상이</span> <span class="nb">같은 위험 지점을</span> 지납니다</h3>
       <div class="knot" role="img" aria-label="{{ over.names }}에서 학원 {{ over.places }}곳으로 가는 경로 {{ over.n }}개가 {{ over.where }}의 한 지점에서 겹치는 그림. 많이 겹칠수록 선이 굵습니다">{{ over.svg }}{% for g in over.gates %}<b class="kn-l {{ g.at }}" style="left:{{ g.x }}%;top:{{ g.y }}%">{{ g.name }}</b>{% endfor %}<b class="kn-l cell {{ over.cell.at }}" style="left:{{ over.cell.x }}%;top:{{ over.cell.y }}%">경로 {{ over.n }}개가 <br>겹치는 지점</b><i class="kn-bar" style="width:{{ over.bar }}%">200m</i></div>
       <p>걸어서 갈 수 있는 AI 추천 학원이 4곳 이상인 학교 {{ over.schools }}곳 중 <span class="nb">{{ over.half }}곳({{ over.share }}%)이</span> 여기에 해당합니다. 그림은 이번 주에 경로가 가장 많이 겹친 {{ over.where }}입니다. {{ over.names }}에서 학원 {{ over.places }}곳으로 가는 경로 {{ over.n }}개가 가로세로 50m 안에서 겹칩니다. 안전시설을 새로 설치한다면 가장 먼저 검토할 만한 곳입니다.</p>
       <p><a class="btn" href="{{ base }}/spots/">경로가 겹치는 위험 지점 {{ over.count }}곳 보기</a></p>

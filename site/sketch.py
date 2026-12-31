@@ -7,6 +7,7 @@ fan(rows, spot)       학교 페이지 맨 위의 그림. 정문에서 각 학�
 sketch(place, route)  약도 SVG. 위험 격자(상위 3% 빨간 빗금, 7% 주황 빗금), 최단경로(검은 선), 상위 3% 구간(굵은 빨간 선),
                       안전경로(점선), 학교 정문(노란 네모), 학원(동그라미), 정문에서 300m 원, 100m 축척을 그립니다.
 hots(place, route)    최단경로의 위험 상위 3% 구간 목록. 정문에서 몇 m 지점부터 몇 m인지와 가운데 좌표(로드뷰 링크에 사용)를 돌려줍니다.
+inquiry(route)        학원에 그대로 보낼 수 있는 문의 글. 거리와 위험 구간, 횡단보도 수에 맞춰 만들고, 끝에 붙는 주소는 app.js가 더합니다.
 advice(route)         ‘보내기 전에 확인할 점’ 문장. 위험 구간 길이, 신호등 없는 횡단보도 수, 보도 없는 구간, 안전경로로 갈 때 줄어드는 양으로 만듭니다.
 """
 import math
@@ -231,6 +232,17 @@ def hots(place, route, most=3):
         out.append({"at": int(round(r["at"])), "len": r["m"], "lat": round(lat, 6), "lon": round(lon, 6)})
     out = sorted(sorted(out, key=lambda h: -h["len"])[:most], key=lambda h: h["at"])
     return out
+
+
+def inquiry(r):
+    s = r["short"]
+    why = (f"가는 길에 사고 위험 구간이 {s['l3']}m 있어 문의드립니다." if s["l3"] else
+           f"가는 길에 신호등 없는 횡단보도가 {s['unsig']}곳 있어 문의드립니다." if s["unsig"] else "아이가 혼자 다닐 예정이라 문의드립니다.")
+    asks = ["셔틀버스가 학교 앞까지 오나요?", "셔틀버스에서 내린 뒤 길을 건너야 하나요?",
+            "하원할 때 선생님이 횡단보도까지 함께 가 주시나요?" if s["cross"] else "하원할 때 선생님이 건물 앞까지 함께 나와 주시나요?",
+            "아이가 도착하거나 하원하면 문자로 알려 주시나요?"]
+    return (f"안녕하세요. {r['schoolName']}에 다니는 아이를 보내려고 합니다.\n학교에서 걸어서 {s['min']}분({s['len']:,}m) 거리입니다. {why}\n\n"
+            + "\n".join(f"{i}. {q}" for i, q in enumerate(asks, 1)))
 
 
 def advice(r):

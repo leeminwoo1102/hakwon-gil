@@ -5,7 +5,7 @@
 {# 넓은 화면(1100px 이상)의 지도: 왼쪽에 고정된 동네 지도와 두 경로. 경로 그림의 아이가 이동하는 만큼 카메라가 따라감(app.js 5 라). 좁은 화면에서는 숨김 #}
 {% if p.routes %}<div class="pst" id="pst" data-p="{{ p.pid }}" data-name="{{ p.name }}" data-ai="이번 주 AI {{ p.models|length }}개가 추천">
   <div id="pstmap" role="img" aria-label="초등학교 정문에서 {{ p.name }}까지 가는 길을 그린 지도"></div>
-  <p class="lgd" hidden><span><i class="k way w"></i>최단경로</span> <span class="two"><i class="k way"></i>안전경로</span> <span><i class="k l3"></i>사고 위험 상위 3%</span> <span><i class="k l2"></i>7%</span></p>
+  <p class="lgd" hidden><span><i class="k way w"></i>최단경로</span> <span class="two"><i class="k way"></i>안전경로</span> <span><i class="k l3"></i>사고 위험 상위 3%</span> <span><i class="k l2"></i>상위 7%</span></p>
   <p class="src">지도 © <span class="nb">OpenStreetMap contributors</span> · OpenFreeMap</p>
 </div>{% endif %}
 {{ m.crumbsNav(crumbs) }}

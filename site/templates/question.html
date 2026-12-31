@@ -4,7 +4,7 @@
 {% set walkable = ps|selectattr('routes')|list %}{% set first = walkable[0] if walkable else none %}
 {% if first %}<div class="pst" id="pst" data-p="{{ first.pid }}" data-name="{{ first.name }}" data-ai="이번 주 AI {{ first.models|length }}개가 추천" data-list="1">
   <div id="pstmap" role="img" aria-label="가까운 초등학교 정문에서 목록의 학원까지 가는 길을 그린 지도"></div>
-  <p class="lgd" hidden><span><i class="k way w"></i>최단경로</span> <span class="two"><i class="k way"></i>안전경로</span> <span><i class="k l3"></i>사고 위험 상위 3%</span> <span><i class="k l2"></i>7%</span></p>
+  <p class="lgd" hidden><span><i class="k way w"></i>최단경로</span> <span class="two"><i class="k way"></i>안전경로</span> <span><i class="k l3"></i>사고 위험 상위 3%</span> <span><i class="k l2"></i>상위 7%</span></p>
   <p class="src">지도 © <span class="nb">OpenStreetMap contributors</span> · OpenFreeMap</p>
 </div>{% endif %}
 {{ m.crumbsNav(crumbs) }}

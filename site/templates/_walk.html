@@ -142,7 +142,7 @@
   <{{ h }} class="sub">이렇게 준비해 보세요</{{ h }}>
   <ol class="next">
     <li><span>집에서 함께 연습해 보세요.</span> {{ feel(r.road.v) }} <a class="btn" href="{{ base }}/3d/?p={{ p.pid }}&amp;s={{ r.school }}">GROV-3D에서 크게 보기</a></li>
-    <li><span>학원 차량과 인솔 여부를 학원에 문의하세요.</span> <button type="button" class="btn" data-copy>문의할 내용 복사</button></li>
+    <li><span>셔틀버스와 인솔 여부를 학원에 문의하세요.</span> <button type="button" class="btn" data-copy="{{ r.ask }}">문의할 내용 복사</button></li>
     <li><span>주말에 실제 길을 함께 걸어 보세요.</span> <a class="btn" href="{{ base }}/go/?p={{ p.pid }}&amp;s={{ r.school }}">걸으면서 위험 구간 알림 받기</a> <a class="btn" href="https://map.kakao.com/link/to/{{ uq(p.name) }},{{ p.lat }},{{ p.lon }}" rel="noopener">카카오맵으로 길찾기</a></li>
     <li><span>가족에게도 공유하세요.</span> <button type="button" class="btn" data-share="{{ r.schoolName }} 정문에서 {{ p.name }}까지: {{ r.road.v.line }}">이 경로 공유하기</button>{% if r.road.has and r.road.room and r.road.v.kind == 'detour' %} <button type="button" class="btn" data-quiz="{{ r.schoolName }} 정문에서 {{ p.name }}까지 가는 길이 두 가지 있습니다. 아이 혼자 간다면 어느 길로 보낼까요?">가족에게 물어보기</button>{% endif %} <button type="button" class="btn" data-print>이 경로만 인쇄</button></li>
   </ol>
@@ -151,7 +151,7 @@
 {# 준비 체크리스트: 이 기기에 저장하는 세 가지 #}
 {% macro todo(p, r) -%}
   <div class="todo" data-todo="{{ p.pid }}.{{ r.school }}" hidden>
-    <b>준비 체크리스트 (이 기기에만 저장됩니다)</b>
+    <b>준비 체크리스트 <small>(이 기기에만 저장됩니다)</small></b>
     <label><input type="checkbox" value="walked"> 아이와 함께 걸어 봤어요</label>
     <label><input type="checkbox" value="cross"> 길을 건널 횡단보도를 정했어요</label>
     <label><input type="checkbox" value="asked"> 학원에 셔틀과 인솔 여부를 문의했어요</label>

@@ -10,6 +10,7 @@
   - 처음 화면               안내 문구가 보이고, 검색창을 누르기 전에는 학교와 학원 목록을 받지 않음
   - 학교 이름               추천 학원이 가장 많은 학교의 이름 앞부분을 넣으면 그 학교가 맨 위에 표시
   - 학원 이름               AI 2개 이상이 추천한 학원 이름을 넣으면 그 학원 페이지로 가는 링크 표시
+  - 엔터와 화살표            결과가 하나면 엔터로 바로 이동(목록을 받기 전에 눌러도 됨). 여러 개면 첫 결과로 초점을 옮기고, 화살표로 결과 사이를 이동
   - 이름이 같은 여러 지점    여러 지역에 있는 이름을 넣으면 지역별로 한 줄씩 표시
   - AI 답변 붙여넣기         한 지역의 학원 3곳이 나온 답변을 넣으면 3곳을 모두 찾고, 이름이 같은 다른 지역 지점은 제외
   - 복사한 답변 붙여넣기     클립보드에 복사한 답변을 버튼 한 번으로 입력. 복사한 글이 없으면 안내
@@ -119,6 +120,13 @@ def main():
             pg.click(f"#hits a[href='{hit[0]['href']}']"); pg.wait_for_load_state("load")
             h1 = pg.inner_text("h1"); check("학원을 눌렀을 때", solo[0] in h1 and "/e/" in pg.url, f"{h1}")
             pg.goto(f"{base}/", wait_until="load")
+        # 엔터: 결과가 하나면 그 학교로 이동(목록을 받기 전에 눌러도 됨). 여러 개면 첫 결과로 초점 이동 → 아래 화살표 → 엔터로 열기
+        pg.goto(f"{base}/", wait_until="load"); pg.fill("#q", top[1]); pg.press("#q", "Enter"); pg.wait_for_timeout(2500); went = pg.url
+        pg.goto(f"{base}/", wait_until="load"); st, h = ask("중앙초"); at = "[...document.querySelectorAll('#hits a')].indexOf(document.activeElement)"
+        pg.press("#q", "Enter"); first = pg.evaluate(at); pg.keyboard.press("ArrowDown"); second = pg.evaluate(at); pg.keyboard.press("Enter"); pg.wait_for_timeout(1200)
+        check("엔터와 화살표", went.endswith(f"/s/{top[0]}/") and len(h) > 2 and (first, second) == (0, 1) and pg.url.endswith(h[1]["href"]),
+              f"‘{top[1]}’ 입력 후 엔터 → {'그 학교 페이지로 이동' if went.endswith(f'/s/{top[0]}/') else went} · ‘중앙초’({len(h)}줄) 엔터 → {first + 1}번째 결과, 아래 화살표 → {second + 1}번째 결과, 엔터 → {h[1]['text'] if len(h) > 1 else '없음'}")
+        pg.goto(f"{base}/", wait_until="load")
         st, h = ask(chain[0][0])
         regs = {x["text"].split("학원 · ")[1].split(" · ")[0] for x in h if "/e/" in x["href"] and "학원 · " in x["text"]}
         check("이름이 같은 여러 지점", len(regs) >= min(chain_n, 2), f"‘{chain[0][0]}’ → {len([x for x in h if '/e/' in x['href']])}줄, 지역 {len(regs)}곳({', '.join(sorted(regs)[:4])}) · {st}")
