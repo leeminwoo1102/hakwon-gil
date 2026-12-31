@@ -90,7 +90,7 @@ def build(dist):
 
 
 def loaded(dist):
-    """type.css 에 실제로 들어간 글자 (tests/mobile_check.py 가 화면의 글자와 견준다)."""
+    """type.css 에 실제로 들어간 글자 (tests/mobile_check.py 가 화면의 글자와 비교한다)."""
     css = (dist / "assets/type.css").read_text(encoding="utf-8")
     data = base64.b64decode(re.search(r"base64,([A-Za-z0-9+/=]+)", css).group(1))
     return {chr(c) for c in TTFont(io.BytesIO(data)).getBestCmap()}

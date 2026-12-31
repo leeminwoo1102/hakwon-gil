@@ -67,7 +67,7 @@ TRACE = r"""() => {
 STYLE = r"""() => {
   const hex = c => { const m = c.match(/rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)/); if (!m || m[4] === '0') return null; return '#' + [1, 2, 3].map(i => (+m[i]).toString(16).padStart(2, '0')).join(''); };
   const out = { grad: 0, shadow: 0, blur: 0, round: 0, bar: 0, emoji: 0, n: 0, fill: {}, ink: {} };
-  for (const e of document.querySelectorAll('body *')) {
+  for (const e of document.querySelectorAll('body, body *')) {
     if (e.closest('svg, #map, script, style, noscript')) continue;
     const r = e.getBoundingClientRect(); if (!r.width || !r.height) continue;
     const c = getComputedStyle(e); out.n++;
@@ -95,7 +95,7 @@ LAYOUT = r"""() => {
 
 
 HEAD_ONLY = [("/go/", 390, 844), ("/go/", 320, 640), ("/go/", 768, 1024), ("/go/", 1280, 800)]      # 같이 걷기 화면만 꾸밈 규칙을 HTML 안에 넣는다. 첫 화면은 style.css 를 따로 받는다(아래 front)
-FRONT = {"body": 3500, "link": 6500, "window": 20000}      # 첫 화면 HTML 의 앞쪽에 와야 하는 것(바이트): 본문 시작 · 첫 GenRank.com 세부 링크(질문 · 브랜드 · 카테고리) · ‘이 길이라면’ 구획
+FRONT = {"body": 3500, "link": 6500, "window": 20000}      # 첫 화면 HTML 의 앞쪽에 와야 하는 것(바이트): 본문 시작 · 첫 GenRank.com 세부 링크(질문 · 브랜드 · 카테고리) · ‘이 길로 다닌다면’ 구획
 
 
 LATE = ".lead .film, .lead .why, #locmap > *, #pstmap > *, .lgd"    # (.why: 넓고 높은 화면에서만 지도 아래에 보이는 문단. 맨 끝이라 아무것도 밀지 않는다 · #locmap > * · #pstmap > *: 지도 자리(크기 · 테)는 비교하고, 뒤에 그려지는 지도의 그림은 비교하지 않는다)
@@ -174,7 +174,7 @@ def main():
     have = typecut.loaded(pathlib.Path(a.dist))                       # 화면 글꼴에 든 글자
     absent = set(json.loads((pathlib.Path(a.dist) / "assets/type.json").read_text(encoding="utf-8"))["notInFont"])   # Gothic A1 에 아예 없는 글자(한자 몇 자)
     srv, url, top = serve(a.dist, a.base)
-    rows, fails, trace, typed, style, lay = [], [], [], None, [], {}
+    rows, fails, trace, typed, style, wide_style, lay = [], [], [], None, [], [], {}
     # 지도 위에서 휠을 굴려도 화면이 그대로 내려가야 한다: 지도는 모두 app.js 의 mapOf 로 만든다(마우스에는 cooperativeGestures 를 켜지 않는다. 켜면 지도가 어두워지고 영어 안내가 뜬다)
     js = (pathlib.Path(a.dist) / "assets/app.js").read_text(encoding="utf-8")
     if js.count("new maplibregl.Map(") != 1 or "cooperativeGestures: TOUCH, scrollZoom: TOUCH" not in js:
@@ -234,6 +234,14 @@ def main():
                     typed = len(files)
                     if "뷁" in have or not order or typed < 1: fails.append(f"390px 첫 화면: 검색 칸에 친 글자의 글꼴 조각을 받지 못함 (목록 순서 {order}, 받은 파일 {typed}개)")
             pg.close()
+        # 넓은 화면의 꾸밈도 같은 방법으로 센다(무대와 두 바닥은 넓은 화면에만 있다)
+        pg = b.new_page(viewport={"width": 1440, "height": 900})
+        for name, path in pages:
+            pg.goto(url + path, wait_until="load"); pg.wait_for_timeout(700)
+            st = pg.evaluate(STYLE); st.update(page=name); wide_style.append(st)
+            if st["grad"] or st["shadow"] or st["blur"] or st["round"] or st["bar"] or st["emoji"]:
+                fails.append(f"1440px {name} {path}: 꾸밈: 그라데이션 {st['grad']} 그림자 {st['shadow']} 흐림 {st['blur']} 둥근 상자 {st['round']} 한쪽 색 띠 {st['bar']} 이모지 {st['emoji']}")
+        pg.close()
         pg = b.new_page(viewport={"width": 1280, "height": 800})          # 책상 화면: 같은 첫 화면이 두 열로 바뀌는지
         pg.goto(url + "/", wait_until="load"); pg.wait_for_timeout(500)
         lay[1280] = pg.evaluate(LAYOUT)
@@ -288,7 +296,7 @@ def main():
     if not F["first"].startswith("/q/"): fails.append(f"/: HTML 에 처음 나오는 GenRank.com 링크가 질문 페이지가 아님 ({F['first'] or '없음'})")
     for k, name in (("q", "질문"), ("e", "브랜드"), ("c", "카테고리")):
         if not 0 < F[k] <= FRONT["link"]: fails.append(f"/: GenRank.com {name} 페이지 링크가 HTML 의 {F[k]:,}바이트째 ({FRONT['link']:,} 안이어야 함)")
-    if not 0 < F["example"] <= FRONT["window"]: fails.append(f"/: ‘이 길이라면 이렇게 합니다’가 HTML 의 {F['example']:,}바이트째에서 시작함 ({FRONT['window']:,} 안이어야 함)")
+    if not 0 < F["example"] <= FRONT["window"]: fails.append(f"/: ‘이 길로 다닌다면 이렇게 하세요’가 HTML 의 {F['example']:,}바이트째에서 시작함 ({FRONT['window']:,} 안이어야 함)")
     # 코드 파일도 같다: 설명보다 코드가 먼저. 화면에 알리는 코드(app.js)와 새 주를 가르는 코드(weekly.py)가 파일 맨 앞에 있어야 한다
     TOP = [("site/assets/app.js", "var NOTE = HG.NOTE = {", 600), ("site/assets/app.js", "HG.told = function", 1200), ("site/assets/app.js", "HG.getJSON = function", 1800),
            ("pipeline/weekly.py", "def main():", 800), ("pipeline/weekly.py", "if live == have and not force:", 1400), ("pipeline/weekly.py", "read_new_week(live)", 1700)]
@@ -342,7 +350,7 @@ def main():
             f"| 본문(`<body>`) 시작 | {F['body']:,}바이트째 | {FRONT['body']:,} |",
             f"| 처음 나오는 GenRank.com 링크 | `{F['first']}` | 질문 페이지 |",
             f"| GenRank.com 질문 · 브랜드 · 카테고리 페이지 링크 | {F['q']:,} · {F['e']:,} · {F['c']:,}바이트째 | {FRONT['link']:,} |",
-            f"| ‘이 길이라면 이렇게 합니다’ 구획 | {F['example']:,}바이트째 | {FRONT['window']:,} |",
+            f"| ‘이 길로 다닌다면 이렇게 하세요’ 구획 | {F['example']:,}바이트째 | {FRONT['window']:,} |",
             f"| ‘이번 주 AI가 추천한 학원까지’ 구획 | {F['facts']:,}바이트째 | (전체 {F['size']:,}바이트) |",
             "", "코드 파일도 설명보다 코드가 먼저 오게 둡니다(파일 맨 앞에서 센 글자 수).", "",
             "| 파일 | 맨 앞에 있어야 하는 코드 | 자리 | 한도 |", "|---|---|---|---|"]
@@ -356,16 +364,20 @@ def main():
     for path, w, h, n, at, diff in heads:
         out.append(f"| `{path}` | {w}×{h} | {n:,}자 | HTML 의 {at:,}바이트째 | {'다름: ' + diff if diff else '전체 규칙으로 그린 것과 같음'} |")
     NAME = {"#ffffff": "흰색", "#000000": "검정", "#ffd400": "스쿨존 노랑", "#26282c": "아스팔트", "#f4f4f0": "길바닥의 흰 칠", "#d4d6d8": "보도", "#de2016": "빨강(위험 상위 3%)", "#ff8b00": "주황(상위 7%)",
-            "#55595f": "회색 글자", "#d2d5d9": "가는 선", "#f1f2f4": "칸 바탕", "#d9dbdf": "아스팔트 위 글자", "#d6d8db": "아스팔트 위 작은 글자", "#c3c6ca": "아스팔트 위 출처 글자", "#a3a6ab": "지운 숫자", "#2a2d31": "지도 자리"}
+            "#55595f": "회색 글자", "#d2d5d9": "가는 선", "#f1f2f4": "칸 바탕", "#d9dbdf": "아스팔트 위 글자", "#d6d8db": "아스팔트 위 작은 글자", "#c3c6ca": "아스팔트 위 출처 글자", "#a3a6ab": "지운 숫자", "#2a2d31": "지도 자리",
+            "#c4c7ca": "보도 위의 칸", "#44484e": "보도 위 작은 글자"}
     fill, ink = collections.Counter(), collections.Counter()
-    for st in style:
+    for st in style + wide_style:
         fill.update(st["fill"]); ink.update(st["ink"])
     tot = sum(fill.values()) or 1
-    out += ["", "## 그려진 화면의 꾸밈 (390px, 브라우저가 계산한 스타일을 요소마다 읽은 값)", "",
+    drawn = sum(st["n"] for st in style + wide_style)
+    out += ["", "## 그려진 화면의 꾸밈 (390px 와 1440px, 브라우저가 계산한 스타일을 요소마다 읽은 값)", "",
             "CSS 파일에서 글자를 찾은 것이 아니라, 화면에 그려진 요소 하나하나의 `getComputedStyle` 값을 센 것입니다. 하나라도 0이 아니면 배포하지 않습니다.", "",
-            "| 화면 | 본 요소 | 그라데이션 | 그림자 | 흐림(유리) 효과 | 둥근 상자 | 한쪽 색 띠 상자 | 이모지 |", "|---|---|---|---|---|---|---|---|"]
-    for st in style:
-        out.append(f"| {st['page']} | {st['n']:,}개 | {st['grad']} | {st['shadow']} | {st['blur']} | {st['round']} | {st['bar']} | {st['emoji']} |")
+            "| 화면 | 폭 | 본 요소 | 그라데이션 | 그림자 | 흐림(유리) 효과 | 둥근 상자 | 한쪽 색 띠 상자 | 이모지 |", "|---|---|---|---|---|---|---|---|---|"]
+    for w, group in ((390, style), (1440, wide_style)):
+        for st in group:
+            out.append(f"| {st['page']} | {w} | {st['n']:,}개 | {st['grad']} | {st['shadow']} | {st['blur']} | {st['round']} | {st['bar']} | {st['emoji']} |")
+    out.append(f"| 모두 {len(style) + len(wide_style)}개 화면 | | {drawn:,}개 | " + " | ".join(str(sum(st[k] for st in style + wide_style)) for k in ("grad", "shadow", "blur", "round", "bar", "emoji")) + " |")
     out += ["", f"화면에 실제로 칠해진 바탕색 {len(fill)}가지(넓이 순): " + ", ".join(f"`{k}` {NAME.get(k, '')} {100 * v / tot:.0f}%".replace("  ", " ") for k, v in fill.most_common()) + ".",
             f"글자색 {len(ink)}가지: " + ", ".join(f"`{k}` {NAME.get(k, '')}".strip() for k, _ in ink.most_common()) + ".",
             "빨강은 위험 상위 3% 구간·격자와 오류 알림에만, 주황은 상위 7%에만 씁니다. 글꼴은 Gothic A1 한 가지(400·700·900). 값은 `site/assets/style.css` 의 `:root`.", ""]

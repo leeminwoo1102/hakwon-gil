@@ -4,7 +4,7 @@ Ask an AI assistant for a good art academy near home and it gives you names. It 
 
 Hakwon-gil (학원 가는 길, "the way to the academy") takes the names from those answers and shows the walk a primary-school child would make from the school gate to each one: where it crosses the riskiest blocks, and how many extra steps a detour around them costs. It is a static site on GitHub Pages, rebuilt by GitHub Actions when a new weekly measurement comes out.
 
-![The first screen asks which of two ways is less risky. Picking one makes the risk cells rise on the map; scrolling walks the child down the street while a dot on the map keeps pace.](map.gif)
+![The first screen on a desktop. The neighbourhood stands up as a white model, two routes are drawn from the school gate, and picking one lays the risk cells on the ground. Scrolling walks the child down the street strip while the camera follows.](map.gif)
 
 [Live site](https://leeminwoo1102.github.io/hakwon-gil/) · [29-second demo video](https://youtu.be/900wDhfNBiU) · [README in Korean](../README.md)
 
@@ -12,10 +12,11 @@ The site is in Korean. This page is for developers who want to see how it is bui
 
 ## Try it without reading Korean
 
-1. Open the [home page](https://leeminwoo1102.github.io/hakwon-gil/). It asks which way is less risky. Click sign 1 or 2, on the map or on the street strip. The risk cells rise: red is the top 3% of the country, orange the top 7%.
-2. Scroll. The child walks down the strip, the dot on the map follows, and the board under the strip counts down to the next risky stretch.
-3. Open a school page, for example [Oma Elementary in Goyang](https://leeminwoo1102.github.io/hakwon-gil/s/S090001016/). Every dot is an academy within walking distance. A bigger dot was named by more of the six AI services this week. Click one.
-4. Follow the same walk in [3D](https://leeminwoo1102.github.io/hakwon-gil/3d/?p=ec0ca847ac&s=S090001016). A desktop browser is best for this one.
+1. Open the [home page](https://leeminwoo1102.github.io/hakwon-gil/). It asks which of two ways is less risky. Click sign 1 or 2, on the model or on the street strip. Red is the top 3% of the country, orange the top 7%.
+2. Scroll. The child walks down the strip, the camera follows the same walk through the model, and the board under the strip counts down to the next risky stretch.
+3. Keep scrolling to the black page. All 4,581 walks of the week set off from one school gate at once. The red parts are the top-3% stretches.
+4. Open a school page, for example [Oma Elementary in Goyang](https://leeminwoo1102.github.io/hakwon-gil/s/S090001016/). Every dot is an academy within walking distance. A bigger dot was named by more of the six AI services this week. Click one.
+5. Follow the same walk in [3D](https://leeminwoo1102.github.io/hakwon-gil/3d/?p=ec0ca847ac&s=S090001016). A desktop browser is best for this one.
 
 Academy pages follow the weekly measurement. If an academy drops out of next week's answers, its page goes away and the address shows a notice instead.
 
@@ -25,31 +26,39 @@ Academy pages follow the weekly measurement. If an academy drops out of next wee
 
 The code is MIT. These five pieces are the ones most likely to be useful somewhere else.
 
-### 1. An asphalt-dark basemap for OpenFreeMap
+### 1. A white model on asphalt: a style for OpenFreeMap
 
-[`docs/asphalt-style.json`](asphalt-style.json) is a MapLibre style with 8 layers and no sprite. The ground is asphalt grey, carriageways are one step lighter and widen with road class, buildings are outlines, and labels are the off-white of road paint. Anything you draw on top in signal yellow or red is the loudest thing on the map.
+![The same style file in four places: Ilsan and Seoul in Korea, Manhattan, and Paris](model-style.jpg)
+
+[`docs/asphalt-model-style.json`](asphalt-model-style.json) is a MapLibre style with 9 layers and no sprite. The ground is asphalt grey, carriageways are one step lighter and widen with road class, and buildings stand up in white like an architect's model. Anything you draw on it in signal yellow or red is the loudest thing on the map.
 
 ```js
 const map = new maplibregl.Map({
   container: 'map',
-  style: 'https://raw.githubusercontent.com/leeminwoo1102/hakwon-gil/main/docs/asphalt-style.json',
+  style: 'https://raw.githubusercontent.com/leeminwoo1102/hakwon-gil/main/docs/asphalt-model-style.json',
   center: [126.7653, 37.6792],
-  zoom: 15.6
+  zoom: 15.7,
+  pitch: 52,
+  bearing: 20
 });
 ```
 
+- Buildings stand at 0.4 of `render_height`. At full height, apartment blocks hide the streets between them. The factor is in two places, `fill-extrusion-height` and `fill-extrusion-base`.
+- The shadows are not lighting. They are the same building layer drawn once more as a flat black fill, shifted with `fill-translate`.
+- [`docs/asphalt-style.json`](asphalt-style.json) is the flat version, 8 layers, with buildings as outlines.
+
 Copy the file into your project if you depend on it. Labels prefer `name:ko` and fall back to `name`; change the two `text-field` expressions for another language. The tiles are OpenFreeMap's (© OpenMapTiles, data © OpenStreetMap contributors), so keep the attribution control on.
 
-The site does not read this file. The style is defined once, in `style()` in [`site/assets/app.js`](../site/assets/app.js), and `python tools/map_style.py` writes this copy from it (`--check` tells you if the copy is stale).
+The site does not read these files. The style is defined once, in `style()` in [`site/assets/app.js`](../site/assets/app.js), and `python tools/map_style.py` writes the copies from it (`--check` tells you if they are stale).
 
-### 2. Grid cells that rise, a route, and a dot that walks it
+### 2. Routes as raised ribbons, cells on the ground, and a camera that walks
 
 Section 5 of [`site/assets/app.js`](../site/assets/app.js), exported as `HG.mapkit`. No framework and no build step.
 
-- `cells()` turns 50 m grid cells into GeoJSON squares with a height and a colour per grade. They are stored as integer offsets from the academy's own cell, so the whole first-screen map fits in a 2 KB `data-` attribute and needs no data request.
-- The `fill-extrusion` layer starts at height 0 and opacity 0, because the page is asking a question and the cells would give the answer away. When the reader answers, `setPaintProperty` eases the height up over 700 ms. Readers who ask for reduced motion get the final state at once.
-- `along(pts, f)` returns the point a fraction `f` of the way along a route. The street strip emits an `hg:walk` event with that fraction as the reader scrolls, and the map moves one GeoJSON point.
-- `cooperativeGestures: true`, so a phone still scrolls the page when a finger lands on the map.
+- `band(pts, width, lat)` turns a route into a polygon ribbon with mitred corners. Drawn as a 2.4 m `fill-extrusion`, it stands on the model and is hidden by the buildings in front of it, which a line layer would not be. `ribbons()` adds a wider red one over each top-3% stretch.
+- `cells()` turns 50 m grid cells into GeoJSON squares with a height and a colour per grade. The layer starts at height 0 and opacity 0, because the page is asking a question and the cells would give the answer away. When the reader answers, `setPaintProperty` eases it up over 700 ms. Readers who ask for reduced motion get the final state at once.
+- `along(pts, f)` returns the point a fraction `f` of the way along a route. The street strip emits an `hg:walk` event with that fraction as the reader scrolls. The map moves one point and eases the camera to a spot behind it, turning a third of the way towards the new heading each time so corners do not jerk.
+- `mapOf()` is the only place a map is created. A mouse wheel over the map scrolls the page and never zooms the map. `cooperativeGestures` is on for touch screens only; with a mouse it dims the map and shows a hint every time someone scrolls past.
 - MapLibre GL JS is not committed. `vendor_map()` in [`site/render.py`](../site/render.py) downloads the pinned npm tarball at build time, checks its sha512 and ships it with the site. If that copy fails to load in the browser, the page falls back to a CDN. If the map cannot start at all, its box says so and the strip and tables keep working.
 - On phones the map loads only when its box is about to scroll into view (home) or on the first touch or scroll (school page). The four screens measured by `tests/lighthouse_check.py` under phone conditions score 98 or 99 ([report](lighthouse-report.md)).
 
@@ -67,7 +76,7 @@ It is written against the GenRank.com API and its README is in Korean, but the p
 
 ### 5. Phone-width checks that block a deploy
 
-[`tests/mobile_check.py`](../tests/mobile_check.py) opens the built pages in Chromium at 390, 360 and 320 px. It exits non-zero, and the workflow does not deploy, if anything overflows sideways, a tap target is under 44 px, body text is under 16 px or any text under 13 px, or a character on screen is missing from the subset font.
+[`tests/mobile_check.py`](../tests/mobile_check.py) opens the built pages in Chromium at 390, 360 and 320 px. It exits non-zero, and the workflow does not deploy, if anything overflows sideways, a tap target is under 44 px, body text is under 16 px or any text under 13 px, or a character on screen is missing from the subset font. It also reads the computed style of every element it draws and fails on a gradient, a shadow, a blur, a rounded box or an emoji, because the house style has none.
 
 More detail on 3 to 5, in Korean: [`docs/reuse.md`](reuse.md).
 

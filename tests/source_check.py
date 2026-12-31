@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""출처 줄 점검 — GenRank.com에서 온 자료가 나오는 덩어리마다, 바로 그 자리에 출처 줄이 붙어 있는지 본다.
+"""출처 줄 점검 — GenRank.com에서 온 자료마다 바로 아래에 출처 줄이 있는지 본다.
 
   python tests/source_check.py            (dist/ 의 HTML 을 읽는다. 브라우저 없이 돈다. 어기면 배포하지 않는다)
   python tests/source_check.py --text     (첫 화면을 글 순서대로 찍어 본다: 링크는 [→ 주소] 로)
@@ -10,14 +10,14 @@
 보는 것 (하나라도 어기면 종료 코드 1, 결과는 docs/source-report.md)
   첫 화면
     1. ‘이번 주 길’ 문장 안에 그 질문의 /q/ 링크, 그 학원의 /e/ 링크, 측정 주가 함께 있다
-    2. 길 그림 덩어리(.trip) 안에 주소까지 적은 출처 줄이 있다 (/q/ 와 /e/)
-    3. ‘이 길이라면’ 절의 맨 끝이 출처 줄이다
+    2. 길 그림 구획(.trip) 안에 주소까지 적은 출처 줄이 있다 (/q/ 와 /e/)
+    3. ‘이 길로 다닌다면’ 절의 맨 끝이 출처 줄이다
     4. AI 답 표 바로 다음(문단 하나까지)이 출처 줄이다
     5. 옮겨 적은 AI 답 한 문장 아래에 그 질문의 /q/ 링크와 측정 주가 있다
     6. 발견 목록 바로 다음이 출처 줄이고, 카테고리 /c/ 링크가 종목 수만큼 있다
     7. ‘다음 측정’ 절은 숫자 문단 바로 다음이 출처 줄이다
     8. 지역 절에 /r 링크가 있는 출처 줄이 있다
-    9. 출처 줄이 위 덩어리 수만큼(모두 있는 주에는 8개) 있다
+    9. 출처 줄이 위에서 본 자리 수만큼(모두 있는 주에는 8개) 있다
   화면 종류마다 3장씩 (학원 /e/ · 질문 /q/ · 종목 /c/ · 지역 /r/ · 학교 /s/)과 목록·방법·자리 화면
    10. 출처 줄이 있고, 그 화면의 자료가 나온 바로 그 페이지로 간다 (학원 화면이면 그 학원의 /e/, 질문 화면이면 그 질문의 /q/ …)
   모든 화면에서 본 것
@@ -93,7 +93,7 @@ def parse(path):
 
 
 def gr_paths(node):
-    """그 덩어리 안에서 GenRank.com 으로 가는 링크의 경로들 (/q/…, /e/…)"""
+    """그 구획 안에서 GenRank.com 으로 가는 링크의 경로들 (/q/…, /e/…)"""
     return [h[len(GR):] for h in node.links() if h.startswith(GR)]
 
 
@@ -156,7 +156,7 @@ def main():
               full[0].text()[:90] if full else "없음")
         ex = one(lambda n: n.a.get("id") == "example")
         last = ex.els()[-1] if ex else None
-        check("3. ‘이 길이라면’ 절의 끝이 출처 줄", is_src(last) and has(gr_paths(last), "/e/"), last.text()[:90] if last else "없음")
+        check("3. ‘이 길로 다닌다면’ 절의 끝이 출처 줄", is_src(last) and has(gr_paths(last), "/e/"), last.text()[:90] if last else "없음")
     facts = one(lambda n: n.a.get("id") == "facts")
     tbl = one(lambda n: n.tag == "table" and "said" in n.cls)
     if tbl is None:
@@ -230,7 +230,7 @@ def main():
     check("11. GenRank.com 링크는 정해진 꼴이고 rel=noopener", not odd and not norel, f"화면 {len(dict.fromkeys(files))}장의 링크 {links:,}개 · 다른 꼴 {len(odd)}개{(' ' + odd[0]) if odd else ''} · rel 없음 {norel}개")
     check("12. 출처 줄의 측정 주가 저장한 주와 같음", stale == 0, f"{week_label(week)} · 다른 주 {stale}개")
 
-    out = [f"# 출처 줄 점검 ({week} 주 측정)", "", "`python tests/source_check.py` 가 만든다. GenRank.com에서 온 자료가 나오는 덩어리마다 바로 그 자리에 ‘출처: GenRank.com · 측정 주 · 그 페이지 링크’가 있는지 본다.", "",
+    out = [f"# 출처 줄 점검 ({week} 주 측정)", "", "`python tests/source_check.py` 가 만든다. GenRank.com에서 온 자료마다 바로 아래에 ‘출처: GenRank.com · 측정 주 · 그 페이지 링크’가 있는지 본다.", "",
            "| 본 것 | 결과 | 화면에서 읽은 것 |", "|---|---|---|"]
     for name, ok, seen_ in rows:
         out.append(f"| {name} | {'통과' if ok else '**어김**'} | {seen_.replace('|', '/')} |")

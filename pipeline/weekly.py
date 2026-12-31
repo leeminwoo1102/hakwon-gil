@@ -16,7 +16,7 @@ def main():
     key = F.key()
     have, probe = stored()                 # 1. 저장해 둔 측정 주: work/snapshot.json 의 "week"
     live, st = live_week(key, probe)       # 2. 질문 하나만 물어 지금 측정 주를 본다(1건): GET /api/v2/questions/{slug}/results 의 "week_start"
-    if live is None:                       #    못 받으면 지난 주 데이터를 그대로 두고 모든 화면 위에 알린다(work/status.json)
+    if live is None:                       #    못 받으면 지난주 데이터를 그대로 두고 모든 화면 위에 알린다(work/status.json)
         F.write_status(False, st, 1, 0)
         print(f"probe failed: HTTP {st} — keeping the stored week {have}")
         sys.exit(FAILED)
@@ -34,7 +34,7 @@ def read_new_week(live):
     os.environ["GENRANK_RAW"] = str(ROOT / "raw" / live)
     if subprocess.call([sys.executable, str(HERE / "fetch_genrank.py")]) != 0:
         sys.exit(FAILED)
-    prev = ROOT / "work/_prev"                           # 앞 주와 견줄 것(이름과 AI)을 잠깐 떼어 둔다. git 에는 올리지 않는다
+    prev = ROOT / "work/_prev"                           # 앞 주와 비교할 것(이름과 AI)을 잠깐 떼어 둔다. git 에는 올리지 않는다
     prev.mkdir(exist_ok=True)
     for f in ("snapshot.json", "routes.json"):
         if (ROOT / "work" / f).exists():
@@ -101,8 +101,8 @@ def remember(week):
 #  4. 새 주인데 일요일이면 다음 날로 미룬다              일요일 한도(하루 100건)로는 175건을 못 받는다 (종료 코드 4)
 #  5. 새 주면 175개 질문을 raw/{주}/ 에 다시 받고         fetch_genrank.py
 #     이름·AI·동네 단서 → 답 글에서 가는 길을 말한 답 세기(said.py) → 위치 → 걷는 길 → 비율 순으로 다시 계산해 work/*.json 을 바꾸고, 읽은 주를 work/weeks.json 에 적는다 (종료 코드 0)
-#     앞 주와 견준 수(이번 주에도 불린 학원 · 새로 불린 학원 · AI마다 지난 주 이름을 다시 부른 비율)는 work/history.json 에 한 줄 더한다 (history.py)
-#  6. 다 못 받으면 work/status.json 에만 적고 지난 주 데이터는 그대로 둔다 (종료 코드 2) → 모든 화면 위에 알림
+#     앞 주와 비교한 수(이번 주에도 나온 학원 · 새로 나온 학원 · AI마다 지난주 이름을 다시 추천한 비율)는 work/history.json 에 한 줄 더한다 (history.py)
+#  6. 다 못 받으면 work/status.json 에만 적고 지난주 데이터는 그대로 둔다 (종료 코드 2) → 모든 화면 위에 알림
 #     다음 실행에서 API가 다시 답하면 그 알림을 지운다 (종료 코드 5)
 #
 # 화면 쪽에서도 측정 주가 9일 넘게 묵으면 알린다 (site/assets/app.js).

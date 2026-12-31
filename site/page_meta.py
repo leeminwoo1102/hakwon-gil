@@ -27,16 +27,17 @@ def place(p, best):
         # 공유 그림: 둘째 줄에 어느 학교에서 몇 분인지, 셋째 줄에 그 길의 한 줄(돌아가는 길이 있으면 가장 크게 줄어드는 것 하나만: 두 줄 안에 들어가게)
         line2 = f"{best['schoolName']} 정문에서 {s['min']}분 · {where} {kind}"
         if v and v["kind"] == "detour":
-            g = v["gain"][0]; line3 = f"{v['head'][0]} 돌아가면 {g['what']} {g['a']} → {g['b']}"
+            g = v["gain"][0]; lead = f"{v['head'][0]} 돌아가면" if v["extra"] >= 1 else "같은 걸음 수로 길만 바꾸면"
+            line3 = f"{lead} {g['what']} {g['a']} → {g['b']}"
         elif v:
-            line3 = v["line"].split(":")[0] if v["kind"] == "clean" else v["line"]
+            line3 = "돌아갈 필요 없는 길입니다" if v["kind"] == "clean" else v["line"]
         else:
             line3 = f"위험 상위 3% 구간 {s['l3']}m"
         return title, desc, [p["name"], line2, line3]
     else:
         desc = (f"{p['name']}: 이번 주 AI {len(p['models'])}곳이 추천한 {where} {kind}. 문 앞 75m는 사고 위험 {LEVEL[p['door']]}. "
                 f"걸어갈 거리의 초등학교 정문은 찾지 못했습니다. ({p['addr']})")
-        line3 = "문 앞 " + LEVEL[p["door"]]
+        line3 = f"문 앞이 사고 위험 {LEVEL[p['door']]}입니다"
     return title, desc, [p["name"], f"{where} · {kind}", line3]
 
 
@@ -66,34 +67,34 @@ def school_words(n, hot, beyond, zone=300, cut=0):
         w["zoneNum"] = f"{zone}m {side}"
         w["zoneText"] = f"이 학원은 정문에서 직선 {zone}m {side}에 있습니다."
         w["zoneSay"] = f"AI 추천 학원 1곳이 정문 {zone}m {side}에 있습니다."
-        w["zoneCard"] = f"AI 추천 학원 1곳 · 정문 {zone}m {side}"
+        w["zoneCard"] = "정문에서 걸어갈 수 있는\nAI 추천 학원 1곳"
         w["hotLede"] = "이 학원으로 가는 가장 짧은 길은 사고 위험 상위 3% 구간을 " + ("<b>지납니다</b>." if hot else "지나지 않습니다.")
         w["hotSay"] = "가는 길에 사고 위험 상위 3% 구간이 " + ("있습니다." if hot else "없습니다.")
-        w["hotCard"] = "가는 길에 위험 상위 3% 구간 " + ("있음" if hot else "없음")
+        w["hotCard"] = "가는 길에\n위험 구간이 " + ("있습니다" if hot else "없습니다")
         return w
     if beyond in (0, n):
         side = "밖" if beyond else "안"
         w["zoneNum"] = f"{n}곳 모두"
         w["zoneText"] = f"정문에서 직선 {zone}m {side}에 있습니다."
         w["zoneSay"] = f"AI 추천 학원 {n}곳이 모두 정문 {zone}m {side}에 있습니다."
-        w["zoneCard"] = f"AI 추천 학원 {n}곳 모두 정문 {zone}m {side}"
+        w["zoneCard"] = f"정문에서 걸어갈 수 있는\nAI 추천 학원 {n}곳"
     else:
         w["zoneNum"] = f"{n}곳 중 {beyond}곳"
         w["zoneText"] = f"정문에서 직선 {zone}m 밖에 있는 학원."
         w["zoneSay"] = f"AI 추천 학원 {n}곳 중 {beyond}곳이 정문 {zone}m 밖에 있습니다."
-        w["zoneCard"] = f"AI 추천 학원 {n}곳 중 {beyond}곳이 정문 {zone}m 밖"
+        w["zoneCard"] = f"정문에서 걸어갈 수 있는\nAI 추천 학원 {n}곳"
     if hot == 0:
         w["hotLede"] = "가장 짧은 길이 사고 위험 상위 3% 구간을 지나는 곳은 없습니다."
         w["hotSay"] = "가는 길에 사고 위험 상위 3% 구간이 있는 곳은 없습니다."
-        w["hotCard"] = "가는 길에 위험 상위 3% 구간이 있는 곳 없음"
+        w["hotCard"] = "가는 길에 위험 구간이\n있는 곳은 없습니다"
     elif hot == n:
         w["hotLede"] = f"<b>{n}곳 모두</b> 가장 짧은 길이 사고 위험 상위 3% 구간을 지납니다."
         w["hotSay"] = f"{n}곳 모두 가는 길에 사고 위험 상위 3% 구간이 있습니다."
-        w["hotCard"] = f"{n}곳 모두 가는 길에 위험 상위 3% 구간"
+        w["hotCard"] = f"{n}곳 모두 가는 길에\n위험 구간이 있습니다"
     else:
         w["hotLede"] = f"이 가운데 <b>{hot}곳</b>은 가장 짧은 길이 사고 위험 상위 3% 구간을 지납니다."
         w["hotSay"] = f"{hot}곳은 가는 길에 사고 위험 상위 3% 구간이 있습니다."
-        w["hotCard"] = f"{hot}곳은 가는 길에 위험 상위 3% 구간"
+        w["hotCard"] = f"{hot}곳은 가는 길에\n위험 구간이 있습니다"
     return w
 
 
@@ -123,16 +124,18 @@ def go():
     title = _t("같이 걷기 - 걸으면서 위험 구간 알림")
     desc = ("학교 정문에서 AI가 추천한 학원까지 걷는 동안, 사고 위험 상위 3% 구간 30m 앞과 들어설 때 진동과 소리, 말로 알립니다. "
             "위치는 기기 안에서만 쓰고, 걷지 않고 미리 볼 수도 있습니다.")
-    return title, desc, ["같이 걷기", "걸으면서 위험 구간 알림", "위험 상위 3% 구간 30m 앞에서 진동과 말로"]
+    return title, desc, ["같이 걷기", "걸으면서 위험 구간 알림 받기", "위험 구간 30m 앞에서 진동과 말로 알려 줍니다"]
 
 
 def question(q, label, named, f):
-    """/q/{질문}/ — AI에게 물은 말 하나."""
+    """/q/{질문}/ — AI에게 한 질문 하나."""
     title = _t(f"“{q['text']}” AI가 추천한 {q['leafKo']} {f['located']}곳의 가는 길" if f["located"] else f"“{q['text']}” AI가 추천한 {q['leafKo']} 이름 {named}개")
     desc = (f"{label} {q['leafKo']}: AI {q['answers']}곳의 답에 나온 이름 {named}개 중 위치를 찾은 {f['located']}곳. "
             f"문 앞 75m 안에 사고 위험 상위 3% 격자가 있는 곳은 {f['top3']}곳입니다.")
-    return title, desc, [f"“{q['text']}”", f"AI가 추천한 {q['leafKo']} 이름 {named}개",
-                         f"문 앞이 위험 상위 3%인 곳 {f['top3']}곳 / 위치 찾은 {f['located']}곳"]
+    if not f["located"]:
+        return title, desc, [f"“{q['text']}”", f"AI가 추천한 {q['leafKo']} 이름 {named}개", ""]
+    return title, desc, [f"“{q['text']}”", f"AI가 추천한 {q['leafKo']} 가운데 위치를 찾은 {f['located']}곳",
+                         f"{f['top3']}곳은 문 앞이 사고 위험 상위 3%입니다" if f["top3"] else "문 앞이 사고 위험 상위 3%인 곳은 없습니다"]
 
 
 def region(label, g, n_schools, top3, base_top3):
@@ -140,7 +143,7 @@ def region(label, g, n_schools, top3, base_top3):
     title = _t(f"{label} AI 추천 학원 가는 길 - 초등학교 {n_schools}곳 기준")
     desc = (f"{label}에서 이번 주 AI가 추천한 학원 이름 {g.get('named', 0)}개 중 위치를 찾은 {g.get('located', 0)}곳의 문 앞 보행 위험과, "
             f"초등학교 {n_schools}곳 정문에서 걷는 길.")
-    return title, desc, [label, f"AI가 추천한 학원 {g.get('located', 0)}곳의 가는 길", f"문 앞 위험 상위 3%: {top3}% (전체 학원 {base_top3}%)"]
+    return title, desc, [label, f"초등학교 {n_schools}곳에서 AI가 추천한 학원 {g.get('located', 0)}곳까지 걷는 길", f"문 앞이 사고 위험 상위 3%인 곳 {top3}%, 전체 학원은 {base_top3}%"]
 
 
 def category(lr):
@@ -148,7 +151,7 @@ def category(lr):
     title = _t(f"AI가 추천한 {lr['ko']} {lr['located']}곳의 문 앞 보행 위험")
     desc = (f"AI가 추천한 {lr['ko']} 중 위치를 찾은 {lr['located']}곳. 문 앞 75m 안에 사고 위험 상위 3% 격자가 있는 비율은 {lr['top3']}%, "
             f"같은 지역 전체 {lr['ko']} {lr['base']}곳은 {lr['baseTop3']}%입니다.")
-    return title, desc, [lr["ko"], f"AI가 추천한 곳 {lr['top3']}% · 전체 {lr['baseTop3']}%", "문 앞 75m 안 사고 위험 상위 3% 격자"]
+    return title, desc, [lr["ko"], f"이번 주 AI가 추천한 {lr['located']}곳 가운데 문 앞이 사고 위험 상위 3%인 곳", f"{lr['top3']}%, 전체 {lr['ko']}은 {lr['baseTop3']}%" if lr["ko"].endswith("원") or lr["ko"].endswith("장") else f"{lr['top3']}%, 전체는 {lr['baseTop3']}%"]
 
 
 def home(head, n_models, said=None):
@@ -170,7 +173,7 @@ def home(head, n_models, said=None):
 def regions_index(n):
     return (_t("지역별 AI 추천 학원 가는 길"),
             f"측정 지역 {n}곳에서 AI가 추천한 학원의 문 앞 보행 위험을 같은 지역의 학원 전체와 나란히 보여 줍니다.",
-            ["지역별 보기", f"측정 지역 {n}곳", "AI가 추천한 학원 대 전체 학원"])
+            ["지역으로 찾기", f"이번 주 AI의 답이 있는 지역 {n}곳", "동네 초등학교에서 걸어갈 수 있는 AI 추천 학원"])
 
 
 def questions_index(n, n_models):
@@ -182,7 +185,7 @@ def questions_index(n, n_models):
 def categories_index():
     return (_t("종목별 AI 추천 학원 문 앞 보행 위험"),
             "영어·수학·미술·음악학원과 태권도장: AI가 추천한 곳과 같은 지역 전체 학원의 문 앞 보행 위험을 비교합니다.",
-            ["종목별 보기", "영어 · 수학 · 미술 · 음악 · 태권도", "AI가 추천한 학원 대 전체 학원"])
+            ["종목으로 찾기", "영어 · 수학 · 미술 · 음악 · 태권도", "AI가 추천한 학원과 전체 학원의 문 앞 위험"])
 
 
 def spots(st, top):
@@ -197,4 +200,4 @@ def spots(st, top):
 def about():
     return (_t("계산 방법과 데이터 출처"),
             "GenRank.com API의 AI 답변, GROV 보행 위험 격자, OpenStreetMap 보행망, 공공 상가 정보로 학원 가는 길을 계산한 방법과 한계.",
-            ["계산 방법과 데이터 출처", "GenRank.com API × GROV 보행 위험 격자", "무엇을 재고, 무엇을 못 쟀는지"])
+            ["계산 방법과 데이터 출처", "AI의 답은 GenRank.com API, 길의 위험은 GROV 보행 위험 격자", "어떻게 계산했고 무엇을 알 수 없는지"])

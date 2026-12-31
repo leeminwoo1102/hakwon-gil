@@ -266,7 +266,7 @@ def main():
         SAID["top"] = max(bm, key=lambda r: r["safe"]) if bm and max(r["safe"] for r in bm) else None       # 길의 안전을 가장 많이 말한 AI
         SAID["none"] = [r["name"] for r in bm if not r["safe"]]                                               # 한 편도 말하지 않은 AI
         SAID["q"] = {s: dict(zip(["answers"] + SAID["kinds"], v)) for s, v in SAID["byQuestion"].items()}
-    env.globals.update(said=SAID, nQuestions=len(snap["questions"]))      # 물은 말 수: 출처 줄의 ‘지역 질문 N개의 AI 답’에 쓴다(주마다 달라질 수 있다)
+    env.globals.update(said=SAID, nQuestions=len(snap["questions"]))      # 질문 수: 출처 줄의 ‘지역 질문 N개의 AI 답’에 쓴다(주마다 달라질 수 있다)
     css = (ROOT / "site/assets/style.css").read_text(encoding="utf-8")
     # 판 표시: 꾸밈 규칙과 스크립트의 주소 끝에 내용에서 뽑은 여덟 글자를 붙인다(?v=). 새 화면을 올린 직후에 옛 파일이 남아 새 HTML 과 어긋나지 않게(GitHub Pages 는 10분 동안 옛 파일을 줄 수 있다)
     env.globals.update(ver={"css": hashlib.sha1(css.encode("utf-8")).hexdigest()[:8], "js": hashlib.sha1((ROOT / "site/assets/app.js").read_bytes()).hexdigest()[:8]})
@@ -314,6 +314,10 @@ def main():
             out.append([[round((q[0] - ln[0][0]) * kx), round((q[1] - ln[0][1]) * ky), q[2]] for q in ln])
         return {"lines": out}
 
+    def og_road(r):
+        """공유 그림에 옆으로 눕혀 그릴 길 하나: 화면의 길바닥 그림과 같은 값(site/roadpaint.py 의 meta)과 두 길의 길이."""
+        return {"road": {"meta": r["road"]["meta"], "m": [r["short"]["len"], r["safe"]["len"] if r.get("safe") else 0]}}
+
     W = F["walks"]; A = F["groups"]["all"]
     # 첫 화면의 ‘길 N개를 걸어 보았습니다’ 그림이 읽는 자료: 이번 주에 걸어 본 길 전부(site/walksheet.py). 길의 수가 계산 결과와 다르면 여기서 멈춘다
     (DIST / "data/walks.json").write_text(json.dumps(walksheet.build(places, W["n"], W["through3"], F["week"]), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
@@ -331,7 +335,7 @@ def main():
         g = F["groups"].get("leaf:" + lf)
         if g:
             ko = next(q["leafKo"] for q in snap["questions"] if q["leaf"] == lf)
-            leaf_rows.append({"leaf": lf, "ko": ko, "located": g["located"], "named": g["named"], "top3": pct(g["top3"], g["located"]),
+            leaf_rows.append({"leaf": lf, "ko": ko, "located": g["located"], "named": g["named"], "top3": pct(g["top3"], g["located"]), "hotN": g["top3"],
                               "base": g["base"], "baseTop3": pct(g["baseTop3"], g["base"])})
     wl = ROOT / "work/weeks.json"                                          # 읽은 주의 기록 (pipeline/weekly.py 의 remember)
     # 문장이 데이터를 앞질러 가지 않게: ‘AI 여러 곳이 함께 추천할수록 위험하다’ 같은 말은 그 주의 숫자가 그럴 때만 쓴다 (templates 의 ct.dir, gapsMore, leafLow …)
@@ -365,7 +369,7 @@ def main():
         best = min(p["routes"], key=lambda r: r["short"]["len"]) if p["routes"] else None
         emit(f"/e/{p['slug']}/", "place.html", M.place(p, best),
              [("학원 가는 길", "/"), (p["regionLabel"], f"/r/{p['region']}/"), (p["name"], f"/e/{uq(p['slug'])}/")],
-             art=dict(og_walks([(p, best)]), calm=not best["short"]["l3"]) if best else None, p=p, qs=p["qs"], region=regions[p["region"]])      # calm: 위험 구간을 지나지 않는 길의 한 줄은 빨강으로 적지 않는다
+             art=og_road(best) if best else None, p=p, qs=p["qs"], region=regions[p["region"]])
 
     # GROV-3D 전국 화면의 점: [학원 id, 이름, 위도, 경도, 이번 주에 추천한 AI 수, 종목, 가장 가까운 학교 id]
     json.dump({"week": week, "places": [[p["pid"], p["name"], p["lat"], p["lon"], len(p["models"]), "·".join(p["leaves"]),
@@ -458,10 +462,10 @@ def main():
         q_rows.append(row)
         emit(f"/q/{q['slug']}/", "question.html", M.question(q, rl, len(named), f),
              [("학원 가는 길", "/"), (rl, f"/r/{q['region']}/"), (q["leafKo"], f"/q/{q['slug']}/")],
-             q=q, f=f, ps=ps, missing=missing, named=len(named), row=row, region=regions[q["region"]],
+             art={"tiles": [f["located"], f["top3"]]} if f["located"] else None, q=q, f=f, ps=ps, missing=missing, named=len(named), row=row, region=regions[q["region"]],
              sq=SAID["q"].get(q["slug"]) if SAID else None)
 
-    # 물은 말 전부를 한 표로: 질문마다 따로 열리는 주소로 가는 길목
+    # 질문 전부를 한 표로: 질문마다 따로 열리는 주소로 가는 길목
     emit("/q/", "questions.html", M.questions_index(len(q_rows), len(models)), [("학원 가는 길", "/"), ("AI에게 한 질문", "/q/")],
          rows=sorted(q_rows, key=lambda x: (x["label"], x["q"]["leafKo"])), sqs=SAID["q"] if SAID else {})
 
@@ -477,19 +481,19 @@ def main():
         row["at"] = "%.4f,%.4f" % T4326.transform(sum(x for x, _ in xy) / len(xy), sum(y for _, y in xy) / len(xy)) if xy else ""
         reg_rows.append(row); reg_at[slug] = row["at"]
         emit(f"/r/{slug}/", "region.html", M.region(r["label"], g, len(sl), row["top3"], row["baseTop3"]),
-             [("학원 가는 길", "/"), (r["label"], f"/r/{slug}/")], r=r, row=row, qs=qs, sl=sl)
+             [("학원 가는 길", "/"), (r["label"], f"/r/{slug}/")], art={"tiles": [g["located"], g["top3"]]} if g.get("located") else None, r=r, row=row, qs=qs, sl=sl)
     emit("/r/", "regions.html", M.regions_index(len(reg_rows)), [("학원 가는 길", "/"), ("지역", "/r/")], rows=reg_rows)
 
     # ---- class pages
     for lr in leaf_rows:
         qs = sorted([x for x in q_rows if x["q"]["leaf"] == lr["leaf"]], key=lambda x: x["label"])
         emit(f"/c/{lr['leaf']}/", "category.html", M.category(lr),
-             [("학원 가는 길", "/"), (lr["ko"], f"/c/{lr['leaf']}/")], lr=lr, qs=qs, at=reg_at)
+             [("학원 가는 길", "/"), (lr["ko"], f"/c/{lr['leaf']}/")], art={"tiles": [lr["located"], lr["hotN"]]}, lr=lr, qs=qs, at=reg_at)
     emit("/c/", "categories.html", M.categories_index(), [("학원 가는 길", "/"), ("종목", "/c/")])
 
-    # 첫 화면 입력 칸(app.js 2)이 학교 이름 말고도 알아듣는 것: 학원 이름, AI에게 물은 말(“일산 미술학원”), 지역, 종목.
+    # 첫 화면 입력 칸(app.js 2)이 학교 이름 말고도 알아듣는 것: 학원 이름, AI에게 한 질문(“일산 미술학원”), 지역, 종목.
     #   places  [이름, 주소의 slug, 지역, 종목, 이번 주에 추천한 AI 수, 길 자료(data/p/…json)의 번호]
-    #   qs      [질문 slug, GenRank.com 이 AI에게 물은 말에서 ‘추천해 줘’를 뺀 것, 위치를 찾은 학원 수, 지역 이름]
+    #   qs      [질문 slug, GenRank.com 이 AI에게 한 질문에서 ‘추천해 줘’를 뺀 것, 위치를 찾은 학원 수, 지역 이름]
     #   regions [지역 slug, 이름, 학교 수] · leaves [종목 slug, 이름, AI가 추천한 곳 수, 같은 뜻으로 치는 말]
     json.dump({"week": week,
                "places": [[p["name"], p["slug"], p["regionLabel"], "·".join(p["leaves"]), len(p["models"]), p["pid"]] for p in places],
@@ -501,7 +505,7 @@ def main():
     # ---- home, about
     # 첫 화면의 ‘이번 주 실제 길 하나’ = 첫 화면에서 눌러 보는 ‘미리 걸어 보기’ = 같이 걷기(/go/)가 주소 없이 열렸을 때의 길 = 첫 화면 3D 그림의 길.
     # 매주 데이터에서 다시 고른다. 걸으면서 알림이 여러 번 바뀌고, 조금 돌면 위험 구간이 줄어드는 것이 띠 그림에서 바로 보이는 길:
-    #   AI 2곳 이상이 부른 태권도장·미술·음악학원, 상호명이 그대로 일치, 성인 대상 제외,
+    #   AI 2곳 이상이 추천한 태권도장·미술·음악학원, 상호명이 그대로 일치, 성인 대상 제외,
     #   걷는 길 350~700m(보행망이 끊겨 크게 도는 길 제외), 위험 상위 3% 구간이 두 군데 이상이고 길의 15~45%,
     #   첫 위험 구간이 정문에서 60m 넘게 떨어져 있어 ‘30m 앞’ 알림이 먼저 울리는 길,
     #   90m 안쪽으로 돌면 그 구간이 줄고 신호 없는 횡단보도가 늘지 않는 길 가운데 (줄어드는 위험 구간 − 더 걷는 거리)가 가장 큰 것.
@@ -532,7 +536,7 @@ def main():
     if not cands:
         cands = [(0, len(p["models"]), p["name"], p, p["routes"][0]) for p in places if p["routes"]]
     # 첫 화면의 길 소개 줄(.try .cap)은 360px 화면에서 네 줄을 넘지 않아야 ‘이 길 미리 걸어 보기’ 버튼이 첫 화면 안에 남는다:
-    # 물은 말 + 학원 이름 + 학교 이름이 38자 안인 길을 먼저 고른다 (그런 길이 없는 주에는 그대로 고르고, 줄 수는 style.css 가 넷으로 묶는다)
+    # 질문 + 학원 이름 + 학교 이름이 38자 안인 길을 먼저 고른다 (그런 길이 없는 주에는 그대로 고르고, 줄 수는 style.css 가 넷으로 묶는다)
     brief = [c for c in cands if c[4] and len(c[3]["qs"][0]["text"]) + len(c[3]["name"]) + len(sch_meta[c[4]["school"]]["name"]) <= 38]
     # 같은 질문의 학원 가운데 그 학교에서 걸어갈 수 있는 곳이 셋은 되는 길을 먼저: 첫 화면의 ‘AI에게 받은 답 예시 넣어 보기’가 한 학교에서 걷는 길로 줄 세운 것을 보여 주려면 비교할 학원이 있어야 한다
     def peers(c):

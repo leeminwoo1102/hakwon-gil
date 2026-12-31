@@ -416,6 +416,21 @@ def main():
             pathlib.Path(a.shot).parent.mkdir(parents=True, exist_ok=True)
             pg.screenshot(path=a.shot, clip={"x": box["x"] - 14, "y": box["y"], "width": box["width"] + 14, "height": min(box["height"], 540)})      # 왼쪽 14px: 눈금의 걸음 수가 그림 밖으로 조금 나온다
             ctx.close()
+            # 모형 위의 두 길: 넓은 화면의 왼쪽 지도(1200×630)를 글과 단추 없이 찍는다. 바깥에서 지도 타일을 받지 못하면 찍지 않고, 공유 그림은 길바닥 그림으로 만든다
+            stage = pathlib.Path(a.shot).with_name("_stage.png"); stage.unlink(missing_ok=True)
+            try:
+                b3 = p.chromium.launch(executable_path=chrome, args=["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--enable-webgl"])
+                ctx = b3.new_context(viewport={"width": 1700, "height": 700}, locale="ko-KR", reduced_motion="reduce"); pg = ctx.new_page()
+                pg.goto(f"{base}/", wait_until="load"); pg.wait_for_selector(".loc.on:not(.opening)", timeout=45000)
+                pg.add_style_tag(content=".lead>h1,.lead>.find,.lead .why,.lead .lgd,.lead .loc .src,.maplibregl-ctrl,.band{visibility:hidden!important}")
+                pg.evaluate("window.scrollTo(0, document.querySelector('.lead').getBoundingClientRect().top + scrollY)"); pg.wait_for_timeout(1500)
+                # 글이 놓일 왼쪽을 비우고 두 길을 오른쪽에 크게 담는다
+                pg.evaluate("""() => { const d = JSON.parse(document.querySelector('#locdata').textContent), b = new maplibregl.LngLatBounds(); d.short.concat(d.safe || []).forEach(p => b.extend([p[0], p[1]]));
+                  HG.map.fitBounds(b, { padding: { left: 640, right: 110, top: 150, bottom: 110 }, pitch: 54, bearing: HG.map.getBearing(), animate: false }); }"""); pg.wait_for_timeout(6000)
+                top = pg.locator(".lead").bounding_box()["y"]
+                pg.screenshot(path=str(stage), clip={"x": 0, "y": max(0, top) + 30, "width": 1200, "height": 630}); b3.close()
+            except Exception as e:
+                print("go_check: 모형을 찍지 못했습니다 —", str(e).splitlines()[0])
         b.close()
 
     out = ["# 같이 걷기(/go/)와 첫 화면의 길바닥 그림 자동 점검", "",

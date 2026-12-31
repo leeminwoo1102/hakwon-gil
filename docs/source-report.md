@@ -1,12 +1,12 @@
 # 출처 줄 점검 (2026-12-27 주 측정)
 
-`python tests/source_check.py` 가 만든다. GenRank.com에서 온 자료가 나오는 덩어리마다 바로 그 자리에 ‘출처: GenRank.com · 측정 주 · 그 페이지 링크’가 있는지 본다.
+`python tests/source_check.py` 가 만든다. GenRank.com에서 온 자료마다 바로 아래에 ‘출처: GenRank.com · 측정 주 · 그 페이지 링크’가 있는지 본다.
 
 | 본 것 | 결과 | 화면에서 읽은 것 |
 |---|---|---|
 | 1. ‘이번 주 길’ 문장 안에 질문·브랜드 링크와 측정 주 | 통과 | /q/services-education-art--gg-ilsan /e/후곡씨앤씨미술학원-gg-ilsan /c/services-education-art |
 | 2. 길 그림 아래 주소까지 적은 출처 줄 | 통과 | 출처: GenRank.com · 2026년 12월 27일 주 측정 · 질문 페이지 genrank.com/ko-kr/q/services-education-art-- |
-| 3. ‘이 길이라면’ 절의 끝이 출처 줄 | 통과 | 출처: GenRank.com · 2026년 12월 27일 주 측정 · 브랜드 페이지 genrank.com/ko-kr/e/후곡씨앤씨미술학원-gg-ilsan · 경기 |
+| 3. ‘이 길로 다닌다면’ 절의 끝이 출처 줄 | 통과 | 출처: GenRank.com · 2026년 12월 27일 주 측정 · 브랜드 페이지 genrank.com/ko-kr/e/후곡씨앤씨미술학원-gg-ilsan · 경기 |
 | 4. AI 답 표 다음(문단 하나까지)이 출처 줄 | 통과 | 출처: GenRank.com · 2026년 12월 27일 주 측정 · 지역 질문 175개의 AI 답, 지역 목록 genrank.com/ko-kr/r · 낱말을 센 |
 | 5. 옮겨 적은 AI 답 아래 그 질문의 링크와 측정 주 | 통과 | Gemini 3.5 Flash-Lite · “다산 영어학원 추천해 줘”에 답하며 · 출처: GenRank.com · 2026년 12월 27일 주 측정 · 질문 페 |
 | 6. 발견 목록 다음이 출처 줄, 카테고리 링크가 종목 수만큼 | 통과 | 카테고리 링크 5개 / 종목 5개 |

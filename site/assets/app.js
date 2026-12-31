@@ -32,7 +32,7 @@
   /* 이 파일의 구획
    1. 공통      fetch 15초 제한 · 화면에 알리는 말(HG.NOTE: 빈 결과, 느린 응답, 받기 실패, 위치)과 알리는 방법(HG.told: 받는 중 → 느림 → 실패와 다시 시도) · localStorage ·
                 측정 주가 9일 넘게 묵으면 맨 위 알림 · 없는 주소(지난주에만 있던 학원·학교·질문)에서는 이번 주에 갈 곳으로
-   2. 학교 찾기  학교 이름 · 학원 이름 · AI에게 물은 말 · 지역·종목 · AI에게 받은 답을 통째로 붙여 넣기(그 답의 학원을 아이 학교에서 걷는 길로 다시 줄 세움) · 다시 온 사람에게는 저장한 학교의 새 학원과 지난번 걷던 길을 먼저
+   2. 학교 찾기  학교 이름 · 학원 이름 · AI에게 한 질문 · 지역·종목 · AI에게 받은 답을 통째로 붙여 넣기(그 답의 학원을 아이 학교에서 걷는 길로 다시 줄 세움) · 다시 온 사람에게는 저장한 학교의 새 학원과 지난번 걷던 길을 먼저
                 화면에 알리는 상태 — 불러오는 중 · 느림(3.5초 뒤 “평소보다 느립니다”) · 실패(“다시 시도” 버튼) ·
                 맞는 학교·학원 없음(빈 결과) · 걸어갈 거리에 학원 없음(→ 자료가 있는 가까운 학교) · 위치 권한 거부 · 5km 안에 학교 없음(→ 지역 목록)
    3. 이제 할 일 물어볼 것 복사 · 보내기 · 이 길만 인쇄 · 해 본 것 체크(학교 목록에 ‘확인 2/3’)
@@ -82,7 +82,7 @@
   /* 없는 주소(404.html). AI 답은 주마다 바뀌어서, 지난주에 있던 주소가 이번 주에는 없을 수 있다.
      학원(/e/이름-지역/): 주소에서 이름과 지역을 읽어 왜 없는지 알리고, 그 지역의 이번 주 목록으로 잇는다.
      학교(/s/번호/): 걸어갈 거리에 있던 추천 학원이 없어진 주. 학교 이름을 찾아 알리고, 자료가 있는 가까운 학교로 잇는다.
-     질문(/q/종목--지역/): 이번 주에 재지 않은 질문. 물은 말 전부와 그 지역으로 잇는다 */
+     질문(/q/종목--지역/): 이번 주에 재지 않은 질문. 질문 전부와 그 지역으로 잇는다 */
   var lost = HG.$('#lost');
   if (lost) {
     try {
@@ -144,7 +144,7 @@
 })();
 
 /* ===== 2. 학교 찾기와 상태 알림 (첫 화면) ===== */
-/* 첫 화면의 입력 칸 하나가 받는 것: 학교 이름, AI가 추천한 학원 이름, AI에게 물은 말(“일산 미술학원”), 지역·종목 이름, AI에게 받은 답을 통째로 붙여 넣은 글.
+/* 첫 화면의 입력 칸 하나가 받는 것: 학교 이름, AI가 추천한 학원 이름, AI에게 한 질문(“일산 미술학원”), 지역·종목 이름, AI에게 받은 답을 통째로 붙여 넣은 글.
    그 밖에 내 위치에서 가까운 학교, 다시 온 사람에게는 저장한 학교의 새 학원과 지난번 같이 걷던 길.
    화면에 알리는 상태: 불러오는 중 · 느림(3.5초) · 실패(다시 시도 버튼) · 맞는 학교·학원 없음 ·
    걸어갈 거리에 학원 없음(자료가 있는 가까운 학교를 대신 보여 줌) · 위치 권한 거부 · 5km 안에 학교 없음(지역 목록으로) */
@@ -178,7 +178,7 @@
     }, function (e) { loading = null; throw e; });
     return loading;
   }
-  /* 학교 이름 말고도 알아듣는 것의 목록: 이번 주 AI가 추천한 학원 이름, AI에게 물은 말(“일산 미술학원”), 지역, 종목.
+  /* 학교 이름 말고도 알아듣는 것의 목록: 이번 주 AI가 추천한 학원 이름, AI에게 한 질문(“일산 미술학원”), 지역, 종목.
      학교 목록과 따로 읽는다: 못 읽어도 학교 찾기는 그대로 되고, 다음에 칠 때 다시 읽는다 */
   function loadPlaces() {
     if (!placesP) placesP = HG.getJSON(B + '/data/places.json').then(function (d) {
@@ -189,7 +189,7 @@
           var core = flat(p[0].replace(/[（(].*$/, '').replace(/\s+\S*(캠퍼스|브랜치|지점|분원|센터|점|관)$/, ''));
           return { name: p[0], url: B + '/e/' + encodeURIComponent(p[1]) + '/', where: p[2], leaf: p[3], ai: p[4], pid: p[5], k: flat(p[0]), core: core, rk: key(p[2].split(' ').pop()) };
         }),
-        /* GenRank.com 이 AI에게 물은 말 그대로: “일산 미술학원 추천해 줘” → 지역 낱말 ‘일산’ + 종목 낱말 ‘미술’(음악은 ‘피아노’로 물었다) */
+        /* GenRank.com 이 AI에게 한 질문 그대로: “일산 미술학원 추천해 줘” → 지역 낱말 ‘일산’ + 종목 낱말 ‘미술’(음악은 ‘피아노’로 물었다) */
         qs: (d.qs || []).map(function (q) {
           var w = q[1].split(' '), kind = w.pop();
           return { url: B + '/q/' + q[0] + '/', name: '“' + q[1] + ' 추천해 줘”', tag: 'AI에게 한 질문', right: '학원 ' + q[2] + '곳', label: q[3], kind: kind, rk: key(w.join('')), stems: [stem(kind)].concat(kind === '피아노학원' ? ['음악'] : []) };
@@ -206,7 +206,7 @@
       .sort(function (a, b) { return a.d - b.d; });
   }
   function row(s) {
-    if (s.tag) return '<li><a href="' + s.url + '"><span><b>' + esc(s.name) + '</b> <small>' + s.tag + '</small></span><small>' + s.right + '</small></a></li>';      /* 물은 말 · 지역 · 종목 */
+    if (s.tag) return '<li><a href="' + s.url + '"><span><b>' + esc(s.name) + '</b> <small>' + s.tag + '</small></span><small>' + s.right + '</small></a></li>';      /* 질문 · 지역 · 종목 */
     if (s.url) return '<li><a href="' + s.url + '"><span><b>' + esc(s.name) + '</b> <small>학원 · ' + esc(s.where) + ' · ' + esc(s.leaf) + '</small></span><small>AI ' + s.ai + '곳이 추천</small></a></li>';
     var href = s.n ? B + '/s/' + s.id + '/' : '#';
     return '<li><a href="' + href + '"' + (s.n ? '' : ' data-empty="' + esc(s.id) + '"') + '><span><b>' + esc(s.name) + '</b> <small>' + esc(s.where) + (s.d ? ' · ' + far(s.d) : '') + '</small></span><small>' + (s.n ? 'AI 추천 학원 ' + s.n + '곳' : '걸어갈 거리에 없음') + '</small></a></li>';
@@ -311,11 +311,11 @@
       }
       a.sort(function (x, y) { return y.ai - x.ai || x.name.length - y.name.length; });
       if (f.length >= 2) {
-        /* AI에게 물은 말: 지역 낱말과 종목 낱말이 함께 있으면(“일산 미술학원 추천해 줘”) 그 질문의 화면. ‘부산 해운대 미술학원’은 더 좁은 지역(해운대)의 질문만 */
+        /* AI에게 한 질문: 지역 낱말과 종목 낱말이 함께 있으면(“일산 미술학원 추천해 줘”) 그 질문의 화면. ‘부산 해운대 미술학원’은 더 좁은 지역(해운대)의 질문만 */
         var asked = X.qs.filter(function (x) { return f.indexOf(x.rk) >= 0 && x.stems.some(function (t) { return f.indexOf(t) >= 0; }); });
         top = asked.filter(function (x) { return !asked.some(function (y) { return y !== x && y.kind === x.kind && y.label !== x.label && (' ' + y.label + ' ').indexOf(' ' + x.label + ' ') >= 0; }); }).slice(0, 2);
         var each = raw.trim().split(/\s+/).map(flat).filter(function (t) { return t.length >= 2; });
-        if (!pasted && !top.length && !(a.length && each.length > 1)) {     /* 물은 말이 아니면 낱말마다 지역 이름, 종목 이름과 비교한다 (“제주 태권도”, “강남”). 여러 낱말이 학원 이름 하나로 맞았으면(“아임파인아트 미술”) 비교하지 않는다 */
+        if (!pasted && !top.length && !(a.length && each.length > 1)) {     /* 질문이 아니면 낱말마다 지역 이름, 종목 이름과 비교한다 (“제주 태권도”, “강남”). 여러 낱말이 학원 이름 하나로 맞았으면(“아임파인아트 미술”) 비교하지 않는다 */
           var regs = X.regions.filter(function (g) { return each.some(function (t) { return g.k.indexOf(t) >= 0; }); });
           top = (regs.length > 2 ? [{ url: B + '/r/', name: raw.trim() + ' 지역 ' + regs.length + '곳', tag: '지역 목록', right: '목록에서 고르기' }] : regs)
             .concat(X.leaves.filter(function (l) { return each.some(function (t) { return l.keys.some(function (k) { return k.indexOf(t) === 0; }); }); }));
@@ -586,14 +586,16 @@
 })();
 
 /* ===== 5. 지도: 실제 길 모양 위의 위험 격자 ===== */
-/* 지도는 세 군데에 있다. 모두 같은 바탕(아스팔트 색 지도: OpenStreetMap 자료를 OpenFreeMap 이 나눠 주는 벡터 타일에 이 사이트의 색을 입힌 것)을 쓴다.
-   가. 첫 화면의 지도(#loc): 이번 주 길의 실제 모양. 정문 · 학원(이번 주에 추천한 AI 수) · 두 길(1번, 2번) · 그 학교에서 걸어갈 수 있는 다른 AI 추천 학원(노란 점).
-       지도가 읽는 값은 HTML 에 함께 들어 있다(data-loc): 따로 받는 자료가 없고, 받는 것은 지도 라이브러리와 바탕 지도 타일뿐이다.
-       묻는 중에는 위험 격자를 감춰 둔다. 답을 고르면 격자가 땅에서 솟고(상위 3% 빨강 · 7% 주황), 길바닥 그림에서 아이가 걷는 만큼 지도의 노란 점이 같이 걷는다(길바닥 그림이 보내는 hg:walk · hg:told).
-       넓은 화면에서는 학교 입력 칸 아래에 붙어 있고, 좁은 화면에서는 길바닥 그림 아래에 온다. 지도 라이브러리는 화면이 다 뜬 뒤에(좁은 화면은 지도 자리가 가까워지면) 받는다.
-   다. 학교 화면의 지도(.fanbox): 그 학교 정문에서 가는 길 전부와 AI 추천 학원. 약도가 먼저 보이고 지도가 뜨면 그 자리를 넘겨받는다.
-   나. ‘3D 지도에서 따라 걷기’([data-map] 버튼): 누른 길의 좌표(data/p/{학원}.json)를 읽어 격자를 기둥으로 세우고(상위 3% › 7% › 20%) 노란 점이 정문에서 학원까지 14초에 걷는다.
-       라이브러리는 버튼을 누를 때 받는다. 느리면 4초 뒤 알리고, 실패하면 다시 시도 버튼을 준다(길바닥 그림과 표는 그대로). */
+/* 지도는 다섯 군데에 있고 바탕(style)은 하나다. OpenStreetMap 자료를 OpenFreeMap 이 나눠 주는 벡터 타일에 아스팔트 색을 입히고, 건물은 흰 모형으로 세운다.
+   가. 첫 화면(#loc): 이번 주 길. 정문 · 학원 · 두 길(가장 짧은 길 흰 띠, 돌아가는 길 노란 띠) · 그 학교에서 걸어갈 수 있는 다른 AI 추천 학원(노란 점).
+       지도가 읽는 값은 HTML 끝의 #locdata 에 함께 들어 있다. 따로 받는 것은 지도 라이브러리와 바탕 지도 타일뿐이다.
+       묻는 동안에는 위험 격자를 감춰 둔다. 답을 고르면 격자가 바닥에서 솟고(상위 3% 빨강 · 7% 주황), 길바닥 그림의 아이가 걷는 만큼(hg:walk) 카메라가 따라 걷는다.
+       넓은 화면에서는 왼쪽을 다 채우고, 좁은 화면에서는 길바닥 그림 아래에 온다. 라이브러리는 화면이 다 뜬 뒤에(좁은 화면은 지도 자리가 가까워지면) 받는다.
+   나. ‘3D 지도에서 따라 걷기’([data-map] 버튼): 누른 길의 좌표(data/p/{학원}.json)를 읽어 노란 점이 정문에서 학원까지 14초에 걷는다.
+       느리면 4초 뒤 알리고, 실패하면 다시 시도 버튼을 준다(길바닥 그림과 표는 그대로).
+   다. 학교 화면(.fanbox): 정문에서 가는 길 전부와 AI 추천 학원. 약도가 먼저 보이고, 지도가 뜨면 그 자리를 넘겨받는다.
+   라. 학원 화면의 왼쪽(#pst, 넓은 화면): 펼친 길의 두 띠. 그림의 아이를 따라 걷는다. 같이 걷기(/go/)의 미리 보기도 같은 것을 쓴다.
+   마. 목록 화면의 왼쪽(지역 · 종목 · 질문, 넓은 화면): 읽고 있는 줄의 동네로 옮겨 간다. */
 (function () {
   'use strict';
   var HG = window.HG, $ = HG.$, B = HG.B, getJSON = HG.getJSON;
@@ -628,7 +630,7 @@
       localIdeographFontFamily: '"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif' }, o));
   }
   /* 지도의 바탕: 길바닥과 같은 색. 땅은 아스팔트, 찻길은 한 단계 밝은 회색(큰길일수록 밝고 넓다), 건물은 윤곽만, 이름은 흰 칠 색.
-     model 이면 그 동네의 건축 모형: 건물을 흰 덩어리로 세우고(높이는 실제 render_height 의 0.4배: 다 세우면 아파트 사이의 길이 가려진다), 같은 모양을 바닥에 비껴 깔아 그림자로 쓴다 */
+     model 이면 그 동네의 건축 모형: 건물을 흰 모형으로 세우고(높이는 실제 render_height 의 0.4배: 다 세우면 아파트 사이의 길이 가려진다), 같은 모양을 바닥에 비껴 깔아 그림자로 쓴다 */
   function style(model) {
     var name = ['coalesce', ['get', 'name:ko'], ['get', 'name']];
     var bld = model ? [
@@ -882,6 +884,7 @@
       try {
         m = mapOf({ container: el, style: look0, bounds: b, fitBoundsOptions: { padding: pad(), bearing: brg0(), pitch: PITCH }, pitch: PITCH, bearing: brg0() });
       } catch (e) { return fail(); }
+      HG.map = m;                                      /* 공유 그림을 찍을 때(tests/go_check.py --shot) 카메라를 옮기는 데 쓴다 */
       m.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right'); if (wide.matches && window.innerWidth >= 1100) m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
       if (opening) m.jumpTo({ zoom: 14.05, pitch: 26, bearing: brg0() + 46 });
       var dead = false, ready = false;                /* 처음 뜨기 전에 난 오류만 ‘못 받음’이다. 뜬 뒤의 타일 한 장 실패는 지도를 내리지 않는다 */
@@ -1070,7 +1073,8 @@
         doors.push({ type: 'Feature', properties: { pid: pid, name: $('.nm', li).textContent, ai: +li.dataset.ai }, geometry: { type: 'Point', coordinates: [e[0], e[1]] } });
       });
       if (!ways.length) return;
-      var fc = function (f) { return { type: 'FeatureCollection', features: f }; };
+      var fc = function (f) { return { type: 'FeatureCollection', features: f }; }, west = b.getWest(), span = (b.getEast() - west) || 1;
+      doors.forEach(function (f) { var x = (f.geometry.coordinates[0] - west) / span; f.properties.side = x > 0.78 ? 'e' : x < 0.22 ? 'w' : ''; });      /* 동쪽 끝의 학원은 이름을 왼쪽에, 서쪽 끝은 오른쪽에 적는다(지도 밖으로 잘리지 않게) */
       /* 무대(넓은 화면): 지도가 화면 왼쪽을 다 쓰고 목록은 오른쪽에서 내려간다. 첫 화면의 무대처럼 모형을 비스듬히 보고, 길은 선이 아니라 솟은 띠로 세운다.
          그보다 좁은 화면: 같은 모형을 바로 위에서 본다(흰 건물과 그 그림자, 그 사이의 길) */
       var st = window.matchMedia('(min-width:1100px)').matches && window.CSS && CSS.supports && CSS.supports('selector(:has(*))');
@@ -1079,7 +1083,9 @@
         m = mapOf({ container: el, style: style(true), bounds: b, fitBoundsOptions: { padding: padS, pitch: view.pitch, bearing: view.bearing }, pitch: view.pitch, bearing: view.bearing, maxPitch: st ? 70 : 0 });
       } catch (e) { m = null; return; }
       m.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
-      m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+      /* 확대 단추는 위쪽 두 구석 가운데 학원이 적은 쪽에(이름을 가리지 않게) */
+      var south = b.getSouth(), tall = (b.getNorth() - south) || 1, up = function (e) { return doors.filter(function (f) { var c = f.geometry.coordinates, x = (c[0] - west) / span; return (c[1] - south) / tall > 0.6 && (e ? x > 0.6 : x < 0.4); }).length; };
+      m.addControl(new maplibregl.NavigationControl({ showCompass: false }), up(true) > up(false) ? 'top-left' : 'top-right');
       var dead = false, ready = false;
       m.on('error', function () { if (!dead && m && !ready) { dead = true; fig.classList.remove('live'); try { m.remove(); } catch (e) {} m = null; } });
       m.on('load', function () {
@@ -1125,12 +1131,18 @@
           m.addLayer({ id: 'hot-on', type: 'line', source: 'hots', filter: none, paint: { 'line-color': HOT, 'line-width': 7 } });
         }
         m.addLayer({ id: 'doors', type: 'circle', source: 'doors', paint: { 'circle-radius': ['+', 4.5, ['*', 1.1, ['get', 'ai']]], 'circle-color': SIGN, 'circle-stroke-color': '#000000', 'circle-stroke-width': 2.5 } });   /* 점이 클수록 이번 주에 추천한 AI가 많다 */
-        m.addLayer({ id: 'names', type: 'symbol', source: 'doors', layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-variable-anchor': ['top', 'bottom', 'left', 'right', 'top-left', 'top-right'], 'text-radial-offset': 0.9, 'text-max-width': 9, 'text-optional': true, 'symbol-sort-key': ['-', 0, ['get', 'ai']] },
+        m.addLayer({ id: 'names', type: 'symbol', source: 'doors', layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-variable-anchor-offset': ['match', ['get', 'side'],
+            'e', ['literal', ['top', [0, 0.9], 'bottom', [0, -0.9], 'right', [-0.9, 0], 'top-right', [-0.6, 0.6], 'bottom-right', [-0.6, -0.6]]],
+            'w', ['literal', ['top', [0, 0.9], 'bottom', [0, -0.9], 'left', [0.9, 0], 'top-left', [0.6, 0.6], 'bottom-left', [0.6, -0.6]]],
+            ['literal', ['top', [0, 0.9], 'bottom', [0, -0.9], 'left', [0.9, 0], 'right', [-0.9, 0], 'top-left', [0.6, 0.6], 'top-right', [-0.6, 0.6]]]], 'text-max-width': 9, 'text-optional': true, 'symbol-sort-key': ['-', 0, ['get', 'ai']] },
           paint: { 'text-color': '#ffffff', 'text-halo-color': '#000000', 'text-halo-width': 2 } });
+        /* 정문 표지판이 설 자리를 먼저 맡아 둔다: 보이지 않는 글자를 같은 자리에 놓으면 학원 이름들이 그 자리를 비켜 간다(위에 있는 층이 먼저 놓인다) */
+        m.addSource('hold', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: gate } } });
+        m.addLayer({ id: 'hold', type: 'symbol', source: 'hold', layout: { 'text-field': fig.dataset.gate + '\n■', 'text-font': ['Noto Sans Bold'], 'text-size': 14, 'text-line-height': 1.7, 'text-anchor': 'bottom', 'text-offset': [0, 0.6], 'text-padding': 5, 'text-allow-overlap': true }, paint: { 'text-opacity': 0 } });
         /* 길이 가장 많이 겹치는 위험 칸(먼저 고칠 자리): 흰 테 네모 */
         var sq = (d.spots || []).map(function (t) { var dx = 25 / kx, dy = 25 / 110540; return { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [[t[1] - dx, t[0] - dy], [t[1] + dx, t[0] - dy], [t[1] + dx, t[0] + dy], [t[1] - dx, t[0] + dy], [t[1] - dx, t[0] - dy]] } }; });
         if (sq.length) { m.addSource('spots', { type: 'geojson', data: fc(sq) }); m.addLayer({ id: 'spots', type: 'line', source: 'spots', paint: { 'line-color': '#ffffff', 'line-width': 2.5 } }, 'doors'); }
-        sign(m, gate, HG.esc(fig.dataset.gate), 'gate');
+        sign(m, gate, '', 'spot', { anchor: 'center', offset: [0, 0] }); sign(m, gate, HG.esc(fig.dataset.gate), 'gate');
         m.on('click', 'doors', function (e) { if (e.features && e.features[0]) pick(e.features[0].properties.pid, true); });
         m.on('click', 'names', function (e) { if (e.features && e.features[0]) pick(e.features[0].properties.pid, true); });
         ['doors', 'names'].forEach(function (id) { m.on('mouseenter', id, function () { m.getCanvas().style.cursor = 'pointer'; }); m.on('mouseleave', id, function () { m.getCanvas().style.cursor = ''; }); });

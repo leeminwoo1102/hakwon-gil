@@ -239,7 +239,7 @@
       "type": "symbol",
       "source": "omt",
       "source-layer": "poi",
-      "minzoom": 14,
+      "minzoom": 15.2,
       "filter": [
         "in",
         [

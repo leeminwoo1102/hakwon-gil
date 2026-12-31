@@ -1,11 +1,12 @@
-/* 학원 가는 길 화면 규칙. 학교 앞 길바닥에서 가져옴: 아스팔트, 노면의 흰 칠과 노란 칠, 붉은 미끄럼방지 포장, 노란 발자국.
-   색      아스팔트 #26282c(첫 화면의 길바닥, 바닥글), 보도 #d4d6d8, 흰 칠 #f4f4f0, 스쿨존 노랑 #ffd400(머리띠, 학교 찾기 표지판, 발자국).
-           빨강 #de2016 은 사고 위험 상위 3% 구간에만, 주황 #ff8b00 은 상위 7% 에만. 그 밖의 화면은 흰 바탕 #ffffff 에 검은 글자 #000000
+/* 학원 가는 길 화면 규칙. 학교 앞 길바닥에서 가져왔다: 아스팔트, 노면의 흰 칠과 노란 칠, 붉은 미끄럼방지 포장, 노란 발자국.
+   바닥    둘뿐이다. 아스팔트 #26282c 에는 길과 데이터(모형 지도, 길바닥 그림, 찾은 것, 바닥글)를, 보도 #d4d6d8 에는 읽고 누르는 것(목록, 표, 할 일)을 놓는다. 흰색은 바닥이 아니라 칠이다(표, 입력 칸, 단추)
+   색      흰 칠 #f4f4f0, 스쿨존 노랑 #ffd400(머리띠, 학교 찾기 표지판, 발자국). 빨강 #de2016 은 사고 위험 상위 3% 구간에만, 주황 #ff8b00 은 상위 7% 에만. 글자는 검정 #000000
    글꼴    Gothic A1 하나, 굵기 400·700·900. 화면에 나오는 글자만 잘라 넣음(site/typecut.py). 길바닥에 적는 큰 글자는 노면 글씨처럼 세로로 1.3배 늘임
-   크기    한 줄 설명 22~34(휴대폰 22, 태블릿 26, 책상 34), 길바닥 큰 글자 34(그림 폭의 9.5%), 소제목 23, 본문 17(휴대폰 16.5)에 줄 간격 1.7, 입력 칸 19, 가장 작은 글자 13(그림의 걸음 수 11.5)
-   여백    4·8·12·16·24·48 여섯 단계. 묶음 사이 48, 묶음은 4px 검은 선으로 가름
+   크기    한 줄 설명 22(휴대폰)·26(태블릿)·34(책상), 길바닥 큰 글자 34(그림 폭의 9.5%), 소제목 23(책상 23~52), 본문 17(휴대폰 16.5)에 줄 간격 1.7, 입력 칸 19, 가장 작은 글자 13(그림의 걸음 수 11.5)
+   여백    4·8·12·16·24·48 여섯 단계를 기본으로. 묶음 사이 48, 묶음은 4px 검은 선으로 가름
    길 그림  폭 358 기준(휴대폰 390에서 양옆 16), 1m = 1.1~2px, 보도 폭 88, 5m 마다 줄눈, 100m 마다 눈금과 걸음 수(한 걸음 50cm)
-   누르는 곳은 높이 44 이상, 학교 입력 칸 52. 폭 320부터 한 열, 720부터 첫 화면 두 열(왼쪽 글은 붙어 있고 오른쪽 길이 내려감), 760부터 길 카드 두 열
+   폭      320부터 한 열. 720부터 첫 화면 두 열(왼쪽 글은 붙어 있고 오른쪽 길이 내려감). 1100부터는 어느 화면이나 왼쪽이 아스팔트(모형 지도나 제목 판, 화면 높이만큼 붙어 있음), 오른쪽이 보도(내용)
+   누르는 곳은 높이 44 이상, 학교 입력 칸 52
    쓰지 않는 것: 그라데이션, 그림자, 유리(흐림), 둥근 상자, 한쪽 색 띠 카드, 이모지 */
 
 /* one stylesheet, written phone-first:
@@ -317,7 +318,7 @@ footer a{color:#fff}
 .w-pic canvas{position:absolute;inset:0;width:100%;height:100%}
 .w-gate{position:absolute;left:var(--cx);top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;background:var(--sign);border:3px solid #000}   /* the school gate, the same square as on every other road picture */
 .w-r{position:absolute;left:var(--cx);top:-40px;transform:translate(-50%,-50%);padding:0 5px;background:var(--road);color:#c3c6ca;font-size:13px;line-height:1.4}   /* how far from the gate, on each ring; app.js sets the height */
-.w-again{visibility:hidden}
+.w-again{visibility:hidden}.w-text{padding-bottom:var(--s5)}      /* the button keeps clear of the lane line under it */
 .w-n{font-size:clamp(24px,6.8vw,30px);line-height:1.25;letter-spacing:-.045em}.w-n b{font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
 .w-how{font-size:15px;color:var(--mute)}
 .said-b{padding-top:var(--s5);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='4'%3E%3Crect width='34' height='4' fill='%23f4f4f0'/%3E%3C/svg%3E") repeat-x 0 0}
@@ -480,6 +481,7 @@ details.walk[open]>summary .vl{color:var(--mute)}
 .lgd[hidden]{display:none}
 .mk{font:700 13px/1.1 "Gothic A1",sans-serif;padding:5px 7px;white-space:nowrap;background:#000;color:#fff;border:0;border-radius:0}
 .mk.gate{background:var(--sign);color:#000;border:2px solid #000}
+.mk.spot{width:14px;height:14px;padding:0;background:var(--sign);border:3px solid #000}          /* the gate itself: the yellow square of the key, under its sign */
 .mk.dest{background:var(--paint);color:#000;border:2px solid #000;text-align:center}
 .mk.dest b{display:block;margin-top:3px;font-size:13px}
 .mk.no{width:26px;height:26px;padding:0;background:var(--sign);color:#000;border:2px solid #000;font:900 15px/22px "Gothic A1",sans-serif;text-align:center;cursor:pointer}
@@ -632,7 +634,7 @@ details.walk[open]>summary .vl{color:var(--mute)}
   .pst>div .state{margin:0;padding:28px;color:#d6d8db}
   .pst .maplibregl-canvas-container,.pst .maplibregl-marker{transition:opacity .2s}.pst>.cut .maplibregl-canvas-container,.pst>.cut .maplibregl-marker{opacity:0!important}   /* a far town: the scene is changed, not flown to */
   /* the row being read is the one on the stage */
-  main:has(>.pst) .now .nm,main:has(>.pst) .now th>a:first-child{background:var(--sign);box-shadow:0 0 0 5px var(--sign)}
+  main:has(>.pst) .now .nm,main:has(>.pst) .now th>a:first-child{background:var(--sign);padding:5px;margin:-5px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
   /* tables beside the stage: the column is as narrow as a phone's, so each row is a block here too */
   main:has(>.pst) .tbl.stack thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   main:has(>.pst) .tbl.stack tr{display:block;padding:var(--s3) 0;border-bottom:1px solid var(--rule)}
