@@ -128,7 +128,7 @@ API 오류 안내(`site/templates/base.html`):
 {% if not status.ok %}<p class="notice" role="status">… GenRank.com에서 새 데이터를 받지 못했습니다(요청 {{ status.tried.asked }}건 중 {{ status.tried.received }}건 응답, 마지막 응답 HTTP {{ status.tried.http }}). …</p>{% endif %}
 ```
 
-`tests/find_check.py`(31개 항목)와 `tests/go_check.py`(44개 항목)에서 이런 상황을 직접 만들어 화면에 나오는 안내를 확인합니다. 아이폰 Safari와 같은 엔진(WebKit)에서도 화면 12개와 검색, 3D 지도를 확인했습니다([결과](docs/safari-report.md)). 전체 목록은 [docs/details.md](docs/details.md#오류와-빈-결과-안내)에 있습니다.
+`tests/find_check.py`(31개 항목)와 `tests/go_check.py`(46개 항목)에서 이런 상황을 직접 만들어 화면에 나오는 안내를 확인합니다. 아이폰 Safari와 같은 엔진(WebKit)에서도 화면 12개와 검색, 3D 지도를 확인했습니다([결과](docs/safari-report.md)). 전체 목록은 [docs/details.md](docs/details.md#오류와-빈-결과-안내)에 있습니다.
 
 ## 3D 지도와 넓은 화면
 

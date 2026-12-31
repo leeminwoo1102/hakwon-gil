@@ -27,7 +27,7 @@
   - 학원 페이지의 경로 그림         학교마다 그림이 있고 가장 가까운 학교의 경로만 펼쳐져 있음. 주소의 #s-학교로 들어오면 그 경로가 펼쳐짐. 화면을 내리면 아이가 걸어감
   - 학원에 보낼 문의 글             ‘문의할 내용 복사’를 누르면 그 학교 이름과 질문 네 개, 그 경로의 주소가 담긴 글을 표시
   - 이 경로만 인쇄                 비교표, 확인할 점, 학원에 물어볼 내용, 체크리스트, 약도가 A4 한 장에 모두 들어감
-  - 넓은 화면의 학원 지도           학교 페이지에서 들어오면(#s-학교) 지도도 그 학교에서 출발하는 경로를 표시
+  - 넓은 화면의 학원 지도           학교 페이지에서 들어오면(#s-학교) 지도도 그 학교에서 출발하는 경로를 표시. 정문과 학원 표지판이 잘리지 않음
   - 신호등 없는 횡단보도 앞 알림    위험 구간 밖에 신호등 없는 횡단보도가 있는 경로를 미리 보기로 따라가면, 그 앞에서 노란 안내판과 음성 안내가 나옴
   - 휴대폰 화면                   390px와 360px에서 가로 넘침 없음, 누르는 요소 44px 이상
   - 스크립트 오류 0건              아이와 함께 걷기 화면과, 같은 app.js를 사용하는 첫 화면, 계산 방법, 학교, 학원 화면에서 확인
@@ -88,6 +88,8 @@ def walk(dist, pid, sid):
 COVERED = """() => { const R = e => e.getBoundingClientRect(), on = e => e && e.offsetWidth > 2;
   const W = ['.pitch', '#find', '.why', '.lgd', '.loc .src'].map(q => document.querySelector('.lead ' + q)).filter(on).map(R);
   return [...document.querySelectorAll('#locmap .mk')].filter(on).filter(e => W.some(w => { const a = R(e); return Math.min(a.right, w.right) - Math.max(a.left, w.left) > 1 && Math.min(a.bottom, w.bottom) - Math.max(a.top, w.top) > 1; })).map(e => e.textContent); }"""
+SIGNS = "() => { const o = document.querySelector('#pstmap').getBoundingClientRect(); return [...document.querySelectorAll('#pstmap .mk')].map(t => { const q = t.getBoundingClientRect(); return Math.round(Math.min(q.left - o.left, o.right - q.right, q.top - o.top, o.bottom - q.bottom)); }); }"
+FOUND = "() => { const t = document.querySelector('.mk.pvk'); if (!t) return -999; const o = document.querySelector('#locmap').getBoundingClientRect(), f = document.querySelector('#find').getBoundingClientRect(), q = t.getBoundingClientRect(); return Math.round(Math.min(o.right - q.right, q.top - o.top, o.bottom - q.bottom, Math.max(q.left - f.right, q.top - f.bottom))); }"
 CAMERA = "() => { const m = HG.map, c = m.getCenter(); return [m.getZoom(), m.getBearing() / 10, c.lng * 100, c.lat * 100]; }"
 
 
@@ -516,6 +518,16 @@ def main():
                 pg.goto(f"{base}/e/{slug}/#s-{far}", wait_until="load"); want = who.replace("등학교", "") + " 정문"
                 gate = until(pg, "() => (document.querySelector('.mk.gate') || {innerText: ''}).innerText.trim()", lambda v: bool(v), 30)
                 check("넓은 화면의 학원 지도: 주소의 학교에서 출발하는 경로를 표시", gate in ("", want), f"지도의 출발 지점 ‘{gate or '지도를 받지 못해 확인하지 않음'}’ · 주소의 학교 {who}")
+                edges = []      # 여러 학원의 지도에서 표지판 두 개가 지도 가장자리까지 남긴 간격(px). 잘리면 음수
+                for q2 in [q] + routes_all[:: max(1, len(routes_all) // 4)][:4]:
+                    u2 = json.load(open(dist / f"data/p/{q2['pid']}.json", encoding="utf-8"))["url"].rstrip("/").rsplit("/", 1)[1]
+                    pg.goto(f"{base}/e/{u2}/#s-{q2['routes'][-1]['school']}", wait_until="load")
+                    if len(until(pg, SIGNS, lambda v: len(v) > 1, 30)) > 1: pg.wait_for_timeout(500); edges.append(min(pg.evaluate(SIGNS)))
+                check("넓은 화면의 학원 지도: 정문과 학원 표지판이 잘리지 않음", all(x >= 0 for x in edges), f"학원 {len(edges)}곳에서 가장자리까지 남은 간격 {', '.join(f'{x}px' for x in edges)}")
+            pg.goto(f"{base}/", wait_until="load"); pg.wait_for_selector(".loc.on:not(.opening)", timeout=45000); pg.fill("#q", "중앙초"); pg.wait_for_timeout(1500); edges = []
+            pg.press("#q", "Enter")
+            for _ in range(3): edges.append(until(pg, FOUND, lambda v: v >= 0, 15)); pg.wait_for_timeout(2600); edges[-1] = pg.evaluate(FOUND); pg.keyboard.press("ArrowDown")
+            check("넓은 화면의 지도: 검색한 학교의 표지판이 잘리거나 가려지지 않음", all(x >= 0 for x in edges), f"‘중앙초’ 검색 결과 1~3번째 학교에서 남은 간격 {', '.join(f'{x}px' for x in edges)}")
             b2.close()
         except Exception as e:
             check("넓은 화면의 지도", True, "지도 타일을 받지 못해 확인하지 않음: " + str(e).splitlines()[0][:80])
