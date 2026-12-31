@@ -1,10 +1,10 @@
-# 이 파일을 내 저장소의 .github/workflows/weekly.yml 로 옮긴다. (genrank_weekly.py · test_weekly.py · build_site.py · wait_live.py 는 저장소 맨 위에)
-# 먼저: Settings → Secrets and variables → Actions 에 GENRANK_API_KEY · Settings → Pages → Source 를 “GitHub Actions” 로
+# 이 파일을 저장소의 .github/workflows/weekly.yml로 옮기세요. (genrank_weekly.py, test_weekly.py, build_site.py, wait_live.py는 저장소 최상위 폴더에)
+# 먼저 설정할 것: Settings → Secrets and variables → Actions에 GENRANK_API_KEY 등록, Settings → Pages → Source를 “GitHub Actions”로 변경
 #
-# push           -> 저장해 둔 주로 화면을 다시 만들어 배포한다 (API를 부르지 않는다)
-# 매일 10:10 KST -> genrank_weekly.py: 질문 1건으로 측정 주만 확인하고, 새 주일 때만 다시 읽어 data/ 를 커밋한 뒤 배포한다
-#                   (GitHub 는 예약을 늦게 시작할 때가 있다. 「학원 가는 길」의 기록으로는 5~6시간 뒤)
-# 배포 뒤        -> wait_live.py: 방금 올린 판이 실제 주소에 보일 때까지 기다린 뒤 첫 화면을 열어 본다
+# push           -> 저장해 둔 주의 데이터로 화면을 다시 만들어 배포합니다(API를 호출하지 않음)
+# 매일 10:10 KST -> genrank_weekly.py: 요청 1건으로 측정 주를 확인하고, 새 주일 때만 다시 받아 data/를 커밋한 뒤 배포합니다
+#                   (GitHub의 예약 실행은 늦어질 수 있습니다. 「학원 가는 길」에서는 5~6시간 늦게 시작된 적이 있습니다)
+# 배포 후        -> wait_live.py: 새 버전이 실제 주소에 보일 때까지 기다린 뒤 첫 화면을 확인합니다
 name: weekly
 on:
   push:
@@ -29,34 +29,34 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: 주간 갱신 점검 (가짜 API로 같은 주 · 새 주 · 일요일 · 실패 · 회복 · 한도 초과 뒤 다시 실행)
+      - name: 주간 갱신 테스트 (가짜 API로 같은 주, 새 주, 일요일, 실패, 복구, 한도 초과 후 재실행)
         run: python test_weekly.py
-      - name: 새 주 측정 확인과 다시 읽기 (GenRank.com API)
+      - name: 새 측정 결과 확인 (GenRank.com API)
         id: week
         env:
           GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
         run: |
           if [ "${{ github.event_name }}" = "push" ]; then echo "deploy=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           if [ -z "$GENRANK_API_KEY" ]; then
-            echo "::notice::GENRANK_API_KEY 가 없어 저장한 주를 그대로 둡니다"
+            echo "::notice::GENRANK_API_KEY가 없어 저장된 주를 유지합니다"
             echo "deploy=${{ github.event_name == 'workflow_dispatch' }}" >> "$GITHUB_OUTPUT"; exit 0
           fi
           set +e; python genrank_weekly.py; rc=$?; set -e
           case $rc in
-            0|2|5)   # 0 = 새 주로 바꿈 · 2 = 다 못 읽음(지난 주 데이터 유지, status.json 에 적음) · 5 = 실패 알림 지움
+            0|2|5)   # 0: 새 주로 갱신, 2: 일부를 받지 못함(지난주 데이터 유지, status.json에 기록), 5: 실패 안내 제거
                git config user.name "github-actions[bot]"
                git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
                git add data
                git commit -m "data: GenRank.com week $(python -c "import json;print(json.load(open('data/week.json'))['week'])" 2>/dev/null || echo '(status)')" || true
-               git pull --rebase origin main      # 읽는 사이에 main 에 새 커밋이 들어왔어도 데이터 커밋을 그 위에 올린다
+               git pull --rebase origin main      # 그사이 main에 새 커밋이 있어도 데이터 커밋을 그 위에 추가
                git push; echo "deploy=true" >> "$GITHUB_OUTPUT" ;;
-            3|4) echo "deploy=${{ github.event_name == 'workflow_dispatch' }}" >> "$GITHUB_OUTPUT" ;;   # 같은 주 · 일요일이라 미룸
+            3|4) echo "deploy=${{ github.event_name == 'workflow_dispatch' }}" >> "$GITHUB_OUTPUT" ;;   # 같은 주이거나 일요일이라 갱신하지 않음
             *) exit $rc ;;
           esac
-      - name: 화면 만들기
+      - name: 화면 생성
         if: steps.week.outputs.deploy == 'true'
         env:
-          BUILD_ID: ${{ github.run_id }}          # dist/build.txt 에 적어 두고, 배포 뒤 wait_live.py 가 이 판이 보일 때까지 기다린다
+          BUILD_ID: ${{ github.run_id }}          # dist/build.txt에 기록하고, 배포한 뒤 wait_live.py가 이 버전이 보일 때까지 기다림
         run: python build_site.py
       - uses: actions/upload-pages-artifact@v3
         if: steps.week.outputs.deploy == 'true'
@@ -73,5 +73,5 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v4
       - uses: actions/checkout@v4
-      - name: 방금 올린 판이 실제 주소에 보일 때까지 기다린 뒤 첫 화면 열어 보기
+      - name: 새 버전이 실제 주소에 보일 때까지 기다린 뒤 첫 화면 확인
         run: python3 wait_live.py "${{ steps.deployment.outputs.page_url }}" "${{ github.run_id }}"

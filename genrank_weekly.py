@@ -1,49 +1,49 @@
 #!/usr/bin/env python3
-"""GenRank.com API 주간 갱신 — 파일 하나, 표준 라이브러리만.
+"""GenRank.com API 주간 갱신: 파일 하나, 표준 라이브러리만 사용합니다.
 
-새 주 측정이 나왔을 때만 API를 다시 읽고, 그 밖의 날은 1건만 묻고 끝낸다. 서버 없이 GitHub Actions 의 예약 실행으로 돌린다.
-「학원 가는 길」(github.com/leeminwoo1102/hakwon-gil)의 pipeline/fetch_genrank.py + weekly.py 에서 서비스에 묶인 부분을 떼어 낸 것이다.
+새 측정 결과가 나왔을 때만 API를 다시 호출하고, 그 밖의 날에는 요청 1건으로 확인만 합니다. 서버 없이 GitHub Actions의 예약 실행으로 동작합니다.
+「학원 가는 길」(github.com/leeminwoo1102/hakwon-gil)의 pipeline/fetch_genrank.py와 weekly.py에서 서비스와 관련된 부분을 뺀 코드입니다.
 
-  python genrank_weekly.py            새 주면 다시 읽는다
-  python genrank_weekly.py --force    같은 주여도, 일요일이어도 다시 읽는다
+  python genrank_weekly.py            새 주이면 다시 받음
+  python genrank_weekly.py --force    같은 주이거나 일요일이어도 다시 받음
 
-고칠 곳은 두 군데다.
-  1. questions(regions)  내가 쓸 질문 고르기 (아래 LEAVES 만 바꿔도 된다)
-  2. build(raw, week)    받은 응답으로 내 화면에 쓸 값 만들기
+수정할 부분은 두 곳입니다.
+  1. questions(regions)  사용할 질문 선택(아래 LEAVES만 바꿔도 됨)
+  2. build(raw, week)    받은 응답으로 화면에 필요한 값 생성
 
-하는 일과 종료 코드 (워크플로가 이 코드를 보고 커밋·배포를 정한다)
-  3  같은 주        질문 1건으로 측정 주(week_start)만 확인하고 끝낸다. 저장한 응답을 계속 쓴다
-  5  같은 주        지난번 실패 알림이 남아 있었고, API가 다시 답해 그 알림을 지웠다 (status.json 만 바뀜)
-  4  새 주, 일요일   물을 질문이 일요일 한도(하루 100건)를 넘으면 다음 날로 미룬다. 넘지 않으면 분당 10건 아래로 천천히 받는다
-  0  새 주          전부 다시 받아 build() 를 돌리고 data/week.json 을 바꿨다
-  2  다 못 받음      지난 주 데이터를 그대로 두고 data/status.json 에만 적는다. 다음 실행이 다 받으면 새 주로 바뀐다.
-                   받은 응답은 raw/ 에 남는다: 같은 폴더에서 다시 돌리면 남은 것만 받고, GitHub Actions 처럼 실행마다 새 러너면 그 주를 처음부터 다시 받는다
+종료 코드(워크플로가 이 코드에 따라 커밋과 배포 여부를 결정)
+  3  같은 주        요청 1건으로 측정 주(week_start)만 확인하고 종료. 저장한 응답을 계속 사용
+  5  같은 주        지난번 실패 안내가 남아 있었지만 API가 다시 응답해 안내를 제거(status.json만 변경)
+  4  새 주, 일요일   필요한 질문이 일요일 한도(하루 100건)를 넘으면 다음 날로 연기. 넘지 않으면 분당 10건 미만으로 천천히 받음
+  0  새 주          모두 다시 받아 build()를 실행하고 data/week.json을 갱신
+  2  받지 못함      지난주 데이터를 유지하고 data/status.json에만 기록. 다음 실행에서 모두 받으면 새 주로 변경
+                   받은 응답은 raw/에 저장: 같은 폴더에서 다시 실행하면 나머지만 받고, GitHub Actions처럼 매번 새 환경이면 처음부터 다시 받음
 
-지키는 것
-  - 키는 환경 변수 GENRANK_API_KEY 에서만 읽는다(저장소 Secret, 내 컴퓨터는 .env). 주소·코드·화면에 넣지 않는다.
-  - 분당 30건 아래로: 호출 사이 2.3초. 429 면 Retry-After 만큼 쉬고, 하루 한도(QUOTA_EXCEEDED)면 멈춘다.
-  - 응답 원문은 raw/{주}/ 에 두고 git 에 올리지 않는다(.gitignore). 저장소에는 화면에 필요한 값만 둔다.
-  - 화면에는 측정 주와 “출처: GenRank.com”을 적는다. 지수 전체나 상당 부분을 다시 내놓지 않는다(GenRank.com 이용 약관).
+주의할 점
+  - 키는 환경 변수 GENRANK_API_KEY에서만 읽습니다(저장소 Secret, 개인 컴퓨터는 .env). 주소, 코드, 화면에 넣지 않습니다.
+  - 분당 30건 미만으로 호출합니다(2.3초 간격). 429이면 Retry-After만큼 기다리고, 하루 한도 초과(QUOTA_EXCEEDED)이면 중단합니다.
+  - 응답 원문은 raw/{주}/에 저장하고 git에 올리지 않습니다(.gitignore). 저장소에는 화면에 필요한 값만 저장합니다.
+  - 화면에는 측정 주와 “출처: GenRank.com”을 표시합니다. 지수 전체나 상당 부분을 다시 제공하지 않습니다(GenRank.com 이용약관).
 """
 import datetime, json, os, pathlib, sys, time, urllib.error, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent
-DATA = ROOT / "data"                      # git 에 올리는 것: week.json, status.json, 그리고 build() 가 만든 파일
-RAW = ROOT / "raw"                        # git 에 올리지 않는 것: 받은 응답 원문 (raw/{주}/q/{질문}.json)
+DATA = ROOT / "data"                      # git에 올리는 파일: week.json, status.json, build()가 만든 파일
+RAW = ROOT / "raw"                        # git에 올리지 않는 파일: 받은 응답 원문(raw/{주}/q/{질문}.json)
 LANG = "ko"
-LEAVES = ["services-education-english"]   # 내가 쓸 질문 종목. 지역 목록(/regions)의 leaves[].key 에 있는 값
-SUNDAY_OK = 90                            # 물을 질문이 이보다 많으면 일요일에는 미룬다 (일요일 한도: 하루 100건, 분당 10건. 확인용 호출 몫을 남긴다)
-MIN_GAP = float(os.environ.get("GENRANK_MIN_GAP", "2.3"))      # 호출 사이 초. 분당 30건 아래
-SUNDAY_GAP = float(os.environ.get("GENRANK_SUNDAY_GAP", "6.5"))  # 일요일: 분당 10건 아래
+LEAVES = ["services-education-english"]   # 사용할 질문 종류. 지역 목록(/regions)의 leaves[].key 값
+SUNDAY_OK = 90                            # 필요한 질문이 이보다 많으면 일요일에는 연기(일요일 한도: 하루 100건, 분당 10건. 확인용 요청을 위해 여유를 둠)
+MIN_GAP = float(os.environ.get("GENRANK_MIN_GAP", "2.3"))      # 요청 간격(초). 분당 30건 미만
+SUNDAY_GAP = float(os.environ.get("GENRANK_SUNDAY_GAP", "6.5"))  # 일요일: 분당 10건 미만
 
 _alt = os.environ.get("GENRANK_API_BASE", "")
-# 점검(test_weekly.py)은 이 컴퓨터 안의 가짜 API를 쓴다. 그 밖의 주소는 받지 않는다 — 키가 GenRank.com 밖으로 나가지 않게
+# 테스트(test_weekly.py)에서는 로컬의 가짜 API를 사용. 키가 GenRank.com 밖으로 나가지 않도록 그 밖의 주소는 허용하지 않음
 BASE = _alt if _alt.startswith("http://127.0.0.1:") else "https://www.genrank.com/api/v2"
 SAME_WEEK, POSTPONED, FAILED, CLEARED = 3, 4, 2, 5
 
 
 def questions(regions):
-    """지역 목록에서 내가 물을 질문의 이름(slug)을 고른다: 공개된 종목 가운데 LEAVES 에 든 것 × 모든 지역."""
+    """지역 목록에서 사용할 질문의 slug를 고릅니다: 공개된 질문 종류 중 LEAVES에 있는 것 × 모든 지역."""
     out = []
     for r in regions:
         have = {l["key"] for l in r.get("leaves", []) if l.get("published")}
@@ -52,7 +52,7 @@ def questions(regions):
 
 
 def build(raw, week):
-    """받은 응답(raw/q/*.json)으로 화면에 쓸 값을 만든다. 여기서는 질문마다 AI가 부른 이름 수만 센다 — 내 계산으로 바꿔 쓴다."""
+    """받은 응답(raw/q/*.json)으로 화면에 필요한 값을 만듭니다. 이 예제는 질문마다 AI가 추천한 이름의 수만 셉니다. 필요한 계산으로 바꿔 사용하세요."""
     rows = []
     for f in sorted((raw / "q").glob("*.json")):
         d = json.loads(f.read_text(encoding="utf-8"))
@@ -60,7 +60,7 @@ def build(raw, week):
     (DATA / "questions.json").write_text(json.dumps({"week": week, "source": "GenRank.com", "questions": rows}, ensure_ascii=False), encoding="utf-8")
 
 
-# ---------------------------------------------------------------- 아래는 고치지 않아도 된다
+# ---------------------------------------------------------------- 아래는 수정하지 않아도 됨
 def key():
     k = os.environ.get("GENRANK_API_KEY")
     env = ROOT / ".env"
@@ -74,7 +74,7 @@ def key():
 
 
 def get(path, k):
-    """→ (HTTP 코드, 본문, 머리말). 429: 하루 한도면 그대로 돌려주고, 아니면 Retry-After 만큼 쉬었다 다시(네 번까지). 0 = 연결 안 됨."""
+    """(HTTP 코드, 본문, 헤더)를 돌려줍니다. 429가 하루 한도 초과이면 그대로 돌려주고, 아니면 Retry-After만큼 기다린 뒤 다시 요청합니다(최대 4회). 0은 연결 실패입니다."""
     req = urllib.request.Request(BASE + path, headers={"Authorization": "Bearer " + k, "User-Agent": "genrank-weekly-starter/1"})
     for _ in range(4):
         try:
@@ -96,13 +96,13 @@ def get(path, k):
 
 
 def now_utc():
-    fixed = os.environ.get("GENRANK_NOW")              # 점검에서 요일을 바꿔 보는 데만 쓴다
+    fixed = os.environ.get("GENRANK_NOW")              # 테스트에서 요일을 바꿀 때만 사용
     return datetime.datetime.fromisoformat(fixed) if fixed else datetime.datetime.now(datetime.timezone.utc)
 
 
 def sunday():
     n = now_utc()
-    return 6 in (n.weekday(), (n + datetime.timedelta(hours=9)).weekday())      # UTC 로도, 한국 시간으로도
+    return 6 in (n.weekday(), (n + datetime.timedelta(hours=9)).weekday())      # UTC와 한국 시간 모두 확인
 
 
 def read_json(p, default):
@@ -110,7 +110,7 @@ def read_json(p, default):
 
 
 def write_status(ok, http, asked, received, miss=0):
-    """화면이 읽는 상태(data/status.json). 실패하면 마지막으로 다 읽은 기록은 두고 tried 에 이번 시도를 적는다 → 화면 위에 알릴 수 있다."""
+    """화면에서 사용하는 상태(data/status.json)를 저장합니다. 실패하면 마지막으로 모두 받은 기록은 유지하고 tried에 이번 시도를 적어, 화면 위에 안내를 표시할 수 있습니다."""
     p = DATA / "status.json"
     now = now_utc().strftime("%Y-%m-%dT%H:%M:%SZ")
     old = read_json(p, {})
@@ -125,7 +125,7 @@ def write_status(ok, http, asked, received, miss=0):
 
 
 def fetch(k, raw, todo, gap):
-    """질문을 raw/q/ 에 하나씩 받는다. 이미 받은 것과 404 였던 것은 건너뛴다 → raw/ 가 남아 있는 곳에서는 끊긴 데서 이어 받는다(새 러너에는 raw/ 가 없어 전부 다시 받는다). → (받은 수, 없는 수, 마지막 HTTP)"""
+    """질문을 하나씩 받아 raw/q/에 저장합니다. 이미 받은 것과 404였던 것은 건너뛰므로, raw/가 남아 있으면 끊긴 곳부터 이어서 받습니다(새 환경에는 raw/가 없어 모두 다시 받음). (받은 수, 없는 수, 마지막 HTTP 코드)를 돌려줍니다."""
     (raw / "q").mkdir(parents=True, exist_ok=True)
     lp = raw / "fetch_log.json"
     log = read_json(lp, {})
@@ -149,7 +149,7 @@ def fetch(k, raw, todo, gap):
         elif st == 404:
             log[slug] = 404; miss += 1; lp.write_text(json.dumps(log))
         else:
-            break                                       # 5xx·연결 끊김: 여기서 멈춘다. 다음 실행이 다시 받는다(raw/ 가 남아 있으면 남은 것만)
+            break                                       # 5xx나 연결 끊김: 여기에서 중단. 다음 실행에서 다시 받음(raw/가 남아 있으면 나머지만)
     return done, miss, st
 
 
@@ -159,7 +159,7 @@ def main():
     DATA.mkdir(exist_ok=True)
     wk = read_json(DATA / "week.json", {})
     have, probe = wk.get("week"), wk.get("probe")
-    if not probe:                                       # 처음: 지역 목록에서 질문 하나를 골라 측정 주를 묻는다
+    if not probe:                                       # 처음 실행: 지역 목록에서 질문 하나를 골라 측정 주를 확인
         st, body, _ = get(f"/regions?language={LANG}", k)
         todo = questions(json.loads(body)["regions"]) if st == 200 else []
         if not todo:
@@ -183,7 +183,7 @@ def main():
             sys.exit(CLEARED)
         print("same week — nothing to read")
         sys.exit(SAME_WEEK)
-    st, body, _ = get(f"/regions?language={LANG}", k)   # 새 주: 지역 목록부터 (1건)
+    st, body, _ = get(f"/regions?language={LANG}", k)   # 새 주: 지역 목록부터 받음(1건)
     if st != 200:
         write_status(False, st, 1, 0)
         print(f"regions: HTTP {st} — keeping the stored week {have}")
@@ -200,7 +200,7 @@ def main():
     print(f"asked={asked} received={done} notFound={miss}")
     if asked == 0 or done + miss < asked:
         write_status(False, st, asked, done)
-        sys.exit(FAILED)                                # 다 못 받음: 지난 주 데이터로 만든 화면을 그대로 둔다
+        sys.exit(FAILED)                                # 일부를 받지 못함: 지난주 데이터로 만든 화면을 유지
     build(raw, live)
     st_ok = write_status(True, st, asked, done, miss)
     (DATA / "week.json").write_text(json.dumps({"week": live, "probe": probe, "readAt": st_ok["at"], "asked": asked, "received": done}), encoding="utf-8")
