@@ -26,7 +26,7 @@
 {% macro scene(road, id='', then='', tag='p', ask='', gap='') -%}
 {% set ask = ask if road.has and road.room and road.v.kind == 'detour' else '' %}
 {% if not road.room %}<div class="say above">{{ verdict(road.v, tag) }}</div>{% endif %}
-<div class="scene"{% if id %} id="{{ id }}"{% endif %} data-road='{{ road.meta|tojson }}'{% if then %} data-then="{{ then }}"{% endif %}{% if ask %} data-ask="{{ road.fork }}" data-right="맞습니다. {{ gap or '아래 표에 두 길의 숫자가 있습니다.' }}" data-wrong="가장 짧은 길에는 사고 위험 상위 3% 구간이 {{ road.rows[0].l3 }}m 있습니다. {{ gap }}" data-auto="돌아가는 길이 덜 위험합니다. {{ gap }}" data-line="{{ road.v.line }}"{% endif %}>
+<div class="scene"{% if id %} id="{{ id }}"{% endif %} data-road='{{ road.meta|tojson|replace(", ", ",")|replace(": ", ":") }}'{% if then %} data-then="{{ then }}"{% endif %}{% if ask %} data-ask="{{ road.fork }}" data-right="맞습니다." data-wrong="가장 짧은 길에는 사고 위험 상위 3% 구간이 {{ road.rows[0].l3 }}m 있습니다." data-auto="돌아가는 길이 덜 위험합니다." data-gap="{{ gap or '아래 표에 두 길의 숫자가 있습니다.' }}" data-line="{{ road.v.line }}"{% endif %}>
   <div class="sheet">
     {% if road.room %}<div class="say" style="top:{{ '%.2f'|format(100 * road.sayTop / road.h) }}%">{% if ask %}<p class="verdict q">어느 길이 <br>덜 위험할까</p><p class="gain q">갈림길에서 1번과 2번 중 하나를 골라 보세요</p>
       {% endif %}{{ verdict(road.v, tag) }}</div>{% endif %}

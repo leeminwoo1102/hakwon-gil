@@ -15,6 +15,7 @@
 숫자는 모두 work/routes.json 의 길(pipeline/routes.py)에서 온다: 길의 점과 등급, 횡단보도 위치(shortX·safeX).
 거리의 자는 가장 짧은 길이다. 돌아가는 길은 갈림길과 만나는 곳 사이를 같은 높이에 맞춰 그린다(조금 더 긴 만큼 촘촘해진다).
 """
+import re
 import math
 
 W = 358.0           # 그림 폭(휴대폰 390px 화면에서 양옆 16px 을 뺀 값). 넓은 화면에서는 이 비율 그대로 커진다
@@ -33,7 +34,7 @@ CROSS_MAX = 30.0    # 횡단보도 하나를 그리는 길이의 한도(m). 보�
 # 발자국 한 쌍(26×30): 걷는 쪽(아래)으로 발끝이 가게, 위가 뒤꿈치. 신발 바닥 모양
 _SOLE = ('<ellipse cx="6.4" cy="4.6" rx="3.9" ry="4.4"/>'
          '<path d="M2.2,13.6c0,-2.6 1.6,-3.6 4.2,-3.6s4.4,1 4.6,3.6c.3,3.4 1.4,5.6 1.4,8.8c0,4.2 -2.4,7.2 -6,7.2s-5.8,-3 -5.8,-7.2c0,-3.2 1.6,-5.4 1.6,-8.8z"/>')
-FOOTPRINT = (f'<g id="UID-foot" class="rp-foot"><g transform="rotate(8 6 15)">{_SOLE}</g><g transform="translate(34,0) scale(-1,1) rotate(8 6 15)">{_SOLE}</g></g>')   # UID: 그림마다 다른 id (paint 가 바꿔 넣는다)
+FOOTPRINT = (f'<g id="UID-foot" class="rp-foot"><g id="UID-sole" transform="rotate(8 6 15)">{_SOLE}</g><use href="#UID-sole" transform="translate(34,0) scale(-1,1)"/></g>')   # UID: 그림마다 다른 id (paint 가 바꿔 넣는다)
 
 
 def steps(m):
@@ -323,7 +324,8 @@ def paint(place, route, school_url="", place_url="", ai=0, uid="rp"):
         m2 = route["safe"]
         say += (f'돌아가는 길은 정문에서 {round(pre)}m 지점에서 갈라져 {m2["len"]}m를 걷습니다({steps_ko(m2["len"] - m1["len"])} 더). '
                 f'사고 위험 상위 3% 구간 {m2["l3"]}m, 횡단보도 {m2["cross"]}번' + (f'(신호 없는 곳 {m2["unsig"]}번)' if m2["cross"] else "") + "입니다.")
-    svg = "".join(o).replace('<desc id="{uid}-d"></desc>', f'<desc id="{uid}-d">{say}</desc>')
+    svg = re.sub(r"(\d)\.0+(?=[^\d])|(\.\d*[1-9])0+(?=[^\d])", lambda m: m[1] or m[2], "".join(o))      # 좌표의 끝자리 0 을 뺀다(98.0 → 98)
+    svg = svg.replace('<desc id="{uid}-d"></desc>', f'<desc id="{uid}-d">{say}</desc>')
     # app.js 7 이 읽는 값. 길마다: len(그림의 자, 선의 길이 m) · m(화면에 적는 걷는 거리 m: 모퉁이를 줄인 선보다 조금 길다) · l3(위험 구간 m)
     #   at(아이를 세울 자리 [x, y, 선에서의 m]) · hot(붉은 구간 [시작, 끝]) · x(신호 없는 횡단보도 [시작, 길이])
     def lane_meta(key, L, rr, xs, lo, hi, m):
@@ -341,6 +343,9 @@ def paint(place, route, school_url="", place_url="", ai=0, uid="rp"):
     need = (108 if v["kind"] == "detour" else 86) + 26 * (len(v["gain"]) + len(v["cost"])) + (48 if v["note"] else 0)
     say_top = 4 if gx + gw <= CA + LANE / 2 + 16 else 48
     fork_y = y0 + pre * s if has else None
+    def slim(v):                                             # HTML 에 넣는 값도 끝자리 0 을 빼고 붙여 적는다
+        return [slim(x) for x in v] if isinstance(v, (list, tuple)) else {k: slim(x) for k, x in v.items()} if isinstance(v, dict) else int(v) if isinstance(v, float) and v == int(v) else v
+    meta = slim(meta)
     rows = [{"name": "가장 짧은 길", **{k: m1[k] for k in ("len", "min", "l3", "l2", "cross", "unsig")}, "runs": len(hot)}]
     if "safe" in route:
         m2 = route["safe"]

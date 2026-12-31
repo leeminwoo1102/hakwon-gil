@@ -94,10 +94,11 @@ def main():
     W = walk(dist, pid, sid)
     # 이번 주의 모든 길(work/routes.json)과 그 학원의 화면 번호: 학원 화면의 그림과 신호 없는 횡단보도 알림을 볼 길을 여기서 고른다
     routes_all = json.load(open(ROOT / "work/routes.json", encoding="utf-8"))["places"]
-    for q in routes_all:      # 화면 번호는 site/render.py 와 같은 식(이름 주소 | 위도 | 경도 의 해시 앞 10자)
-        q["pid"] = hashlib.sha1(f"{q['venues'][0]['slug']}|{q['lat']}|{q['lon']}".encode()).hexdigest()[:10]; q["name"] = q["venues"][0]["name"]
+    for q in routes_all:      # 학원 번호는 site/render.py 와 같은 식(상호 | 위도 | 경도 의 해시 앞 10자)
+        q["pid"] = hashlib.sha1(f"{q['venues'][0]['store']}|{q['lat']}|{q['lon']}".encode()).hexdigest()[:10]; q["name"] = q["venues"][0]["name"]
         q["pid"] = q["pid"] if (dist / f"data/p/{q['pid']}.json").exists() else ""
     routes_all = [q for q in routes_all if q["pid"]]
+    assert routes_all, "work/routes.json 의 학원 번호와 dist/data/p/ 의 파일 이름이 하나도 맞지 않습니다 (번호를 만드는 식이 site/render.py 와 다름)"      # 조용히 두 가지를 건너뛰지 않게
 
     def lv3(r, a, b):
         """가장 짧은 길의 a~b m 사이에 위험 상위 3% 구간이 걸치는가(선분마다 True/False)."""

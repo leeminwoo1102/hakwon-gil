@@ -56,6 +56,12 @@
   HG.store = function (k, v) {
     try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; }
   };
+  /* 저장해 둔 목록(pids, names)에 있던 학원인가: 번호나 이름이 같으면 같은 곳으로 본다 */
+  HG.had = function (saved) {
+    var seen = {}, flat = function (s) { return '=' + String(s || '').replace(/[^0-9a-z가-힣]/gi, '').toLowerCase(); };
+    (saved.pids || []).forEach(function (p) { seen[p] = 1; if (saved.names && saved.names[p]) seen[flat(saved.names[p])] = 1; });
+    return function (pid, name) { return !!(seen[pid] || (name && seen[flat(name)])); };
+  };
   /* 알리는 말의 나머지: 위치 · 걸어갈 거리에 학원이 없는 학교 · 지도 · 새 주 측정이 늦을 때.
      GenRank.com API를 다 못 읽은 주의 알림(받은 수와 HTTP 코드)은 화면을 만들 때 넣는다: site/templates/base.html 의 p.notice */
   Object.assign(NOTE, {
@@ -414,8 +420,7 @@
       esc(lastWalk.from) + ' 정문에서 ' + esc(lastWalk.to) + '까지 다시 걷기</a></p>';
     box.innerHTML = html;
     if (sv) HG.getJSON(B + '/data/s/' + sv.id + '.json').then(function (d) {
-      var old = {}; (sv.pids || []).forEach(function (p) { old[p] = 1; });
-      var fresh = d.places.filter(function (p) { return !old[p[0]]; });
+      var had = HG.had(sv), fresh = d.places.filter(function (p) { return !had(p[0], p[1]); });
       $('#svState').textContent = d.week === sv.week ? '저장한 주(' + sv.week + ')와 같은 측정분입니다. 새 주 측정이 나오면 이 자리에 새로 나온 학원이 뜹니다. 지금 걸어갈 수 있는 학원 ' + d.places.length + '곳.'
         : (fresh.length ? '저장한 뒤 새로 나온 학원 ' + fresh.length + '곳: ' + fresh.slice(0, 4).map(function (p) { return p[1]; }).join(', ') + (fresh.length > 4 ? ' 외' : '') : '저장한 뒤 새로 나온 학원은 없습니다. 지금 ' + d.places.length + '곳.');
     }).catch(function (e) {
@@ -565,14 +570,13 @@
     save.textContent = '저장한 학교 (누르면 이번 주로 갱신)';
     var since = $('#since');
     if (since && cur.week && cur.week !== HG.WEEK) {          /* 다시 온 사람: 저장한 주와 이번 주를 비교한다 */
-      var had = {}; (cur.pids || []).forEach(function (p) { had[p] = 1; });
-      var now = names(), fresh = [], gone = [];
+      var had = HG.had(cur), now = names(), here = HG.had({ pids: Object.keys(now), names: now }), fresh = [], gone = [];
       items.forEach(function (li) {
-        if (had[li.dataset.pid]) return;
+        if (had(li.dataset.pid, now[li.dataset.pid])) return;
         fresh.push(now[li.dataset.pid]);
         var t = document.createElement('b'); t.className = 'fresh'; t.textContent = '저장한 뒤 새로 나옴'; $('.meta', li).prepend(t, ' · ');
       });
-      (cur.pids || []).forEach(function (p) { if (!now[p]) gone.push(cur.names && cur.names[p] ? cur.names[p] : ''); });
+      (cur.pids || []).forEach(function (p) { var n = cur.names && cur.names[p] || ''; if (!here(p, n)) gone.push(n); });
       var list = function (a) { var n = a.filter(Boolean); return n.length ? ' (' + n.slice(0, 4).join(', ') + (a.length > 4 ? ' 외' : '') + ')' : ''; };
       since.hidden = false;
       since.textContent = '저장한 ' + cur.week + ' 주와 비교하면: 새로 나온 학원 ' + fresh.length + '곳' + list(fresh) +
@@ -1821,7 +1825,7 @@
       if (linked) root.classList.remove('asking');     /* 옆의 숫자 표와 할 일을 보인다 */
       else try { sessionStorage.setItem('hg.told', '1'); } catch (e) {}
       show('idle', (pick === 'safe' ? '맞습니다. ' : '') + '돌아가는 길이 덜 위험합니다', el.dataset.line, true); hold = Date.now() + 2600;
-      return (pick === 'safe' ? el.dataset.right : pick === 'short' ? el.dataset.wrong : el.dataset.auto) +
+      return (pick === 'safe' ? el.dataset.right : pick === 'short' ? el.dataset.wrong : el.dataset.auto) + ' ' + el.dataset.gap +
         (linked ? ' <a href="' + (document.body.dataset.base || '') + '/#find">우리 아이 학교의 길도 찾아보기</a>' : '');
     }
     function rest() {                                 /* 정문에 서 있을 때의 안내판 */

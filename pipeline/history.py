@@ -4,7 +4,8 @@
 weekly.py 가 새 주를 다 계산한 뒤에 부른다. 이름과 답 글은 남기지 않고 수만 남긴다.
   그 주의 값       질문·답·학원 수, 답 글에서 가는 길을 말한 답 수(said.json),
                   함께 추천한 AI 수별 문 앞 위험 비율과 추세 z(facts.json), 걷는 길과 위험 구간을 지나는 길
-  앞 주와 비교한 값   앞 주에 나온 학원(위치를 찾은 곳) 가운데 이번 주에도 나온 곳 · 새로 나온 곳 · 빠진 곳,
+  앞 주와 비교한 값   앞 주에 나온 학원(위치를 찾은 곳) 가운데 이번 주에도 나온 곳 · 새로 나온 곳 · 빠진 곳.
+                  같은 학원인지는 이름이 아니라 GenRank.com 의 id 나 자리로 본다(AI가 ‘지존영어’를 ‘지존영어학원’으로 적어도 같은 곳),
                   AI마다 앞 주 답에 넣은 이름(질문, 이름 쌍)을 이번 주에도 넣은 비율
                   ← 앞 주의 snapshot.json · routes.json 이 든 폴더를 넘겨받았을 때만
 쓰기:  python pipeline/history.py [앞 주 파일이 든 폴더]
@@ -21,8 +22,14 @@ def load(p):
 
 
 def places(routes):
-    """그 주에 위치를 찾은 학원(화면에 페이지가 있는 곳)의 모음. 이름이 같은 두 곳이 있어 열쇠에 자리를 붙여 가른다."""
-    return {(p["key"], round(p["lat"], 5), round(p["lon"], 5)) for p in routes["places"]}
+    """그 주에 위치를 찾은 학원(화면에 페이지가 있는 곳)마다 알아볼 표시들: GenRank.com 의 entity id 와, 자리(상가 등록부의 상호 · 좌표)."""
+    return [{v["eid"] for v in p["venues"]} | {(p["venues"][0]["store"], round(p["lat"], 5), round(p["lon"], 5))} for p in routes["places"]]
+
+
+def also_in(a, b):
+    """a 의 학원 가운데 b 에도 있는 곳의 수. 표시가 하나라도 같으면 같은 학원이다."""
+    seen = set().union(*b)
+    return sum(1 for marks in a if marks & seen)
 
 
 def pairs(snap):
@@ -38,12 +45,13 @@ def pairs(snap):
 def compare(prev_snap, prev_routes, snap, routes):
     """앞 주와 이번 주를 비교한다. 수만 돌려준다."""
     a, b = places(prev_routes), places(routes)
+    kept = also_in(a, b)
     pa, pb = pairs(prev_snap), pairs(snap)
     by = [{"id": m, "name": snap["models"][m], "prev": len(pa[m]), "kept": len(pa[m] & pb[m]), "now": len(pb[m])}
           for m in snap["models"] if pa.get(m)]                      # 두 주 모두 답한 AI만
     ua, ub = set().union(*pa.values()) if pa else set(), set().union(*pb.values()) if pb else set()
     return {"prevWeek": prev_snap["week"],
-            "places": {"prev": len(a), "kept": len(a & b), "new": len(b - a), "gone": len(a - b)},
+            "places": {"prev": len(a), "kept": kept, "new": len(b) - also_in(b, a), "gone": len(a) - kept},
             "names": {"prev": len(ua), "kept": len(ua & ub), "now": len(ub)},
             "byModel": by}
 

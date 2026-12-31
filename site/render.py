@@ -2,7 +2,7 @@
 """work/*.json(GenRank.com API 응답을 pipeline/ 이 받아 계산해 둔 것) -> dist/ : 정적 사이트 만들기  (python site/render.py). 화면 내용이 전부 첫 HTML에 들어가도록 미리 만든다 (API 키는 여기서 읽지 않는다).
 
 따로 열리는 주소:  /e/{학원}/ 학원(브랜드)   /q/{질문}/ 질문   /c/{종목}/ 종목(카테고리)   /r/{지역}/ 지역   /s/{학교}/ 학교
-페이지마다 다른 제목 · 설명 · 공유 그림 글귀는 page_meta.py 가 만든다 (emit() 의 meta 인자).
+종류마다 주소 · 틀 · 제목과 설명을 만드는 함수는 바로 아래 PAGES 에, 쪽 하나를 쓰는 일은 write_page() 에 있다. 제목 · 설명 · 공유 그림은 쪽마다 다르다.
 그 밖에: 지도용 JSON(data/), sitemap.xml, robots.txt(전부 허용), 404, site/pages-report.md(제목·설명 겹침 검사)."""
 import json, os, re, math, gzip, hashlib, pathlib, shutil, collections, datetime, sys, tarfile, base64, io, tempfile, urllib.request
 from urllib.parse import quote
@@ -12,7 +12,7 @@ import typecut
 import critical
 import regionblocks
 import walksheet
-from sketch import sketch, mini, fan, advice, hots
+from sketch import sketch, mini, fan, knot, advice, hots
 import roadpaint
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 from markupsafe import Markup
@@ -24,6 +24,40 @@ SITE = os.environ.get("SITE_URL", "https://example.github.io/hakwon-gil").rstrip
 BASE = os.environ.get("BASE_PATH", "/" + SITE.split("/", 3)[3] if SITE.count("/") > 2 else "").rstrip("/")
 GR = "https://www.genrank.com/ko-kr"
 REPO = os.environ.get("REPO_URL", "https://github.com/leeminwoo1102/hakwon-gil").rstrip("/")      # 코드가 있는 곳. 화면 맨 아래에서 잇는다(틀린 길을 알리는 이슈도 여기로). 워크플로가 그 저장소의 주소를 넣어 준다
+
+# 따로 열리는 주소. 종류마다 (주소, 틀, 그 쪽만의 제목 · 설명 · 공유 그림 글을 만드는 함수: page_meta.py)
+PAGES = {
+    "학원": ("/e/{}/", "place.html", M.place),           # GenRank.com 의 브랜드
+    "질문": ("/q/{}/", "question.html", M.question),
+    "종목": ("/c/{}/", "category.html", M.category),     # GenRank.com 의 카테고리
+    "지역": ("/r/{}/", "region.html", M.region),
+    "학교": ("/s/{}/", "school.html", M.school),
+}
+
+
+def page(kind, slug, *facts):
+    """그 종류의 쪽 하나: 주소, 틀, 그 쪽의 자료(facts)로 만든 (제목, 설명, 공유 그림 글)."""
+    path, template, meta = PAGES[kind]
+    return path.format(slug), template, meta(*facts)
+
+
+def og_id(path):
+    """쪽마다 다른 공유 그림: /og/{og_id}.png (site/share_image.py 가 그린다)"""
+    return hashlib.sha1(path.encode()).hexdigest()[:12]
+
+
+def write_page(env, path, template, meta, crumbs, ld=(), **ctx):
+    """쪽 하나를 HTML 로 쓴다. title · desc · og 는 틀(base.html)의 <title> · meta description · og:image 에 들어간다."""
+    title, desc, _ = meta
+    trail = [{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": i + 1, "name": n, "item": SITE + u} for i, (n, u) in enumerate(crumbs)]}] if len(crumbs) > 1 else []
+    html = env.get_template(template).render(title=title, desc=desc, og=og_id(path), path=path, crumbs=crumbs,
+                                             jsonld=json.dumps(trail + list(ld), ensure_ascii=False), **ctx)
+    out = DIST / path.strip("/") / "index.html"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html, encoding="utf-8")
+
+
 # 지도 라이브러리(MapLibre GL JS, BSD-3-Clause): 저장소에 두지 않고, 만들 때 npm 저장소에서 받아 dist/assets/vendor/ 에 같이 싣는다(버전 · 받은 묶음의 sha512 고정).
 # 그러면 화면은 지도 라이브러리를 이 사이트에서 받는다. 만들 때 받지 못했으면 화면이 unpkg 에서 받는다(app.js 5 의 loadLib)
 MAPLIB = ("4.7.1", "https://registry.npmjs.org/maplibre-gl/-/maplibre-gl-4.7.1.tgz",
@@ -195,9 +229,10 @@ def main():
     for p in R["places"]:
         v0 = p["venues"][0]
         slug = v0["slug"]
-        pid = hashlib.sha1(f"{slug}|{p['lat']}|{p['lon']}".encode()).hexdigest()[:10]
+        # 학원 번호는 자리(상가 등록부의 상호 · 좌표)로 만든다: AI가 다음 주에 이름을 조금 다르게 적어도, 저장해 둔 학교에서 새 학원으로 보이지 않는다
+        pid = hashlib.sha1(f"{v0['store']}|{p['lat']}|{p['lon']}".encode()).hexdigest()[:10]
         if slug in used:
-            slug = f"{slug}-{pid[:4]}"
+            slug = f"{slug}-{hashlib.sha1(f'{slug}|{p["lat"]}|{p["lon"]}'.encode()).hexdigest()[:4]}"
         used.add(slug)
         ms = []
         for v in p["venues"]:
@@ -289,19 +324,10 @@ def main():
 
     metas = []
 
-    def emit(path, tpl, meta, crumbs, art=None, **ctx):
-        """페이지 한 장. meta = page_meta 의 (제목, 설명, 공유 그림 세 줄) — 페이지마다 다르다. art = 공유 그림에 넣을 그림(길, 사진)."""
-        title, desc, og_lines = meta
-        og = hashlib.sha1(path.encode()).hexdigest()[:12]
-        ogs.append((og, og_lines, art)); metas.append((path, title, desc))
-        ld = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
-            {"@type": "ListItem", "position": i + 1, "name": n, "item": SITE + u} for i, (n, u) in enumerate(crumbs)]}
-        html = env.get_template(tpl).render(title=title, desc=desc, path=path, og=og, crumbs=crumbs,
-                                            jsonld=json.dumps(ld, ensure_ascii=False), **ctx)
-        out = DIST / path.strip("/") / "index.html" if path != "/" else DIST / "index.html"
-        out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(html, encoding="utf-8")
-        pages.append(path)
+    def emit(path, template, meta, crumbs, art=None, **ctx):
+        """쪽 하나를 쓰고, 공유 그림(art = 그 그림에 넣을 길이나 사진) · 제목 겹침 검사 · 사이트맵에 쓸 것을 모은다."""
+        write_page(env, path, template, meta, crumbs, **ctx)
+        ogs.append((og_id(path), meta[2], art)); metas.append((path, *meta[:2])); pages.append(path)
 
     def og_walks(pairs):
         """공유 그림(site/share_image.py)에 넣을 길: 정문을 원점으로 한 m 좌표와 구간 단계. pairs = [(학원, 길)]. 정문은 길의 두 끝 가운데 학원에서 먼 쪽."""
@@ -367,7 +393,7 @@ def main():
                    "qs": [{"q": q["slug"], "text": q["text"], "brand": q["eslug"], "w4": q["w4"]} for q in p["qs"]]},
                   open(DIST / f"data/p/{p['pid']}.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
         best = min(p["routes"], key=lambda r: r["short"]["len"]) if p["routes"] else None
-        emit(f"/e/{p['slug']}/", "place.html", M.place(p, best),
+        emit(*page("학원", p["slug"], p, best),
              [("학원 가는 길", "/"), (p["regionLabel"], f"/r/{p['region']}/"), (p["name"], f"/e/{uq(p['slug'])}/")],
              art=og_road(best) if best else None, p=p, qs=p["qs"], region=regions[p["region"]])
 
@@ -414,9 +440,8 @@ def main():
         best = max(shown, key=lambda t: (t[1]["short"]["l3"] - t[1]["safe"]["l3"], -t[1]["road"]["v"]["extra"])) if shown and len(lst) > 1 else None
         (DIST / f"s/{sid}").mkdir(parents=True, exist_ok=True)
         (DIST / f"s/{sid}/next.ics").write_bytes(next_ics(sid, meta["name"], nxt, week))
-        emit(f"/s/{sid}/", "school.html",
-             M.school(meta["name"], school_where(meta["address"]) or regions[reg]["label"], len(lst), hot,
-                      f"{near_p['name']}({near_r['short']['min']}분)", beyond, len(cuts)),
+        emit(*page("학교", sid, meta["name"], school_where(meta["address"]) or regions[reg]["label"], len(lst), hot,
+                   f"{near_p['name']}({near_r['short']['min']}분)", beyond, len(cuts)),
              [("학원 가는 길", "/"), (regions[reg]["label"], f"/r/{reg}/"), (meta["name"], f"/s/{sid}/")],
              art=og_walks([t for t in lst if not t[1].get("round")] or lst), s=meta, rows=lst, hot=hot, beyond=beyond, zs=zs, w=M.school_words(len(lst), hot, beyond, F["zone"]["m"], len(cuts)), best=best,
              churnLine=M.churn_words(len(lst), sum(1 for p, _ in lst if p["new"]), sum(1 for p, _ in lst if p["steady"])), spots=sp, region=regions[reg], mini=mini, fan=fan([t for t in lst if not t[1].get("round")] or lst, sp["spots"][0] if sp and sp["spots"] else None), longest=max(r["short"]["len"] for _, r in lst), nNew=sum(1 for p, _ in lst if p["new"]), nSteady=sum(1 for p, _ in lst if p["steady"]),
@@ -460,7 +485,7 @@ def main():
         row = {"q": q, "f": f, "label": rl, "top3": pct(f["top3"], f["located"]), "baseTop3": pct(f["baseTop3"], f["base"]),
                "url": f"{BASE}/q/{q['slug']}/", "named": len(named)}
         q_rows.append(row)
-        emit(f"/q/{q['slug']}/", "question.html", M.question(q, rl, len(named), f),
+        emit(*page("질문", q["slug"], q, rl, len(named), f),
              [("학원 가는 길", "/"), (rl, f"/r/{q['region']}/"), (q["leafKo"], f"/q/{q['slug']}/")],
              art={"tiles": [f["located"], f["top3"]]} if f["located"] else None, q=q, f=f, ps=ps, missing=missing, named=len(named), row=row, region=regions[q["region"]],
              sq=SAID["q"].get(q["slug"]) if SAID else None)
@@ -480,14 +505,14 @@ def main():
         xy = [sid_xy[sid] for sid, _, _ in sl if sid in sid_xy]                 # 그 지역 정문들의 한가운데: 목록 화면의 무대가 전국 그림에 점을 찍는 자리
         row["at"] = "%.4f,%.4f" % T4326.transform(sum(x for x, _ in xy) / len(xy), sum(y for _, y in xy) / len(xy)) if xy else ""
         reg_rows.append(row); reg_at[slug] = row["at"]
-        emit(f"/r/{slug}/", "region.html", M.region(r["label"], g, len(sl), row["top3"], row["baseTop3"]),
+        emit(*page("지역", slug, r["label"], g, len(sl), row["top3"], row["baseTop3"]),
              [("학원 가는 길", "/"), (r["label"], f"/r/{slug}/")], art={"tiles": [g["located"], g["top3"]]} if g.get("located") else None, r=r, row=row, qs=qs, sl=sl)
     emit("/r/", "regions.html", M.regions_index(len(reg_rows)), [("학원 가는 길", "/"), ("지역", "/r/")], rows=reg_rows)
 
     # ---- class pages
     for lr in leaf_rows:
         qs = sorted([x for x in q_rows if x["q"]["leaf"] == lr["leaf"]], key=lambda x: x["label"])
-        emit(f"/c/{lr['leaf']}/", "category.html", M.category(lr),
+        emit(*page("종목", lr["leaf"], lr),
              [("학원 가는 길", "/"), (lr["ko"], f"/c/{lr['leaf']}/")], art={"tiles": [lr["located"], lr["hotN"]]}, lr=lr, qs=qs, at=reg_at)
     emit("/c/", "categories.html", M.categories_index(), [("학원 가는 길", "/"), ("종목", "/c/")])
 
@@ -586,6 +611,15 @@ def main():
                     top = (rank, q["text"].replace(" 추천해 줘", ""), [hi[1]["name"], lo[1]["name"], mid[1]["name"]], sid)
     if top:
         sample, sampleSchool = f"{top[1]}으로는 {', '.join(top[2][:-1])}, {eul(top[2][-1])} 추천합니다.", top[3]
+    # 첫 화면의 발견 하나: 길이 가장 많이 겹치는 위험한 한 칸(먼저 고칠 자리의 첫째)과 그 칸을 지나는 길 전부
+    kt, ks = SP["top"][0], SP["stats"]
+    kl = [tuple(x) for x in kt.get("through", []) if tuple(x) in line_of]
+    over = None
+    if len(kl) >= 8 and ks["schools4"] >= 50:
+        kg = [[*line_of[g][0][:2], short_name(s[1])] for s in kt["schools"] for g in [next((x for x in kl if x[0] == s[0]), None)] if g]
+        over = dict(knot(kt, [line_of[x] for x in kl], kg), n=kt["walks"], places=kt["places"], where=kt["where"], share=round(100 * ks["half"] / ks["schools4"], 1),
+                    half=ks["half"], schools=ks["schools4"], names=("와 " if len(kg) == 2 else ", ").join(g[2] for g in kg), count=len(SP["top"]))
+        over["svg"] = Markup(over["svg"])
     # 첫 화면의 장면: 이번 주 길을 길바닥 그림으로. 그림을 움직이는 값(road.meta)을 그림과 함께 HTML 에 넣는다. 학원 간판은 그 학원 페이지로 이어진다
     road = None
     if exr:
@@ -607,11 +641,16 @@ def main():
          byCount=F["byCount"], byModel=F["byModel"], trendZ=F["countTrendZ"], top=F["byCount"][-1], one=F["byCount"][0],
          strict={"rows": F["byCountOne"], "z": F["countTrendZOne"], "merged": F["merged"], "dir": leaning(F["byCountOne"], F["countTrendZOne"])["dir"]} if F.get("byCountOne") else None,   # 합친 이름을 빼고 다시 센 값
          sp=SP["stats"], spTop=SP["top"][0])
+    # 이 사이트의 쪽들이 어떻게 생겼는지 검색엔진에 알리는 자료(schema.org): 이번 주 길의 질문 · 학원 · 종목 화면, 저마다의 제목 · 설명 · 공유 그림
+    said_of = {path: (title, desc) for path, title, desc in metas}
+    parts = [f"/q/{ex['qs'][0]['slug']}/", f"/e/{ex['slug']}/", f"/c/{ex['qs'][0]['slug'].split('--')[0]}/"] if ex else []
+    site_ld = {"@context": "https://schema.org", "@type": "WebSite", "name": "학원 가는 길", "url": SITE + "/", "inLanguage": "ko", "hasPart": [
+        {"@type": "WebPage", "url": SITE + quote(u), "name": said_of[u][0], "description": said_of[u][1], "image": f"{SITE}/og/{og_id(u)}.png"} for u in parts if u in said_of]}
     emit("/", "home.html", M.home(head, len(models), SAID),
          [("학원 가는 길", "/")], art={"scene": True, "cap": f'이번 주 길: {exr["schoolName"]} 정문 → {ex["name"]}' if exr else "",
               "ask": bool(exr and road and road["has"] and road["room"] and road["v"]["kind"] == "detour")},      # 먼저 묻는 길이면 공유 그림도 물음으로(_walk.html 의 scene 과 같은 조건)
-         ex=ex, exr=exr, exq=ex["qs"][0], exn=len(schools.get(exr["school"], [])) if exr else 0, sample=sample, sampleSchool=sampleSchool,
-         road=road, exloc=exloc, cutSteps=roadpaint.steps_ko(head["cutExtra"]), nQuestions=len(snap["questions"]),
+         ld=[site_ld], ex=ex, exr=exr, exq=ex["qs"][0], exn=len(schools.get(exr["school"], [])) if exr else 0, sample=sample, sampleSchool=sampleSchool,
+         road=road, exloc=exloc, over=over, cutSteps=roadpaint.steps_ko(head["cutExtra"]), nQuestions=len(snap["questions"]),
          regs=reg_rows, blocks=regionblocks.lay(reg_rows), quick=quick, newCount=sum(1 for p in places if p["new"]), churn=F["churn"], **facts_ctx)
     emit("/go/", "go.html", M.go(), [("학원 가는 길", "/"), ("같이 걷기", "/go/")], ex=ex, exr=exr)
     emit("/about/", "about.html", M.about(),

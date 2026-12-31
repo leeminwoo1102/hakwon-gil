@@ -75,7 +75,7 @@
       <button class="btn w-again" type="button">다시 걷기</button>
     </div>
   </div>
-  {# 발견 둘. 숫자마다 길바닥 그림과 같은 색의 띠를 둔다 #}
+  {# 발견 셋. 숫자마다 길바닥 그림과 같은 색의 띠를 둔다. 둘째는 한 칸에 겹치는 길을 굵기로 그린 그림(site/sketch.py 의 knot) #}
   <ol class="facts">
     {% if head.cutN %}<li>
       <h3>그 가운데 {% if 45 <= head.cutShare <= 55 %}절반은{% else %}{{ head.cutShare }}%는{% endif %}, {{ cutSteps }} 돌아가면 위험 구간이 {{ head.cutM }}m 줄어듭니다</h3>
@@ -84,6 +84,12 @@
         <span>줄어드는 위험 구간 <b>{{ head.cutM }}m</b></span><i class="hot" style="width:{{ '%.1f'|format(100 * head.cutM / [head.cutExtra, head.cutM]|max) }}%"></i>
       </p>
       <p>위험 구간을 지나는 길 {{ '{:,}'.format(head.throughN) }}개 가운데 {{ '{:,}'.format(head.cutN) }}개({{ head.cutShare }}%)에는 돌아가는 길이 있습니다. 위험 구간이 10m 넘게 줄거나 없어지고, 신호 없는 횡단보도는 늘지 않는 길입니다. 더 걷는 거리와 줄어드는 위험 구간은 중앙값이고, {{ '{:,}'.format(head.cutZero) }}개는 위험 구간이 아예 없어집니다.</p>
+    </li>{% endif %}
+    {% if over %}<li class="meet">
+      <h3>{% if 45 <= over.share <= 57 %}학교 둘 중 하나는{% else %}학교의 {{ over.share }}%는{% endif %}, 학원 가는 길의 절반 이상이 위험한 한 칸을 함께 지납니다</h3>
+      <div class="knot" role="img" aria-label="{{ over.names }}에서 학원 {{ over.places }}곳으로 가는 길 {{ over.n }}개가 {{ over.where }}의 50m 한 칸에서 겹치는 그림. 많이 겹치는 길일수록 굵다">{{ over.svg }}{% for g in over.gates %}<b class="kn-l {{ g.at }}" style="left:{{ g.x }}%;top:{{ g.y }}%">{{ g.name }}</b>{% endfor %}<b class="kn-l cell {{ over.cell.at }}" style="left:{{ over.cell.x }}%;top:{{ over.cell.y }}%">길 {{ over.n }}개가 <br>겹치는 한 칸</b><i class="kn-bar" style="width:{{ over.bar }}%">200m</i></div>
+      <p>걸어갈 수 있는 AI 추천 학원이 네 곳 이상인 학교 {{ over.schools }}곳 가운데 {{ over.half }}곳({{ over.share }}%)이 그렇습니다. 그림은 이번 주에 길이 가장 많이 겹친 {{ over.where }}입니다. {{ over.names }}에서 학원 {{ over.places }}곳으로 가는 길 {{ over.n }}개가 50m 한 칸에 모입니다. 안전시설을 새로 놓는다면 먼저 살펴볼 자리입니다.</p>
+      <p><a class="btn" href="{{ base }}/spots/">길이 겹치는 자리 {{ over.count }}곳과 건의 문구</a></p>
     </li>{% endif %}
     <li>
       <h3>{% if ct.dir > 0 %}AI 여럿이 함께 추천한 학원일수록 문 앞이 위험합니다{% elif ct.dir < 0 %}AI 여럿이 함께 추천한 학원일수록 문 앞이 덜 위험합니다{% else %}함께 추천한 AI 수와 문 앞 위험 사이에 뚜렷한 경향은 없습니다{% endif %}</h3>
@@ -103,7 +109,7 @@
   <p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ m.u('/r', '지역 질문 ' ~ said.questions ~ '개의 AI 답, 지역 목록') }} · 낱말을 센 값은 이 사이트의 계산 · <a href="{{ base }}/about/#said">센 낱말과 규칙</a></p></div>
   </div>
   {% endif %}
-  <p><a href="{{ base }}/about/#numbers">표 전체와 센 방법</a> · <a href="{{ base }}/about/#said">AI가 가는 길을 말한 방식</a> · <a href="{{ base }}/spots/">길이 가장 많이 겹치는 위험한 자리 30곳</a></p>
+  <p><a href="{{ base }}/about/#numbers">표 전체와 센 방법</a> · <a href="{{ base }}/about/#said">AI가 가는 길을 말한 방식</a></p>
 </section>
 
 <section id="again">

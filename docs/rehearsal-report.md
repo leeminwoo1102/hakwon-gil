@@ -20,7 +20,7 @@
 
 ## 주마다 달라진 것 (`pipeline/history.py` → `work/history.json`)
 
-- 앞 주에 나온 학원 2,299곳 가운데 가짜 다음 주에도 나온 곳 1,197곳, 새로 나온 곳 1,013곳, 빠진 곳 1,102곳
+- 앞 주에 나온 학원 2,299곳 가운데 가짜 다음 주에도 나온 곳 1,282곳, 새로 나온 곳 928곳, 빠진 곳 1,017곳
 - AI마다 앞 주 답에 넣은 이름을 다음 주에도 넣은 비율: Claude Haiku 5.5 47% · Gemini 3.5 Flash-Lite 35% · GPT-6 Luna 35% · Google AI Overviews 46% · Naver AI Tab 60% · Naver AI Briefing 50%
 
 ## 돌린 것
@@ -29,17 +29,17 @@
 |---|---|---|---|
 | 계산 `pipeline/build_snapshot.py` | 통과 | 2초 |  |
 | 계산 `pipeline/said.py` | 통과 | 0초 |  |
-| 계산 `pipeline/geocode.py` | 통과 | 8초 |  |
-| 계산 `pipeline/routes.py` | 통과 | 29초 |  |
+| 계산 `pipeline/geocode.py` | 통과 | 9초 |  |
+| 계산 `pipeline/routes.py` | 통과 | 30초 |  |
 | 계산 `pipeline/spots.py` | 통과 | 1초 |  |
 | 계산 `pipeline/facts.py` | 통과 | 4초 |  |
 | 계산 `pipeline/history.py` (앞 주와 비교) | 통과 | 0초 |  |
-| 화면 `site/render.py` | 통과 | 20초 | pages=3288 places=1865 schools=1183 questions=172 regions=56 base='/hakwon-gil' type=1111자 166KB |
-| 화면 `view3d/assemble.py` | 통과 | 2초 | 3d: files=4028 size=60.4MB |
+| 화면 `site/render.py` | 통과 | 19초 | pages=3288 places=1865 schools=1183 questions=172 regions=56 base='/hakwon-gil' type=1112자 166KB |
+| 화면 `view3d/assemble.py` | 통과 | 1초 | 3d: files=4028 size=60.4MB |
 | 점검 출처 줄 `tests/source_check.py` | 통과 | 0초 | source_check: 32가지 · 어김 0가지 |
-| 점검 휴대폰 화면 `tests/mobile_check.py` | 통과 | 49초 | mobile_check: 33 screens, 0 failed |
-| 점검 첫 화면 입력 칸 `tests/find_check.py` | 통과 | 20초 | find_check: 28/28 통과 |
-| 점검 같이 걷기 `tests/go_check.py` | 통과 | 160초 | go_check: 34/34 통과 |
+| 점검 휴대폰 화면 `tests/mobile_check.py` | 통과 | 45초 | mobile_check: 33 screens, 0 failed |
+| 점검 첫 화면 입력 칸 `tests/find_check.py` | 통과 | 16초 | find_check: 28/28 통과 |
+| 점검 같이 걷기 `tests/go_check.py` | 통과 | 156초 | go_check: 34/34 통과 |
 | 점검 GROV-3D 화면 `tests/view3d_check.py` | 통과 | 90초 | view3d_check: 14/14 통과 |
 
 ## 이 예행연습으로 찾아 고친 것

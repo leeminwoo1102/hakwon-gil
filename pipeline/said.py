@@ -92,13 +92,14 @@ def main():
             ll = by_leaf.setdefault(leaf, collections.Counter()); ll["answers"] += 1
             for k, s in kinds_in(text).items():
                 tot[k] += 1; row[k] += 1; mm[k] += 1; ll[k] += 1
-                if k in ("tryit", "safe"):
+                if k in ("spot", "tryit", "safe"):
                     t = plain(s)
                     if 25 <= len(t) <= 140:
                         cand.append({"kind": k, "model": r["model_id"], "question": q["slug"], "ask": q.get("text") or "", "text": t})
-    # 옮겨 적을 문장: ‘직접 걸어 보라’ → ‘혼자 다니기 안전’ → 그 밖의 길의 안전 순서, 같은 종류 안에서는 짧은 문장부터. 질문이 겹치지 않게 최대 3개
+    # 옮겨 적을 문장: 드문 말부터. ‘횡단보도·신호등’처럼 건너는 곳을 말한 문장 → ‘직접 걸어 보라’ → ‘혼자 다니기 안전’ → 그 밖의 길의 안전 순서,
+    # 같은 종류 안에서는 짧은 문장부터. 질문이 겹치지 않게 최대 3개
     def order(c):
-        return (0 if c["kind"] == "tryit" else 1 if re.search(r"혼자\s?다니", c["text"]) else 2, len(c["text"]), c["question"])
+        return ({"spot": 0, "tryit": 1}.get(c["kind"], 2 if re.search(r"혼자\s?다니", c["text"]) else 3), len(c["text"]), c["question"])
     quotes, seen = [], set()
     for c in sorted(cand, key=order):
         if c["question"] in seen or any(c["text"] == x["text"] for x in quotes):

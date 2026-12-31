@@ -149,6 +149,56 @@ def fan(rows, spot=None, w=340, h=236):
     return "".join(out)
 
 
+def knot(spot, lines, gates, w=720, h=540, pad=36):
+    """길이 가장 많이 겹치는 위험한 한 칸(50m)과 그 칸을 지나는 길 전부. 같은 선분을 지나는 길이 많을수록 굵게 그린다.
+    spot = {lat, lon, walks}, lines = 길마다 [경도, 위도, 단계] 의 목록, gates = [[경도, 위도, 이름표]]. 글자는 그림에 넣지 않고 놓을 자리(%)와 쪽(t·b 위아래, l·c·r 좌우)만 돌려준다: 폭이 달라도 글자 크기가 같게."""
+    lon0, lat0 = spot["lon"], spot["lat"]
+    kx = 111320.0 * math.cos(math.radians(lat0)); ky = 110540.0
+    pt = lambda q: ((q[0] - lon0) * kx, (q[1] - lat0) * ky)
+    seg = {}                                                  # 선분 → [지나는 길 수, 위험 상위 3% 인가]
+    for ln in lines:
+        for a, b in {tuple(sorted((tuple(a), tuple(b)))) for a, b in zip(ln, ln[1:])}:
+            s = seg.setdefault((a, b), [0, max(a[2], b[2]) == 3]); s[0] += 1
+    xs, ys = zip(*(pt(q) for k in seg for q in k))
+    x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+    k = min((w - 2 * pad) / (x1 - x0), (h - 2 * pad) / (y1 - y0)); mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+    X = lambda x: round(w / 2 + (x - mx) * k, 1)
+    Y = lambda y: round(h / 2 - (y - my) * k, 1)
+    by = {}
+    for (a, b), (n, hot) in seg.items():
+        (ax, ay), (bx, by_) = pt(a), pt(b)
+        by.setdefault((n, hot), []).append(f"M{X(ax)},{Y(ay)}L{X(bx)},{Y(by_)}")
+    out = [f'<svg viewBox="0 0 {w} {h}" aria-hidden="true">']
+    side = round(50 * k, 1); cx, cy = X(0), Y(0)
+    out.append(f'<rect class="kn-cell" x="{round(cx - side / 2, 1)}" y="{round(cy - side / 2, 1)}" width="{side}" height="{side}"/>')
+    for (n, hot), d in sorted(by.items(), key=lambda t: t[0][0]):
+        out.append(f'<path class="kn-way{" hot" if hot else ""}" stroke-width="{round(1.6 + 0.3 * (n - 1), 1)}" d="{"".join(sorted(d))}"/>')
+    ends = {}                                                 # 학원이 선 자리: 한 건물에 여러 곳이면 점이 커진다
+    for q in {(tuple(ln[-1][:2]), tuple(ln[0][:2]), i) for i, ln in enumerate(lines)}:
+        ends.setdefault(q[0], {}).setdefault(q[1], []).append(1)
+    out += [f'<circle class="kn-door" cx="{X(pt(q)[0])}" cy="{Y(pt(q)[1])}" r="{round(4 + 2 * max(map(len, g.values())) ** 0.5, 1)}"/>' for q, g in sorted(ends.items())]
+    out += [f'<rect class="kn-gate" x="{round(X(pt(g)[0]) - 8, 1)}" y="{round(Y(pt(g)[1]) - 8, 1)}" width="16" height="16"/>' for g in gates]
+    out.append(f'<rect class="kn-edge" x="{round(cx - side / 2, 1)}" y="{round(cy - side / 2, 1)}" width="{side}" height="{side}"/></svg>')
+    # 이름표는 여섯 쪽 가운데 길과 가장 덜 겹치고 그림 밖으로 나가지 않는 쪽에 둔다. 크기는 폭 360 인 휴대폰(그림 폭 330)에서의 글자로 잰다(넓은 화면에서는 더 작아 보이니 그 자리면 된다)
+    ink = [(X(ax + (bx - ax) * i / 8), Y(ay + (by_ - ay) * i / 8), n) for (a, b), (n, _) in seg.items() for (ax, ay), (bx, by_) in [(pt(a), pt(b))] for i in range(9)]
+    px = w / 330; taken = []
+
+    def place(x, y, text_w, text_h, gap):
+        def box(v, s):
+            return ({"r": x + gap, "c": x - text_w * px / 2, "l": x - gap - text_w * px}[s], y - gap - text_h * px if v == "t" else y + gap, text_w * px, text_h * px)
+
+        def cost(at):
+            bx, by0, bw, bh = box(*at)
+            over = max(0, 4 - bx) + max(0, bx + bw - w + 4) + max(0, 4 - by0) + max(0, by0 + bh - h + 4)
+            clash = sum(bx < tx + tw and tx < bx + bw and by0 < ty + th and ty < by0 + bh for tx, ty, tw, th in taken)
+            return over * 50 + clash * 1000 + sum(n for ix, iy, n in ink if bx - 4 <= ix <= bx + bw + 4 and by0 - 4 <= iy <= by0 + bh + 4)
+        at = min(("tr", "tl", "br", "bl", "tc", "bc"), key=cost); taken.append(box(*at))
+        return {"x": round(100 * x / w, 2), "y": round(100 * y / h, 2), "at": at}
+    cell = place(cx, cy, 88, 46, side / 2 + 6)
+    return {"svg": "".join(out), "cell": cell, "bar": round(100 * 200 * k / w, 2),
+            "gates": [dict(place(X(pt(g)[0]), Y(pt(g)[1]), 12 + 14 * len(g[2]), 28, 10), name=g[2]) for g in gates]}
+
+
 def hots(place, route, most=3):
     """가장 짧은 길에서 위험 상위 3% 구간을 정문에서 가까운 순서로: [{at: 정문에서 그 구간이 시작하는 곳까지 m, len: 구간 길이 m, lat, lon: 구간 가운데 자리}].
     10m가 안 되는 토막은 빼고, 많으면 긴 것부터 most 개만 남긴다. 좌표는 그 자리의 실제 거리를 로드뷰로 열어 보는 링크에 쓴다."""

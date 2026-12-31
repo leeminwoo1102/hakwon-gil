@@ -324,6 +324,17 @@ footer a{color:#fff}
 .said-b{padding-top:var(--s5);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='4'%3E%3Crect width='34' height='4' fill='%23f4f4f0'/%3E%3C/svg%3E") repeat-x 0 0}
 .said-b h3{font-size:clamp(20px,5.4vw,24px);line-height:1.3;letter-spacing:-.035em}
 .onroad .facts>li:first-child{padding-top:var(--s5);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='4'%3E%3Crect width='34' height='4' fill='%23f4f4f0'/%3E%3C/svg%3E") repeat-x 0 0}
+/* the knot: every walk through the one 50 m cell where most of them meet; the more walks share a stretch, the thicker it is painted. Names are HTML so they keep their size at any width */
+.knot{position:relative;margin:0 0 var(--s3)}.knot svg{display:block;width:100%;height:auto}
+.kn-way{fill:none;stroke:var(--pave);stroke-linecap:round;stroke-linejoin:round}.kn-way.hot{stroke:var(--hot)}
+.kn-cell{fill:var(--hot)}.kn-edge{fill:none;stroke:#fff;stroke-width:4}
+.kn-door{fill:var(--sign);stroke:#000;stroke-width:1.5}.kn-gate{fill:var(--sign);stroke:#000;stroke-width:3}
+.kn-l{position:absolute;background:var(--sign);color:#000;font-size:14px;line-height:1.25;font-weight:900;letter-spacing:-.03em;padding:3px 7px 4px;white-space:nowrap}
+.kn-l.cell{background:#fff}
+.kn-l.tr{transform:translate(9px,calc(-100% - 9px))}.kn-l.tl{transform:translate(calc(-100% - 9px),calc(-100% - 9px))}.kn-l.br{transform:translate(9px,9px)}.kn-l.bl{transform:translate(calc(-100% - 9px),9px)}.kn-l.tc{transform:translate(-50%,calc(-100% - 11px))}.kn-l.bc{transform:translate(-50%,11px)}
+.kn-l.cell.tr{transform:translate(18px,calc(-100% - 18px))}.kn-l.cell.tl{transform:translate(calc(-100% - 18px),calc(-100% - 18px))}.kn-l.cell.br{transform:translate(18px,18px)}.kn-l.cell.bl{transform:translate(calc(-100% - 18px),18px)}
+@media (max-width:350px){.kn-l{font-size:13px;padding:2px 5px 3px}}
+.kn-bar{position:absolute;right:0;bottom:0;border-top:3px solid var(--paint);font-style:normal;font-size:13px;line-height:1;padding-top:5px;text-align:right;color:var(--paint)}
 .onroad+section>h2:first-child,.onroad+section>div:first-child>h2:first-child{margin-top:var(--s5)}
 /* where the school zone ends: distance from the school entrance against accident level, bars around 1.0 */
 .curve{width:100%;border-collapse:collapse;font-size:15px;margin:var(--s3) 0 var(--s2);font-variant-numeric:tabular-nums}
@@ -578,6 +589,7 @@ details.walk[open]>summary .vl{color:var(--mute)}
   #facts .facts>li{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0 64px;align-items:start;padding:36px 0 28px}
   #facts .facts>li>h3{grid-column:1;grid-row:1/span 6;font-size:32px;line-height:1.28;letter-spacing:-.04em;margin:0}
   #facts .facts>li>:not(h3){grid-column:2}
+  #facts .facts>li.meet{grid-template-rows:auto auto 1fr}#facts .facts>li.meet>h3{grid-row:1;margin-bottom:var(--s4)}#facts .facts>li.meet>p{grid-column:1}#facts .facts>li.meet>.knot{grid-column:2;grid-row:1/span 4;margin:0}
   #facts .facts p{font-size:16.5px}
   #facts .pv{height:46px;font-size:22px}#facts .pvs{font-size:15.5px;gap:8px 14px}#facts .pvs .pv{height:32px;font-size:17px}#facts .duo{font-size:15.5px}#facts .duo i{height:34px}
   #again{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0 64px;align-items:start}
