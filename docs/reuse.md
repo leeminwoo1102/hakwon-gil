@@ -10,7 +10,7 @@ GenRank.com API의 주간 갱신 기능만 필요하다면 [`starter` 브랜치]
 git clone -b starter --single-branch https://github.com/leeminwoo1102/hakwon-gil genrank-weekly
 ```
 
-Python 표준 라이브러리만 사용하며, 가짜 API로 실행하는 점검 15개가 들어 있습니다. 1분 설명 영상: [GenRank.com API, 새 주에만 다시 읽기](https://youtu.be/tsit0Uliuso). 아래 1번은 같은 구조에 이 서비스의 계산 단계를 더한 버전입니다.
+Python 표준 라이브러리만 사용하며, 가짜 API로 실행하는 점검 15개가 들어 있습니다. 1분 설명 영상: [GenRank.com API 결과를 매주 자동으로 갱신하는 방법](https://youtu.be/tsit0Uliuso). 아래 1번은 같은 구조에 이 서비스의 계산 단계를 더한 버전입니다.
 
 ## 1. 서버 없이 GenRank.com API 매주 갱신하기
 

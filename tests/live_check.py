@@ -44,7 +44,7 @@ def get(url, tries=3):
     return 0, b""
 
 
-WAIT_EVERY, WAIT_MAX, AGAIN_AFTER, AGAIN = 15, 900, 30, 2      # 새 판을 기다리는 간격·한도(초), 어긋났을 때 다시 열어 보기까지(초)·횟수
+WAIT_EVERY, WAIT_MAX, AGAIN_AFTER, AGAIN = 15, 900, 30, 2      # 새 버전을 기다리는 간격과 한도(초), 실패했을 때 다시 열어 보기까지의 시간(초)과 횟수
 
 
 def opt(name):
@@ -59,7 +59,7 @@ def main():
     site = (args[0] if args else "https://leeminwoo1102.github.io/hakwon-gil").rstrip("/")
     out_path, build = opt("--out"), opt("--build")
     waited = 0
-    if build:           # 방금 올린 판이 실제 주소에 보일 때까지
+    if build:           # 새 버전이 실제 주소에 보일 때까지
         t0 = time.time()
         while True:
             st, body = get(site + "/sitemap.xml")
@@ -76,7 +76,7 @@ def main():
         code, text, bad, n = check(site, waited if build else None)
         if not bad or attempt == AGAIN:
             break
-        print(f"live_check: {len(bad)}건 어긋남 — {AGAIN_AFTER}초 뒤에 다시 열어 봄 ({attempt + 1}/{AGAIN})")
+        print(f"live_check: {len(bad)}건 실패. {AGAIN_AFTER}초 뒤에 다시 확인 ({attempt + 1}/{AGAIN})")
         time.sleep(AGAIN_AFTER)
     if out_path:
         open(out_path, "w", encoding="utf-8").write(text)
@@ -171,7 +171,7 @@ def selftest():
         ok = r.returncode == want_rc and want_text in r.stdout
         results.append(ok); print(("통과" if ok else "실패"), name, "—", r.stdout.strip().splitlines()[-1] if r.stdout.strip() else r.stderr.strip()[-200:])
     case("1. 지난 판이 3초 남아 있다가 바뀜: 기다렸다가 새 판의 주소만 연다", 3, 0, 0, "3/3 주소 열림")
-    case("2. 끝내 새 판이 보이지 않음: 없어진 주소를 열지 않고 멈춘다", 10 ** 6, 0, 1, "실제 주소에 보이지 않음")
+    case("2. 새 버전이 끝까지 보이지 않음: 없어진 주소를 열지 않고 종료", 10 ** 6, 0, 1, "실제 주소에 보이지 않음")
     case("3. 새 판의 sitemap 은 보이는데 새 주소가 2초 늦게 열림: 다시 열어 보고 통과", 0, 2, 0, "3/3 주소 열림")
     print(f"live_check --selftest: {sum(results)}/{len(results)} 통과")
     return 0 if all(results) else 1
@@ -179,6 +179,6 @@ def selftest():
 
 if __name__ == "__main__":
     import os
-    if os.environ.get("LIVE_CHECK_FAST"):          # --selftest 가 스스로를 부를 때: 기다림을 초 단위로 줄인다
+    if os.environ.get("LIVE_CHECK_FAST"):          # --selftest에서 자신을 호출할 때: 기다리는 시간을 초 단위로 줄임
         WAIT_EVERY, WAIT_MAX, AGAIN_AFTER = 1, 6, 2
     sys.exit(main())

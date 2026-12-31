@@ -81,7 +81,7 @@ def vendor_map():
                 (out / to).write_bytes(tar.extractfile(name).read())
         return True
     except Exception as e:
-        print(f"vendor: maplibre-gl {ver} 를 받지 못했습니다({type(e).__name__}: {e}). 화면에서는 unpkg를 사용합니다")
+        print(f"vendor: maplibre-gl {ver}을 받지 못했습니다({type(e).__name__}: {e}). 화면에서는 unpkg를 사용합니다")
         return False
 VIDEO, VIDEO_LEN = "https://youtu.be/900wDhfNBiU", "29초"      # 시연 영상(세로, 공모전 제출 영상): 어느 길이 더 안전한지 묻고, 두 경로를 걸은 뒤 학교를 검색하는 과정. 원본 파일은 저장소에 없습니다. 첫 화면의 영상 그림은 site/assets/film.jpg
 VIDEO_WALK, VIDEO_WALK_LEN = "https://youtu.be/wQIivo-a1j4", "38초"      # 걷는 장면으로 시작하는 영상(세로): 첫 화면, 학교 검색, 걸으면서 알림 받기

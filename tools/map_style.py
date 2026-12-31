@@ -35,7 +35,7 @@ def serve(dist):
 def main():
     dist = ROOT / "dist"
     if not (dist / "index.html").exists():
-        print("map_style: dist/ 가 없습니다. site/render.py 를 먼저 돌립니다"); return 1
+        print("map_style: dist/가 없습니다. site/render.py를 먼저 실행하세요"); return 1
     from playwright.sync_api import sync_playwright
     chrome = next((c for c in CHROME if c and os.path.exists(c)), None)
     with sync_playwright() as p:
@@ -53,10 +53,10 @@ def main():
         if "--check" in sys.argv:
             same = out.exists() and out.read_text(encoding="utf-8") == text
             stale += not same
-            print(f"map_style: {out.relative_to(ROOT)} 이 지금 코드와 " + ("같습니다" if same else "다릅니다 — python tools/map_style.py 로 다시 꺼냅니다"))
+            print(f"map_style: {out.relative_to(ROOT)}: " + ("현재 코드와 같음" if same else "현재 코드와 다름. python tools/map_style.py로 다시 저장하세요"))
         else:
             out.write_text(text, encoding="utf-8")
-            print(f"map_style: {out.relative_to(ROOT)} · 층 {len(doc['layers'])}개 · {len(text):,}자")
+            print(f"map_style: {out.relative_to(ROOT)} · 레이어 {len(doc['layers'])}개 · {len(text):,}자")
     return 1 if stale else 0
 
 

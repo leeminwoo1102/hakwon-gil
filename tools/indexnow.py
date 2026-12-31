@@ -25,11 +25,11 @@ def main():
         with urllib.request.urlopen(f"{site}/{key}.txt", timeout=30) as r:
             served = r.read().decode("utf-8").strip() == key
     except Exception as e:
-        print(f"indexnow: 배포된 sitemap.xml 이나 열쇠 파일을 읽지 못했습니다 ({e}) — 보내지 않음"); return 0
+        print(f"indexnow: 배포된 sitemap.xml이나 확인용 파일을 받지 못해 전송하지 않았습니다 ({e})"); return 0
     if not served:
-        print("indexnow: 배포된 열쇠 파일의 내용이 다릅니다 — 보내지 않음"); return 0
+        print("indexnow: 배포된 확인용 파일의 내용이 달라 전송하지 않았습니다"); return 0
     body = {"host": host, "key": key, "keyLocation": f"{site}/{key}.txt", "urlList": urls[:10000]}
-    print(f"indexnow: 주소 {len(urls):,}개 · 열쇠 파일 {body['keyLocation']}")
+    print(f"indexnow: 주소 {len(urls):,}개 · 확인용 파일 {body['keyLocation']}")
     if "--dry" in sys.argv:
         return 0
     for ep in ENDPOINTS:
@@ -40,7 +40,7 @@ def main():
         except urllib.error.HTTPError as e:
             print(f"  {ep} → HTTP {e.code}")
         except Exception as e:
-            print(f"  {ep} → 보내지 못함 ({type(e).__name__})")
+            print(f"  {ep} → 전송 실패 ({type(e).__name__})")
     return 0
 
 

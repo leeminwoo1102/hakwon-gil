@@ -41,7 +41,7 @@ def main():
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     host = f"http://127.0.0.1:{srv.server_address[1]}"
     home = (dist / "index.html").read_text(encoding="utf-8")
-    # 첫 화면의 이번 주 길에서 학교 화면과 학원 화면의 주소를 얻는다: 학원 간판과 ‘같은 학교에서 걸어갈 수 있는 다른 학원’ 링크
+    # 첫 화면의 예시 경로에서 학교 페이지와 학원 페이지의 주소를 가져옴: 학원 간판과 ‘같은 학교에서 걸어갈 수 있는 다른 학원’ 링크
     pages = [("첫 화면", a.base + "/"), ("학교", re.search(r'href="([^"#]*/s/[^"#/]+/)"', home).group(1)),
              ("학원(길)", re.search(r'<article class="walk[^"]*"[^>]* data-url="([^"#]+)', home).group(1)), ("아이와 함께 걷기", a.base + "/go/")]
     rows, low = [], 0

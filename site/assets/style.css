@@ -2,7 +2,7 @@
    배경    두 가지. 아스팔트 #26282c에는 길과 데이터(3D 지도, 경로 그림, 분석 결과, 푸터)를, 보도 #d4d6d8에는 읽고 누르는 요소(목록, 표, 준비할 일)를 배치. 흰색은 배경이 아니라 표, 입력창, 버튼에만 사용
    색      흰색 #f4f4f0, 스쿨존 노란색 #ffd400(헤더, 학교 검색창, 발자국). 빨간색 #de2016은 사고 위험 상위 3% 구간과 오류 안내에만, 주황색 #ff8b00은 상위 7%에만 사용. 글자는 검은색 #000000
    글꼴    Gothic A1 하나, 굵기 400·700·900. 화면에 나오는 글자만 담음(site/typecut.py). 경로 그림의 큰 글자는 도로 글씨처럼 세로로 1.3배 늘림
-   크기    서비스 설명 22(휴대폰)·26(태블릿)·34(PC), 경로 그림의 큰 글자 34(그림 폭의 9.5%), 소제목 23(PC 23~52), 본문 17(휴대폰 16.5)에 줄 간격 1.7, 입력창 19, 가장 작은 글자 13(그림의 걸음 수 11.5)
+   크기    첫 화면 제목 34(휴대폰)·36~50(태블릿)·43~52(PC), 서비스 설명 16.5~19, 경로 그림의 큰 글자 34(그림 폭의 9.5%), 소제목 23(PC 23~52), 본문 17(휴대폰 16.5)에 줄 간격 1.7, 입력창 19, 가장 작은 글자 13(그림의 걸음 수 11.5)
    여백    4·8·12·16·24·48 여섯 단계. 묶음 사이는 48, 구분선은 4px 검은 선
    경로 그림  폭 358 기준(휴대폰 390에서 좌우 여백 16), 1m = 1.1~2px, 보도 폭 88, 5m마다 줄눈, 100m마다 눈금과 걸음 수(한 걸음 50cm)
    폭      320부터 한 열. 720부터 첫 화면은 두 열(왼쪽은 고정, 오른쪽 경로 그림이 스크롤). 1100부터는 모든 화면에서 왼쪽이 아스팔트(화면 높이로 고정된 3D 지도나 제목), 오른쪽이 보도(내용)
@@ -188,7 +188,7 @@ footer a{color:#fff}
 .asking :target .rp-hot,.asking :target .rp-zl,.asking :target .rp-edge,.asking :target .sheet use{opacity:0}
 .asking :target .say .q{display:block}.asking :target .say>:not(.q){display:none}
 .asking :target .info,.asking :target .vl{visibility:hidden}
-.asking :target .info::before{content:"1번과 2번 가운데 하나를 고르면, 두 길의 숫자와 위험 구간의 로드뷰가 여기에 나옵니다.";visibility:visible;display:block;margin:0 0 var(--s3);padding:var(--s3) 0;border-top:2px solid var(--ink);border-bottom:1px solid var(--rule);font-weight:700}
+.asking :target .info::before{content:"1번과 2번 중 하나를 고르면 두 경로의 비교 결과와 위험 구간 로드뷰가 여기에 표시됩니다.";visibility:visible;display:block;margin:0 0 var(--s3);padding:var(--s3) 0;border-top:2px solid var(--ink);border-bottom:1px solid var(--rule);font-weight:700}
 /* the two ways, named where they part: press one and the child walks that way */
 .plates{position:absolute;left:0;right:0;height:0}
 .plate{position:absolute;left:27.37%;transform:translate(-50%,-50%);display:grid;justify-items:center;min-width:23.5%;min-height:var(--tap);padding:4px 6px;border:2px solid #000;border-radius:0;background:#fff;color:#000;font:inherit;font-size:12.5px;font-weight:700;line-height:1.25;white-space:nowrap;cursor:pointer}
@@ -263,7 +263,7 @@ footer a{color:#fff}
 .trip .opt small,.ground .opt small{color:#c3c6ca;white-space:normal}.trip .opt input,.ground .opt input{accent-color:var(--sign)}
 .scene+.state{margin:var(--s2) 0 0;color:#d6d8db}.scene+.state:empty{display:none}.scene+.state .btn{margin:0 6px 4px 0}.scene+.state a{color:inherit}
 .trip .src,.loc .src{color:#c3c6ca;margin-bottom:0}
-/* 시연 영상 칸: 첫 장면 그림과 한 줄. 누르면 YouTube 에서 열린다. 좁은 화면에서는 길 그림 아래 것만, 720부터는 학교 입력 칸 아래 것(.side)만 보인다 */
+/* 시연 영상 칸: 영상의 한 장면과 설명 한 줄. 누르면 YouTube에서 열림. 좁은 화면에서는 경로 그림 아래, 720부터는 학교 검색창 아래(.side)에만 표시 */
 .film{display:flex;gap:14px;align-items:center;margin:18px 0 6px;padding:10px;border:2px solid var(--paint);color:#d6d8db;text-decoration:none;font-size:14px;line-height:1.5}
 .film img{flex:0 0 auto;width:72px;height:128px;object-fit:cover;border:2px solid var(--sign)}
 .film b{display:block;margin-bottom:4px;font-size:18px;font-weight:900;line-height:1.3;color:var(--sign)}

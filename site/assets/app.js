@@ -894,8 +894,10 @@
       if (r.safe) tags.push([along(r.short, 0.45, d.lat), 'no', '1'], [along(r.safe, 0.5, d.lat), 'no', '2']);
       whole = function () {
         var cam = frame(el, b, pad(), brg0(), PITCH); if (!cam || !stage.matches) return cam;
-        var W = el.clientWidth, H = el.clientHeight, o = el.getBoundingClientRect(), i, j;
+        var W = el.clientWidth, H = el.clientHeight, o = el.getBoundingClientRect(), i, j, lg = $('.lgd', box), was = [box.classList.contains('told'), lg && lg.hidden];
+        box.classList.add('told'); if (lg) lg.hidden = false;      /* 범례는 길을 고른 뒤 항목이 늘어나므로, 늘어난 크기로 계산해 고르기 전과 후의 카메라를 같게 유지 */
         var walls = ['.pitch', '#saved', '#find', '.why', '.lgd', '.loc .src', '.maplibregl-ctrl-group'].map(function (q) { return $(q, home); }).filter(function (e) { return e && e.offsetWidth && e.offsetHeight; }).map(function (e) { var q = e.getBoundingClientRect(); return [q.left - o.left, q.top - o.top, q.right - o.left, q.bottom - o.top]; });
+        if (!was[0]) box.classList.remove('told'); if (lg) lg.hidden = was[1];
         var signs = tags.map(function (t) {
           var e = document.createElement('div'); e.className = 'mk ' + t[1]; e.style.cssText = 'position:absolute;visibility:hidden'; e.innerHTML = t[2]; el.appendChild(e);
           var q = { at: merc(t[0]), w: e.offsetWidth / 2, h: e.offsetHeight, up: t[1] === 'no' ? e.offsetHeight / 2 : e.offsetHeight + 10 }; e.remove(); return q;

@@ -304,7 +304,7 @@ def main():
     with mp.Pool() as pool:
         pool.map(render, [(n, t, art, week, str(out)) for n, t, art in items], chunksize=64)
     count = lambda k: sum(1 for x in items if x[2] and x[2].get(k))
-    print("og images", len(items), "· 길바닥 그림", count("road"), "· 길 전부", count("lines"), "· 보도블록", count("tiles"), "· 첫 화면", "모형" if count("stage") else "길바닥" if count("scene") else "글만")
+    print("og images", len(items), "· 경로 그림", count("road"), "· 모든 경로", count("lines"), "· 학원 비율", count("tiles"), "· 첫 화면", "3D 지도" if count("stage") else "경로 그림" if count("scene") else "글만")
 
 
 if __name__ == "__main__":

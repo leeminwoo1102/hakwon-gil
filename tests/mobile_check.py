@@ -63,7 +63,7 @@ TRACE = r"""() => {
 }"""
 
 
-# 그려진 화면의 꾸밈을 센다: 브라우저가 계산한 스타일을 요소마다 읽는다 (CSS 파일을 글자로 찾는 것이 아니라 실제로 칠해진 값)
+# 화면의 장식 요소를 집계: 브라우저가 계산한 스타일을 요소마다 확인(CSS 파일에서 글자를 찾는 것이 아니라 실제로 표시된 값)
 STYLE = r"""() => {
   const hex = c => { const m = c.match(/rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)/); if (!m || m[4] === '0') return null; return '#' + [1, 2, 3].map(i => (+m[i]).toString(16).padStart(2, '0')).join(''); };
   const out = { grad: 0, shadow: 0, blur: 0, round: 0, bar: 0, emoji: 0, n: 0, fill: {}, ink: {} };
@@ -83,7 +83,7 @@ STYLE = r"""() => {
   return out;
 }"""
 
-# 첫 화면의 같은 요소가 폭에 따라 놓이는 자리
+# 첫 화면의 같은 요소가 폭에 따라 배치되는 위치
 LAYOUT = r"""() => {
   const r = s => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(), c = getComputedStyle(e);
     return { x: Math.round(b.left), y: Math.round(b.top + scrollY), w: Math.round(b.width), h: Math.round(b.height), fs: parseFloat(c.fontSize), fw: c.fontWeight }; };
@@ -94,12 +94,12 @@ LAYOUT = r"""() => {
 }"""
 
 
-HEAD_ONLY = [("/go/", 390, 844), ("/go/", 320, 640), ("/go/", 768, 1024), ("/go/", 1280, 800)]      # 아이와 함께 걷기 화면만 꾸밈 규칙을 HTML 안에 넣는다. 첫 화면은 style.css 를 따로 받는다(아래 front)
-FRONT = {"body": 5000, "link": 7500, "window": 20000}      # 첫 화면 HTML 의 앞쪽에 와야 하는 것(바이트): 본문 시작 · 첫 GenRank.com 세부 링크(질문 · 브랜드 · 카테고리) · 답 바로 아래의 할 일 넷(.nexts)과 ‘왜 안전경로로 보내야 할까요’ 구획의 시작
+HEAD_ONLY = [("/go/", 390, 844), ("/go/", 320, 640), ("/go/", 768, 1024), ("/go/", 1280, 800)]      # 아이와 함께 걷기 화면만 스타일을 HTML 안에 넣음. 첫 화면은 style.css를 따로 받음(아래 front)
+FRONT = {"body": 5000, "link": 7500, "window": 20000}      # 첫 화면 HTML의 앞부분에 있어야 하는 것(바이트): 본문 시작, 첫 GenRank.com 세부 링크(질문, 브랜드, 카테고리), 결과 바로 아래의 할 일 4가지(.nexts), ‘왜 안전경로로 보내야 할까요’ 구역의 시작
 
 
-LATE = ".lead .film, .lead .why, #locmap > *, #pstmap > *, .lgd"    # (.why: 넓고 높은 화면에서만 지도 아래에 보이는 문단. 맨 끝이라 아무것도 밀지 않는다 · #locmap > * · #pstmap > *: 지도 자리(크기 · 테)는 비교하고, 뒤에 그려지는 지도의 그림은 비교하지 않는다)
-# 전체 규칙이 온 뒤에야 나타나는 것(시연 영상 칸. 머리에는 감추는 규칙 하나만 둔다): 비교할 때는 두 화면에서 모두 감추고, 나타나도 학교 입력 칸을 밀지 않는지 따로 잰다
+LATE = ".lead .film, .lead .why, #locmap > *, #pstmap > *, .lgd"    # (.why: 넓고 높은 화면에서만 지도 아래에 보이는 문단. 맨 끝이라 다른 요소를 밀지 않음. #locmap > *, #pstmap > *: 지도 자리(크기, 테두리)만 비교하고 나중에 그려지는 지도는 비교하지 않음)
+# 전체 스타일이 적용된 뒤에야 나타나는 것(시연 영상 칸. <head>에는 숨기는 규칙만 있음): 비교할 때는 두 화면에서 모두 숨기고, 나타났을 때 학교 검색창을 밀지 않는지 따로 측정
 FIND_BOX = "(() => { const e = document.getElementById('find'); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; })()"
 
 
@@ -111,7 +111,7 @@ def front(dist):
     links = [(m.start(), m.group(1)) for m in re.finditer(r'<a [^>]*href="https://www\.genrank\.com/ko-kr([^"]*)"', html)]
     pos = lambda kind: next((at(i) for i, p in links if p.startswith("/" + kind + "/")), -1)
     return {"body": at(html.index("<body")), "first": links[0][1] if links else "", "q": pos("q"), "e": pos("e"), "c": pos("c"),
-            "nexts": at(html.find('class="nexts"')), "facts": at(html.find('id="facts"')), "size": len(html.encode("utf-8")), "inline": len(re.findall(r"<style\b", html)) - len(re.findall(r"<noscript><style\b", html))}      # 스크립트 없는 브라우저용 한 줄(<noscript><style>)은 세지 않는다
+            "nexts": at(html.find('class="nexts"')), "facts": at(html.find('id="facts"')), "size": len(html.encode("utf-8")), "inline": len(re.findall(r"<style\b", html)) - len(re.findall(r"<noscript><style\b", html))}      # 스크립트를 사용할 수 없는 브라우저를 위한 한 줄(<noscript><style>)은 제외
 
 
 def head_only(b, url):
@@ -122,7 +122,7 @@ def head_only(b, url):
         for cut in (False, True):
             ctx = b.new_context(viewport={"width": w, "height": h}, locale="ko-KR", device_scale_factor=1)
             pg = ctx.new_page()
-            def handler(route, request, cut=cut):       # Playwright 는 (route, request) 를 넘긴다: cut 을 둘째 자리에 두면 요청 객체가 들어가 늘 참이 된다
+            def handler(route, request, cut=cut):       # Playwright는 (route, request)를 전달하므로, cut을 두 번째 인자로 두면 요청 객체가 들어가 항상 참이 됨
                 r = route.fetch(); html = r.body().decode("utf-8")
                 info.update(head=len(re.search(r"<style>(.*?)</style>", html, flags=re.S).group(1)), body=len(html[:html.index("<body")].encode("utf-8")),
                             rest=bool(re.search(r'<style id="rest">', html)))
@@ -134,14 +134,14 @@ def head_only(b, url):
             pg.evaluate("s => document.querySelectorAll(s).forEach(e => e.style.setProperty('display', 'none', 'important'))", LATE)
             if not cut and pg.evaluate(FIND_BOX) != box0: info["moved"] = True
             shots.append(pg.screenshot()); ctx.close()
-        if info.get("rest0") is not True or info.get("rest1") is not False:      # 비교하는 두 화면이 정말 ‘전체 규칙 있음’과 ‘없음’인지
+        if info.get("rest0") is not True or info.get("rest1") is not False:      # 비교하는 두 화면이 실제로 ‘전체 스타일 있음’과 ‘없음’인지 확인
             out.append((path, w, h, info.get("head", 0), info.get("body", 0), "비교할 두 화면을 만들지 못함(전체 규칙을 뺀 화면과 둔 화면이 같음)")); continue
         diff = None
         if hashlib.sha256(shots[0]).digest() != hashlib.sha256(shots[1]).digest():
             from PIL import Image, ImageChops
             box = ImageChops.difference(Image.open(io.BytesIO(shots[0])).convert("RGB"), Image.open(io.BytesIO(shots[1])).convert("RGB")).getbbox()
             diff = f"x {box[0]}–{box[2]}, y {box[1]}–{box[3]}" if box else None
-        if info.get("moved"): diff = "늦게 나타나는 시연 영상 칸이 학교 입력 칸을 밂"
+        if info.get("moved"): diff = "나중에 표시되는 시연 영상 칸이 학교 검색창을 밀어냄"
         if not info.get("rest"): diff = "HTML 끝에 전체 규칙(<style id=\"rest\">)이 없음"
         out.append((path, w, h, info.get("head", 0), info.get("body", 0), diff))
     return out
@@ -171,11 +171,11 @@ def main():
     if not exe:
         print("mobile_check: no browser here — skipped"); return 0
     import typecut, critical
-    have = typecut.loaded(pathlib.Path(a.dist))                       # 화면 글꼴에 든 글자
-    absent = set(json.loads((pathlib.Path(a.dist) / "assets/type.json").read_text(encoding="utf-8"))["notInFont"])   # Gothic A1 에 아예 없는 글자(한자 몇 자)
+    have = typecut.loaded(pathlib.Path(a.dist))                       # 화면 글꼴에 들어 있는 글자
+    absent = set(json.loads((pathlib.Path(a.dist) / "assets/type.json").read_text(encoding="utf-8"))["notInFont"])   # Gothic A1에 없는 글자(한자 몇 자)
     srv, url, top = serve(a.dist, a.base)
     rows, fails, trace, typed, style, wide_style, lay = [], [], [], None, [], [], {}
-    # 지도 위에서 휠을 굴려도 화면이 그대로 내려가야 한다: 지도는 모두 app.js 의 mapOf 로 만든다(마우스에는 cooperativeGestures 를 켜지 않는다. 켜면 지도가 어두워지고 영어 안내가 뜬다)
+    # 지도 위에서 휠을 움직여도 화면이 그대로 스크롤되어야 함: 지도는 모두 app.js의 mapOf로 생성(마우스에서는 cooperativeGestures를 사용하지 않음. 사용하면 지도가 어두워지고 영어 안내가 나옴)
     js = (pathlib.Path(a.dist) / "assets/app.js").read_text(encoding="utf-8")
     if js.count("new maplibregl.Map(") != 1 or "cooperativeGestures: TOUCH, scrollZoom: TOUCH" not in js:
         fails.append("지도의 손짓: mapOf 를 거치지 않은 지도가 있거나, 마우스에도 cooperativeGestures 가 켜져 있음 (site/assets/app.js 5)")
@@ -212,50 +212,50 @@ def main():
                 if name == "첫 화면":
                     L = pg.evaluate(LAYOUT)
                     if L["q"]["y"] + L["q"]["h"] > 0.6 * h or L["q"]["y"] > L["scene"]["y"] or L["q"]["y"] < L["h1"]["y"]:
-                        bad.append(f"학교 입력 칸이 한 줄 설명 바로 아래, 화면 높이의 60% 안에 있지 않음 (입력 칸 y {L['q']['y']}, 길 그림 y {L['scene']['y']}, 화면 높이 {h})")
+                        bad.append(f"학교 검색창이 서비스 설명 바로 아래, 화면 높이의 60% 안에 있지 않음 (검색창 y {L['q']['y']}, 경로 그림 y {L['scene']['y']}, 화면 높이 {h})")
                     m["qEnd"] = round(100 * (L["q"]["y"] + L["q"]["h"]) / h)
-                    # 글자를 치지 않고 한 번 누르는 ‘자동 재생’: 화면 아래에 붙은 안내판에 있어, 어느 크기에서도 스크롤하지 않고 보여야 한다.
-                    # 그림은 입력 칸 아래에서 시작하고, 맨 위 48px(정문 표지와 큰 글자 첫 줄)이 아래에 붙은 안내판 위로 보여야 한다
+                    # ‘자동 재생’ 버튼: 화면 아래에 고정된 안내판에 있어, 어느 크기에서도 스크롤하지 않고 보여야 함.
+                    # 그림은 검색창 아래에서 시작하고, 맨 위 48px(정문 표지판과 큰 글자 첫 줄)이 안내판 위로 보여야 함
                     if not L["demo"] or L["demo"]["y"] < L["q"]["y"] or L["demo"]["y"] + L["demo"]["h"] > h or not L["board"] or L["scene"]["y"] + 48 > L["board"]["y"]:
-                        bad.append(f"‘자동 재생’과 경로 그림이 입력 칸 아래 첫 화면 안에 있지 않음 (버튼 y {L['demo'] and L['demo']['y']}, 그림 y {L['scene']['y']}, 안내판 y {L['board'] and L['board']['y']}, 화면 높이 {h})")
+                        bad.append(f"‘자동 재생’과 경로 그림이 검색창 아래 첫 화면 안에 있지 않음 (버튼 y {L['demo'] and L['demo']['y']}, 그림 y {L['scene']['y']}, 안내판 y {L['board'] and L['board']['y']}, 화면 높이 {h})")
                     m["demoEnd"] = round(100 * (L["demo"]["y"] + L["demo"]["h"]) / h) if L["demo"] else None
                     if w == 390: lay[390] = L
-                if w == 390:                                          # 그려진 화면의 꾸밈: 화면 종류마다 한 번
+                if w == 390:                                          # 장식 요소 집계: 화면 종류마다 한 번
                     st = pg.evaluate(STYLE); st.update(page=name); style.append(st)
                     if st["grad"] or st["shadow"] or st["blur"] or st["round"] or st["bar"] or st["emoji"]:
-                        bad.append(f"꾸밈: 그라데이션 {st['grad']} 그림자 {st['shadow']} 흐림 {st['blur']} 둥근 상자 {st['round']} 한쪽 색 띠 {st['bar']} 이모지 {st['emoji']}")
+                        bad.append(f"장식 요소: 그라데이션 {st['grad']} 그림자 {st['shadow']} 흐림 {st['blur']} 둥근 상자 {st['round']} 한쪽 색 띠 {st['bar']} 이모지 {st['emoji']}")
                 if bad: fails.append(f"{w}px {name} {path}: " + "; ".join(bad))
                 if name == "첫 화면" and w == 390:
                     trace = pg.evaluate(TRACE)
-                    pg.focus("#q")                                                # 검색 칸: 화면에 없는 글자를 치면 그 글자의 조각을 받는다
+                    pg.focus("#q")                                                # 검색창: 화면에 없는 글자를 입력하면 그 글자의 글꼴 조각을 받음
                     order = pg.evaluate("""() => { const rest = document.querySelector('link[href$="/assets/fonts/fonts.css"]'), own = document.querySelector('#type');
                                                    return !!rest && !!own && !!(rest.compareDocumentPosition(own) & Node.DOCUMENT_POSITION_FOLLOWING); }""")
                     del files[:]; pg.fill("#q", "뷁"); pg.wait_for_timeout(900)
                     typed = len(files)
-                    if "뷁" in have or not order or typed < 1: fails.append(f"390px 첫 화면: 검색 칸에 친 글자의 글꼴 조각을 받지 못함 (목록 순서 {order}, 받은 파일 {typed}개)")
+                    if "뷁" in have or not order or typed < 1: fails.append(f"390px 첫 화면: 검색창에 입력한 글자의 글꼴 조각을 받지 못함 (목록 순서 {order}, 받은 파일 {typed}개)")
             pg.close()
-        # 넓은 화면의 꾸밈도 같은 방법으로 센다(무대와 두 바닥은 넓은 화면에만 있다)
+        # 넓은 화면의 장식 요소도 같은 방법으로 집계(고정된 지도는 넓은 화면에만 있음)
         pg = b.new_page(viewport={"width": 1440, "height": 900})
         for name, path in pages:
             pg.goto(url + path, wait_until="load"); pg.wait_for_timeout(700)
             st = pg.evaluate(STYLE); st.update(page=name); wide_style.append(st)
             if st["grad"] or st["shadow"] or st["blur"] or st["round"] or st["bar"] or st["emoji"]:
-                fails.append(f"1440px {name} {path}: 꾸밈: 그라데이션 {st['grad']} 그림자 {st['shadow']} 흐림 {st['blur']} 둥근 상자 {st['round']} 한쪽 색 띠 {st['bar']} 이모지 {st['emoji']}")
+                fails.append(f"1440px {name} {path}: 장식 요소: 그라데이션 {st['grad']} 그림자 {st['shadow']} 흐림 {st['blur']} 둥근 상자 {st['round']} 한쪽 색 띠 {st['bar']} 이모지 {st['emoji']}")
         pg.close()
-        pg = b.new_page(viewport={"width": 1280, "height": 800})          # 책상 화면: 같은 첫 화면이 두 열로 바뀌는지
+        pg = b.new_page(viewport={"width": 1280, "height": 800})          # 넓은 화면: 같은 첫 화면이 두 열로 바뀌는지
         pg.goto(url + "/", wait_until="load"); pg.wait_for_timeout(500)
         lay[1280] = pg.evaluate(LAYOUT)
         wide_over = pg.evaluate("document.documentElement.scrollWidth - innerWidth")
         D = lay[1280]
         if wide_over > 0 or D["scene"]["x"] <= D["find"]["x"] + D["find"]["w"] or abs(D["near"]["y"] - D["q"]["y"]) > 4:
-            fails.append(f"1280px 첫 화면: 두 열 배치가 아님 (가로 넘침 {wide_over}px, 길 그림 x {D['scene']['x']}, 버튼 y {D['near']['y']} / 입력 칸 y {D['q']['y']})")
-        # 책상 화면: 길을 따라 내려가도 왼쪽 열(한 줄 설명과 학교 입력 칸)은 화면에 붙어 있어야 한다
+            fails.append(f"1280px 첫 화면: 두 열 배치가 아님 (가로 넘침 {wide_over}px, 경로 그림 x {D['scene']['x']}, 버튼 y {D['near']['y']} / 검색창 y {D['q']['y']})")
+        # 넓은 화면: 화면을 내려도 왼쪽 열(서비스 설명과 학교 검색창)은 고정되어 있어야 함
         pg.evaluate("window.scrollTo(0, 600)"); pg.wait_for_timeout(300)
         stuck = pg.evaluate("Math.round(document.querySelector('#q').getBoundingClientRect().top)")
         if not 0 <= stuck <= 400:
-            fails.append(f"1280px 첫 화면: 600px 내려간 뒤 학교 입력 칸이 화면에 붙어 있지 않음 (입력 칸의 화면 y {stuck})")
+            fails.append(f"1280px 첫 화면: 600px 내린 뒤 학교 검색창이 화면에 고정되어 있지 않음 (검색창의 화면 y {stuck})")
         pg.close()
-        # 책상 화면의 학원 페이지(1100px 이상): 왼쪽에 무대(모형 지도)가 붙어 있고, 오른쪽 한 열에 길바닥 그림 → 숫자와 할 일
+        # 넓은 화면의 학원 페이지(1100px 이상): 왼쪽에 3D 지도가 고정되고, 오른쪽 한 열에 경로 그림, 숫자, 할 일이 차례로 배치됨
         pg = b.new_page(viewport={"width": 1280, "height": 800})
         pg.goto(url + place_path, wait_until="load"); pg.wait_for_timeout(500)
         PLACE = """() => { const w = document.querySelector('details.walk[open]'), g = w.querySelector('.ground').getBoundingClientRect(), i = w.querySelector('.info').getBoundingClientRect(),
@@ -265,40 +265,40 @@ def main():
         C = pg.evaluate(PLACE)
         lay["place"] = C
         if C["over"] > 0 or C["sw"] < 400 or C["gx"] < C["sx"] + C["sw"] or not C["below"] or abs(C["ix"] - C["gx"]) > 4:
-            fails.append(f"1280px 학원 화면: 왼쪽 무대 + 오른쪽 한 열(그림 → 숫자)이 아님 ({C})")
+            fails.append(f"1280px 학원 화면: 왼쪽 지도와 오른쪽 한 열(그림 → 숫자)의 배치가 아님 ({C})")
         pg.evaluate("window.scrollTo(0, 600)"); pg.wait_for_timeout(300)
         S2 = pg.evaluate(PLACE)
         if not -2 <= S2["st"] <= 2:
-            fails.append(f"1280px 학원 화면: 600px 내려간 뒤 무대가 화면에 붙어 있지 않음 (무대의 화면 y {S2['st']})")
+            fails.append(f"1280px 학원 화면: 600px 내린 뒤 지도가 화면에 고정되어 있지 않음 (지도의 화면 y {S2['st']})")
         pg.close()
-        # 그보다 좁은 책상·태블릿(760~1099px): 무대 없이, 펼친 길은 왼쪽에 길바닥 그림 · 오른쪽에 숫자와 할 일
+        # 그보다 좁은 화면(760~1099px): 지도 없이, 펼친 경로의 왼쪽에 그림, 오른쪽에 숫자와 할 일
         pg = b.new_page(viewport={"width": 1000, "height": 800})
         pg.goto(url + place_path, wait_until="load"); pg.wait_for_timeout(500)
         C2 = pg.evaluate(PLACE)
         lay["place1000"] = C2
         if C2["over"] > 0 or not C2["sameRow"] or C2["ix"] < C2["gx"] + C2["gw"] or C2["sw"] > 0:
-            fails.append(f"1000px 학원 화면: 그림과 숫자가 두 열로 놓이지 않음 ({C2})")
+            fails.append(f"1000px 학원 화면: 그림과 숫자가 두 열로 배치되지 않음 ({C2})")
         pg.close()
-        pg = b.new_page(viewport={"width": 1280, "height": 660})          # 노트북 화면 높이: 왼쪽 열의 학교 입력 칸과 오른쪽 열의 ‘자동 재생’가 스크롤하지 않고 함께 보여야 한다
+        pg = b.new_page(viewport={"width": 1280, "height": 660})          # 노트북 화면 높이: 왼쪽 열의 학교 검색창과 오른쪽 열의 ‘자동 재생’이 스크롤하지 않고 함께 보여야 함
         pg.goto(url + "/", wait_until="load"); pg.wait_for_timeout(500)
         N = pg.evaluate(LAYOUT)
         if N["demo"]["x"] <= N["find"]["x"] + N["find"]["w"] or N["demo"]["y"] + N["demo"]["h"] > 660 or N["q"]["y"] + N["q"]["h"] > 660:
-            fails.append(f"1280×660 첫 화면: 입력 칸과 ‘자동 재생’이 한 화면에 나란히 있지 않음 (버튼 x {N['demo']['x']} y {N['demo']['y']}, 입력 칸 y {N['q']['y']})")
+            fails.append(f"1280×660 첫 화면: 검색창과 ‘자동 재생’이 한 화면에 나란히 있지 않음 (버튼 x {N['demo']['x']} y {N['demo']['y']}, 검색창 y {N['q']['y']})")
         pg.close()
-        heads = head_only(b, url)                                         # 머리의 규칙만으로 그린 첫 화면
+        heads = head_only(b, url)                                         # <head>의 스타일만으로 표시한 첫 화면
         for path, w, h, n, at, diff in heads:
-            if diff: fails.append(f"{w}×{h} {path}: 머리의 꾸밈 규칙만으로 그린 첫 화면이 다름 ({diff}) — site/critical.py 의 이름 목록에 빠진 것이 있음")
+            if diff: fails.append(f"{w}×{h} {path}: <head>의 스타일만으로 표시한 첫 화면이 다름 ({diff}). site/critical.py의 이름 목록에 빠진 것이 있음")
             if at > 16000: fails.append(f"{path}: 본문이 HTML 의 {at:,}바이트째에서야 시작함 (16,000 안이어야 함)")
         b.close()
-    F = front(a.dist)                                                     # 첫 화면 HTML 의 앞쪽
-    if F["inline"]: fails.append(f"/: HTML 안에 꾸밈 규칙(<style>)이 {F['inline']}개 들어 있음 — 첫 화면은 style.css 를 따로 받아 머리를 짧게 둔다")
+    F = front(a.dist)                                                     # 첫 화면 HTML의 앞부분
+    if F["inline"]: fails.append(f"/: HTML 안에 스타일(<style>)이 {F['inline']}개 있음. 첫 화면은 style.css를 따로 받아 <head>를 짧게 유지해야 함")
     if F["body"] > FRONT["body"]: fails.append(f"/: 본문이 HTML 의 {F['body']:,}바이트째에서야 시작함 ({FRONT['body']:,} 안이어야 함)")
     if not F["first"].startswith("/q/"): fails.append(f"/: HTML 에 처음 나오는 GenRank.com 링크가 질문 페이지가 아님 ({F['first'] or '없음'})")
     for k, name in (("q", "질문"), ("e", "브랜드"), ("c", "카테고리")):
         if not 0 < F[k] <= FRONT["link"]: fails.append(f"/: GenRank.com {name} 페이지 링크가 HTML 의 {F[k]:,}바이트째 ({FRONT['link']:,} 안이어야 함)")
     for k, name in (("nexts", "답 바로 아래의 할 일 넷"), ("facts", "‘왜 안전경로로 보내야 할까요’")):
         if not 0 < F[k] <= FRONT["window"]: fails.append(f"/: {name}이 HTML 의 {F[k]:,}바이트째에서 시작함 ({FRONT['window']:,} 안이어야 함)")
-    # 코드 파일도 같다: 설명보다 코드가 먼저. 화면에 알리는 코드(app.js)와 새 주를 가르는 코드(weekly.py)가 파일 맨 앞에 있어야 한다
+    # 코드 파일도 같음: 설명보다 코드가 먼저. 화면 안내 코드(app.js)와 새 주를 판단하는 코드(weekly.py)가 파일 맨 앞에 있어야 함
     TOP = [("site/assets/app.js", "var NOTE = HG.NOTE = {", 600), ("site/assets/app.js", "HG.told = function", 1200), ("site/assets/app.js", "HG.getJSON = function", 1800),
            ("pipeline/weekly.py", "def main():", 800), ("pipeline/weekly.py", "if live == have and not force:", 1400), ("pipeline/weekly.py", "read_new_week(live)", 1700)]
     tops = []
@@ -341,7 +341,7 @@ def main():
             + "검색창의 아래쪽 끝은 " + ", ".join(f"{m['w']}×{m['h']} 화면에서 높이의 {m['qEnd']}%" for m in rows if m["page"] == "첫 화면" and "qEnd" in m) + "이고, "
             + "‘자동 재생’ 버튼의 아래쪽 끝은 " + ", ".join(f"{m['w']}×{m['h']}에서 {m['demoEnd']}%" for m in rows if m["page"] == "첫 화면" and m.get("demoEnd")) + "입니다.", "",
             "| y | 높이 | 폭 | 글자 | 요소 | 내용 |", "|---|---|---|---|---|---|"]
-    for t in sorted(trace, key=lambda t: t["y"]):      # 화면에 놓인 순서대로
+    for t in sorted(trace, key=lambda t: t["y"]):      # 화면에 배치된 순서대로
         out.append(f"| {t['y']} | {t['h']} | {t['w']} | {t['font']} · {t['weight']} | `{t['s']}` | {t['text']} |")
     full = len(critical.plain((ROOT / "site/assets/style.css").read_text(encoding="utf-8")))
     out += ["", "## 첫 화면 HTML의 앞부분", "",

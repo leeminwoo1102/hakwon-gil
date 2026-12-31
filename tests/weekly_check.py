@@ -82,12 +82,12 @@ class Api:
                     slug = self.path.split("/questions/")[1].split("/results")[0]
                     if slug not in api.slugs:
                         return self.send(404, {"code": "NOT_FOUND"})
-                    probe = len(api.calls) == 1                    # weekly.py 가 측정 주만 보려고 묻는 첫 1건은 한도에 넣지 않는다
+                    probe = len(api.calls) == 1                    # weekly.py가 측정 주를 확인하는 첫 요청 1건은 한도에 포함하지 않음
                     if api.quota is not None and not probe:
                         if api.served >= api.quota:
                             return self.send(429, {"code": "QUOTA_EXCEEDED"}, {"Retry-After": "1", "X-Quota-Remaining": "0"})
                         api.served += 1
-                    # 답 글: AI 두 곳이 답하고 한 곳은 빈 답. 모든 질문의 첫 답은 학원 차 이야기, 새 주의 첫 질문 하나에만 걸어 보라는 말과 횡단보도가 나온다
+                    # AI 답변: AI 두 곳은 답변하고 한 곳은 빈 답변. 모든 질문의 첫 답변은 학원 차량 이야기이고, 새 주의 첫 질문 하나에만 직접 걸어 보라는 말과 횡단보도가 나옴
                     talk = "아이가 걸어갈 때 위험 요소는 없는지 직접 걸어보시는 것이 좋습니다. 큰길의 횡단보도를 한 번 건넙니다." if api.week == NEW and slug == api.slugs[0] else "수업은 주 2회입니다. 진도보다 기초를 봅니다."
                     return self.send(200, {"week_start": api.week, "question": {"slug": slug, "text": "점검용 질문"},
                                            "models": [{"model_id": "t/a", "name": "가짜 AI 가"}, {"model_id": "t/b", "name": "가짜 AI 나"}, {"model_id": "t/c", "name": "가짜 AI 다"}],
@@ -107,11 +107,11 @@ def main():
     top = pathlib.Path(tempfile.mkdtemp())
     (top / "pipeline").mkdir(); (top / "work").mkdir()
     for f in ("weekly.py", "fetch_genrank.py", "said.py"):
-        shutil.copy(ROOT / "pipeline" / f, top / "pipeline" / f)                # 점검하는 코드는 저장소의 것 그대로 (said.py: 답 글에서 가는 길을 말한 답 세기)
-    (top / "pipeline/build_snapshot.py").write_text(STUB)                       # 계산 단계의 대역: 받은 응답의 측정 주를 저장한 주로 옮겨 적는다
+        shutil.copy(ROOT / "pipeline" / f, top / "pipeline" / f)                # 점검하는 코드는 저장소의 코드 그대로(said.py: 가는 길을 언급한 AI 답변 집계)
+    (top / "pipeline/build_snapshot.py").write_text(STUB)                       # 계산 단계를 대신하는 코드: 받은 응답의 측정 주를 저장한 주로 기록
     for f in ("geocode.py", "routes.py", "spots.py", "facts.py"):
         (top / "pipeline" / f).write_text("")
-    (top / "pipeline/history.py").write_text(HIST)                              # 대역: 넘겨받은 앞 주와 지금 주를 적어 둔다 (진짜 history.py 는 tools/rehearse_week.py 가 돌린다)
+    (top / "pipeline/history.py").write_text(HIST)                              # 대신하는 코드: 전달받은 지난주와 이번 주를 기록(실제 history.py는 tools/rehearse_week.py에서 실행)
     work = top / "work"
 
     def reset(week=OLD, status=None):
@@ -154,40 +154,40 @@ def main():
     log = json.loads((work / "weeks.json").read_text())
     check("3. 새 주, 월요일", f"API {len(api.calls)}건(확인 1 + 지역 목록 1 + 질문 {n}) · 종료 코드 {rc}",
           rc == 0 and len(api.calls) == n + 2 and week() == NEW and got(NEW) == n and status()["ok"] and status()["received"] == n and log[-1]["week"] == NEW and len(log) == 2,
-          f"raw/{NEW}/ 에 응답 {got(NEW)}개, 저장한 주 {week()}, 읽은 기록 {' → '.join(x['week'] for x in log)}")
+          f"raw/{NEW}/에 응답 {got(NEW)}개, 저장한 주 {week()}, 받은 기록 {' → '.join(x['week'] for x in log)}")
     t = talk() or {"all": {}, "quotes": []}
     check("3-1. 새 주의 답변에서 가는 길 언급을 다시 집계", f"`pipeline/said.py`: 답 {t.get('answers')}편(빈 답 {n}편은 빼고), 셔틀·차량 {t['all'].get('car')}편, 걸어 보라 {t['all'].get('tryit')}편, 건너는 곳 {t['all'].get('spot')}편, 걸어서 {t['all'].get('walk')}편",
           t.get("week") == NEW and t.get("answers") == 2 * n and t["all"].get("car") == n and t["all"].get("tryit") == 1 and t["all"].get("spot") == 1 and t["all"].get("safe") == 1
           and t["all"].get("walk") == 1 and len(t["quotes"]) == 1 and "**" not in json.dumps(t, ensure_ascii=False) and "수업은 주 2회" not in json.dumps(t, ensure_ascii=False),
-          f"work/said.json 의 주 {t.get('week')} · 옮겨 적을 문장 {len(t['quotes'])}개만 남기고 답 글은 저장하지 않음 · ‘진도보다’의 ‘도보’는 세지 않음")
+          f"work/said.json의 주 {t.get('week')} · 인용할 문장 {len(t['quotes'])}개만 남기고 답변 원문은 저장하지 않음 · ‘진도보다’의 ‘도보’는 제외")
     seen = json.loads((work / "history_seen.json").read_text()) if (work / "history_seen.json").exists() else {}
-    check("3-2. 지난주와 비교할 파일 전달", "`pipeline/history.py` 에 앞 주의 snapshot · routes 가 든 폴더를 넘김", seen == {"prev": OLD, "now": NEW} and not (work / "_prev").exists() and said == f"week {NEW} stored in work/",
-          f"넘겨받은 앞 주 {seen.get('prev')} → 이번 주 {seen.get('now')} · 떼어 둔 work/_prev/ 는 지움")
+    check("3-2. 지난주와 비교할 파일 전달", "`pipeline/history.py`에 지난주 snapshot, routes 파일이 있는 폴더를 전달", seen == {"prev": OLD, "now": NEW} and not (work / "_prev").exists() and said == f"week {NEW} stored in work/",
+          f"전달받은 지난주 {seen.get('prev')} → 이번 주 {seen.get('now')} · 임시 폴더 work/_prev/는 삭제")
     shutil.rmtree(top / "raw", ignore_errors=True); reset()
     (top / "pipeline/history.py").write_text("import sys; sys.exit(1)")
     rc, said = run("2026-12-28")
     check("3-3. 비교 단계가 실패한 경우", f"`pipeline/history.py` 가 종료 코드 1 · weekly.py 종료 코드 {rc}", rc == 0 and week() == NEW and "history: not written" in run.out and said == f"week {NEW} stored in work/" and not (work / "_prev").exists(),
           f"저장한 주 {week()} 로 바뀜(갱신은 그대로 끝남) · 기록에 ‘history: not written’")
     (top / "pipeline/history.py").write_text(HIST)
-    # 4. API가 답하지 않음
+    # 4. API가 응답하지 않음
     reset(); api.week = NEW; api.fail = 500
     rc, said = run("2026-12-28")
     st = status()
     check("4. API가 HTTP 500", f"API {len(api.calls)}건 · 종료 코드 {rc}", rc == 2 and week() == OLD and not st["ok"] and st["tried"]["http"] == 500 and st["received"] == n,
-          f"저장한 주 {week()} 그대로 · status.json: ok={st['ok']}, 이번 시도 HTTP {st['tried']['http']}, 지난번에 다 읽은 {st['received']}건은 유지 → 모든 화면 위에 알림")
-    # 5. 다시 답함 (같은 주)
+          f"저장한 주 {week()} 그대로 · status.json: ok={st['ok']}, 이번 시도 HTTP {st['tried']['http']}, 마지막으로 받은 {st['received']}건은 유지 → 모든 화면 위에 안내 표시")
+    # 5. 다시 응답함(같은 주)
     api.fail = 0; api.week = OLD
     rc, said = run("2026-12-29")
     check("5. API가 다시 응답", f"API {len(api.calls)}건 · 종료 코드 {rc}", rc == 5 and status()["ok"] and status()["tried"] is None and week() == OLD,
           f"status.json: ok={status()['ok']} → 알림 지움, 저장한 주 {week()}")
-    # 6. 새 주를 받다가 한도 초과
+    # 6. 새 주를 받는 중 호출 한도 초과
     shutil.rmtree(top / "raw", ignore_errors=True); reset(); api.week = NEW; api.quota = 60
     rc, said = run("2026-12-28")
     st = status()
     check("6. 새 주를 받는 중 하루 한도 초과", f"API {len(api.calls)}건(61번째 질문에서 429 QUOTA_EXCEEDED) · 종료 코드 {rc}",
           rc == 2 and week() == OLD and got(NEW) == 60 and not st["ok"] and st["tried"]["received"] == 60 and st["tried"]["asked"] == n,
           f"받은 {got(NEW)}개만 raw/{NEW}/ 에 두고 저장한 주 {week()} 그대로 · status.json: {st['tried']['asked']}건 중 {st['tried']['received']}건, HTTP {st['tried']['http']}")
-    # 7. 다음 날 다시 실행 — 실제 워크플로처럼: GitHub Actions 는 실행마다 새로 받아 온 저장소에서 돈다. raw/ 는 git 에 올리지 않으므로 거기에는 없다
+    # 7. 다음 날 다시 실행: 실제 워크플로처럼 매번 새로 받은 저장소에서 실행. raw/는 git에 올리지 않으므로 없음
     keep = top / "_after6"
     shutil.copytree(top / "raw", keep / "raw"); shutil.copytree(work, keep / "work")
     shutil.rmtree(top / "raw")
@@ -196,14 +196,14 @@ def main():
     check("7. 다음 날 다시 실행(새 환경, raw/ 없음)", f"API {len(api.calls)}건(확인 1 + 지역 목록 1 + 질문 {n}: 처음부터 다시) · 종료 코드 {rc}",
           rc == 0 and len(api.calls) == n + 2 and week() == NEW and got(NEW) == n and status()["ok"] and status()["tried"] is None,
           f"응답 {got(NEW)}개, 저장한 주 {week()}, status.json: ok={status()['ok']} → 알림 지움 · GitHub Actions 의 예약 실행이 이 경우")
-    # 7-1. 받은 응답이 남아 있는 폴더에서 다시 실행 (내 컴퓨터에서 돌릴 때): 6번 직후의 상태로 되돌려 놓고 본다
+    # 7-1. 받은 응답이 남아 있는 폴더에서 다시 실행(개인 컴퓨터에서 실행할 때): 6번 직후의 상태로 되돌린 뒤 확인
     shutil.rmtree(top / "raw"); shutil.rmtree(work)
     shutil.copytree(keep / "raw", top / "raw"); shutil.copytree(keep / "work", work)
     rc, said = run("2026-12-29")
     check("7-1. 받은 응답이 남은 폴더에서 다시 실행", f"API {len(api.calls)}건(확인 1 + 지역 목록 1 + 남은 질문 {n - 60}) · 종료 코드 {rc}",
           rc == 0 and len(api.calls) == n - 60 + 2 and week() == NEW and got(NEW) == n and status()["ok"],
           f"이미 받은 60개는 건너뜀, 응답 {got(NEW)}개, 저장한 주 {week()}")
-    check("키를 보내는 방법", f"호출마다 `Authorization: Bearer …` 머리말", api.bad_auth == 0 and api.key_in_url == 0, f"머리말 없는 호출 {api.bad_auth}건 · 주소에 키가 든 호출 {api.key_in_url}건")
+    check("키를 보내는 방법", f"요청마다 `Authorization: Bearer …` 헤더", api.bad_auth == 0 and api.key_in_url == 0, f"헤더 없는 요청 {api.bad_auth}건 · 주소에 키가 포함된 요청 {api.key_in_url}건")
     srv.shutdown(); shutil.rmtree(top, ignore_errors=True)
 
     out = ["# 주간 갱신 자동 점검", "",

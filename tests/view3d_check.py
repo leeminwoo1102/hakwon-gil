@@ -91,7 +91,7 @@ def main():
         pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
         pg.on("response", lambda r: bad.append(f"{r.status} {r.url.split(a.base)[-1]}") if r.status >= 400 and "127.0.0.1" in r.url else None)
 
-        # 1. 길 하나
+        # 1. 경로 하나
         t0 = datetime.datetime.now()
         pg.goto(f"{root}/3d/?p={pid}&s={sid}", wait_until="domcontentloaded")
         pg.wait_for_function("document.documentElement.dataset.view3d === 'walk'", timeout=150000)
@@ -107,7 +107,7 @@ def main():
         check("측정 주와 출처 표기", "측정 주" in w["text"] and "출처: GenRank.com" in w["text"], "측정 주 · 출처: GenRank.com")
         check("이름표", len(w["chips"]) == 2, " / ".join(w["chips"]))
         check("누르는 요소의 높이", (w["minTap"] or 0) >= 44, f"가장 낮은 것 {w['minTap']}px")
-        if a.shot:                                   # 첫 화면에 쓰는 그림: 같은 길을 1440×810 으로 찍어 1200×675 로 줄인다
+        if a.shot:                                   # 미리보기 이미지: 같은 경로를 1440×810으로 촬영해 1200×675로 줄임
             from PIL import Image
             pg.set_viewport_size({"width": 1440, "height": 810})
             pg.evaluate("window.dispatchEvent(new Event('resize'))")
@@ -116,7 +116,7 @@ def main():
             pg.screenshot(path=str(raw))
             pic = Image.open(raw).convert("RGB").resize((1200, 675), Image.LANCZOS)
             pic.save(a.shot, quality=82)
-            pic.save(str(pathlib.Path(a.shot).with_suffix(".webp")), quality=80, method=6)             # 같은 그림의 가벼운 판: 첫 화면이 화면 폭에 맞는 것을 고른다
+            pic.save(str(pathlib.Path(a.shot).with_suffix(".webp")), quality=80, method=6)             # 같은 이미지의 가벼운 버전: 화면 폭에 맞는 것을 사용
             pic.resize((720, 405), Image.LANCZOS).save(str(pathlib.Path(a.shot).with_name("preview-720.webp")), quality=78, method=6)
 
         # 2. 전국 화면

@@ -143,7 +143,7 @@ def main():
 
     # ── 첫 화면
     cap = one(lambda n: "cap" in n.cls)
-    expect = 3                                    # 발견 목록, 다음 측정, 지역: 어느 주에나 있다
+    expect = 3                                    # 데이터 구역, 다음 측정, 지역: 항상 있음
     if cap is None:
         check("1. 예시 문장", True, "이번 주에는 본보기 길이 없어 문장과 그림을 그리지 않음")
     else:
@@ -161,11 +161,11 @@ def main():
     facts = one(lambda n: n.a.get("id") == "facts")
     tbl = one(lambda n: n.tag == "table" and "said" in n.cls)
     if tbl is None:
-        check("4. AI 답변 표 다음이 출처 줄", True, "이번 주에는 답 글을 센 값이 없어 표를 그리지 않음")
+        check("4. AI 답변 표 다음이 출처 줄", True, "이번 주에는 AI 답변 집계가 없어 표를 표시하지 않음")
     else:
         expect += 1
         nx = tbl.next()
-        if nx is not None and nx.tag == "p" and not is_src(nx): nx = nx.next()      # 표를 푸는 문단 하나까지는 사이에 둔다
+        if nx is not None and nx.tag == "p" and not is_src(nx): nx = nx.next()      # 표를 설명하는 문단은 하나까지 허용
         check("4. AI 답변 표 다음(문단 하나 이내)이 출처 줄", is_src(nx) and has(gr_paths(nx), "/r") and label in nx.text(), nx.text()[:90] if nx else "없음")
         qt = one(lambda n: n.tag == "figure" and "quote" in n.cls)
         if qt is not None:
@@ -179,20 +179,20 @@ def main():
     check("6. 데이터로 확인한 사실 다음이 출처 줄, 카테고리 링크가 과목 수만큼", is_src(after) and {c[3:] for c in cats} == leafs and label in after.text(), f"카테고리 링크 {len(cats)}개 / 과목 {len(leafs)}개")
     whys = [li.els()[-1] for li in (facts.find(lambda n: n.tag == "ol" and "whys" in n.cls) or [None])[0].els() if li.els()]
     check("6-1. ‘왜 안전경로로 보내야 할까요?’의 항목마다 끝이 출처 줄", len(whys) >= 2 and all("src" in p.cls and p.find(lambda n: n.tag == "a" and n.a.get("href", "").startswith("https://")) for p in whys), " / ".join(p.text()[:44] for p in whys))
-    why = one(lambda n: n.tag == "p" and "why" in n.cls)      # 넓은 화면에서 길 그림 옆에 보이는 문단(AI 답 가운데 건너는 곳을 말한 답 수)
+    why = one(lambda n: n.tag == "p" and "why" in n.cls)      # 넓은 화면에서 경로 그림 옆에 보이는 문단(횡단보도나 신호등을 언급한 AI 답변 수)
     if why is not None:
         expect += 1
         check("1-1. 경로 그림 옆 문단 안에 출처와 측정 주", "출처:" in why.text() and has(gr_paths(why), "/r") and label in why.text(), why.text()[-70:])
     again = one(lambda n: n.a.get("id") == "again")
-    p1 = next((n for n in again.walk() if n.tag == "p"), None)      # 넓은 화면에서 글 묶음(.a-text)으로 감싸여 있다: 절 안의 첫 문단
+    p1 = next((n for n in again.walk() if n.tag == "p"), None)      # 넓은 화면에서는 글 묶음(.a-text) 안에 있음: 구역의 첫 문단
     check("7. ‘다음 측정 결과’의 숫자 문단 다음이 출처 줄", is_src(p1.next()) and label in p1.next().text(), p1.next().text()[:90] if p1 and p1.next() else "없음")
     regs = one(lambda n: n.tag == "section" and any("지역으로 찾기" in h.text() for h in n.walk() if h.tag == "h2"))
-    rs = [n for n in (regs.walk() if regs else []) if n.tag == "p" and is_src(n)]      # 넓은 화면에서 글 묶음(.r-text)으로 감싸여 있다
+    rs = [n for n in (regs.walk() if regs else []) if n.tag == "p" and is_src(n)]      # 넓은 화면에서는 글 묶음(.r-text) 안에 있음
     check("8. ‘지역으로 찾기’의 출처 줄", bool(rs) and "/r" in gr_paths(rs[0]), rs[0].text()[:90] if rs else "없음")
     n_src = len(home.find(lambda n: is_src(n) and not any(is_src(k) for k in n.walk())))
     check(f"9. 첫 화면의 출처 줄 {expect}개 이상", n_src >= expect, f"{n_src}개")
 
-    # ── 화면 종류마다 3장씩: 그 화면의 자료가 나온 바로 그 페이지로 가는가
+    # ── 화면 종류마다 3장씩: 그 화면의 데이터가 나온 GenRank.com 페이지로 연결되는지
     def pages(kind, n=3):
         d = DIST / kind
         subs = sorted(p for p in d.iterdir() if p.is_dir() and (p / "index.html").exists())
@@ -216,7 +216,7 @@ def main():
         seen += 1
         check(f"10. /{path}/", bool(srcs) and any(len(p) > 1 for s in srcs for p in gr_paths(s)), f"출처 줄 {len(srcs)}개")
 
-    # ── 모든 화면: 링크 꼴과 측정 주 (첫 화면 + 위에서 연 화면들 + 종류마다 40장 더)
+    # ── 모든 화면: 링크 형식과 측정 주(첫 화면 + 위에서 연 화면 + 종류마다 40장 추가)
     files = [DIST / "index.html"] + [p / "index.html" for k in "eqcrs" for p in pages(k, 40)] + [DIST / p / "index.html" for p in ("r", "q", "c", "about", "spots", "go") if (DIST / p / "index.html").exists()]
     odd, norel, stale, links = [], 0, 0, 0
     for f in dict.fromkeys(files):

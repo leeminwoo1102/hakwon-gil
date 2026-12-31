@@ -31,7 +31,7 @@ import argparse, collections, datetime, json, math, os, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tests"))
-from go_check import CHROME, serve      # noqa: E402  같은 방식으로 dist/ 를 띄운다
+from go_check import CHROME, serve      # noqa: E402  같은 방식으로 dist/를 제공
 
 HITS = """() => [...document.querySelectorAll('#hits li a')].map(a => ({href: a.getAttribute('href'), text: a.innerText.replace(/\\s+/g, ' ')}))"""
 
@@ -51,15 +51,15 @@ def main():
     flat = lambda s: re.sub(r"[\s·\-()（）\[\]'’‘“”\".,:*#]", "", s).lower()
     dist_m = lambda s, t: math.hypot((s[4] - t[4]) * 111320 * math.cos(math.radians(s[3])), (s[3] - t[3]) * 110540)
 
-    # ---- 그 주의 데이터에서 넣을 글을 고른다
+    # ---- 이번 주 데이터에서 입력할 글을 고름
     top = max(S, key=lambda s: s[5])                                                  # 학원이 가장 많은 학교
     stem = re.sub(r"초등학교$", "", top[1])
     names = collections.Counter(flat(p[0]) for p in P)
     solo = max((p for p in P if names[flat(p[0])] == 1 and 5 <= len(flat(p[0])) <= 12), key=lambda p: (p[4], -len(p[0])))
     chain_k, chain_n = max(((k, n) for k, n in names.items() if len(k) >= 4), key=lambda t: t[1])
     chain = [p for p in P if flat(p[0]) == chain_k]
-    # 붙여넣을 글: 한 지역의 학원 3곳. 화면(app.js)이 글에서 찾을 수 있는 이름만 고른다 — 지점 단어를 뗀 이름이 5자 이상이고 과목 단어뿐이 아닌 것, 서로 포함하지 않는 것.
-    # 다른 지역에도 같은 이름이 있는 학원을 하나 넣는다(있으면): 지역으로 걸러 내는지 보려고.
+    # 붙여넣을 글: 한 지역의 학원 3곳. 화면(app.js)이 글에서 찾을 수 있는 이름만 사용(지점명을 뺀 이름이 5자 이상, 과목 단어만으로 된 이름 제외, 서로 포함하지 않는 이름).
+    # 다른 지역에도 같은 이름이 있는 학원을 하나 포함(있을 때): 지역으로 구분하는지 확인하기 위함.
     common = re.compile(r"^(미술|수학|영어|음악|피아노|태권도|어)?(학원|교습소|도장|체육관)?$")
     core = lambda n: flat(re.sub(r"\s+\S*(캠퍼스|브랜치|지점|분원|센터|점|관)$", "", re.sub(r"[（(].*$", "", n)))
     usable = lambda p: len(flat(p[0])) >= 5 and not common.match(core(p[0])) and "(" not in p[0] and "（" not in p[0]
@@ -84,7 +84,7 @@ def main():
         f"{i + 1}. **{p[0]}** - {note}" for i, (p, note) in enumerate(zip(picks, ("소규모 반으로 운영합니다.", "후기가 많은 곳입니다.", "상담은 전화로 예약하시면 됩니다.")))))
     elsewhere = [p for p in P if p[2] != reg and flat(p[0]) in {flat(x[0]) for x in picks}]
     with_data = [s for s in S if s[5]]
-    empty = min((s for s in S if not s[5]), key=lambda s: min(dist_m(s, t) for t in with_data[::7]))      # 자료 없는 학교 가운데 자료 있는 학교가 가까운 곳
+    empty = min((s for s in S if not s[5]), key=lambda s: min(dist_m(s, t) for t in with_data[::7]))      # 추천 학원이 없는 학교 중 추천 학원이 있는 학교가 가까운 곳
 
     base = serve(dist, a.base); rows = []; bad = 0
 
@@ -113,7 +113,7 @@ def main():
         st, h = ask(solo[0][: max(3, len(solo[0]) - 2)])
         hit = [x for x in h if "/e/" in x["href"] and solo[0] in x["text"]]
         check("학원 이름", bool(hit) and f"AI {solo[4]}개가 추천" in hit[0]["text"] and solo[2] in hit[0]["text"], f"‘{pg.input_value('#q')}’ → {hit[0]['text'] if hit else '없음'} · {st}")
-        if hit:      # 그 줄을 누르면 그 학원 화면이 열린다
+        if hit:      # 결과를 누르면 학원 페이지로 이동
             pg.click(f"#hits a[href='{hit[0]['href']}']"); pg.wait_for_load_state("load")
             h1 = pg.inner_text("h1"); check("학원을 눌렀을 때", solo[0] in h1 and "/e/" in pg.url, f"{h1}")
             pg.goto(f"{base}/", wait_until="load")
@@ -125,7 +125,7 @@ def main():
         leaked = [x["text"] for x in h if "/e/" in x["href"] and reg not in x["text"]]
         check("AI 답변 붙여넣기", "입력한 글에서" in st and len(found) == len(picks) >= 1 and not leaked,
               f"{len(answer)}자 분량의 답변({word}, {' · '.join(p[0] for p in picks)}) → {st} {len(picks)}곳 중 {len(found)}곳을 찾음 · 이름이 같은 다른 지역 {len(elsewhere)}곳은 걸러 냄(섞여 나온 줄 {len(leaked)}개)")
-        # ‘복사한 AI 답 붙여넣기’: 같은 답을 클립보드에 두고 버튼을 누른다 · 복사해 둔 글이 없으면 그렇게 알린다
+        # ‘복사한 AI 답변 붙여넣기’: 같은 답변을 클립보드에 넣고 버튼을 누름. 복사한 글이 없으면 안내 표시
         if pg.locator("#paste").count():
             pg.fill("#q", ""); pg.evaluate("t => navigator.clipboard.writeText(t)", answer); pg.click("#paste")
             pg.wait_for_function("document.querySelectorAll('#hits li').length > 0", timeout=15000); pg.wait_for_timeout(250)
@@ -136,7 +136,7 @@ def main():
                   f"클립보드의 {len(answer)}자 분량의 답변 → {st} · 빈 클립보드 → {no_clip}")
         else:
             check("‘복사한 AI 답변 붙여넣기’", False, "버튼이 없음")
-        # 첫 화면의 ‘AI에게 받은 답 예시 넣어 보기’: 글자를 치지 않고 한 번 눌러, 붙여넣은 글에서 학원을 찾는 것을 본다
+        # ‘예시 답변으로 체험하기’: 글을 입력하지 않고 한 번 눌러 답변에서 학원을 찾는 과정을 확인
         pg.fill("#q", ""); n_btn = pg.locator("#sample").count()
         if n_btn:
             sample = pg.get_attribute("#sample", "data-text"); pg.click("#sample")
@@ -144,10 +144,10 @@ def main():
             st, h = pg.inner_text("#findState"), pg.evaluate(HITS)
             names = [x["text"].split(" 학원 ·")[0] for x in h if "/e/" in x["href"]]
             check("‘예시 답변으로 체험하기’", "입력한 글에서" in st and len(names) >= 2 and all(n in sample for n in names) and pg.input_value("#q") == sample,
-                  f"누르면 입력 칸에 ‘{sample}’ → {st} ({' · '.join(names)})")
+                  f"누르면 검색창에 ‘{sample}’ 입력 → {st} ({' · '.join(names)})")
         else:
             check("‘예시 답변으로 체험하기’", False, "버튼이 없음")
-        # 붙여넣은 답의 학원을 아이 학교에서 걷는 길로 다시 줄 세운다: 예시의 학교가 골라져 있고, 사고 위험 구간이 짧은 순서이며, 다른 학교를 누르면 그 학교의 길로 바뀐다
+        # 붙여넣은 답변의 학원을 아이 학교 기준으로 정리: 예시의 학교가 선택되어 있고, 위험 구간이 짧은 순서이며, 다른 학교를 누르면 그 학교에서 가는 경로로 바뀜
         if n_btn:
             ORD = """() => ({on: (document.querySelector('#order button.on') || {}).dataset ? document.querySelector('#order button.on').dataset.sid : '',
                              chips: [...document.querySelectorAll('#order button[data-sid]')].map(b => b.dataset.sid),
@@ -164,15 +164,15 @@ def main():
                 ok = ok and o2["on"] == other and all(r["href"].endswith("#s-" + other) for r in o2["rows"])
                 changed = f" · 다른 학교를 누르면 그 학교 정문에서 {len(o2['rows'])}곳, 걸어갈 거리 밖 {o2['off']}곳"
             check("붙여넣은 답변을 위험 구간 순서로 정리", ok, f"학원 {len(o['rows'])}곳, 사고 위험 구간 {' → '.join(str(v) + 'm' for v in l3)} 순 · 첫 줄 ‘{first}’{changed}")
-            # 길 자료를 못 받으면 알리고 다시 시도
+            # 경로 데이터를 받지 못하면 안내하고 다시 시도
             pg.route("**/data/p/*.json", lambda r: r.abort()); pg.fill("#q", ""); pg.click("#sample")
             pg.wait_for_selector("#order .state.err", timeout=15000); msg = pg.inner_text("#order .state.err")
             pg.unroute("**/data/p/*.json"); pg.click("#orderRetry"); pg.wait_for_function("document.querySelectorAll('#order ol.ord li').length > 0", timeout=15000)
             check("경로를 받지 못했을 때", "불러오지 못했습니다" in msg and "다시 시도" in msg, f"{msg} → 다시 시도하면 {len(pg.evaluate(ORD)['rows'])}곳이 줄 서서 나옴")
         st, h = ask(f"{stem}초 미술학원")
         check("학교와 과목", any(x["href"].endswith(f"/s/{top[0]}/") for x in h), f"‘{stem}초 미술학원’ → {' / '.join(x['text'] for x in h[:2]) if h else '없음'}")
-        # ---- AI에게 한 질문 · 지역 · 과목 (GenRank.com 이 실제로 물은 질문에서 고른다)
-        qs = D["qs"]; q0 = max(qs, key=lambda q: q[2])                               # [slug, “지역 과목”, 위치를 찾은 학원 수, 지역 이름]
+        # ---- AI에게 한 질문, 지역, 과목(GenRank.com이 실제로 측정한 질문에서 선택)
+        qs = D["qs"]; q0 = max(qs, key=lambda q: q[2])                               # [slug, “지역 과목”, 위치가 확인된 학원 수, 지역 이름]
         st, h = ask(q0[1] + " 추천해 줘")
         check("AI에게 한 질문", bool(h) and h[0]["href"].endswith(f"/q/{q0[0]}/") and f"학원 {q0[2]}곳" in h[0]["text"], f"‘{q0[1]} 추천해 줘’ → {h[0]['text'] if h else '없음'} · {st}")
         g0 = max(D["regions"], key=lambda g: g[2]); gw = g0[1].split()[-1]
@@ -185,7 +185,7 @@ def main():
         check("없는 이름", not h and "일치하는 초등학교나 학원이 없습니다" in st, st)
         st, h = ask("오늘 저녁 반찬은 무엇으로 할지 아직 정하지 못했습니다")
         check("이름이 없는 긴 글", not h and "찾지 못했습니다" in st, st)
-        # ---- 학원이 없는 학교
+        # ---- 추천 학원이 없는 학교
         st, h = ask(re.sub(r"초등학교$", "초", empty[1]))
         dead = pg.locator(f"#hits a[data-empty='{empty[0]}']"); listed = dead.count()
         if listed:
@@ -206,7 +206,7 @@ def main():
         pg.goto(f"{base}/", wait_until="load"); pg.click("#near")
         pg.wait_for_function("document.querySelector('#findState').innerText.indexOf('위치를 확인하지') >= 0", timeout=15000)
         check("내 위치: 권한 없음", True, pg.inner_text("#findState"))
-        # ---- 목록을 못 읽을 때
+        # ---- 목록을 받지 못한 경우
         pg.route("**/data/schools.json", lambda r: r.abort()); pg.fill("#q", stem)
         pg.wait_for_selector("#retry", timeout=20000); st = pg.inner_text("#findState")
         pg.unroute("**/data/schools.json"); pg.click("#retry"); pg.wait_for_function("document.querySelectorAll('#hits li').length > 0", timeout=15000)
@@ -218,7 +218,7 @@ def main():
         pg.wait_for_function("document.querySelectorAll('#hits li').length > 0", timeout=15000); h = pg.evaluate(HITS)
         check("학원 목록만 받지 못했을 때", any(x["href"].endswith(f"/s/{top[0]}/") for x in h), f"학교 찾기는 그대로: {h[0]['text']}")
         ctx.close()
-        # ---- 없는 주소: 지난주에만 있던 학원의 주소로 들어온 사람 (GitHub Pages 는 없는 주소에 404.html 을 보여 준다. 여기서는 그 화면을 그 주소로 연 것처럼 본다)
+        # ---- 없는 주소: 지난주에만 추천된 학원의 주소로 들어온 경우(GitHub Pages는 없는 주소에 404.html을 표시. 여기에서는 그 주소에서 404.html이 열린 것처럼 확인)
         rslug = sorted(x.name for x in (dist / "r").iterdir() if x.is_dir())[0]
         ctx = b.new_context(viewport={"width": 390, "height": 844}); pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
         ctx.add_init_script("if (location.pathname.endsWith('/404.html')) history.replaceState(null, '', location.pathname.replace('404.html', 'e/' + encodeURIComponent('지난주에만-있던-학원-%s') + '/'))" % rslug)
@@ -227,7 +227,7 @@ def main():
         check("이번 주에 없는 학원 주소", "‘지난주에만 있던 학원’" in why and "이번 주" in why and (first.get_attribute("href") or "").endswith(f"/r/{rslug}/") and "추천 학원 보기" in first.inner_text(),
               f"/e/지난주에만-있던-학원-{rslug}/ → {why} [{first.inner_text()}]")
         ctx.close()
-        # ---- 없는 주소: 지난주에는 화면이 있던 학교(이번 주에는 걸어갈 거리에 이름 나온 학원이 없다)와 이번 주에 재지 않은 질문
+        # ---- 없는 주소: 지난주에는 페이지가 있던 학교(이번 주에는 걸어갈 수 있는 추천 학원이 없음)와 이번 주에 측정하지 않은 질문
         has = {s[0] for s in with_data}
         ctx = b.new_context(viewport={"width": 390, "height": 844}); pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
         ctx.add_init_script("if (location.pathname.endsWith('/404.html')) history.replaceState(null, '', location.pathname.replace('404.html', 's/%s/'))" % empty[0])
@@ -244,7 +244,7 @@ def main():
         why = pg.inner_text("#lost"); links = pg.evaluate("() => [...document.querySelectorAll('#lostAct a')].map(a => [a.getAttribute('href'), a.innerText])")
         check("이번 주에 없는 질문 주소", "이 질문을 측정하지 않았거나" in why and links[0][0].endswith("/q/") and links[1][0].endswith(f"/r/{rslug}/"), f"/q/services-education-art--{rslug}/ (없는 주소로 열어 봄) → {why} [{links[0][1]} / {links[1][1]}]")
         ctx.close()
-        # ---- 다시 온 사람: 지난 측정 주에 학교를 저장해 둔 사람이 이번 주에 첫 화면을 열 때
+        # ---- 다시 방문한 경우: 지난 측정 주에 학교를 저장한 사용자가 이번 주에 첫 화면을 열 때
         mine = json.load(open(dist / f"data/s/{top[0]}.json", encoding="utf-8"))["places"]       # [학원 번호, 이름, …]
         kept = [p[0] for p in mine[: len(mine) // 2]]; fresh = len(mine) - len(kept)
         saved = lambda sid, name, pids: "try { localStorage.setItem('hg.school', JSON.stringify(%s)) } catch (e) {}" % json.dumps({"id": sid, "name": name, "week": "2026-12-13", "pids": pids, "names": []}, ensure_ascii=False)

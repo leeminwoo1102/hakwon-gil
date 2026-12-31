@@ -99,5 +99,5 @@ if __name__ == "__main__":
     src = (pathlib.Path(__file__).parent / "assets/style.css").read_text(encoding="utf-8")
     page = sys.argv[1] if len(sys.argv) > 1 else "/"
     a, b = first_screen(src, page), plain(src)
-    print(f"원본 {len(src):,}자 · 주석 뺀 전체 {len(b):,}자 · {page} 의 첫 화면 {len(a):,}자", file=sys.stderr)
+    print(f"원본 {len(src):,}자 · 주석 제외 {len(b):,}자 · {page}의 첫 화면 {len(a):,}자", file=sys.stderr)
     sys.stdout.write(a)

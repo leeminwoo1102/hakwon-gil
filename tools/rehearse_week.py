@@ -104,7 +104,7 @@ def run(cmd, cwd, env, label, log):
 def main():
     raw = ROOT / "raw"
     if not (raw / "q").exists() or not (raw / "regions.json").exists():
-        print("rehearse_week: raw/ 에 저장해 둔 응답이 없어 건너뜁니다 (python pipeline/fetch_genrank.py 로 먼저 받습니다)"); return 0
+        print("rehearse_week: raw/에 저장된 응답이 없어 건너뜁니다 (python pipeline/fetch_genrank.py로 먼저 받으세요)"); return 0
     top = pathlib.Path(tempfile.mkdtemp(prefix="hakwon-rehearsal-"))
     seed = next((int(a) for a in sys.argv[1:] if a.isdigit()), 20261227)
     old, new, gone, n = shake(raw, top / "raw_next", seed)
@@ -123,7 +123,7 @@ def main():
         (repo / "work/status.json").write_text(json.dumps({"ok": True, "at": new + "T07:20:00Z", "asked": asked, "received": asked, "notFound": 0, "lastHttp": 200, "tried": None}))
         wl = json.loads((repo / "work/weeks.json").read_text())
         (repo / "work/weeks.json").write_text(json.dumps(wl + [{"week": new, "readAt": new + "T07:20:00Z", "asked": asked, "received": asked}], indent=1))
-        good, _ = run([sys.executable, "pipeline/history.py", str(ROOT / "work")], repo, env, "계산 `pipeline/history.py` (앞 주와 비교)", log)   # weekly.py가 계산한 뒤 하는 일: 지난주와 비교
+        good, _ = run([sys.executable, "pipeline/history.py", str(ROOT / "work")], repo, env, "계산 `pipeline/history.py` (지난주와 비교)", log)   # weekly.py가 계산한 뒤 하는 일: 지난주와 비교
         ok = ok and good
         good, out = run([sys.executable, "site/render.py"], repo, env, "화면 `site/render.py`", log)
         ok = ok and good
