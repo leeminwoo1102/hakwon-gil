@@ -2010,11 +2010,11 @@
       follow(0);
       frame = requestAnimationFrame(function go(t) {
         var dt = t0 ? Math.min(0.1, (t - t0) / 1000) : 0; t0 = t;
-        if (!talking()) g = Math.min(L.len, g + 1.2 * FAST * dt * L.len / L.m);
+        if (!talking() || last === 'done') g = Math.min(L.len, g + 1.2 * FAST * dt * L.len / L.m);      /* 도착을 알린 뒤에도 경로 끝까지 걸어감. 중간에 멈추면 스크롤 위치로 다시 계산할 때 도착하지 않은 것으로 바뀔 수 있음 */
         if (ask && g >= fork) { tell(reveal()); speak('2번 안전경로가 더 안전합니다.'); }
         var kind = ask ? (place(g, 'idle'), quiz(), 'ok') : step(g, false);
-        if (!calm || ++tick % 30 === 0 || kind === 'done') follow(g);
-        if (kind !== 'done') { frame = requestAnimationFrame(go); return; }
+        if (!calm || ++tick % 30 === 0 || g >= L.len) follow(g);
+        if (kind !== 'done' || g < L.len) { frame = requestAnimationFrame(go); return; }
         frame = 0; stop(true);
         tell((which === 'short' && SC.safe ? '<button type="button" class="btn" data-again>안전경로로 다시 보기</button> ' : '') + '도착했습니다.' +
           (el.dataset.then === 'find' ? ' 이제 <a href="#find">우리 아이 학교</a>에서 가는 길을 찾아보세요.' : ' 실제로 걸을 때는 학교 정문에서 아래의 ‘걸으면서 위험 구간 알림 받기’를 눌러 주세요.'));

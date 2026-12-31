@@ -20,7 +20,7 @@ import math
 
 W = 358.0           # 그림 폭(휴대폰 390px 화면에서 좌우 여백 16px을 뺀 값). 넓은 화면에서는 같은 비율로 확대
 GUT = 46.0          # 왼쪽 눈금 위치
-LANE = 88.0         # 보도 폭
+LANE = 88.0         # 보도 폭(style.css의 .rp-walk와 같은 값)
 GAP = 46.0          # 두 경로 사이의 간격
 CA = GUT + 8 + LANE / 2             # 최단경로의 중심
 CB = CA + LANE + GAP                # 안전경로의 중심
@@ -193,12 +193,12 @@ class _Lane:
         pts = [a] + self.bends(a, b) + [b]
         return "M" + "L".join(f"{self.x(m):.1f},{self.y(m):.1f}".replace(".0,", ",") for m in pts)
 
-    def part(self, a, b, width, cls):
-        """경로의 a~b m 구간을 정해진 폭의 선으로 그립니다."""
+    def part(self, a, b, cls):
+        """경로의 a~b m 구간을 정해진 폭의 선으로 그립니다. 폭(LANE)은 style.css의 .rp-walk, .rp-hot, .rp-j, .rp-cut에 있습니다."""
         a = max(0.0, a); b = min(self.total, b)
         if b <= a:
             return ""
-        return f'<path class="{cls}" d="{self.d(a, b)}" stroke-width="{width:.0f}"/>'
+        return f'<path class="{cls}" d="{self.d(a, b)}"/>'
 
     def samples(self):
         """스크롤할 때 아이를 세울 위치: [x, y, 정문에서 m]. 곧은 부분은 양 끝만 있으면 됩니다(app.js가 사이를 계산)."""
@@ -240,7 +240,7 @@ def paint(place, route, school_url="", place_url="", ai=0, uid="rp"):
         for at, ln, sig in xs:                              # 횡단보도가 지나는 찻길의 가장자리
             xa, ya, _ = L.at(at); xb, yb, _ = L.at(at + ln)
             body += [f'<path class="rp-kerb" d="M{xa - LANE / 2 - 16:.1f},{yy:.1f}h{LANE + 32:.0f}"/>' for yy in (ya, yb)]
-        body.append(L.part(lo, hi, LANE, "rp-walk"))
+        body.append(L.part(lo, hi, "rp-walk"))
         nth = 0
         for a, b, lv in rr:
             a, b = max(a, lo), min(b, hi)
@@ -248,7 +248,7 @@ def paint(place, route, school_url="", place_url="", ai=0, uid="rp"):
                 continue
             if lv == 3:
                 # pathLength 1, --i: 길을 고르면 위험 구간이 정문 쪽부터 차례로 나타남(style.css의 .told .rp-hot)
-                body.append(L.part(a, b, LANE, "rp-hot").replace('<path ', f'<path pathLength="1" style="--i:{nth}" ', 1)); nth += 1
+                body.append(L.part(a, b, "rp-hot").replace('<path ', f'<path pathLength="1" style="--i:{nth}" ', 1)); nth += 1
             elif lv == 2:
                 edge = (lo + TRANS, hi - TRANS) if key == "safe" else (lo, hi)      # 휘어지는 부분에는 가장자리 선을 그리지 않음
                 ea, eb = max(a, edge[0]), min(b, edge[1])
@@ -259,9 +259,9 @@ def paint(place, route, school_url="", place_url="", ai=0, uid="rp"):
         # 최단경로에는 25m와 100m마다 조금 진한 선을 추가(왼쪽 눈금과 같은 기준). 첫 선이 정문과 겹치지 않도록 한 칸 뒤에서 시작
         for cls, every, thick in (("", 5, 1), (" rp-j25", 25, 1), (" rp-j100", 100, 1.5)) if key == "short" else (("", 5, 1),):
             if hi - lo > every:
-                body.append(f'<path class="rp-j{cls}" d="{L.d(lo, hi)}" stroke-width="{LANE:.0f}" stroke-dasharray="{thick:g} {every * s - thick:.2f}" stroke-dashoffset="{-(every * s - thick / 2):.2f}"/>')
+                body.append(f'<path class="rp-j{cls}" d="{L.d(lo, hi)}" stroke-dasharray="{thick:g} {every * s - thick:.2f}" stroke-dashoffset="{-(every * s - thick / 2):.2f}"/>')
         for at, ln, sig in xs:                              # 횡단보도: 보도가 끊기고 흰 줄무늬
-            body.append(L.part(at, at + ln, LANE + 2, "rp-cut"))
+            body.append(L.part(at, at + ln, "rp-cut"))
             xa, ya, _ = L.at(at); xb, yb, _ = L.at(at + ln)
             n = max(2, int((yb - ya) / 6.5)); gap = (yb - ya) / n
             body += [f'<rect class="rp-zebra" x="{xa - LANE / 2 + 5:.1f}" y="{ya + gap * i + gap * 0.24:.1f}" width="{LANE - 10:.0f}" height="{gap * 0.52:.1f}"/>' for i in range(n)]

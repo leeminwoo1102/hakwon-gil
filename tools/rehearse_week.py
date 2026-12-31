@@ -172,7 +172,9 @@ def main():
             "- 첫 화면의 예시 문장은 그 주의 학원과 학교 이름으로 만듭니다. 이름이 긴 주에는 360px 화면에서 아래 내용이 밀려 배포 전 점검에서 실패했습니다. "
             "질문, 학원 이름, 학교 이름을 합쳐 38자 이내인 경로를 먼저 고르고(`site/render.py`), 좁은 화면에서는 네 줄을 넘지 않게 했습니다(`site/assets/style.css`).",
             "- 응답에 최근 4주 표나 업체 목록이 빠져 있어도 그 주의 답변만으로 처리하도록 했습니다(`pipeline/build_snapshot.py`).",
-            "- 걸어갈 수 있는 초등학교가 있는 학원이 하나도 없는 질문이 생기면 지도에 표시할 경로가 없어 화면 생성이 멈췄습니다. 이런 질문은 지도 없이 목록만 보여 주도록 했습니다(`site/templates/question.html`).", ""]
+            "- 걸어갈 수 있는 초등학교가 있는 학원이 하나도 없는 질문이 생기면 지도에 표시할 경로가 없어 화면 생성이 멈췄습니다. 이런 질문은 지도 없이 목록만 보여 주도록 했습니다(`site/templates/question.html`).",
+            "- 예시로 고른 경로에 신호등 없는 횡단보도가 없는 주에는 첫 화면에서 아이 눈높이 장면이 빠졌습니다. 신호등 없는 횡단보도가 있고 안전경로에서 줄어드는 경로부터 고르도록 했습니다(`site/render.py`).",
+            "- 예시가 다른 동네로 바뀌면 갈림길 표지판의 글자 크기와 걷기 점검이 기준에 맞지 않아 배포가 멈췄습니다. 글자를 13px로 키우고, 점검은 어떤 경로에서도 할 수 있도록 고쳤습니다(`site/assets/style.css`, `tests/go_check.py`).", ""]
     (ROOT / "docs/rehearsal-report.md").write_text("\n".join(out), encoding="utf-8")
     if os.environ.get("KEEP_REHEARSAL"):                # 만든 화면을 직접 확인하기 위해 남겨 둘 때
         print(f"rehearse_week: kept {repo}")

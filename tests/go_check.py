@@ -137,6 +137,16 @@ def main():
         page.wait_for_timeout(700)
         return page.evaluate(BOARD)
 
+    def beside(s, d=80):
+        """경로에서 d(m) 벗어난 자리. 경로가 굽은 곳에서는 옆으로 80m 간 자리가 학원 바로 앞일 수 있어, 학원과 경로에서 모두 떨어진 자리를 고름"""
+        gap = lambda u, v: math.hypot((u[0] - v[0]) * 110540, (u[1] - v[1]) * 111320 * math.cos(math.radians(u[0])))
+        line = [W["at"](W["total"] * 0.999 * i / 80) for i in range(81)]
+        for t in (s, W["total"] * 0.5, W["total"] * 0.35, W["total"] * 0.2):
+            for e in (d, -d):
+                if gap(W["at"](t, e), line[-1]) > 90 and min(gap(W["at"](t, e), q) for q in line) > 60:
+                    return t, e
+        return s, d
+
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"])
         errs = []
@@ -161,7 +171,7 @@ def main():
         g = stand(pg, ctx, mid)
         inside = 100 * s0 / W["total"] - 1 <= g["me"] <= 100 * e0 / W["total"] + 1
         check("위험 구간에 들어섰을 때", g["kind"] == "hot" and inside, f"{g['now']} · {g['sub']} · 내 자리 {g['me']}%")
-        g = stand(pg, ctx, mid, side=80)
+        g = stand(pg, ctx, *beside(mid))
         check("경로에서 80m 벗어났을 때", g["kind"] == "off" and "벗어났습니다" in g["now"], g["now"])
         g = stand(pg, ctx, mid, side=3000)
         check("경로에서 3km 떨어져 있을 때", g["kind"] == "off" and "근처가 아닙니다" in g["now"] and "미리 보기" in g["sub"], f"{g['now']} · {g['sub']}")
@@ -215,7 +225,7 @@ def main():
         # ---- 3-2. 첫 화면의 경로 그림(app.js 7): 그림에 필요한 값이 HTML 안에 있어 따로 받지 않음. 화면을 내리면 아이가 걸어가고, ‘자동 재생’을 누르면 끝까지 이동
         SCENE = """(sel) => { const s = document.querySelector(sel), k = s.querySelector('.kid'), b = s.querySelector('.board'), st = s.nextElementSibling;
           return {kind: b.className.replace('board ', ''), now: b.querySelector('b').innerText, sub: b.querySelector('span').innerText, state: st ? st.innerText : '',
-                  top: parseFloat(k.style.top), left: parseFloat(k.style.left), tag: k.querySelector('b').innerText}; }"""
+                  top: parseFloat(k.style.top), left: parseFloat(k.style.left), tag: k.querySelector('b').innerText, mark: k.querySelector('b').textContent}; }"""      # tag: 화면에 보이는 글자, mark: 표지판과 겹쳐 숨긴 동안에도 남아 있는 글자
         TO = """([sel, m]) => { const s = document.querySelector(sel + ' .sheet'), r = s.getBoundingClientRect(), R = JSON.parse(document.querySelector(sel).dataset.road), k = r.width / R.w;
           window.scrollTo(0, r.top + scrollY + (R.y0 + (R.y1 - R.y0) * m / R.short.len) * k - innerHeight * 0.46); }"""      # 최단경로의 m 지점을 화면 높이의 46% 위치에 맞춤
         ctx = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True); ctx.add_init_script(SPEECH)
@@ -255,8 +265,8 @@ def main():
         hot = pg.evaluate(SCENE, "#scene"); buzz = pg.evaluate("window.__buzz.length")
         check("첫 화면: 화면을 내리면 아이가 걸어감", len(hots) == len(W["runs"]) and first["hot"] >= len(hots) and W["school"] in first["desc"] and W["name"] in first["desc"]
               and "아이가 걸어갑니다" in before["now"] and before["tag"] == "" and bool(first["verdict"])
-              and (not hots or (hot["kind"] == "hot" and hot["tag"] == "위험 구간" and hot["top"] > before["top"] + 5 and buzz >= 1)) and not got,
-              f"데이터 요청 {len(got)}건(그림과 값이 HTML 안에 있음) · 큰 글자 ‘{first['verdict']}’ · 그림의 위험 구간 {first['hot']}곳 · 처음 ‘{before['now']}’ → 첫 위험 구간에 도착하면 ‘{hot['now']}’, 아이 옆 표시 ‘{hot['tag']}’, 진동 {buzz}회")
+              and (not hots or (hot["kind"] == "hot" and hot["mark"] == "위험 구간" and hot["top"] > before["top"] + 5 and buzz >= 1)) and not got,
+              f"데이터 요청 {len(got)}건(그림과 값이 HTML 안에 있음) · 큰 글자 ‘{first['verdict']}’ · 그림의 위험 구간 {first['hot']}곳 · 처음 ‘{before['now']}’ → 첫 위험 구간에 도착하면 ‘{hot['now']}’, 아이 옆 표시 ‘{hot['mark']}’{'' if hot['tag'] else '(갈림길 표지판과 겹쳐 숨김)'}, 진동 {buzz}회")
         if asks: check("첫 화면: 390×844에서 스크롤하지 않아도 질문이 모두 보임", 0 < first["qBottom"] < first["boardTop"], f"질문의 아래쪽 끝 y {first['qBottom']}px · 안내판의 위쪽 끝 y {first['boardTop']}px")
         if road.get("safe"):      # 갈림길의 이름표를 누르면 아이가 그 경로로 이동
             pg.click("#scene .plate[data-r=safe]"); pg.wait_for_timeout(300); k2 = pg.evaluate(SCENE, "#scene")
@@ -271,11 +281,12 @@ def main():
             g = pg.evaluate(SCENE, "#scene")
             if not seen or seen[-1] != g["kind"]:
                 seen.append(g["kind"])
-            if g["kind"] == "done":
-                break
+            if g["kind"] == "done":      # 도착을 알린 뒤 경로 끝까지 조금 더 걸어가고 멈춤
+                pg.wait_for_function("document.querySelector('#scene [data-walk]').textContent !== '정지'", timeout=20000); break
             pg.wait_for_timeout(120)
-        said = pg.evaluate("window.__said"); state = pg.evaluate(SCENE, "#scene")["state"]; y1 = pg.evaluate("scrollY")
-        check("첫 화면의 ‘자동 재생’", not got and seen[-1] == "done" and seen.count("hot") == len(hots) and (not hots or "near" in seen)
+        pg.wait_for_timeout(400); stay = pg.evaluate(SCENE, "#scene")      # 멈춘 뒤에도 ‘도착했습니다’가 그대로 있어야 함
+        said = pg.evaluate("window.__said"); state = stay["state"]; y1 = pg.evaluate("scrollY")
+        check("첫 화면의 ‘자동 재생’", not got and seen[-1] == "done" and stay["kind"] == "done" and seen.count("hot") == len(hots) and (not hots or "near" in seen)
               and (not hots or any("미터 앞부터 사고 위험 구간입니다" in t for t in said)) and any("도착했습니다" in t for t in said) and "도착했습니다" in state and y1 > y0 + 300
               and (not road.get("safe") or "안전경로로 다시 보기" in state),
               f"데이터 요청 {len(got)}건 · {' → '.join(seen)} · 화면이 함께 내려감 {y0}px → {y1}px · 읽은 문장 {len(said)}개, 첫 알림 ‘{next((t for t in said if '앞부터' in t), '')}’ · {state}")
@@ -432,13 +443,13 @@ def main():
         ctx, pg, _ = reh_open({"width": 1440, "height": 900}, False, False); w0 = pg.evaluate(REH)
         for _ in range(5): pg.keyboard.press("Space"); go_(pg, 300)
         go_(pg, 2000); w1 = pg.evaluate(REH)
-        for _ in range(60):
+        for _ in range(60 + int(road["short"]["x"][0][0] / 5) if road["short"]["x"] else 0):      # 스페이스바 한 번에 5m. 첫 횡단보도까지
             if pg.evaluate(REH)["look"]: break
             pg.keyboard.press("Space"); go_(pg, 300)
         w2 = pg.evaluate(REH); key = lambda k, ms: (pg.keyboard.press(k), go_(pg, ms), pg.evaluate(REH))[2]
         k1, k2, k3 = key("ArrowLeft", 1500), key("ArrowDown", 2500), key("Space", 3500); w4 = key("ArrowRight", 1500); second = None
         if len(road["short"]["x"]) > 1:      # 두 번째 횡단보도: 처음부터 아이 눈높이이고, 이번에는 차가 오른쪽에서 옴
-            for _ in range(60):
+            for _ in range(60 + int((road["short"]["x"][1][0] - road["short"]["x"][0][0]) / 5)):
                 pg.keyboard.press("Space"); go_(pg, 300)
                 if pg.evaluate(REH)["look"]: break
             second = [pg.evaluate(REH), key("ArrowLeft", 900), key("ArrowRight", 900)]; go_(pg, 3200); second.append(pg.evaluate(REH))

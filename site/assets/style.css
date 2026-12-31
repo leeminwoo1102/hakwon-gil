@@ -147,7 +147,7 @@ footer a{color:#fff}
 /* the picture (site/roadpaint.py): pavement, red paving, orange edge lines, crossings, footprints, the gate and the academy */
 .rp{display:block;width:100%;height:auto;overflow:visible}
 .rp path{fill:none}
-.rp-walk{stroke:var(--pave)}.rp-hot{stroke:var(--hot)}.rp-cut{stroke:var(--road)}
+.rp-walk,.rp-hot,.rp-j{stroke-width:88}.rp-walk{stroke:var(--pave)}.rp-hot{stroke:var(--hot)}.rp-cut{stroke:var(--road);stroke-width:90}
 .rp-edge{stroke:var(--warm);stroke-width:5}
 .rp-kerb{stroke:var(--paint);stroke-width:1.5;opacity:.75}
 .rp-j{stroke:#000;stroke-opacity:.07}.rp-j25{stroke-opacity:.2}.rp-j100{stroke-opacity:.42}   /* paving joints: the lane drawn again as a dashed line across its width (roadpaint.py) */
@@ -191,7 +191,7 @@ footer a{color:#fff}
 .asking :target .info::before{content:"1번과 2번 중 하나를 고르면 두 경로의 비교 결과와 위험 구간 로드뷰가 여기에 표시됩니다.";visibility:visible;display:block;margin:0 0 var(--s3);padding:var(--s3) 0;border-top:2px solid var(--ink);border-bottom:1px solid var(--rule);font-weight:700}
 /* the two ways, named where they part: press one and the child walks that way */
 .plates{position:absolute;left:0;right:0;height:0}
-.plate{position:absolute;left:27.37%;transform:translate(-50%,-50%);display:grid;justify-items:center;min-width:23.5%;min-height:var(--tap);padding:4px 6px;border:2px solid #000;border-radius:0;background:#fff;color:#000;font:inherit;font-size:12.5px;font-weight:700;line-height:1.25;white-space:nowrap;cursor:pointer}
+.plate{position:absolute;left:27.37%;transform:translate(-50%,-50%);display:grid;justify-items:center;min-width:23.5%;min-height:var(--tap);padding:4px 6px;border:2px solid #000;border-radius:0;background:#fff;color:#000;font:inherit;font-size:13px;font-weight:700;line-height:1.25;white-space:nowrap;cursor:pointer}
 .plate+.plate{left:64.8%}
 .plate b{font-size:14.5px;font-weight:900}
 .plate.on{background:#000;color:#fff;border-color:var(--paint)}

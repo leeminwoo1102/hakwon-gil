@@ -189,7 +189,7 @@ def main():
             school = pg.locator(".quick a").first.get_attribute("href")
             place = pg.locator("#example .walk").first.get_attribute("data-url")
             region = pg.locator("#regions .blocks a").first.get_attribute("href")
-            pages = [("첫 화면", "/"), ("학교", school[len(a.base):]), ("학원(길)", place[len(a.base):].split("#")[0]), ("지역", region[len(a.base):])]
+            pages = [("첫 화면", "/"), ("학교", school[len(a.base):]), ("학원(길)", place[len(a.base):]), ("지역", region[len(a.base):])]
             place_path = pages[2][1]
             pg.goto(url + pages[3][1], wait_until="load")
             pages.append(("질문", pg.locator("table.tbl tbody th a").first.get_attribute("href")[len(a.base):]))

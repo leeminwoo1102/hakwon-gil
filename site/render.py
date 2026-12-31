@@ -557,7 +557,7 @@ def main():
               open(DIST / "data/places.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 
     # ---- home, about
-    # 이번 주 예시 경로: 첫 화면의 그림과 지도, ‘집에서 미리 걸어 보기’, 주소 없이 연 아이와 함께 걷기(/go/), 3D 화면 이미지에 모두 사용.
+    # 이번 주 예시 경로: 첫 화면의 그림과 지도, 아이 눈높이 장면, ‘집에서 미리 걸어 보기’, 주소 없이 연 아이와 함께 걷기(/go/), 3D 화면 이미지에 모두 사용.
     # 매주 데이터에서 다시 고름. 걸으면서 알림이 여러 번 바뀌고, 조금만 더 걸으면 위험 구간이 줄어드는 것이 잘 보이는 경로:
     #   AI 2개 이상이 추천한 태권도장, 미술학원, 음악학원 중 상호명이 정확히 일치하고 성인 대상이 아닌 곳,
     #   거리 350~700m(보행로가 끊겨 크게 우회하는 경로 제외), 위험 상위 3% 구간이 두 곳 이상이고 전체의 15~45%,
@@ -577,11 +577,16 @@ def main():
                 return cum
             cum += math.hypot((b[0] - a[0]) * kx, (b[1] - a[1]) * 110540.0)
         return None
-    cands = [(r["short"]["l3"] - r["safe"]["l3"] - (r["safe"]["len"] - r["short"]["len"]), len(p["models"]), p["name"], p, r) for p in places
-             if not p["adult"] and len(p["models"]) >= 2 and p["match"] == "exact" and set(p["leaves"]) <= young
-             for r in p["routes"] if "safe" in r and not r.get("round") and 350 <= r["short"]["len"] <= 700
-             and 0.15 <= r["short"]["l3"] / r["short"]["len"] <= 0.45 and hot_runs(r["shortLine"]) >= 2 and (first_hot(p, r["shortLine"]) or 0) >= 60
-             and r["safe"]["l3"] < r["short"]["l3"] and 0 <= r["safe"]["len"] - r["short"]["len"] <= 90 and r["safe"]["unsig"] <= r["short"]["unsig"]]
+
+    def options(kinds, ai, dist, share, runs, lead):
+        """조건에 맞는 경로의 목록. kinds: 과목(None이면 모든 과목), ai: 추천한 AI의 수, dist: 거리(m), share: 위험 구간의 비율, runs: 위험 구간의 수, lead: 정문에서 첫 위험 구간까지(m)"""
+        return [(r["short"]["l3"] - r["safe"]["l3"] - (r["safe"]["len"] - r["short"]["len"]), len(p["models"]), p["name"], p, r) for p in places
+                if not p["adult"] and len(p["models"]) >= ai and p["match"] == "exact" and (kinds is None or set(p["leaves"]) <= kinds)
+                for r in p["routes"] if "safe" in r and not r.get("round") and dist[0] <= r["short"]["len"] <= dist[1]
+                and share[0] <= r["short"]["l3"] / r["short"]["len"] <= share[1] and hot_runs(r["shortLine"]) >= runs and (first_hot(p, r["shortLine"]) or 0) >= lead
+                and r["safe"]["l3"] < r["short"]["l3"] and 0 <= r["safe"]["len"] - r["short"]["len"] <= 90 and r["safe"]["unsig"] <= r["short"]["unsig"]]
+    cands = options(young, 2, (350, 700), (0.15, 0.45), 2, 60)
+    wide = options(None, 1, (300, 800), (0.10, 0.60), 1, 40)      # 위의 조건을 조금 넓혀 모든 과목에서 찾은 경로
     if not cands:      # 조건에 맞는 경로가 없는 주: 위험 구간이 가장 많이 줄어드는 가까운 경로
         cands = [(r["short"]["l3"] - r["safe"]["l3"], len(p["models"]), p["name"], p, r) for p in places
                  if not p["adult"] and len(p["models"]) >= 2 and p["match"] == "exact" and set(p["leaves"]) <= young
@@ -589,27 +594,46 @@ def main():
                  and r["safe"]["unsig"] <= r["short"]["unsig"] and r["short"]["len"] <= 1.6 * r.get("crow", 0)]
     if not cands:
         cands = [(0, len(p["models"]), p["name"], p, p["routes"][0]) for p in places if p["routes"]]
-    # 첫 화면의 예시 문장(.trip .cap)이 360px 화면에서 네 줄을 넘으면 경로 그림이 아래로 밀리므로,
-    # 질문, 학원 이름, 학교 이름을 합쳐 38자 이내인 경로를 먼저 고름(없으면 그대로 고르고, 줄 수는 style.css에서 네 줄로 제한)
-    brief = [c for c in cands if c[4] and len(c[3]["qs"][0]["text"]) + len(c[3]["name"]) + len(sch_meta[c[4]["school"]]["name"]) <= 38]
+
     # 같은 질문의 학원 중 그 학교에서 걸어갈 수 있는 곳이 3곳 이상인 경로를 먼저 고름: ‘예시 답변으로 체험하기’에서 비교할 학원이 필요함
     def peers(c):
         p, r = c[3], c[4]
         return min(3, sum(1 for o in q_places.get(p["qs"][0]["slug"], []) if not o["adult"] and any(x["school"] == r["school"] and not x.get("round") for x in o["routes"]))) if r else 0
-    ranked = sorted(brief or cands, key=lambda t: (peers(t),) + t[:3], reverse=True)
-    # 첫 화면의 경로 그림(site/roadpaint.py)에는 갈림길 위쪽 빈 곳에 ‘10m만 더 걸으면’ 같은 글을 표시함. 순서가 앞선 경로 12개 중 그 자리가 있고
-    # 안전경로에 위험 구간이 남지 않는 경로를 먼저 고름(없으면 첫 번째 경로)
+
+    def ranked(lst):
+        # 첫 화면의 예시 문장(.trip .cap)이 360px 화면에서 네 줄을 넘으면 경로 그림이 아래로 밀리므로,
+        # 질문, 학원 이름, 학교 이름을 합쳐 38자 이내인 경로를 먼저 고름(없으면 그대로 고르고, 줄 수는 style.css에서 네 줄로 제한)
+        brief = [c for c in lst if c[4] and len(c[3]["qs"][0]["text"]) + len(c[3]["name"]) + len(sch_meta[c[4]["school"]]["name"]) <= 38]
+        return sorted(brief or lst, key=lambda t: (peers(t),) + t[:3], reverse=True)
+
+    # 첫 화면의 경로 그림(site/roadpaint.py)에는 갈림길 위쪽 빈 곳에 ‘10m만 더 걸으면’ 같은 글을 표시하므로 그 자리가 있는 경로를 고름(roomy).
+    # neat는 여기에 두 가지를 더 확인: 신호등 없는 첫 횡단보도가 정문에서 40m 넘게 떨어져 있음(걷다가 멈추는 연습이 됨),
+    # 그림이 크지 않음(경로가 길수록 커짐. 첫 화면 HTML의 앞 20,000바이트 안에 #facts의 첫 제목까지 들어가야 함. tests/mobile_check.py에서 확인)
     def roomy(c):
         return bool(c[4]) and "safe" in c[4] and roadpaint.paint(c[3], c[4])["room"]
-    top12 = ranked[:12]
-    _, _, _, ex, exr = next((c for c in top12 if roomy(c) and c[4]["safe"]["l3"] == 0), next((c for c in top12 if roomy(c)), ranked[0]))
-    # 시연 영상에 나온 경로(inputs/featured.json)가 이번 주에도 조건에 맞으면 그대로 사용: 영상을 보고 온 사용자가 같은 경로를 볼 수 있음.
+
+    def neat(c, most):
+        if not roomy(c):
+            return False
+        g = roadpaint.paint(c[3], c[4]); x = g["meta"]["short"]["x"]
+        return len(g["svg"].encode()) + len(json.dumps(g["meta"], ensure_ascii=False).encode()) <= most and not (x and x[0][0] < 40)
+    # 아이 눈높이 장면(#eye)에는 신호등 없는 횡단보도가 필요함. 안전경로로 가면 그런 횡단보도가 줄어들고(fewer) 위험 구간이 남지 않는(clear) 경로부터 차례로 확인
+    fewer = lambda c: bool(c[4]) and "safe" in c[4] and c[4]["short"]["unsig"] > c[4]["safe"]["unsig"]
+    clear = lambda c: bool(c[4]) and "safe" in c[4] and c[4]["safe"]["l3"] == 0
+    pick, both = None, cands + wide
+    crossing = ([c for c in cands if fewer(c) and clear(c)], [c for c in wide if fewer(c) and clear(c)], [c for c in both if fewer(c)])
+    for most, groups in ((5100, crossing), (5310, crossing), (5310, ([c for c in cands if clear(c)], cands))):      # most: 그림의 크기(바이트). 작은 그림부터 찾음
+        for group in groups:
+            pick = pick or next((c for c in ranked(group) if neat(c, most)), None)
+    _, _, _, ex, exr = pick or next((c for c in ranked(cands) if roomy(c)), ranked(cands)[0])
+    # 시연 영상에 나온 경로(inputs/featured.json)에서 이번 주에도 위험 구간과 횡단보도가 줄어들면 그대로 사용: 영상을 보고 온 사용자가 같은 경로를 볼 수 있음.
     # 그 학원이 이번 주에 추천되지 않았거나 안전경로가 없어지면 위에서 고른 경로를 사용
     fp = ROOT / "inputs/featured.json"
     if fp.exists():
         want = json.load(open(fp, encoding="utf-8"))
-        same = next((c for c in cands if c[4] and c[3]["slug"] == want["place"] and c[4]["school"] == want["school"] and roomy(c)), None)
-        if same:
+        same = next(((0, len(p["models"]), p["name"], p, r) for p in places if p["slug"] == want["place"] for r in p["routes"]
+                     if r["school"] == want["school"] and "safe" in r and r["safe"]["l3"] < r["short"]["l3"]), None)
+        if same and fewer(same) and roomy(same):
             _, _, _, ex, exr = same
     best_by_sido = {}
     for sid, lst in schools.items():
