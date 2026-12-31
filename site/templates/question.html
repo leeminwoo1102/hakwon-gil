@@ -1,5 +1,12 @@
 {% extends "base.html" %}{% import "_m.html" as m %}
 {% block main %}
+{# 넓은 화면의 무대(app.js 5 라): 읽고 있는 줄의 학원으로 가는 길 #}
+{% set first = ps|selectattr('routes')|first %}
+{% if first %}<div class="pst" id="pst" data-p="{{ first.pid }}" data-name="{{ first.name }}" data-ai="이번 주 AI {{ first.models|length }}곳이 추천" data-list="1">
+  <div id="pstmap" role="img" aria-label="가까운 초등학교 정문에서 읽고 있는 줄의 학원까지 걷는 길을 그린 지도"></div>
+  <p class="lgd" hidden><span><i class="k way w"></i>가장 짧은 길</span> <span class="two"><i class="k way"></i>돌아가는 길</span> <span><i class="k l3"></i>사고 위험 상위 3%</span> <span><i class="k l2"></i>7%</span></p>
+  <p class="src">지도 © <span class="nb">OpenStreetMap contributors</span> · OpenFreeMap</p>
+</div>{% endif %}
 {{ m.crumbsNav(crumbs) }}
 <h1>“{{ q.text }}”</h1>
 <p class="lede">AI {{ q.answers }}곳이 이번 주 이 질문에 부른 {{ q.leafKo }} 이름은 {{ named }}개. 그중 위치를 찾은 {{ f.located }}곳의 문 앞과 가는 길입니다.</p>
@@ -12,7 +19,7 @@
 {% if not ps %}<p class="state">이 질문에서는 상호명으로 위치를 가릴 수 있는 학원이 없었습니다. 아래 이름은 GenRank.com에서 확인할 수 있습니다.</p>{% endif %}
 <ol class="rows">
 {% for p in ps %}
-  <li><a class="nm" href="{{ p.url }}">{{ p.name }}</a>
+  <li{% if p.routes %} data-p="{{ p.pid }}" data-ai="이번 주 AI {{ p.models|length }}곳이 추천"{% endif %}><a class="nm" href="{{ p.url }}">{{ p.name }}</a>
     <span class="meta">AI {{ nModels }}곳 중 {{ p.models|length }}곳 · {{ m.brand(p.venues[0].slug) }} <small>{{ week }} 주 측정</small> · {{ p.addr }}</span>
     <span class="st">문 앞 <b class="lv lv{{ p.door }}">{{ LEVEL[p.door] }}</b>{% if p.routes %} · {{ p.routes[0].schoolName }}에서 {{ p.routes[0].short.min }}분, 위험 상위 3% 구간 {{ p.routes[0].short.l3 }}m{% else %} · 걸어갈 거리의 초등학교 없음{% endif %}</span></li>
 {% endfor %}

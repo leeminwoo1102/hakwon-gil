@@ -47,6 +47,14 @@
 {% macro ai(ms) -%}
 {% for m in ms %}{{ models[m] }}{% if not loop.last %}, {% endif %}{% endfor %}
 {%- endmacro %}
+{# 목록 화면의 무대(app.js 5 마): 넓은 화면(1100px 이상)에서 왼쪽에 붙어 있는 지도. 읽고 있는 줄이 가리키는 동네로 간다. 좁은 화면에서는 감춘다 #}
+{% macro stage(attrs, label) -%}
+<div class="pst" id="dst" {{ attrs|safe }}>
+  <div id="dstmap" role="img" aria-label="{{ label }}"></div>
+  <p class="lgd" hidden><span><i class="k way"></i>학교 정문에서 AI 추천 학원까지 걷는 길</span> <span><i class="k l3"></i>사고 위험 상위 3% 구간</span></p>
+  <p class="src">지도 © <span class="nb">OpenStreetMap contributors</span> · OpenFreeMap</p>
+</div>
+{%- endmacro %}
 {% macro crumbsNav(crumbs) -%}
 {% if crumbs|length > 1 %}<nav class="crumbs" aria-label="위치">{% for n, u in crumbs %}{% if not loop.last %}<a href="{{ base }}{{ u }}">{{ n }}</a> › {% else %}<span>{{ n }}</span>{% endif %}{% endfor %}</nav>{% endif %}
 {%- endmacro %}

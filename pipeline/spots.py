@@ -106,7 +106,8 @@ def main():
         (sgg, dong), _ = cell_dong[c].most_common(1)[0]
         top.append({"gx": c[0], "gy": c[1], "lat": lat, "lon": lon, "walks": len(w), "places": len({k for _, k in w}),
                     "where": " ".join(t for t in (sgg, dong) if t),
-                    "schools": [[s, meta[s]["name"], n] for s, n in sorted(sch.items(), key=lambda t: (-t[1], t[0]))[:4] if s in meta]})   # 수가 같으면 학교 번호 순: 돌릴 때마다 같은 결과
+                    "schools": [[s, meta[s]["name"], n] for s, n in sorted(sch.items(), key=lambda t: (-t[1], t[0]))[:4] if s in meta],   # 수가 같으면 학교 번호 순: 돌릴 때마다 같은 결과
+                    "through": sorted([s, k] for s, k in w)})      # 이 칸을 지나는 길(학교, 학원): 화면의 모형에 그 길들을 세운다
         if len(top) >= TOP:
             break
 

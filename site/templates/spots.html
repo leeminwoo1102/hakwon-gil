@@ -1,5 +1,6 @@
 {% extends "base.html" %}{% import "_m.html" as m %}
 {% block main %}
+{{ m.stage('data-kind="spots"', '읽고 있는 자리와 그 칸을 지나는 길을 그린 지도') }}
 {{ m.crumbsNav(crumbs) }}
 <h1>먼저 고칠 자리: 길이 가장 많이 겹치는 위험 구간 {{ top|length }}곳</h1>
 <p class="lede">학교 정문에서 AI가 이름을 부른 학원까지 가는 가장 짧은 길 <b>{{ '{:,}'.format(sp.walks) }}개</b>가, 보행사고 위험 상위 3% 칸(50m) 가운데 어디에서 겹치는지 셌습니다. 여러 학교, 여러 학원 가는 길이 한 칸에 모이는 자리이고, 안전시설을 놓는다면 가장 많은 길에 닿는 곳입니다.</p>
@@ -8,7 +9,7 @@
 <p class="fine">길이 가장 많이 겹치는 칸부터 · {{ weekLabel }} 측정 · 서로 150m 넘게 떨어진 칸만</p>
 <ol class="rows spotlist">
 {% for t in top %}
-  <li>
+  <li data-n="{{ loop.index0 }}">
     <b class="nm">{{ loop.index }}. {{ t.where }} · 길 {{ t.walks }}개</b>
     <span class="st">학원 {{ t.places }}곳으로 가는 가장 짧은 길이 이 칸(50m)을 지납니다. {% for s in t.schools %}<a href="{{ base }}/s/{{ s[0] }}/#spots">{{ s[1] }}</a> {{ s[2] }}개{{ " · " if not loop.last }}{% endfor %}</span>
     <span class="act trio"><a class="btn" href="https://map.kakao.com/link/map/{{ uq('먼저 고칠 자리 ' ~ loop.index) }},{{ t.lat }},{{ t.lon }}" rel="noopener">카카오맵에서 보기</a> <button type="button" class="btn" data-copy-text="{{ t.ask }}">건의 문구 복사</button>{% if t.schools %} <a class="btn" href="{{ base }}/3d/?s={{ t.schools[0][0] }}">GROV-3D에서 보기</a>{% endif %}</span>

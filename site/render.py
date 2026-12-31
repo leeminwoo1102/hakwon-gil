@@ -10,6 +10,7 @@ import numpy as np
 import page_meta as M
 import typecut
 import critical
+import walksheet
 from sketch import sketch, mini, fan, advice, hots
 import roadpaint
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
@@ -313,6 +314,8 @@ def main():
         return {"lines": out}
 
     W = F["walks"]; A = F["groups"]["all"]
+    # 첫 화면의 ‘길 N개를 걸어 보았습니다’ 그림이 읽는 자료: 이번 주에 걸어 본 길 전부(site/walksheet.py). 길의 수가 계산 결과와 다르면 여기서 멈춘다
+    (DIST / "data/walks.json").write_text(json.dumps(walksheet.build(places, W["n"], W["through3"], F["week"]), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     head = {"walks": W["n"], "through": pct(W["through3"], W["n"]), "unsig": pct(W["unsig"], W["n"]),
             "hasSafer": W["hasSafer"], "extra": W["saferExtraMedian"], "cut": W["saferCutsL3Median"],
             # 위험 구간을 지나는 길 가운데, 돌아가면 그 구간이 줄어드는 길(pipeline/routes.py 의 gain 1): 몇 개, 더 걷는 거리와 줄어드는 구간의 중앙값, 아예 없어지는 길
@@ -416,6 +419,26 @@ def main():
              askedOf=[m for m in models if any(m in p["models"] for p, _ in lst)])      # 이 학교 근처 학원을 이번 주 부른 AI
     json.dump({"week": week, "schools": index}, open(DIST / "data/schools.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     env.globals.update(nSchoolsAll=len(index))      # 찾을 수 있는 학교 수 (계산 방법 화면)
+
+    # ---- 지역 화면과 ‘먼저 고칠 자리’ 화면의 무대(app.js 5 마)가 읽는 자료
+    (DIST / "data/r").mkdir(parents=True, exist_ok=True)
+    short_name = lambda s: s.replace("등학교", "")
+    by_region = collections.defaultdict(lambda: {"schools": {}, "walks": []})
+    line_of = {}
+    for sid, lst in schools.items():
+        for p, r in lst:
+            line_of[(sid, p["key"])] = r["shortLine"]
+            for reg in dict.fromkeys(v["region"] for v in p["venues"]):
+                R_ = by_region[reg]; g = r["shortLine"][0]
+                s_ = R_["schools"].setdefault(sid, [sid, short_name(r["schoolName"]), g[0], g[1], 0]); s_[4] += 1
+                if not r.get("round"):
+                    R_["walks"].append([sid, r["shortLine"]])
+    for reg, R_ in by_region.items():
+        json.dump({"schools": sorted(R_["schools"].values(), key=lambda s: -s[4]), "walks": R_["walks"]}, open(DIST / f"data/r/{reg}.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    json.dump({"spots": [{"at": [t["lon"], t["lat"]], "n": t["walks"],
+                          "gates": [[line_of[g][0][0], line_of[g][0][1], short_name(s[1])] for s in t["schools"] for g in [next((tuple(x) for x in t.get("through", []) if x[0] == s[0] and tuple(x) in line_of), None)] if g],
+                          "lines": [line_of[tuple(x)] for x in t.get("through", []) if tuple(x) in line_of]} for t in SP["top"]]},
+              open(DIST / "data/spots.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 
     # ---- 먼저 고칠 자리: 전국에서 길이 가장 많이 겹치는 칸
     emit("/spots/", "spots.html", M.spots(SP["stats"], SP["top"]), [("학원 가는 길", "/"), ("먼저 고칠 자리", "/spots/")],

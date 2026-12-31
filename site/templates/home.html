@@ -42,7 +42,7 @@
   </div>
   <noscript><style>.loc{display:none!important}</style></noscript>
   {# 넓고 높은 화면에서만: 지도 아래에, 이 서비스가 있는 까닭 한 문단(좁은 화면에서는 그림 아래 ‘이번 주 AI가 추천한 학원까지’에 같은 말이 표와 함께 있다) #}
-  {% if said %}<p class="why">AI에게 학원을 물으면 이름은 나와도 건너는 길은 나오지 않습니다. 이번 주 AI {{ nModels }}곳의 학원 추천 답 {{ '{:,}'.format(said.answers) }}편 가운데 횡단보도·신호등·보호구역을 말한 답은 {% if said.all.spot == 0 %}<b>0편</b>입니다{% else %}<b>{{ said.all.spot }}편</b>뿐입니다{% endif %}. <a href="#facts">AI별 표 보기</a> <span class="src">출처: <a href="{{ GR }}/r" rel="noopener">GenRank.com 지역&nbsp;질문 {{ nQuestions }}개의 AI&nbsp;답</a> · <span class="nb">{{ weekLabel }} 측정</span></span></p>{% endif %}
+  {% if said %}<p class="why">AI에게 학원을 물으면 이름은 나와도 건너는 길은 나오지 않습니다. 이번 주 AI {{ nModels }}곳의 학원 추천 답 {{ '{:,}'.format(said.answers) }}편 가운데 횡단보도·신호등·보호구역을 말한 답은 {% if said.all.spot == 0 %}<b>0편</b>입니다{% else %}<b>{{ said.all.spot }}편</b>뿐입니다{% endif %}. <a href="#said">AI별 표 보기</a> <span class="src">출처: <a href="{{ GR }}/r" rel="noopener">GenRank.com 지역&nbsp;질문 {{ nQuestions }}개의 AI&nbsp;답</a> · <span class="nb">{{ weekLabel }} 측정</span></span></p>{% endif %}
     <script>(function(l,b,w){if(l&&b&&matchMedia('(min-width:720px)').matches){l.appendChild(b);w&&l.appendChild(w)}})(document.querySelector('.lead'),document.getElementById('loc'),document.querySelector('.why'))</script>
     {{ m.src(m.u('/q/' ~ exq.slug, '질문 페이지') ~ ' · ' ~ m.u('/e/' ~ uq(exq.eslug), '브랜드 페이지') ~ ' · 길, 걸음 수, 위험 등급은 이 사이트의 계산') }}
     {{ film() }}
@@ -60,26 +60,23 @@
 </section>
 {% endif %}
 
-{# 찾은 것: 길 위에서 잰 것이라 아스팔트 띠(.onroad) 위에 적는다. 넓은 화면에서는 제목과 한 문단(.f-head) 옆에 AI별 표(.f-said)가 온다 #}
+{# 찾은 것: 길 위에서 잰 것이라 아스팔트 띠(.onroad) 위에 적는다.
+   첫 그림(#walks)은 이번 주에 걸어 본 길 전부를 한 장에 겹친 것이다. app.js 의 8이 data/walks.json(site/walksheet.py)을 받아, 화면에 들어오면 길 전부를 한꺼번에 걷는다.
+   h3 의 수는 붉은 구간에 처음 들어선 길을 세며 올라가고, 끝나면 여기 적힌 수와 같다. 그림을 받지 못하면 그림 자리만 접히고 글은 그대로다 #}
 <section id="facts" class="onroad">
   {% if said %}{% set A = said.all %}{% set sq = said.quotes[0] if said.quotes else none %}{% endif %}
-  <div class="f-head"><h2>이번 주 AI가 추천한 학원까지, 길 {{ '{:,}'.format(head.walks) }}개를 걸어 보았습니다</h2>
-  {% if said %}
-  <p class="lede">AI {{ nModels }}곳이 학원 추천 질문 {{ said.questions }}개에 내놓은 답 {{ '{:,}'.format(said.answers) }}편에 {% if A.spot == 0 %}<span class="nb">‘횡단보도’도</span> <span class="nb">‘신호등’도</span> 한 번 나오지 않습니다{% else %}길에서 건너는 곳을 말한 답은 {{ A.spot }}편뿐입니다{% endif %}. 그래서 그 답에 나온 학원마다, 걸어갈 거리의 초등학교 정문에서 걷는 길을 모두 계산했습니다.</p>{% endif %}</div>
-  {% if said %}
-  {# 그 근거: AI마다 센 표. 표 바로 아래에 이 답들이 나온 GenRank.com 페이지 #}
-  <div class="f-said">{{ m.saidtable() }}
-  <p>학원 차가 다닌다는 말({{ A.car }}편)과 동선을 살피라는 당부({{ A.route }}편)가 대부분입니다. 길이 안전한지를 말한 답은 {{ A.safe }}편{% if said.top %}이고, 그중 {{ said.top.safe }}편이 {{ said.top.name }} 한 곳의 답입니다{% else %}입니다{% endif %}.{% if said.none %} {{ said.none|join(', ') }}의 답에는 한 편도 없습니다.{% endif %}</p>
-  <p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ m.u('/r', '지역 질문 ' ~ said.questions ~ '개의 AI 답, 지역 목록') }} · 낱말을 센 값은 이 사이트의 계산 · <a href="{{ base }}/about/#said">센 낱말과 규칙</a></p></div>
-  {% if sq %}{{ m.saidquote(sq) }}{% endif %}
-  {% endif %}
-  {# 발견 셋. 숫자마다 길바닥 그림과 같은 색의 띠를 둔다: 보도(회색) 위의 붉은 포장이 그 비율이다 #}
+  <div class="walks" id="walks" data-src="{{ base }}/data/walks.json?w={{ week }}">
+    <h2>이번 주 AI가 추천한 학원까지, 길 {{ '{:,}'.format(head.walks) }}개를 걸어 보았습니다</h2>
+    <div class="w-pic" role="img" aria-label="초등학교 정문을 한 점에 겹쳐 놓고 학원까지 가는 길 {{ '{:,}'.format(head.walks) }}개를 모두 그린 그림. 붉은 선이 사고 위험 상위 3% 구간이다"><canvas class="w-ink"></canvas><canvas class="w-dots"></canvas><span class="w-r" data-m="300">300m</span><span class="w-r" data-m="600">600m</span><span class="w-r" data-m="900">900m</span><i class="w-gate"></i></div>
+    <div class="w-text">
+      <h3 class="w-n">위험 구간을 지난 길 <span class="nb"><b>{{ '{:,}'.format(head.throughN) }}</b>개</span></h3>
+      <p>가장 짧은 길로 걸으면 {% if 62 <= head.through <= 71 %}셋 중 둘({{ head.through }}%)은{% else %}{{ '{:,}'.format(head.walks) }}개 가운데 {{ head.through }}%가{% endif %} 사고 위험 상위 3% 구간을 지납니다. 신호 없는 횡단보도를 건너는 길은 {{ head.unsig }}%입니다.</p>
+      <p class="w-how">초등학교 {{ '{:,}'.format(head.schools) }}곳의 정문을 한 점에 겹쳐 놓고, 길마다 실제 방향과 거리 그대로 그렸습니다. 노란 점은 걷고 있는 길이고 붉은 선은 사고 위험 상위 3% 구간입니다.</p>
+      <button class="btn w-again" type="button">다시 걷기</button>
+    </div>
+  </div>
+  {# 발견 둘. 숫자마다 길바닥 그림과 같은 색의 띠를 둔다 #}
   <ol class="facts">
-    <li>
-      <h3>길 {% if 62 <= head.through <= 71 %}셋 중 둘은{% elif head.through >= 50 %}절반 넘게{% else %}{{ head.through }}%가{% endif %} 위험 구간을 지납니다</h3>
-      <p class="pv" role="img" aria-label="길 {{ '{:,}'.format(head.walks) }}개 가운데 {{ '{:,}'.format(head.throughN) }}개"><i style="width:{{ head.through }}%"></i><b>{{ head.through }}%</b></p>
-      <p>정문에서 학원까지 가장 짧은 길 {{ '{:,}'.format(head.walks) }}개 가운데 {{ '{:,}'.format(head.throughN) }}개가 사고 위험 상위 3% 구간을 지납니다. 신호 없는 횡단보도를 건너는 길은 {{ head.unsig }}%입니다.</p>
-    </li>
     {% if head.cutN %}<li>
       <h3>그 가운데 {% if 45 <= head.cutShare <= 55 %}절반은{% else %}{{ head.cutShare }}%는{% endif %}, {{ cutSteps }} 돌아가면 위험 구간이 {{ head.cutM }}m 줄어듭니다</h3>
       <p class="duo" role="img" aria-label="더 걷는 길 {{ head.cutExtra }}m, 줄어드는 위험 구간 {{ head.cutM }}m">
@@ -94,7 +91,18 @@
       <p>문 앞 75m 안에 사고 위험 상위 3% 칸이 있는 학원의 비율입니다. 이번 주 함께 부른 AI 수로 나눴고, ‘학원 전체’는 같은 지역·종목의 모든 학원입니다.{% if ct.dir %} {% if ct.mono %}함께 부른 AI가 한 곳 늘 때마다 비율이 {% if ct.dir > 0 %}올라갑니다{% else %}내려갑니다{% endif %}{% else %}함께 부른 AI가 많을수록 비율이 {% if ct.dir > 0 %}높아지는{% else %}낮아지는{% endif %} 경향입니다{% endif %}(추세 검정 z = {{ trendZ }}).{% endif %}{% if ct.dir > 0 %} 널리 알려진 학원은 사람과 차가 몰리는 큰길가에 있기 때문으로 보입니다.{% endif %} AI가 부른 횟수는 학원의 품질 순위가 아닙니다.</p>
     </li>
   </ol>
-  <p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ m.u('/r', '지역 질문 ' ~ nQuestions ~ '개의 AI 답, 지역 목록') }} · 카테고리 페이지 {% for r in leafRows %}{% if loop.first %}{{ m.u('/c/' ~ r.leaf, r.ko) }}{% else %} · <a href="{{ GR }}/c/{{ r.leaf }}" rel="noopener">{{ r.ko }}</a>{% endif %}{% endfor %} · 길, 등급, 비율은 이 사이트의 계산</p>
+  {% if said %}
+  {# 이 길들을 걸어 본 까닭: AI 답에 가는 길이 없다. AI마다 센 표와, 답에서 옮긴 한 문장. 표 바로 아래에 이 답들이 나온 GenRank.com 페이지 #}
+  <div class="said-b" id="said">
+  <div class="f-head"><h3>AI 답 {{ '{:,}'.format(said.answers) }}편에 {% if A.spot == 0 %}<span class="nb">‘횡단보도’도</span> <span class="nb">‘신호등’도</span> 한 번 나오지 않습니다{% else %}길에서 건너는 곳을 말한 답은 {{ A.spot }}편뿐입니다{% endif %}</h3>
+  <p class="lede">AI {{ nModels }}곳에 학원을 추천해 달라고 물은 질문이 {{ said.questions }}개입니다. 답에는 학원 이름이 나오지만 가는 길은 거의 나오지 않습니다. 그래서 그 답에 나온 학원마다, 걸어갈 거리의 초등학교 정문에서 걷는 길을 모두 계산했습니다.</p>
+  {% if sq %}{{ m.saidquote(sq) }}{% endif %}</div>
+  <div class="f-said">{{ m.saidtable() }}
+  <p>학원 차가 다닌다는 말({{ A.car }}편)과 동선을 살피라는 당부({{ A.route }}편)가 대부분입니다. 길이 안전한지를 말한 답은 {{ A.safe }}편{% if said.top %}이고, 그중 {{ said.top.safe }}편이 {{ said.top.name }} 한 곳의 답입니다{% else %}입니다{% endif %}.{% if said.none %} {{ said.none|join(', ') }}의 답에는 한 편도 없습니다.{% endif %}</p>
+  <p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ m.u('/r', '지역 질문 ' ~ said.questions ~ '개의 AI 답, 지역 목록') }} · 낱말을 센 값은 이 사이트의 계산 · <a href="{{ base }}/about/#said">센 낱말과 규칙</a></p></div>
+  </div>
+  {% endif %}
+  <p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ m.u('/r', '지역 질문 ' ~ nQuestions ~ '개의 AI 답, 지역 목록') }} · 카테고리 페이지 {% for r in leafRows %}{% if loop.first %}{{ m.u('/c/' ~ r.leaf, r.ko) }}{% else %} · <a href="{{ GR }}/c/{{ r.leaf }}" rel="noopener">{{ r.ko }}</a>{% endif %}{% endfor %} · 길, 등급, 비율은 이 사이트의 계산 · 걷는 길은 © OpenStreetMap contributors 의 보행망</p>
   <p><a href="{{ base }}/about/#facts">표 전체와 센 방법</a> · <a href="{{ base }}/about/#said">AI가 가는 길을 말한 방식</a> · <a href="{{ base }}/spots/">길이 가장 많이 겹치는 위험한 자리 30곳</a></p>
 </section>
 

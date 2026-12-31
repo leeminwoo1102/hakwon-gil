@@ -1,5 +1,6 @@
 {% extends "base.html" %}{% import "_m.html" as m %}
 {% block main %}
+{% if sl %}{{ m.stage('data-kind="region" data-r="' ~ r.slug ~ '"', r.label ~ '의 초등학교 정문에서 AI가 부른 학원까지 걷는 길을 모두 그린 지도') }}{% endif %}
 {{ m.crumbsNav(crumbs) }}
 <h1>{{ r.label }}: AI가 부른 학원 가는 길</h1>
 <p class="lede">이번 주 {{ r.label }} 질문 {{ qs|length }}개에 AI가 부른 학원 이름 {{ row.g.named }}개, 그 가운데 위치를 찾은 학원 {{ row.g.located }}곳.</p>
@@ -12,5 +13,5 @@
 {{ m.src(m.region(r.slug, r.label)) }}
 <h2>학교에서 고르기 ({{ sl|length }}곳)</h2>
 {% if not sl %}<p class="state">이 지역에서는 초등학교 정문에서 1.2km 안에 위치를 찾은 학원이 없습니다.</p>{% endif %}
-<p class="regs">{% for sid, name, n in sl %}<a href="{{ base }}/s/{{ sid }}/">{{ name }} <small>{{ n }}</small></a>{% endfor %}</p>
+<p class="regs" id="rs">{% for sid, name, n in sl %}<a href="{{ base }}/s/{{ sid }}/" data-s="{{ sid }}">{{ name }} <small>{{ n }}</small></a>{% endfor %}</p>
 {% endblock %}
