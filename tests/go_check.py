@@ -541,9 +541,12 @@ def main():
         home = (dist / "index.html").read_text(encoding="utf-8")
         others = ["/", "/about/", "/spots/", "/r/", "/c/"] + [u[len(a.base):] for u in re.findall(r'href="([^"#]*/s/[^"#]+/)"', home)[:1]] \
             + [u[len(a.base):].split("#")[0] for u in re.findall(r'data-url="([^"]+)"', home)[:1]]
+        loose = []      # 줄 끝에서 나뉘지 않게 묶은 낱말(bdi, .nb)이 카드나 표의 모양 때문에 다른 줄로 떨어지지 않았는지 확인
         for u in others:
             pg.goto(base + u, wait_until="load"); pg.wait_for_timeout(500)
+            loose += [f"{u} {t}" for t in pg.evaluate("[...document.querySelectorAll('main bdi, main .nb')].filter(e => e.getClientRects().length && getComputedStyle(e).display !== 'inline').map(e => e.textContent.trim().slice(0, 20))")]
         ctx.close()
+        check("묶은 낱말이 문장 안에 표시됨", not loose, f"화면 {len(others)}개에서 다른 줄로 떨어진 낱말 {len(loose)}개" + (": " + ", ".join(loose[:4]) if loose else ""))
         check("스크립트 오류", not errs, f"{len(errs)}건 (아이와 함께 걷기와 다른 화면 {len(others)}개)")
         if a.shot:      # 첫 화면의 경로 그림 윗부분(정문, 큰 글자, 갈림길, 첫 위험 구간)을 화면 그대로 두 배 크기로 촬영
             ctx = b.new_context(viewport={"width": 390, "height": 1500}, device_scale_factor=2, locale="ko-KR"); pg = ctx.new_page()

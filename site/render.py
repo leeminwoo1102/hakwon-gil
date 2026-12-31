@@ -50,16 +50,16 @@ HOLD = re.compile(r"(\d[\d.,]*%[가-힣]+|\([^()<>]{1,12}\)[가-힣]+)")
 
 
 def hold_particles(html):
-    """본문의 글에만 적용합니다. 태그의 속성, 스크립트, 그림(svg), 선택 목록은 그대로 둡니다."""
+    """본문의 글에만 적용합니다. 태그의 속성, 스크립트, 그림(svg), 선택 목록은 그대로 둡니다. <span>은 카드 안에서 다른 모양이 정해져 있어 <bdi>를 씁니다."""
     head, tag, body = html.partition("<body")
     parts = re.split(r"(<(?:script|style|svg|option|textarea)\b[\s\S]*?</(?:script|style|svg|option|textarea)>)", body)
     for i in range(0, len(parts), 2):
-        s = re.sub(r"<b>(\d[\d.,]*%)</b>([가-힣]+)", r'<span class="nb"><b>\1</b>\2</span>', parts[i])
+        s = re.sub(r"<b>(\d[\d.,]*%)</b>([가-힣]+)", r"<bdi><b>\1</b>\2</bdi>", parts[i])
         t = re.split(r"(<[^>]+>)", s)
         for k in range(0, len(t), 2):
             if k and 'class="nb"' in t[k - 1]:
                 continue
-            t[k] = HOLD.sub(r'<span class="nb">\1</span>', t[k])
+            t[k] = HOLD.sub(r"<bdi>\1</bdi>", t[k])
         parts[i] = "".join(t)
     return head + tag + "".join(parts)
 
