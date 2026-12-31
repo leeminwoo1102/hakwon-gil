@@ -175,6 +175,10 @@ def main():
     absent = set(json.loads((pathlib.Path(a.dist) / "assets/type.json").read_text(encoding="utf-8"))["notInFont"])   # Gothic A1 에 아예 없는 글자(한자 몇 자)
     srv, url, top = serve(a.dist, a.base)
     rows, fails, trace, typed, style, lay = [], [], [], None, [], {}
+    # 지도 위에서 휠을 굴려도 화면이 그대로 내려가야 한다: 지도는 모두 app.js 의 mapOf 로 만든다(마우스에는 cooperativeGestures 를 켜지 않는다. 켜면 지도가 어두워지고 영어 안내가 뜬다)
+    js = (pathlib.Path(a.dist) / "assets/app.js").read_text(encoding="utf-8")
+    if js.count("new maplibregl.Map(") != 1 or "cooperativeGestures: TOUCH, scrollZoom: TOUCH" not in js:
+        fails.append("지도의 손짓: mapOf 를 거치지 않은 지도가 있거나, 마우스에도 cooperativeGestures 가 켜져 있음 (site/assets/app.js 5)")
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path=exe, args=["--no-sandbox"])
         for w, h, label in SIZES:

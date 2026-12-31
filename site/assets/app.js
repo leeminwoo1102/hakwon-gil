@@ -618,6 +618,15 @@
     });
     return lib;
   }
+  /* 지도 다섯 군데의 손짓은 같다. 마우스 휠과 손가락 하나는 화면을 내리는 데만 쓰고, 지도는 끌거나 + − 단추로(휴대폰은 손가락 둘로) 움직인다.
+     MapLibre 의 cooperativeGestures 를 마우스에도 켜면 지도 위에서 화면을 내릴 때마다 지도가 어두워지고 영어 안내가 떠서, 손가락으로 만지는 기기에만 켠다. 지도가 띄우는 말도 우리말로 */
+  var TOUCH = window.matchMedia('(pointer: coarse)').matches;
+  var KO = { 'CooperativeGesturesHandler.MobileHelpText': '지도는 두 손가락으로 움직입니다', 'CooperativeGesturesHandler.WindowsHelpText': '지도는 Ctrl 을 누르고 굴리면 커집니다', 'CooperativeGesturesHandler.MacHelpText': '지도는 ⌘ 을 누르고 굴리면 커집니다',
+    'NavigationControl.ZoomIn': '지도 크게', 'NavigationControl.ZoomOut': '지도 작게', 'NavigationControl.ResetBearing': '북쪽이 위로', 'AttributionControl.ToggleAttribution': '지도 출처', 'Map.Title': '지도', 'Marker.Title': '표지', 'Popup.Close': '닫기' };
+  function mapOf(o) {
+    return new maplibregl.Map(Object.assign({ antialias: FINE, attributionControl: false, maxPitch: 70, cooperativeGestures: TOUCH, scrollZoom: TOUCH, locale: KO,
+      localIdeographFontFamily: '"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif' }, o));
+  }
   /* 지도의 바탕: 길바닥과 같은 색. 땅은 아스팔트, 찻길은 한 단계 밝은 회색(큰길일수록 밝고 넓다), 건물은 윤곽만, 이름은 흰 칠 색.
      model 이면 그 동네의 건축 모형: 건물을 흰 덩어리로 세우고(높이는 실제 render_height 의 0.4배: 다 세우면 아파트 사이의 길이 가려진다), 같은 모양을 바닥에 비껴 깔아 그림자로 쓴다 */
   function style(model) {
@@ -871,10 +880,9 @@
         box.classList.add('opening');
       }
       try {
-        m = new maplibregl.Map({ antialias: FINE, container: el, style: look0, bounds: b, fitBoundsOptions: { padding: pad(), bearing: brg0(), pitch: PITCH }, pitch: PITCH, bearing: brg0(), maxPitch: 70,
-          attributionControl: false, cooperativeGestures: true, localIdeographFontFamily: '"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif' });
+        m = mapOf({ container: el, style: look0, bounds: b, fitBoundsOptions: { padding: pad(), bearing: brg0(), pitch: PITCH }, pitch: PITCH, bearing: brg0() });
       } catch (e) { return fail(); }
-      m.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
+      m.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right'); if (wide.matches && window.innerWidth >= 1100) m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
       if (opening) m.jumpTo({ zoom: 14.05, pitch: 26, bearing: brg0() + 46 });
       var dead = false, ready = false;                /* 처음 뜨기 전에 난 오류만 ‘못 받음’이다. 뜬 뒤의 타일 한 장 실패는 지도를 내리지 않는다 */
       m.on('error', function () { if (!dead && m && !ready) { dead = true; fail(); } });
@@ -1068,9 +1076,7 @@
       var st = window.matchMedia('(min-width:1100px)').matches && window.CSS && CSS.supports && CSS.supports('selector(:has(*))');
       var padS = st ? { top: 70, bottom: 150, left: 80, right: 80 } : { top: 48, bottom: 40, left: 56, right: 56 }, view = st ? { pitch: 50, bearing: -18 } : { pitch: 0, bearing: 0 };
       try {
-        m = new maplibregl.Map({ antialias: FINE, container: el, style: style(true), bounds: b, fitBoundsOptions: { padding: padS, pitch: view.pitch, bearing: view.bearing }, pitch: view.pitch, bearing: view.bearing,
-          attributionControl: false, cooperativeGestures: true, maxPitch: st ? 70 : 0,
-          localIdeographFontFamily: '"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif' });
+        m = mapOf({ container: el, style: style(true), bounds: b, fitBoundsOptions: { padding: padS, pitch: view.pitch, bearing: view.bearing }, pitch: view.pitch, bearing: view.bearing, maxPitch: st ? 70 : 0 });
       } catch (e) { m = null; return; }
       m.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
       m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
@@ -1214,10 +1220,9 @@
       var open = $('details.walk[open]'), r = (open && route(open.id.slice(2))) || route(box.dataset.s) || P.routes[0]; if (!r) return;
       R = r;
       try {
-        m = new maplibregl.Map({ antialias: FINE, container: el, style: style(true), bounds: bounds(r), fitBoundsOptions: { padding: pad, pitch: PITCH, bearing: brg(r), maxZoom: 18 }, pitch: PITCH, bearing: brg(r), maxPitch: 70,
-          attributionControl: false, cooperativeGestures: true, localIdeographFontFamily: '"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif' });
+        m = mapOf({ container: el, style: style(true), bounds: bounds(r), fitBoundsOptions: { padding: pad, pitch: PITCH, bearing: brg(r), maxZoom: 18 }, pitch: PITCH, bearing: brg(r) });
       } catch (e) { return fail(); }
-      m.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
+      m.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right'); m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
       var dead = false, ready = false;                /* 처음 뜨기 전에 난 오류만 ‘못 받음’이다 */
       m.on('error', function () { if (!dead && m && !ready) { dead = true; fail(); } });
       m.on('load', function () {
@@ -1354,7 +1359,7 @@
       }).catch(function () {});
     }
     function draw() {
-      try { m = new maplibregl.Map({ antialias: FINE, container: el, style: style(true), center: [126.98, 37.4], zoom: 11, pitch: 38, bearing: -14, maxPitch: 70, attributionControl: false, cooperativeGestures: true, localIdeographFontFamily: '"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif' }); } catch (e) { return fail(); }
+      try { m = mapOf({ container: el, style: style(true), center: [126.98, 37.4], zoom: 11, pitch: 38, bearing: -14 }); } catch (e) { return fail(); }
       m.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right'); m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
       var dead = false; m.on('error', function () { if (!dead && m && !live) { dead = true; fail(); } });
       m.on('load', function () {
@@ -1406,7 +1411,7 @@
     Promise.all([loadLib(), getJSON(B + '/data/p/' + btn.dataset.map + '.json')]).then(function (res) {
       var d = res[1], r = d.routes.filter(function (x) { return x.school === btn.dataset.school; })[0];
       if (!r) throw new Error('route');
-      draw(d, r, function () { clearTimeout(slow); st.className = 'state'; st.textContent = '붉은 바닥은 사고 위험 상위 3%, 주황은 7%, 노랑은 20% 격자입니다. 두 손가락으로 돌려 볼 수 있습니다.'; }, fail);
+      draw(d, r, function () { clearTimeout(slow); st.className = 'state'; st.textContent = '붉은 바닥은 사고 위험 상위 3%, 주황은 7%, 노랑은 20% 격자입니다. 두 손가락이나 마우스 오른쪽 단추로 돌려 볼 수 있습니다.'; }, fail);
       box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }).catch(fail);
   }
@@ -1416,8 +1421,7 @@
     r.short.concat(r.safe || []).forEach(function (p) { b.extend([p[0], p[1]]); });
     var z = r.short[r.short.length - 1], a0 = r.short[0];                 /* 정문에서 학원 쪽을 보는 방향으로 선다(첫 화면의 무대와 같은 모형) */
     var mapEl = $('#map'), brg0 = Math.atan2((z[0] - a0[0]) * Math.cos(d.lat * Math.PI / 180), z[1] - a0[1]) * 180 / Math.PI + (mapEl && mapEl.clientWidth >= mapEl.clientHeight ? -55 : 12);   /* 가로로 긴 틀: 길이 왼쪽 아래에서 오른쪽 위로 / 세로로 긴 틀: 정문에서 학원 쪽으로 */
-    map = new maplibregl.Map({ antialias: FINE, container: 'map', style: style(true), bounds: b, fitBoundsOptions: { padding: 60, bearing: brg0, pitch: 52 }, pitch: 52, bearing: brg0, maxPitch: 70, attributionControl: { compact: true },
-      localIdeographFontFamily: '"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif' });
+    map = mapOf({ container: 'map', style: style(true), bounds: b, fitBoundsOptions: { padding: 60, bearing: brg0, pitch: 52 }, pitch: 52, bearing: brg0, attributionControl: { compact: true } });
     var failed = false, ready = false;
     map.on('error', function (e) { if (!failed && !ready) { failed = true; fail(); } });
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
