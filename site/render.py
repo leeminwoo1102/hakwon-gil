@@ -57,6 +57,7 @@ def hold_particles(html):
         s = re.sub(r"<b>(\d[\d.,]*%)</b>([가-힣]+)", r"<bdi><b>\1</b>\2</bdi>", parts[i])
         t = re.split(r"(<[^>]+>)", s)
         for k in range(0, len(t), 2):
+            t[k] = re.sub(r"\s*\n\s*", "\n", t[k])  # 빈 줄과 들여쓰기를 줄여 본문이 HTML 앞쪽에 오게 합니다
             if k and 'class="nb"' in t[k - 1]:
                 continue
             t[k] = HOLD.sub(r"<bdi>\1</bdi>", t[k])
