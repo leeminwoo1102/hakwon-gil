@@ -17,7 +17,7 @@ OUT = ROOT / "dist" / "3d"
 SITE = "https://leeminwoo1102.github.io/hakwon-gil"
 TITLE = "GROV-3D로 보는 학원 가는 길 — AI가 추천한 학원까지 걷는 길과 위험 구간 | 학원 가는 길"
 DESC = ("AI가 추천한 동네 학원까지 초등학교 정문에서 걷는 길을 3D 보행 위험 지도 위에 그립니다. "
-        "가장 짧은 길과 돌아가는 길, AI별 최근 4주 기록, GenRank.com 원본 링크.")
+        "최단경로와 안전경로, AI별 최근 4주 기록, GenRank.com 원본 링크.")
 
 HEAD = f"""    <meta name="description" content="{DESC}" />
     <title>{TITLE}</title>
@@ -36,7 +36,7 @@ BODY = """    <canvas id="hg-dots" aria-hidden="true"></canvas>
       <h1 id="hg-title">AI가 추천한 학원까지, 걷는 길을 입체로</h1>
       <p id="hg-state" role="status">3D 화면을 불러오는 중입니다. 처음에는 10~20초 걸립니다.</p>
       <div id="hg-body">
-        <p class="hg-sub">초등학교 정문에서 AI가 추천한 학원까지 걷는 길 두 개(가장 짧은 길, 돌아가는 길)를 보행 위험 격자 위에 그립니다.
+        <p class="hg-sub">초등학교 정문에서 AI가 추천한 학원까지 걷는 길 두 개(최단경로, 안전경로)를 보행 위험 격자 위에 그립니다.
         기둥이 높고 붉을수록 위험 등급이 높은 곳입니다.</p>
         <p class="hg-act"><a class="hg-btn pri" href="../">우리 학교 이름으로 찾기</a></p>
       </div>
@@ -60,7 +60,7 @@ def unpack(name, dest):
 
 
 # 엔진의 색 가운데 둘을 사이트의 색으로 바꾼다(묶음 안의 색 이름표를 찾아 글자만 바꾼다. 엔진의 원본은 그대로다):
-#   돌아가는 길의 띠: 자홍 → 표지 노랑 · 아파트 건물의 윤곽: 보라 → 모형 흰색. 사이트의 다른 지도(app.js 5)와 같은 말이 되게.
+#   안전경로의 띠: 자홍 → 표지 노랑 · 아파트 건물의 윤곽: 보라 → 모형 흰색. 사이트의 다른 지도(app.js 5)와 같은 말이 되게.
 #   묶음이 바뀌어 이름표를 못 찾으면 멈춘다(조용히 옛 색으로 나가지 않게)
 TINT = [("safest:`#ff2fd2`", "safest:`#ffd400`"), ("HT=`#d16bff`,UT=`#f6dcff`", "HT=`#d9dbde`,UT=`#ffffff`")]
 

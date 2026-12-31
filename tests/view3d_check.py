@@ -5,7 +5,7 @@
 
 보는 것 (하나라도 어기면 종료 코드 1 → 배포하지 않는다)
   - 엔진이 뜬다                               window.__GROV__.dataReady === true, 스크립트 오류 0건, 404 0건
-  - 길이 그려진다                             경로 리본 수 = 길 수(돌아가는 길이 있으면 2)
+  - 길이 그려진다                             경로 리본 수 = 길 수(안전경로가 있으면 2)
   - 옆 판에 GenRank.com 원본 링크와 측정 주    /ko-kr/q/…, /ko-kr/e/… 링크와 ‘측정 주’ 글자
   - 숫자가 요약 페이지와 같다                  옆 판의 걷는 거리 = data/p/{학원}.json 의 값
   - 전국 화면에 점이 찍힌다                    data/3d.json 의 학원 수만큼 좌표를 읽음
@@ -46,7 +46,7 @@ def serve(dist, base):
 
 
 def pick(dist):
-    """볼 길 하나: 첫 화면의 ‘이번 주 실제 길 하나’(돌아가는 길이 있으면), 없으면 data/3d.json 순서로 처음 나오는 곳."""
+    """볼 길 하나: 첫 화면의 ‘이번 주 실제 길 하나’(안전경로가 있으면), 없으면 data/3d.json 순서로 처음 나오는 곳."""
     idx = json.load(open(dist / "data/3d.json", encoding="utf-8"))
     home = re.search(r'/3d/\?p=([0-9a-f]+)&amp;s=(\w+)', (dist / "index.html").read_text(encoding="utf-8"))
     first = [[home.group(1), "", 0, 0, 0, "", home.group(2)]] if home else []
@@ -99,7 +99,7 @@ def main():
         pg.wait_for_timeout(2500)
         w = pg.evaluate(PANEL)
         check("엔진이 뜨고 길 화면까지", True, f"{boot:.0f}초 (소프트웨어 렌더링)")
-        check("경로 리본 수", w["ribbons"] == 2, f"{w['ribbons']}개 (가장 짧은 길 + 돌아가는 길)")
+        check("경로 리본 수", w["ribbons"] == 2, f"{w['ribbons']}개 (최단경로 + 안전경로)")
         check("제목", route["name"] in w["title"] and place["name"] in w["title"], w["title"])
         m = route["m"]
         check("걷는 거리가 요약 페이지와 같다", f"{m[0]['len']}m" in w["text"] and f"{m[1]['len']}m" in w["text"], f"{m[0]['len']}m / {m[1]['len']}m")
@@ -133,7 +133,7 @@ def main():
         pg.wait_for_function("document.documentElement.dataset.view3d === 'school'", timeout=150000)
         pg.wait_for_timeout(1500)
         s3 = pg.evaluate(PANEL)
-        check("학교 화면의 길과 자리", f"가장 짧은 길 {len(sj['lines'])}개" in s3["text"] and len(s3["chips"]) == 1 + len(sj["spots"]),
+        check("학교 화면의 길과 자리", f"최단경로 {len(sj['lines'])}개" in s3["text"] and len(s3["chips"]) == 1 + len(sj["spots"]),
               f"길 {len(sj['lines'])}개, 먼저 고칠 자리 {len(sj['spots'])}곳")
         if a.shot:
             from PIL import Image

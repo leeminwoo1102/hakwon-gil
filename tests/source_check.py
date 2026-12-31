@@ -11,10 +11,11 @@
   첫 화면
     1. ‘이번 주 길’ 문장 안에 그 질문의 /q/ 링크, 그 학원의 /e/ 링크, 측정 주가 함께 있다
     2. 길 그림 구획(.trip) 안에 주소까지 적은 출처 줄이 있다 (/q/ 와 /e/)
-    3. ‘이 길로 다닌다면’ 절의 맨 끝이 출처 줄이다
+    3. ‘이 학원에 보내기로 했다면’ 절의 맨 끝이 출처 줄이다
     4. AI 답 표 바로 다음(문단 하나까지)이 출처 줄이다
     5. 옮겨 적은 AI 답 한 문장 아래에 그 질문의 /q/ 링크와 측정 주가 있다
     6. 발견 목록 바로 다음이 출처 줄이고, 카테고리 /c/ 링크가 종목 수만큼 있다
+    6-1. ‘왜 안전경로로 보내야 할까요’의 까닭마다 맨 끝이 출처 줄이다 (바깥 통계는 기관과 기간, 기사 주소)
     7. ‘다음 측정’ 절은 숫자 문단 바로 다음이 출처 줄이다
     8. 지역 절에 /r 링크가 있는 출처 줄이 있다
     9. 출처 줄이 위에서 본 자리 수만큼(모두 있는 주에는 8개) 있다
@@ -156,7 +157,7 @@ def main():
               full[0].text()[:90] if full else "없음")
         ex = one(lambda n: n.a.get("id") == "example")
         last = ex.els()[-1] if ex else None
-        check("3. ‘이 길로 다닌다면’ 절의 끝이 출처 줄", is_src(last) and has(gr_paths(last), "/e/"), last.text()[:90] if last else "없음")
+        check("3. ‘이 학원에 보내기로 했다면’ 절의 끝이 출처 줄", is_src(last) and has(gr_paths(last), "/e/"), last.text()[:90] if last else "없음")
     facts = one(lambda n: n.a.get("id") == "facts")
     tbl = one(lambda n: n.tag == "table" and "said" in n.cls)
     if tbl is None:
@@ -171,11 +172,13 @@ def main():
             expect += 1
             fc = (qt.find(lambda n: n.tag == "figcaption") or [None])[0]
             check("5. 옮겨 적은 AI 답 아래 그 질문의 링크와 측정 주", is_src(fc) and has(gr_paths(fc), "/q/") and label in fc.text(), fc.text()[:90] if fc else "없음")
-    ol = (facts.find(lambda n: n.tag == "ol" and "facts" in n.cls) or [None])[0]
+    ol = one(lambda n: n.tag == "ol" and "facts" in n.cls)
     after = ol.next() if ol else None
     cats = [p for p in (gr_paths(after) if after else []) if p.startswith("/c/")]
     leafs = {p.name for p in (DIST / "c").iterdir() if p.is_dir()}
     check("6. 발견 목록 다음이 출처 줄, 카테고리 링크가 종목 수만큼", is_src(after) and {c[3:] for c in cats} == leafs and label in after.text(), f"카테고리 링크 {len(cats)}개 / 종목 {len(leafs)}개")
+    whys = [li.els()[-1] for li in (facts.find(lambda n: n.tag == "ol" and "whys" in n.cls) or [None])[0].els() if li.els()]
+    check("6-1. ‘왜 안전경로’의 까닭마다 끝이 출처 줄", len(whys) >= 2 and all("src" in p.cls and p.find(lambda n: n.tag == "a" and n.a.get("href", "").startswith("https://")) for p in whys), " / ".join(p.text()[:44] for p in whys))
     why = one(lambda n: n.tag == "p" and "why" in n.cls)      # 넓은 화면에서 길 그림 옆에 보이는 문단(AI 답 가운데 건너는 곳을 말한 답 수)
     if why is not None:
         expect += 1

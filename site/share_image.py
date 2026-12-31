@@ -124,10 +124,10 @@ def kid(d, x, y, k):
 
 
 def strip(im, road, k=2):
-    """그 길을 옆으로 눕힌 길바닥 그림. 왼쪽이 정문, 오른쪽이 학원이다. road = {"meta": site/roadpaint.py 의 meta, "m": [가장 짧은 길 m, 돌아가는 길 m]}"""
+    """그 길을 옆으로 눕힌 길바닥 그림. 왼쪽이 정문, 오른쪽이 학원이다. road = {"meta": site/roadpaint.py 의 meta, "m": [최단경로 m, 안전경로 m]}"""
     meta = road["meta"]; two = "safe" in meta
     x0, x1, lane, gap = 188, 1012, 56 if two else 78, 82
-    ya = 432 if two else 470                                  # 가장 짧은 길의 가운데 높이
+    ya = 432 if two else 470                                  # 최단경로의 가운데 높이
     s = (x1 - x0) / (meta["y1"] - meta["y0"])                 # 세로로 그린 길을 그대로 옆으로 눕힌다
     ca, cb = meta["short"]["at"][0][0], max(q[0] for q in (meta["safe"]["at"] if two else [[1, 0, 0]]))
     P = lambda q: (x0 + (q[1] - meta["y0"]) * s, ya + ((q[0] - ca) / (cb - ca) * gap if two else 0))
@@ -169,9 +169,9 @@ def strip(im, road, k=2):
         w = d.textlength(text, font=f) + 24; x = x - w if tone == SIGN else x
         d.rectangle([x, ya - 22, x + w, ya + 22], fill=tone, outline=INK, width=2); d.text((x + 12, ya - 15), text, font=f, fill=INK)
     f = font(25)
-    d.text((x0 + (120 if two else 60), ya - lane / 2 - 40), f"가장 짧은 길 {road['m'][0]}m", font=f, fill=PAINT)
+    d.text((x0 + (120 if two else 60), ya - lane / 2 - 40), f"최단경로 {road['m'][0]}m", font=f, fill=PAINT)
     if two:
-        text = f"돌아가는 길 {road['m'][1]}m"; mx = sum(P(q)[0] for q in meta["safe"]["at"] if q[0] >= cb - 1) / max(1, sum(q[0] >= cb - 1 for q in meta["safe"]["at"]))
+        text = f"안전경로 {road['m'][1]}m"; mx = sum(P(q)[0] for q in meta["safe"]["at"] if q[0] >= cb - 1) / max(1, sum(q[0] >= cb - 1 for q in meta["safe"]["at"]))
         w = d.textlength(text, font=f); d.text((min(max(mx - w / 2, x0), x1 - w), ya + gap + lane / 2 + 8), text, font=f, fill=SIGN)
     return im
 
@@ -222,7 +222,7 @@ def home(b, week, art):
     src = f"출처: GenRank.com · {week} 주 측정 · GROV 보행 위험 격자"
     if art.get("stage"):
         im = Image.open(art["stage"]).convert("RGB").resize((W, H), Image.LANCZOS); d = ImageDraw.Draw(im)
-        q = ("어느 길이", "덜 위험할까") if art.get("ask") else ("학원까지,", "어떤 길일까"); f = font(92); x, y = 44, 40
+        q = ("어느 길로", "보낼까요?") if art.get("ask") else ("학원까지,", "어떤 길일까"); f = font(92); x, y = 44, 40
         w = max(d.textlength(ln, font=f) for ln in q)
         f3 = font(26); rows = wrap2(d, b, f3, 520); tall = 96 + 98 * 2 + 24 + 38 * len(rows) + 16
         d.rectangle([x, y, x + w + 60, y + tall], fill=INK); tag(d, x + 30, y + 28, size=26)
@@ -241,7 +241,7 @@ def home(b, week, art):
         sc = Image.open(art["scene"]).convert("RGB"); w = 440
         im.paste(sc.resize((w, round(sc.height * w / sc.width)), Image.LANCZOS).crop((0, 0, w, 608)), (W - 40 - w, 22)); wide = W - 40 - w - 90
     tag(d, LEFT, 54, size=34); f = font(104); y = 138
-    for ln in ("어느 길이", "덜 위험할까") if art.get("ask") else ("학원까지,", "어떤 길일까"):
+    for ln in ("어느 길로", "보낼까요?") if art.get("ask") else ("학원까지,", "어떤 길일까"):
         d.text((LEFT, y), ln, font=f, fill=SIGN); y += 118
     f3 = font(29, False); y += 30
     for ln in wrap2(d, b, f3, wide):

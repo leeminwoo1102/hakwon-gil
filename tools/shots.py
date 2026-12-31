@@ -15,7 +15,7 @@
   docs/map.gif      넓은 화면의 첫 화면을 실제로 여는 모습: 그 동네의 건물이 서고 두 길이 그려진 뒤, 번호를 골라 답을 보고, 화면을 내려 걷는다.
                     브라우저의 시계를 한 장에 0.1초씩 밀어 가며 찍는다(찍는 컴퓨터가 느려도 움직임은 실제 빠르기 그대로)
   docs/model-style.jpg   docs/asphalt-model-style.json 하나로 띄운 네 곳(일산, 서울, 맨해튼, 파리)
-  docs/demo.gif     첫 화면을 실제로 쓰는 모습(390×760 을 한 장씩 찍어 이음): 화면을 내려 갈림길까지 걷고(먼저 묻는 주에는 거기서 1번을 골라 붉은 포장이 깔리고), 가장 짧은 길을 끝까지 걷고, 갈림길에서 돌아가는 길을 눌러 다시 걷는다
+  docs/demo.gif     첫 화면을 실제로 쓰는 모습(390×760 을 한 장씩 찍어 이음): 화면을 내려 갈림길까지 걷고(먼저 묻는 주에는 거기서 1번을 골라 붉은 포장이 깔리고), 최단경로를 끝까지 걷고, 갈림길에서 안전경로를 눌러 다시 걷는다
 
 잰 값(가로 넘침, 누르는 곳 높이, 첫 화면 자리)은 tests/mobile_check.py 가 따로 재서 docs/mobile-report.md 에 적는다.
 """
@@ -58,7 +58,7 @@ def phones(b, url):
     place = pg.locator("#example .walk").get_attribute("data-url"); school = pg.locator("#example .fine a").first.get_attribute("href")
     asks = "ask" in (pg.get_attribute("#scene", "class") or "")
     (DOCS / ".asks").write_text("1" if asks else "")      # 묶음 그림의 글을 맞춘다(--sheets 로 따로 묶을 때도)
-    if asks:      # 먼저 묻는 주: ② 는 1번(가장 짧은 길)을 고른 때. 붉은 포장이 깔리고 답이 나온다. ③ 은 돌아가는 길을 누른 때(안내판이 답을 2.6초 들고 있다가 걷는 말로 돌아온 뒤)
+    if asks:      # 먼저 묻는 주: ② 는 1번(최단경로)을 고른 때. 붉은 포장이 깔리고 답이 나온다. ③ 은 안전경로를 누른 때(안내판이 답을 2.6초 들고 있다가 걷는 말로 돌아온 뒤)
         pg.evaluate("(() => { const p = document.querySelector('#scene .say'); scrollTo(0, p.getBoundingClientRect().top + scrollY - 14); })()"); pg.wait_for_timeout(400)      # 답의 큰 글자가 맨 위에 오는 자리
         pg.click("#scene .plate[data-r=short]"); pg.wait_for_timeout(1600); save(pg, "mobile-2-walk.jpg")
         pg.wait_for_timeout(1400); pg.click("#scene .plate[data-r=safe]"); pg.wait_for_timeout(700); save(pg, "mobile-3-detour.jpg")

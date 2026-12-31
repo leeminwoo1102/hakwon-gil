@@ -95,7 +95,7 @@ LAYOUT = r"""() => {
 
 
 HEAD_ONLY = [("/go/", 390, 844), ("/go/", 320, 640), ("/go/", 768, 1024), ("/go/", 1280, 800)]      # 같이 걷기 화면만 꾸밈 규칙을 HTML 안에 넣는다. 첫 화면은 style.css 를 따로 받는다(아래 front)
-FRONT = {"body": 5000, "link": 7500, "window": 20000}      # 첫 화면 HTML 의 앞쪽에 와야 하는 것(바이트): 본문 시작 · 첫 GenRank.com 세부 링크(질문 · 브랜드 · 카테고리) · ‘이 길로 다닌다면’ 구획
+FRONT = {"body": 5000, "link": 7500, "window": 20000}      # 첫 화면 HTML 의 앞쪽에 와야 하는 것(바이트): 본문 시작 · 첫 GenRank.com 세부 링크(질문 · 브랜드 · 카테고리) · 답 바로 아래의 할 일 넷(.nexts)과 ‘왜 안전경로로 보내야 할까요’ 구획의 시작
 
 
 LATE = ".lead .film, .lead .why, #locmap > *, #pstmap > *, .lgd"    # (.why: 넓고 높은 화면에서만 지도 아래에 보이는 문단. 맨 끝이라 아무것도 밀지 않는다 · #locmap > * · #pstmap > *: 지도 자리(크기 · 테)는 비교하고, 뒤에 그려지는 지도의 그림은 비교하지 않는다)
@@ -105,13 +105,13 @@ FIND_BOX = "(() => { const e = document.getElementById('find'); if (!e) return n
 
 def front(dist):
     """첫 화면 HTML 에서 본문과 출처 링크가 앞쪽에 있는가. 읽는 쪽(검색 로봇 · 미리보기 · 심사)은 HTML 을 앞에서부터 읽다가 끊는다.
-    → {body: 본문 시작, first: 첫 GenRank.com 링크의 주소, q·e·c: 질문·브랜드·카테고리 링크의 자리, example·facts: 구획의 자리, size: 전체} (모두 바이트)"""
+    → {body: 본문 시작, first: 첫 GenRank.com 링크의 주소, q·e·c: 질문·브랜드·카테고리 링크의 자리, nexts: 할 일 넷, facts: ‘왜 안전경로’ 구획의 자리, size: 전체} (모두 바이트)"""
     html = (pathlib.Path(dist) / "index.html").read_text(encoding="utf-8")
     at = lambda i: len(html[:i].encode("utf-8")) if i >= 0 else -1
     links = [(m.start(), m.group(1)) for m in re.finditer(r'<a [^>]*href="https://www\.genrank\.com/ko-kr([^"]*)"', html)]
     pos = lambda kind: next((at(i) for i, p in links if p.startswith("/" + kind + "/")), -1)
     return {"body": at(html.index("<body")), "first": links[0][1] if links else "", "q": pos("q"), "e": pos("e"), "c": pos("c"),
-            "example": at(html.find('id="example"')), "facts": at(html.find('id="facts"')), "size": len(html.encode("utf-8")), "inline": len(re.findall(r"<style\b", html)) - len(re.findall(r"<noscript><style\b", html))}      # 스크립트 없는 브라우저용 한 줄(<noscript><style>)은 세지 않는다
+            "nexts": at(html.find('class="nexts"')), "facts": at(html.find('id="facts"')), "size": len(html.encode("utf-8")), "inline": len(re.findall(r"<style\b", html)) - len(re.findall(r"<noscript><style\b", html))}      # 스크립트 없는 브라우저용 한 줄(<noscript><style>)은 세지 않는다
 
 
 def head_only(b, url):
@@ -296,7 +296,8 @@ def main():
     if not F["first"].startswith("/q/"): fails.append(f"/: HTML 에 처음 나오는 GenRank.com 링크가 질문 페이지가 아님 ({F['first'] or '없음'})")
     for k, name in (("q", "질문"), ("e", "브랜드"), ("c", "카테고리")):
         if not 0 < F[k] <= FRONT["link"]: fails.append(f"/: GenRank.com {name} 페이지 링크가 HTML 의 {F[k]:,}바이트째 ({FRONT['link']:,} 안이어야 함)")
-    if not 0 < F["example"] <= FRONT["window"]: fails.append(f"/: ‘이 길로 다닌다면 이렇게 하세요’가 HTML 의 {F['example']:,}바이트째에서 시작함 ({FRONT['window']:,} 안이어야 함)")
+    for k, name in (("nexts", "답 바로 아래의 할 일 넷"), ("facts", "‘왜 안전경로로 보내야 할까요’")):
+        if not 0 < F[k] <= FRONT["window"]: fails.append(f"/: {name}이 HTML 의 {F[k]:,}바이트째에서 시작함 ({FRONT['window']:,} 안이어야 함)")
     # 코드 파일도 같다: 설명보다 코드가 먼저. 화면에 알리는 코드(app.js)와 새 주를 가르는 코드(weekly.py)가 파일 맨 앞에 있어야 한다
     TOP = [("site/assets/app.js", "var NOTE = HG.NOTE = {", 600), ("site/assets/app.js", "HG.told = function", 1200), ("site/assets/app.js", "HG.getJSON = function", 1800),
            ("pipeline/weekly.py", "def main():", 800), ("pipeline/weekly.py", "if live == have and not force:", 1400), ("pipeline/weekly.py", "read_new_week(live)", 1700)]
@@ -330,13 +331,13 @@ def main():
             f"| 학교 입력 칸 `#q` | y {P['q']['y']} (화면 높이의 {round(100 * (P['q']['y'] + P['q']['h']) / P['vh'])}% 안), 폭 {P['q']['w']} × 높이 {P['q']['h']}, 글자 {P['q']['fs']:g}px | y {D['q']['y']}, 폭 {D['q']['w']} × 높이 {D['q']['h']} |",
             f"| ‘내 위치에서 가까운 학교’ | {side(P)}, 폭 {P['near']['w']} × 높이 {P['near']['h']} | {side(D)}, 폭 {D['near']['w']} |",
             f"| 길 그림 `#scene .sheet` | {scene(P)} | {scene(D)} |",
-            f"| 그림의 첫 붉은 구간 | y {P['hot']} (화면 높이 {P['vh']} 안) | y {D['hot']} |",
+            f"| 그림의 첫 붉은 구간(답을 고른 뒤) | y {P['hot']} | y {D['hot']} |",
             f"| 길바닥의 큰 글자 `.say` | x {P['say']['x']} y {P['say']['y']}, 폭 {P['say']['w']} × 높이 {P['say']['h']} | x {D['say']['x']} y {D['say']['y']}, 폭 {D['say']['w']} × 높이 {D['say']['h']} |" if P["say"] and D["say"] else "| 길바닥의 큰 글자 | 이번 주 길은 갈림길이 정문 가까이에 있어 그림 위에 적음 | 같음 |",
             f"| ‘미리 걷기’ 버튼 `[data-walk]` | {demo(P)}, 폭 {P['demo']['w']} × 높이 {P['demo']['h']}, 안내판 폭 {P['board']['w']} | {demo(D)}, 폭 {D['demo']['w']}, 안내판 폭 {D['board']['w']} |",
             f"| 이 길에서 할 일 `.walk` | {P['walkCols']}열: 로드뷰(폭 {P['hots']['w']}) → 물어볼 것 → 이제 할 일(폭 {P['next']['w']}) | {D['walkCols']}열 틀, 할 일 폭 {D['next']['w']} |" if P["hots"] and P["next"] else f"| 이 길에서 할 일 `.walk` | {P['walkCols']}열 | {D['walkCols']}열 |",
             f"| 학원 페이지의 펼친 길 `details.walk` | 한 열: 그림 → 숫자 → 할 일 | 왼쪽에 붙어 있는 무대(모형 지도) 폭 {lay['place']['sw']} × 높이 {lay['place']['sh']}, 오른쪽 한 열 x {lay['place']['gx']} 폭 {lay['place']['gw']}에 그림 → 숫자와 할 일 (1000px 에서는 두 열: 그림 폭 {lay['place1000']['gw']}, 그 옆 x {lay['place1000']['ix']} 폭 {lay['place1000']['iw']}) |"]
     out += ["", "## 첫 화면이 390px 에서 놓이는 순서", "",
-            f"위에서부터의 위치(y), 높이, 폭, 글자 크기·굵기입니다. 한 줄 설명 바로 아래가 학교 입력 칸이고(y {P['q']['y']}), 그 아래가 이번 주 길의 그림입니다(y {P['scene']['y']}). 화면 높이 {P['vh']}px 안에 입력 칸, ‘내 위치’ 버튼, 정문과 갈림길, 첫 붉은 구간(y {P['hot']}), 화면 아래에 붙은 안내판의 ‘미리 걷기’ 버튼(y {P['demo']['y']})이 들어옵니다. "
+            f"위에서부터의 위치(y), 높이, 폭, 글자 크기·굵기입니다. 한 줄 설명 바로 아래가 학교 입력 칸이고(y {P['q']['y']}), 그 아래가 이번 주 길의 그림입니다(y {P['scene']['y']}). 화면 높이 {P['vh']}px 안에 입력 칸, ‘내 위치’ 버튼, 길 그림의 정문과 물음(‘어느 길로 보낼까요?’ y {P['say']['y']}), 화면 아래에 붙은 안내판의 ‘미리 걷기’ 버튼(y {P['demo']['y']})이 들어옵니다. "
             + "입력 칸의 아래 끝은 " + ", ".join(f"{m['w']}×{m['h']} 화면에서 높이의 {m['qEnd']}%" for m in rows if m["page"] == "첫 화면" and "qEnd" in m) + " 자리이고, "
             + "‘미리 걷기’ 버튼의 아래 끝은 " + ", ".join(f"{m['w']}×{m['h']}에서 {m['demoEnd']}%" for m in rows if m["page"] == "첫 화면" and m.get("demoEnd")) + " 자리입니다.", "",
             "| y | 높이 | 폭 | 글자 | 무엇 | 내용 |", "|---|---|---|---|---|---|"]
@@ -350,8 +351,9 @@ def main():
             f"| 본문(`<body>`) 시작 | {F['body']:,}바이트째 | {FRONT['body']:,} |",
             f"| 처음 나오는 GenRank.com 링크 | `{F['first']}` | 질문 페이지 |",
             f"| GenRank.com 질문 · 브랜드 · 카테고리 페이지 링크 | {F['q']:,} · {F['e']:,} · {F['c']:,}바이트째 | {FRONT['link']:,} |",
-            f"| ‘이 길로 다닌다면 이렇게 하세요’ 구획 | {F['example']:,}바이트째 | {FRONT['window']:,} |",
-            f"| ‘이번 주 AI가 추천한 학원까지’ 구획 | {F['facts']:,}바이트째 | (전체 {F['size']:,}바이트) |",
+            f"| 답 바로 아래의 할 일 넷(로드뷰 · 걸으면서 알림 · 물어볼 것 · 가족에게) | {F['nexts']:,}바이트째 | {FRONT['window']:,} |",
+            f"| ‘왜 안전경로로 보내야 할까요’ 구획 | {F['facts']:,}바이트째 | {FRONT['window']:,} |",
+            f"| HTML 전체 | {F['size']:,}바이트 | |",
             "", "코드 파일도 설명보다 코드가 먼저 오게 둡니다(파일 맨 앞에서 센 글자 수).", "",
             "| 파일 | 맨 앞에 있어야 하는 코드 | 자리 | 한도 |", "|---|---|---|---|"]
     out += [f"| `{f}` | `{what}` | {at:,}자째 | {limit:,} |" for f, what, at, limit in tops]

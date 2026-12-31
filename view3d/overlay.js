@@ -5,7 +5,7 @@
      1. 주소의 ?p=학원&s=학교 를 읽는다.
      2. 사이트가 만든 data/p/{학원}.json 을 읽는다. 안에 든 것: GenRank.com 주간 측정
         (AI마다 최근 4주 중 추천한 주, 원본 질문·브랜드 주소, 측정 주)과 학교 정문에서 걷는 길 두 개.
-     3. 길 두 개(가장 짧은 길, 돌아가는 길)를 엔진의 경로 리본으로 그리고 카메라를 그 길로 옮긴다.
+     3. 길 두 개(최단경로, 안전경로)를 엔진의 경로 리본으로 그리고 카메라를 그 길로 옮긴다.
      4. 옆 판에 AI별 숫자와 GenRank.com 원본 링크, 측정 주를 적는다.
      5. 전국 화면에는 이번 주 AI가 추천한 학원 위치를 점으로 찍는다(점 크기 = 추천한 AI 수).
      6. ?s=학교 만 있으면 ‘먼저 고칠 자리’: 그 학교에서 가는 길 전부(data/s/{학교}.json)를 선으로 긋고,
@@ -215,17 +215,17 @@
     body.appendChild(sub);
 
     if (route) {
-      if (route.v) body.appendChild(el('p', 'hg-verdict', route.v));      /* 길바닥 그림과 같은 한 줄: 몇 걸음 돌아가면 무엇이 줄어드는지 */
+      if (route.v) body.appendChild(el('p', 'hg-verdict', route.v));      /* 길바닥 그림과 같은 한 줄: 얼마나 더 걸으면 위험 구간을 피하는지 */
       var m = route.m, t = el('table', 'hg-cmp'), safe = m[1];
-      row(t.appendChild(el('tr')), ['', key('short', '가장 짧은 길')].concat(safe ? [key('safe', '돌아가는 길')] : []), true);
+      row(t.appendChild(el('tr')), ['', key('short', '최단경로')].concat(safe ? [key('safe', '안전경로')] : []), true);
       row(t.appendChild(el('tr')), ['걷는 거리', m[0].len + 'm · ' + m[0].min + '분'].concat(safe ? [safe.len + 'm · ' + safe.min + '분'] : []));
-      row(t.appendChild(el('tr')), ['위험 상위 3% 구간', m[0].l3 + 'm'].concat(safe ? [safe.l3 + 'm'] : []));
-      row(t.appendChild(el('tr')), ['위험 상위 7% 구간', m[0].l2 + 'm'].concat(safe ? [safe.l2 + 'm'] : []));
+      row(t.appendChild(el('tr')), ['사고 위험 구간(상위 3%)', m[0].l3 + 'm'].concat(safe ? [safe.l3 + 'm'] : []));
+      row(t.appendChild(el('tr')), ['주의 구간(상위 7%)', m[0].l2 + 'm'].concat(safe ? [safe.l2 + 'm'] : []));
       row(t.appendChild(el('tr')), ['신호 없는 횡단보도', m[0].unsig + '번'].concat(safe ? [safe.unsig + '번'] : []));
       body.appendChild(t);
       body.appendChild(legend());
       if (!safe) body.appendChild(el('p', 'hg-note', '위험 구간이나 신호 없는 횡단보도가 줄어드는 다른 길은 찾지 못했습니다.'));
-      if (route.round) body.appendChild(el('p', 'hg-note', '보행망 자료로는 이 길이 직선거리의 ' + (m[0].len / Math.max(1, route.crow)).toFixed(1) + '배로 돌아갑니다. 지도에 없는 통로가 있으면 실제로는 더 짧습니다.'));
+      if (route.round) body.appendChild(el('p', 'hg-note', '보행망 자료로는 이 길이 직선거리의 ' + (m[0].len / Math.max(1, route.crow)).toFixed(1) + '배로 멀리 돕니다. 자료에 없는 샛길이 있으면 실제로는 더 짧습니다.'));
       var act = el('p', 'hg-act');
       var b1 = el('button', 'hg-btn pri', '길 따라 날기'); b1.type = 'button'; b1.onclick = flyAlong;
       var b2 = el('button', 'hg-btn', '전체 보기'); b2.type = 'button'; b2.onclick = overview;
@@ -266,7 +266,7 @@
         var li = el('li'), a = link('?p=' + q[0] + '&s=' + route.school, q[1]);
         a.onclick = function (ev) { ev.preventDefault(); go(q[0], route.school, true); };
         li.appendChild(a);
-        li.appendChild(el('small', '', q[2] + ' · ' + q[3] + '분' + (q[4] ? ' · 상위 3% 구간 ' + q[4] + 'm' : '')));
+        li.appendChild(el('small', '', q[2] + ' · ' + q[3] + '분' + (q[4] ? ' · 위험 구간 ' + q[4] + 'm' : '')));
         ol.appendChild(li);
       });
       body.appendChild(ol);
@@ -460,7 +460,7 @@
   function panelSchool(sid, s) {
     body.textContent = ''; body.parentNode.scrollTop = 0;
     titleBox.textContent = s.name + ' — 먼저 고칠 자리';
-    var sub = el('p', 'hg-sub', '이 학교 정문에서 이번 주 AI가 추천한 학원으로 가는 가장 짧은 길 ' + s.lines.length + '개를 흰 선으로 그었습니다. 붉은 부분이 위험 상위 3% 구간, 노란 테두리가 길이 가장 많이 겹치는 칸입니다 ');
+    var sub = el('p', 'hg-sub', '이 학교 정문에서 이번 주 AI가 추천한 학원으로 가는 최단경로 ' + s.lines.length + '개를 흰 선으로 그었습니다. 붉은 부분이 사고 위험 구간, 노란 테두리가 길이 가장 많이 겹치는 칸입니다 ');
     sub.appendChild(el('small', '', '(측정 주: ' + weekLabel(s.week) + ')'));
     body.appendChild(sub);
     if (sch.spots.length) {
@@ -477,7 +477,7 @@
       body.appendChild(el('p', 'hg-note', '이 학교에서 가는 길 두 개 이상이 함께 지나는 위험 상위 3% 칸은 없었습니다.'));
     }
     body.appendChild(legend());
-    body.appendChild(el('p', 'hg-note', '‘길’은 계산한 가장 짧은 길이고 실제 통행량이 아닙니다. 위험 등급은 모델 추정이라 현장 확인이 필요합니다.'));
+    body.appendChild(el('p', 'hg-note', '‘길’은 계산한 최단경로이고 실제 통행량이 아닙니다. 위험 등급은 모델 추정이라 현장 확인이 필요합니다.'));
     var act = el('p', 'hg-act');
     act.appendChild(link(SITE + '/s/' + sid + '/#spots', '건의 문구와 위치 보기', 'hg-btn pri'));
     act.appendChild(link(SITE + '/spots/', '전국 30곳', 'hg-btn'));
@@ -488,7 +488,7 @@
       var li = el('li'), a = link('?p=' + q[0] + '&s=' + sid, q[1]);
       a.onclick = function (ev) { ev.preventDefault(); go(q[0], sid, true); };
       li.appendChild(a);
-      li.appendChild(el('small', '', q[2] + ' · ' + q[3] + '분' + (q[4] ? ' · 상위 3% 구간 ' + q[4] + 'm' : '')));
+      li.appendChild(el('small', '', q[2] + ' · ' + q[3] + '분' + (q[4] ? ' · 위험 구간 ' + q[4] + 'm' : '')));
       ul.appendChild(li);
     });
     body.appendChild(ul);

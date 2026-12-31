@@ -21,9 +21,9 @@ IDS = {"/": r"near|saved|locmap", "/go/": r"goRoad|goLane|goPick"}
 #   지도 자리(.loc · #locmap)는 넓은 화면에서 학교 찾기 아래에 처음부터 자리를 잡는다(지도는 뒤에 그려진다): 자리의 크기 규칙은 머리에 둔다. 지도 위의 표지와 범례(.mk · .lgd)는 지도가 뜬 뒤의 것이라 머리에 두지 않는다
 EXACT = {"/": {".hits", ".why"}, "/go/": set()}      # .why: 넓고 높은 화면에서만 지도 아래에 보이는 문단. 머리에는 ‘감춘다’만 둔다(나타날 때 다른 것을 밀지 않는다: 왼쪽 열의 맨 끝)
 # 첫 화면 아래에 있거나 다른 화면에만 있는 것: 위 이름과 함께 쓰였어도(.spotlist .act 처럼) 머리에는 넣지 않는다
-BELOW = r"spotlist|filters|next|hots|order|type-wait|walk|todo|quick|regs|hits|key|k|facts|tbl|jump|mapbox|notice|film|asking|why|lgd|mk|onroad|tosay|quote|pv|pvs|duo|overview|fanbox|fan|side|doc|blocks"
+BELOW = r"spotlist|filters|next|hots|order|type-wait|walk|todo|quick|regs|hits|key|k|facts|tbl|jump|notice|film|asking|why|lgd|mk|onroad|tosay|quote|pv|pvs|duo|overview|fanbox|fan|side|doc|blocks|reh|feel|whys|day|io|tiles|relief"
 BELOW_ONLY = {"/": r"tips|pst", "/go/": r""}
-BELOW_IDS = r"example|facts|again|regions"      # 첫 화면 아래 구역의 이름: #facts .lede 처럼 첫 화면의 이름과 함께 쓰여도 머리에 넣지 않는다
+BELOW_IDS = r"example|facts|try|more|again|regions"      # 첫 화면 아래 구역의 이름: #facts .lede 처럼 첫 화면의 이름과 함께 쓰여도 머리에 넣지 않는다
 BARE = {page: re.compile(rf"^(:root|\*|html|body|main|a|b|strong|small|p|h1|{more}\[hidden\]|:focus-visible)(?![\w-])") for page, more in (("/", ""), ("/go/", "h2|"))}   # 같이 걷기 화면은 큰 화면에서 ‘걷기 전에’ 소제목까지 보인다
 # 처음 그릴 때는 쓰이지 않는 것: 손을 대야 나오는 모양(가리킴·누름·알림이 온 안내판·걷는 아이의 말풍선). 이 규칙들은 HTML 끝의 전체 규칙에 있다
 LATER = re.compile(r":hover|:focus(?!-visible)|::-webkit-search-cancel-button|\.board\.(near|hot|off|cross)|\.kid\[data-k|\.kid b|\.told(?![\w-])|\.loc\.(put|off)")   # .told: 물음에 답한 뒤의 그림 · .kid b: 걷기 시작해야 나오는 걸음 수(처음에는 비어 있다) · .loc.put/.off: 지도를 옮기거나 감춘 뒤

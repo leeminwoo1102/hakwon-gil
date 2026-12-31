@@ -158,7 +158,7 @@ def spot_ask(school, sid, t, week):
     """먼저 고칠 자리 한 곳을 지자체·학교에 건의할 때 붙여 넣을 글 (학교 페이지의 ‘건의 문구 복사’)."""
     return (f"[보행 안전 검토 요청] {school} 정문에서 약 {t['gate']}m 떨어진 곳(위도 {t['lat']}, 경도 {t['lon']}, "
             f"https://map.kakao.com/link/map/{t['lat']},{t['lon']})은 보행사고 위험 추정 상위 3% 구간입니다. "
-            f"이 학교 정문에서 주변 학원으로 걸어가는 가장 짧은 길 {t['n']}개가 이곳을 지납니다"
+            f"이 학교 정문에서 주변 학원으로 걸어가는 최단경로 {t['n']}개가 이곳을 지납니다"
             f"(‘학원 가는 길’ {SITE}/s/{sid}/ 계산, {week} 주 기준). "
             "횡단 안전시설, 보행 신호, 방호울타리, 등하원 시간 교통지도를 현장 확인 뒤 검토해 주시기 바랍니다. "
             "※ 위험도는 모델 추정이며 실제 사고 건수가 아닙니다.")
@@ -169,7 +169,7 @@ def spot_ask_top(t, week):
     who = ", ".join(f"{s[1]} {s[2]}개" for s in t["schools"][:4])
     return (f"[보행 안전 검토 요청] {t['where']}의 이 자리(위도 {t['lat']}, 경도 {t['lon']}, "
             f"https://map.kakao.com/link/map/{t['lat']},{t['lon']})는 보행사고 위험 추정 상위 3% 구간입니다. "
-            f"초등학교 정문에서 주변 학원으로 걸어가는 가장 짧은 길 {t['walks']}개가 이곳을 지납니다({who}). "
+            f"초등학교 정문에서 주변 학원으로 걸어가는 최단경로 {t['walks']}개가 이곳을 지납니다({who}). "
             f"‘학원 가는 길’ {SITE}/spots/ 의 계산이고 {week} 주 기준입니다. "
             "횡단 안전시설, 보행 신호, 방호울타리, 등하원 시간 교통지도를 현장 확인 뒤 검토해 주시기 바랍니다. "
             "※ 위험도는 모델 추정이며 실제 사고 건수가 아닙니다.")
@@ -281,7 +281,7 @@ def main():
     env.filters["urldecode"] = lambda s: __import__("urllib.parse").parse.unquote(s)
     nxt = datetime.date.fromisoformat(week) + datetime.timedelta(days=8)      # 새 주 측정이 이 사이트에 들어오는 날 무렵
     env.globals.update(nextUpdate=f"{nxt.month}월 {nxt.day}일")
-    env.globals.update(repo=REPO, video=VIDEO, videoLen=VIDEO_LEN, videoWalk=VIDEO_WALK, videoWalkLen=VIDEO_WALK_LEN, videoPrev=VIDEO_PREV, videoPrevLen=VIDEO_PREV_LEN, videoFull=VIDEO_FULL, videoFullLen=VIDEO_FULL_LEN, base=BASE, site=SITE, GR=GR, week=week, weekLabel=week_label(week), LEVEL=LEVEL, uq=uq, pct=pct,
+    env.globals.update(repo=REPO, video=VIDEO, videoLen=VIDEO_LEN, videoWalk=VIDEO_WALK, videoWalkLen=VIDEO_WALK_LEN, videoPrev=VIDEO_PREV, videoPrevLen=VIDEO_PREV_LEN, videoFull=VIDEO_FULL, videoFullLen=VIDEO_FULL_LEN, base=BASE, site=SITE, GR=GR, week=week, weekLabel=week_label(week), LEVEL=LEVEL, uq=uq, pct=pct, more=roadpaint.more,
                        models=models, nModels=len(models), built=datetime.date.today().isoformat())
     # 주마다 달라진 것(work/history.json, pipeline/history.py 가 새 주를 읽을 때마다 한 줄 더한다): 이번 주 줄에 앞 주와 비교한 값이 있을 때만 화면에 낸다
     hp = ROOT / "work/history.json"
@@ -349,7 +349,7 @@ def main():
     (DIST / "data/walks.json").write_text(json.dumps(walksheet.build(places, W["n"], W["through3"], F["week"]), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     head = {"walks": W["n"], "through": pct(W["through3"], W["n"]), "unsig": pct(W["unsig"], W["n"]),
             "hasSafer": W["hasSafer"], "extra": W["saferExtraMedian"], "cut": W["saferCutsL3Median"],
-            # 위험 구간을 지나는 길 가운데, 돌아가면 그 구간이 줄어드는 길(pipeline/routes.py 의 gain 1): 몇 개, 더 걷는 거리와 줄어드는 구간의 중앙값, 아예 없어지는 길
+            # 위험 구간을 지나는 길 가운데, 안전경로로 가면 그 구간이 줄어드는 길(pipeline/routes.py 의 gain 1): 몇 개, 더 걷는 거리와 줄어드는 구간의 중앙값, 아예 없어지는 길
             "throughN": W["through3"], "cutN": W.get("cutHot", 0), "cutShare": pct(W.get("cutHot", 0), W["through3"]),
             "cutExtra": W.get("cutHotExtraMedian", 0), "cutM": W.get("cutHotMedian", 0), "cutZero": W.get("cutHotZero", 0),
             # named·locatedNames 는 이름 수(추천한 이름의 몇 %에 위치를 붙였나), located 는 곳 수(한 질문에서 여러 이름으로 나온 같은 곳은 한 번)
@@ -386,7 +386,7 @@ def main():
                                "crow": r.get("crow", 0), "round": bool(r.get("round")),
                                # 횡단보도의 자리 [정문에서 m, 건너는 길이 m, 신호 1/0]: 같이 걷기 화면이 신호 없는 횡단보도 앞에서 알리는 데 쓴다
                                "x": [r.get("shortX", []), r.get("safeX")],
-                               # 그 길의 한 줄(몇 걸음 돌아가면 무엇이 줄어드는지): GROV-3D 화면과 같이 걷기 화면이 그림과 같은 말로 시작한다
+                               # 그 길의 한 줄(얼마나 더 걸으면 위험 구간을 피하는지): GROV-3D 화면과 같이 걷기 화면이 그림과 같은 말로 시작한다
                                "v": r["road"]["v"]["line"]} for r in p["routes"]],
                    # 아래는 GROV-3D 화면(view3d/overlay.js)이 읽는 부분: GenRank.com 주간 측정과 원본 링크
                    "week": week, "url": p["url"], "leaf": "·".join(p["leaves"]), "region": p["regionLabel"],
@@ -434,7 +434,7 @@ def main():
         beyond = sum(1 for p, r in lst if r["crow"] >= F["zone"]["m"])      # 정문에서 직선 300m 밖에 있는 학원 수
         zs = F.get("zoneSchools", {}).get(sid)                              # [300m 안 길 m, 그중 상위 3% m, 밖 길 m, 그중 상위 3% m]
         near_p, near_r = lst[0]
-        # 위험 구간을 지나는 길 가운데 돌아가면 그 구간이 줄어드는 길(그 길의 한 줄이 ‘위험 구간’으로 시작하는 것)과, 그중 가장 많이 줄어드는 길
+        # 위험 구간을 지나는 길 가운데 안전경로로 가면 그 구간이 줄어드는 길(그 길의 한 줄이 ‘위험 구간’으로 시작하는 것)과, 그중 가장 많이 줄어드는 길
         cuts = [(p, r) for p, r in lst if r["short"]["l3"] > 0 and r["road"]["v"]["kind"] == "detour" and r["road"]["v"].get("why") == 1]
         shown = [t for t in cuts if not t[0].get("adult")]
         best = max(shown, key=lambda t: (t[1]["short"]["l3"] - t[1]["safe"]["l3"], -t[1]["road"]["v"]["extra"])) if shown and len(lst) > 1 else None
@@ -568,14 +568,14 @@ def main():
         p, r = c[3], c[4]
         return min(3, sum(1 for o in q_places.get(p["qs"][0]["slug"], []) if not o["adult"] and any(x["school"] == r["school"] and not x.get("round") for x in o["routes"]))) if r else 0
     ranked = sorted(brief or cands, key=lambda t: (peers(t),) + t[:3], reverse=True)
-    # 첫 화면의 길바닥 그림(site/roadpaint.py)은 갈림길 위쪽 빈 자리에 ‘몇 걸음 돌아가면’을 적는다. 순서가 앞선 길 열두 개 가운데, 그 자리가 있고
-    # 돌아가는 길에 위험 구간이 남지 않는 길을 먼저 고른다(없으면 맨 앞의 길 그대로)
+    # 첫 화면의 길바닥 그림(site/roadpaint.py)은 갈림길 위쪽 빈 자리에 ‘10m만 더 걸으면’ 같은 한 줄을 적는다. 순서가 앞선 길 열두 개 가운데, 그 자리가 있고
+    # 안전경로에 위험 구간이 남지 않는 길을 먼저 고른다(없으면 맨 앞의 길 그대로)
     def roomy(c):
         return bool(c[4]) and "safe" in c[4] and roadpaint.paint(c[3], c[4])["room"]
     top12 = ranked[:12]
     _, _, _, ex, exr = next((c for c in top12 if roomy(c) and c[4]["safe"]["l3"] == 0), next((c for c in top12 if roomy(c)), ranked[0]))
     # 시연 영상에 나온 길(inputs/featured.json)이 이번 주에도 조건에 맞으면 그 길을 그대로 둔다: 영상을 보고 온 사람이 같은 길을 본다.
-    # 그 학원이 이번 주 답에 없거나 돌아가는 길이 없어지면 위에서 고른 길을 쓴다
+    # 그 학원이 이번 주 답에 없거나 안전경로가 없어지면 위에서 고른 길을 쓴다
     fp = ROOT / "inputs/featured.json"
     if fp.exists():
         want = json.load(open(fp, encoding="utf-8"))
@@ -650,12 +650,12 @@ def main():
          [("학원 가는 길", "/")], art={"scene": True, "cap": f'이번 주 길: {exr["schoolName"]} 정문 → {ex["name"]}' if exr else "",
               "ask": bool(exr and road and road["has"] and road["room"] and road["v"]["kind"] == "detour")},      # 먼저 묻는 길이면 공유 그림도 물음으로(_walk.html 의 scene 과 같은 조건)
          ld=[site_ld], ex=ex, exr=exr, exq=ex["qs"][0], exn=len(schools.get(exr["school"], [])) if exr else 0, sample=sample, sampleSchool=sampleSchool,
-         road=road, exloc=exloc, over=over, cutSteps=roadpaint.steps_ko(head["cutExtra"]), nQuestions=len(snap["questions"]),
+         road=road, exloc=exloc, over=over, cutMore=roadpaint.more(head["cutExtra"]), nQuestions=len(snap["questions"]),
          regs=reg_rows, blocks=regionblocks.lay(reg_rows), quick=quick, newCount=sum(1 for p in places if p["new"]), churn=F["churn"], **facts_ctx)
     emit("/go/", "go.html", M.go(), [("학원 가는 길", "/"), ("같이 걷기", "/go/")], ex=ex, exr=exr)
     emit("/about/", "about.html", M.about(),
          [("학원 가는 길", "/"), ("계산 방법", "/about/")], stats=json.load(open(ROOT / "work/venues.json", encoding="utf-8"))["stats"], merged=F.get("merged"), ex=ex, exr=exr,
-         cutSteps=roadpaint.steps_ko(head["cutExtra"]), **facts_ctx)
+         cutMore=roadpaint.more(head["cutExtra"]), **facts_ctx)
 
     # ---- sitemap, robots, 404
     urls = "".join(f"<url><loc>{SITE}{quote(p)}</loc><lastmod>{week}</lastmod></url>" for p in pages + ["/3d/"])   # /3d/ 는 view3d/assemble.py 가 만든다
