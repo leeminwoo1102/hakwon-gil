@@ -98,7 +98,7 @@ HEAD_ONLY = [("/go/", 390, 844), ("/go/", 320, 640), ("/go/", 768, 1024), ("/go/
 FRONT = {"body": 3500, "link": 6500, "window": 20000}      # 첫 화면 HTML 의 앞쪽에 와야 하는 것(바이트): 본문 시작 · 첫 GenRank.com 세부 링크(질문 · 브랜드 · 카테고리) · ‘이 길이라면’ 구획
 
 
-LATE = ".lead .film, .lead .why, #locmap > *, .lgd"    # (.why: 넓고 높은 화면에서만 지도 아래에 보이는 문단. 맨 끝이라 아무것도 밀지 않는다 · #locmap > *: 지도 자리(크기 · 테)는 비교하고, 뒤에 그려지는 지도의 그림은 비교하지 않는다)
+LATE = ".lead .film, .lead .why, #locmap > *, #pstmap > *, .lgd"    # (.why: 넓고 높은 화면에서만 지도 아래에 보이는 문단. 맨 끝이라 아무것도 밀지 않는다 · #locmap > * · #pstmap > *: 지도 자리(크기 · 테)는 비교하고, 뒤에 그려지는 지도의 그림은 비교하지 않는다)
 # 전체 규칙이 온 뒤에야 나타나는 것(시연 영상 칸. 머리에는 감추는 규칙 하나만 둔다): 비교할 때는 두 화면에서 모두 감추고, 나타나도 학교 입력 칸을 밀지 않는지 따로 잰다
 FIND_BOX = "(() => { const e = document.getElementById('find'); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; })()"
 
