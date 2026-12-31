@@ -1441,9 +1441,15 @@
       set('doors', near.lines.map(function (l) { var e = l[l.length - 1]; return { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [e[0], e[1]] } }; }));
     }
     function dim(on) { m.setPaintProperty('far', 'line-opacity', on ? 0.25 : 1); m.setPaintProperty('far-hot', 'line-opacity', on ? 0.25 : 1); ['gates', 'gate-names'].forEach(function (id) { m.setLayoutProperty(id, 'visibility', on ? 'none' : 'visible'); }); }
+    /* 표지판이 있는 화면(o.pts)은 표지판까지 모두 들어오게 맞춤. 너무 멀어지면(o.min) 가운데 지점(o.at)을 중심으로 표시 */
+    function aim(b, o) {
+      var tags = marks.map(function (x) { var g = x.getLngLat(); return [[g.lng, g.lat], x.getElement()]; });
+      var c = (o.pts && enclose(el, o.pts, tags, { top: 24, bottom: 104, left: 24, right: 60 }, o.bearing, o.pitch, o.max || 17.2)) || m.cameraForBounds(b, { padding: o.pad, bearing: o.bearing, maxZoom: o.max || 17.2 });
+      return c && c.zoom < (o.min || 0) ? { center: o.at, zoom: o.min } : c;
+    }
     function to(b, o) {      /* 가까운 지역은 이동 과정을 보여 주고, 먼 지역은 바로 바꿈(중간의 지도 타일을 받지 않도록) */
-      var c = m.cameraForBounds(b, { padding: o.pad, bearing: o.bearing, maxZoom: o.max || 17.2 }); if (!c) return;
-      var z = Math.max(c.zoom, o.min || 0), at = c.zoom < (o.min || 0) ? o.at : c.center, far = m.getCenter().distanceTo(maplibregl.LngLat.convert(at)) > 9000;
+      var c = aim(b, o); if (!c) return;
+      var z = c.zoom, at = c.center, far = m.getCenter().distanceTo(maplibregl.LngLat.convert(at)) > 9000;
       var cam = { center: at, zoom: z, pitch: o.pitch, bearing: o.bearing, padding: { top: 0, bottom: 0, left: 0, right: 0 } };
       clearTimeout(cutT);
       if (calm) { m.jumpTo(cam); return; }
@@ -1485,8 +1491,8 @@
       if (!live || !D) return;
       var s = D.schools.filter(function (x) { return x[0] === sid; })[0], ls = D.walks.filter(function (w) { return w[0] === sid; }).map(function (w) { return w[1]; }); if (!s) return;
       near = { lat: s[3], lines: ls }; sweep(); bands(); dim(true); mark([s[2], s[3]], HG.esc(s[1]) + ' 정문', 'gate');
-      var b = new maplibregl.LngLatBounds(); b.extend([s[2], s[3]]); ls.forEach(function (l) { l.forEach(function (p) { b.extend([p[0], p[1]]); }); });
-      to(b, { pad: { top: 110, bottom: 160, left: 90, right: 90 }, pitch: 52, bearing: -18, min: 14.4, at: [s[2], s[3]] });
+      var b = new maplibregl.LngLatBounds(), pts = [[s[2], s[3]]].concat.apply([[s[2], s[3]]], ls); pts.forEach(function (p) { b.extend([p[0], p[1]]); });
+      to(b, { pts: pts, pad: { top: 110, bottom: 160, left: 90, right: 90 }, pitch: 52, bearing: -18, min: 14.4, at: [s[2], s[3]] });
     }
     function spot(i, first) {      /* 경로가 가장 많이 겹치는 지점: 위험 격자와 그곳을 지나는 모든 경로 */
       want('spots').then(function (d) {
@@ -1496,10 +1502,11 @@
         set('cell', [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[[x - dx, y - dy], [x + dx, y - dy], [x + dx, y + dy], [x - dx, y + dy], [x - dx, y - dy]]] } }]);
         t.gates.forEach(function (g) { mark(g, HG.esc(g[2]) + ' 정문', 'gate'); });
         mark(t.at, '이곳을 지나는 경로<b>' + t.n + '개</b>', 'dest');
-        var b = new maplibregl.LngLatBounds(); b.extend(t.at); t.gates.forEach(function (g) { b.extend([g[0], g[1]]); });
-        t.lines.forEach(function (l) { l.forEach(function (p) { if (Math.abs(p[0] - x) < 5.2 * dx * 2 && Math.abs(p[1] - y) < 5.2 * dy * 2) b.extend([p[0], p[1]]); }); });
-        var o = { pad: { top: 120, bottom: 170, left: 110, right: 110 }, pitch: 56, bearing: [-24, 32, 14, -40][i % 4], min: 15.75, max: 16.8, at: t.at };
-        if (first) { var c = m.cameraForBounds(b, { padding: o.pad, bearing: o.bearing, maxZoom: o.max }); if (c) m.jumpTo({ center: c.zoom < o.min ? t.at : c.center, zoom: Math.max(o.min, c.zoom), pitch: o.pitch, bearing: o.bearing }); }
+        var b = new maplibregl.LngLatBounds(), pts = [t.at].concat(t.gates);
+        t.lines.forEach(function (l) { l.forEach(function (p) { if (Math.abs(p[0] - x) < 5.2 * dx * 2 && Math.abs(p[1] - y) < 5.2 * dy * 2) pts.push(p); }); });
+        pts.forEach(function (p) { b.extend([p[0], p[1]]); });
+        var o = { pts: pts, pad: { top: 120, bottom: 170, left: 110, right: 110 }, pitch: 56, bearing: [-24, 32, 14, -40][i % 4], min: 14.6, max: 16.8, at: t.at };
+        if (first) { var c = aim(b, o); if (c) m.jumpTo({ center: c.center, zoom: c.zoom, pitch: o.pitch, bearing: o.bearing }); }
         else to(b, o);
       }).catch(function () {});
     }

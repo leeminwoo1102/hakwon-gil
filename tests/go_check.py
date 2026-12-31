@@ -528,6 +528,11 @@ def main():
             pg.press("#q", "Enter")
             for _ in range(3): edges.append(until(pg, FOUND, lambda v: v >= 0, 15)); pg.wait_for_timeout(2600); edges[-1] = pg.evaluate(FOUND); pg.keyboard.press("ArrowDown")
             check("넓은 화면의 지도: 검색한 학교의 표지판이 잘리거나 가려지지 않음", all(x >= 0 for x in edges), f"‘중앙초’ 검색 결과 1~3번째 학교에서 남은 간격 {', '.join(f'{x}px' for x in edges)}")
+            pg.goto(f"{base}/spots/", wait_until="load"); edges = []; spots = SIGNS.replace("#pstmap", "#dstmap")
+            for i in range(3):      # 안전시설이 먼저 필요한 곳: 목록의 1~3번째
+                pg.evaluate("i => { const l = [...document.querySelectorAll('li[data-n]')][i]; window.scrollTo(0, i ? l.getBoundingClientRect().top + scrollY - 120 : 0); }", i)
+                if len(until(pg, spots, lambda v: len(v) > 1, 30)) > 1: pg.wait_for_timeout(3200); edges.append(min(pg.evaluate(spots)))
+            check("넓은 화면의 ‘안전시설이 먼저 필요한 곳’ 지도: 표지판이 잘리지 않음", all(x >= 0 for x in edges), f"목록 1~{len(edges)}번째에서 남은 간격 {', '.join(f'{x}px' for x in edges)}")
             b2.close()
         except Exception as e:
             check("넓은 화면의 지도", True, "지도 타일을 받지 못해 확인하지 않음: " + str(e).splitlines()[0][:80])
