@@ -290,7 +290,7 @@ def main():
             ctx = b.new_context(viewport={"width": 390, "height": 664}, has_touch=True, is_mobile=True); pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
             pg.goto(f"{base}/", wait_until="load"); pg.wait_for_timeout(500)
             VIS = "() => { const p = document.querySelector('#scene .plate').getBoundingClientRect(), bd = document.querySelector('#scene .board').getBoundingClientRect(); return p.top >= 0 && p.bottom <= bd.top; }"
-            v0 = pg.evaluate(VIS); l0 = pg.evaluate(SCENE, "#scene"); hint = pg.locator("#scene .say .gain.q").inner_text().replace("\n", " ")
+            v0 = pg.evaluate(VIS); l0 = pg.evaluate(SCENE, "#scene"); hint = re.sub(r"\s+", " ", pg.locator("#scene .say .gain.q").inner_text())
             pg.evaluate("(() => { const p = document.querySelector('#scene .plate').getBoundingClientRect(), bd = document.querySelector('#scene .board').getBoundingClientRect(); scrollBy(0, Math.max(0, p.bottom - bd.top + 24)); })()"); pg.wait_for_timeout(300)   # 표지판이 안내판 바로 위에 모두 보일 만큼만
             v1 = pg.evaluate(VIS); l1 = pg.evaluate(SCENE, "#scene"); al = pg.evaluate(ASK); ctx.close()
             check("첫 화면: 번호가 보이지 않는 낮은 화면에서는 화면을 내리라고 안내", (v0 or ("내리면 아이가 걸어갑니다" in l0["now"] and "갈림길" in l0["sub"])) and "골라 보세요" in hint and v1 and al["ask"] and "보낼까요" in l1["now"],

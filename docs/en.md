@@ -91,7 +91,11 @@ Section 9 of [`site/assets/app.js`](../site/assets/app.js) turns two sensors int
 
 `tests/go_check.py` walks it end to end with a fake clock and synthetic sensor events, and once more with the map tiles blocked.
 
-More detail on 3 to 6, in Korean: [`docs/reuse.md`](reuse.md).
+### 7. Korean line breaks in Safari
+
+Korean pages use `word-break: keep-all` so that lines break only at spaces. WebKit still breaks after punctuation inside a word, so “64.8%” can end one line with “64.” and start the next with “8%”. Section 10 of [`site/assets/app.js`](../site/assets/app.js) finds short words with punctuation in them and wraps each in `<nobr>`, also for text that changes later. It runs only in WebKit, depends on nothing else in the file and can be copied as is. [`tests/safari_check.py`](../tests/safari_check.py) opens the built pages in WebKit, reads the position of every character and lists every word that was split.
+
+More detail on 3 to 7, in Korean: [`docs/reuse.md`](reuse.md).
 
 ## How the numbers are made
 

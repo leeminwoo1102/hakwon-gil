@@ -117,6 +117,12 @@ def school_where(addr):
     return " ".join(t[:3] if len(t) > 2 and t[2][-1:] in "구군" else t[:2])
 
 
+def school_city(addr):
+    """검색 결과에 표시할 시·군·구: ‘경기도 고양시’, ‘서울특별시 노원구’. 세종은 구가 없어 도로 이름이 바로 나오므로 읍·면이 아니면 ‘세종특별자치시’만 표시합니다."""
+    t = (addr or "").split()[:2]
+    return " ".join(t[:1] if len(t) > 1 and t[0].startswith("세종") and t[1][-1:] not in "읍면" else t)
+
+
 def region_label(slug, r):
     if r["parentName"]:
         return SIDO_SHORT.get(r["parentName"], r["parentName"]) + " " + (r["aliases"][0] if r["aliases"] else r["name"])
@@ -411,7 +417,7 @@ def main():
         for _p, _r in lst:                                                    # 같은 경로(같은 건물로 가는 경로)인지 구분하는 값: 목록에서 바로 위 학원과 같으면 막대와 설명을 생략(school.html, app.js 4)
             _r["sig"] = hashlib.md5(json.dumps(_r.get("shortLine") or [_p["pid"]]).encode()).hexdigest()[:8]
         lon, lat = T4326.transform(*sid_xy[sid])
-        index.append([sid, meta["name"], " ".join((meta["address"] or "").split()[:2]) or (regions[lst[0][0]["region"]]["label"] if lst else ""),   # 주소가 없는 학교는 측정 지역 이름을 사용
+        index.append([sid, meta["name"], school_city(meta["address"]) or (regions[lst[0][0]["region"]]["label"] if lst else ""),   # 주소가 없는 학교는 측정 지역 이름을 사용
                       round(lat, 4), round(lon, 4), len(lst)])
         if not lst:
             continue
@@ -501,6 +507,9 @@ def main():
         sl = sorted(((sid, sch_meta[sid]["name"], len(v)) for sid, v in schools.items() if v[0][0]["region"] == slug), key=lambda t: -t[2])
         row = {"slug": slug, "label": r["label"], "g": g, "top3": pct(g.get("top3", 0), g.get("located", 0)),
                "baseTop3": pct(g.get("baseTop3", 0), g.get("base", 0)), "schools": len(sl)}
+        # 이 지역 학교들의 시·군·구(다섯 곳 중 한 곳 이상). 검색창에 지역과 학교 이름을 함께 입력했을 때 그 지역의 학교를 먼저 표시하는 데 사용
+        city = collections.Counter((sch_meta[sid]["address"] or "").split()[0] if " " not in r["label"] else school_city(sch_meta[sid]["address"]) for sid, _, _ in sl if sch_meta[sid]["address"])
+        row["city"] = [c for c, n in city.most_common() if n * 5 >= sum(city.values())]
         xy = [sid_xy[sid] for sid, _, _ in sl if sid in sid_xy]                 # 지역에 있는 정문들의 중심: 목록 화면의 전국 지도에 점을 표시하는 위치
         row["at"] = "%.4f,%.4f" % T4326.transform(sum(x for x, _ in xy) / len(xy), sum(y for _, y in xy) / len(xy)) if xy else ""
         reg_rows.append(row); reg_at[slug] = row["at"]
@@ -518,11 +527,11 @@ def main():
     # 첫 화면 검색창(app.js 2)에서 학교 이름 외에 검색할 수 있는 항목: 학원 이름, AI에게 한 질문(“일산 미술학원”), 지역, 과목.
     #   places  [이름, 주소의 slug, 지역, 과목, 이번 주에 추천한 AI 수, 경로 데이터(data/p/…json)의 번호]
     #   qs      [질문 slug, GenRank.com이 AI에게 한 질문에서 ‘추천해 줘’를 뺀 것, 위치가 확인된 학원 수, 지역 이름]
-    #   regions [지역 slug, 이름, 학교 수], leaves [과목 slug, 이름, AI가 추천한 학원 수, 같은 뜻으로 쓰는 단어]
+    #   regions [지역 slug, 이름, 학교 수, 그 지역 학교들의 시·군·구], leaves [과목 slug, 이름, AI가 추천한 학원 수, 같은 뜻으로 쓰는 단어]
     json.dump({"week": week,
                "places": [[p["name"], p["slug"], p["regionLabel"], "·".join(p["leaves"]), len(p["models"]), p["pid"]] for p in places],
                "qs": [[x["q"]["slug"], re.sub(r"\s*추천해 줘$", "", x["q"]["text"]), x["f"]["located"], x["label"]] for x in q_rows],
-               "regions": [[x["slug"], x["label"], x["schools"]] for x in reg_rows],
+               "regions": [[x["slug"], x["label"], x["schools"], x["city"]] for x in reg_rows],
                "leaves": [[lr["leaf"], lr["ko"], lr["located"], ["피아노학원"] if lr["ko"] == "음악학원" else []] for lr in leaf_rows]},
               open(DIST / "data/places.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 

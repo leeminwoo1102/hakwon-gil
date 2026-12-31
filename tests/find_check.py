@@ -15,6 +15,8 @@
   - 복사한 답변 붙여넣기     클립보드에 복사한 답변을 버튼 한 번으로 입력. 복사한 글이 없으면 안내
   - 위험 구간 순서로 정리    붙여넣은 답변의 학원을 고른 학교 정문에서 최단경로의 사고 위험 구간이 짧은 순서로 표시. 학교를 바꾸면 다시 정리. 경로를 받지 못하면 ‘다시 시도’
   - 학교와 과목             “○○초 미술학원”을 넣으면 그 학교 표시
+  - 지역과 학교 이름         이름이 같은 학교가 여러 지역에 있을 때 “송도 해송초”처럼 지역을 함께 넣으면 그 지역의 학교가 맨 위
+  - 지역과 학교 이름 일부    “일산 오마”처럼 이름의 일부만 넣어도 그 지역의 학교가 맨 위
   - AI에게 한 질문          GenRank.com이 AI에게 한 질문(“일산 미술학원 추천해 줘”)을 그대로 넣으면 그 질문 페이지가 맨 위에 표시
   - 지역과 과목 이름         “일산”은 지역 페이지, “태권도”는 과목 페이지
   - 없는 이름               빈 결과를 안내하고 목록을 비움
@@ -171,6 +173,22 @@ def main():
             check("경로를 받지 못했을 때", "불러오지 못했습니다" in msg and "다시 시도" in msg, f"{msg} → 다시 시도하면 {len(pg.evaluate(ORD)['rows'])}곳이 줄 서서 나옴")
         st, h = ask(f"{stem}초 미술학원")
         check("학교와 과목", any(x["href"].endswith(f"/s/{top[0]}/") for x in h), f"‘{stem}초 미술학원’ → {' / '.join(x['text'] for x in h[:2]) if h else '없음'}")
+        # ---- 지역과 학교 이름을 함께 입력. 이름만 넣으면 다른 지역의 학교가 먼저 나오는 경우를 골라 확인
+        nick = lambda s: re.sub(r"초등학교$", "초", s[1].replace(" ", "")); alike = collections.defaultdict(list)
+        for s in S:
+            alike[nick(s)].append(s)
+        inside = lambda s, g: any(s[2].startswith(c) for c in g[3])
+        twins = [(g, s) for g in D["regions"] for v in alike.values() if len(v) > 1 and sum(inside(s, g) for s in v) == 1
+                 for s in v if " " in g[1] and inside(s, g) and not s[5] and any(t[5] for t in v)]
+        if twins:
+            g, s = min(twins, key=lambda t: (len(t[0][1]), t[0][1], t[1][1])); st, h = ask(f"{g[1].split()[-1]} {nick(s)}"); st0, h0 = ask(nick(s))
+            check("지역과 학교 이름", bool(h) and h[0]["text"].startswith(f"{s[1]} {s[2]}") and not h0[0]["text"].startswith(f"{s[1]} {s[2]}"),
+                  f"‘{g[1].split()[-1]} {nick(s)}’ → {h[0]['text'] if h else '없음'} (이름만 넣으면 {h0[0]['text']} 먼저)")
+        else:
+            check("지역과 학교 이름", True, "이번 주에는 이름이 같은 학교 중 확인할 곳이 없음")
+        two = [(g, s) for g in D["regions"] if " " in g[1] for s in with_data if inside(s, g) and len(nick(s)) == 3 and len(alike[nick(s)]) == 1 and g[1].split()[-1] not in s[1]]
+        g, s = max(two, key=lambda t: (t[1][5], t[1][1])); st, h = ask(f"{g[1].split()[-1]} {nick(s)[:-1]}")
+        check("지역과 학교 이름 일부", bool(h) and h[0]["href"].endswith(f"/s/{s[0]}/"), f"‘{g[1].split()[-1]} {nick(s)[:-1]}’ → {h[0]['text'] if h else '없음'} · {st}")
         # ---- AI에게 한 질문, 지역, 과목(GenRank.com이 실제로 측정한 질문에서 선택)
         qs = D["qs"]; q0 = max(qs, key=lambda q: q[2])                               # [slug, “지역 과목”, 위치가 확인된 학원 수, 지역 이름]
         st, h = ask(q0[1] + " 추천해 줘")

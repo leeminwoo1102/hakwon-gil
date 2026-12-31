@@ -37,7 +37,7 @@
 | GenRank.com 답변과 다른 데이터 결합 | AI 추천 학원 + 상가 위치 + 학교 정문 + 보행망 + 위험 격자 | `pipeline/geocode.py`, `pipeline/routes.py` |
 | API 응답으로 만든 결과 | 학원 이름, ‘AI 6개 중 N개 추천’, ‘4주 중 N주’, 측정 주 | `pipeline/build_snapshot.py` → `work/snapshot.json` |
 | 데이터 분석 | 첫 화면의 ‘왜 안전경로로 보내야 할까요?’와 ‘이번 주 데이터에서 추가로 확인한 사실’, `/about/`, `/spots/` | `pipeline/routes.py`, `said.py`, `facts.py`, `spots.py` |
-| 검색 | 학교 이름, 학원 이름, AI에게 한 질문, 지역, 과목, 현재 위치, 붙여넣은 AI 답변 | `app.js` 2 · `tests/find_check.py`(28개 항목) |
+| 검색 | 학교 이름, 학원 이름, AI에게 한 질문, 지역, 과목, 현재 위치, 붙여넣은 AI 답변 | `app.js` 2 · `tests/find_check.py`(30개 항목) |
 | 재방문 | 저장한 학교에 새로 추천된 학원, 지난번에 걸은 길, 캘린더 파일(`next.ics`) | `app.js` 2 |
 | 출처 표시 | 자료마다 측정 주와 GenRank.com 질문·브랜드·카테고리·지역 페이지 링크 | `site/templates/_m.html` · `tests/source_check.py`(33개 항목) |
 | 주간 갱신 | `/about/`의 측정 주 기록 | `pipeline/weekly.py`, `.github/workflows/site.yml` · `tests/weekly_check.py`(12개 항목) |
@@ -59,7 +59,7 @@
 | 사용하지 않는 것 | 그라데이션, 그림자, 흐림 효과, 둥근 카드, 한쪽 색 띠, 이모지. 화면 11가지를 두 가지 폭으로 띄워 요소마다 확인합니다(`docs/mobile-report.md`) |
 | 첫 화면의 HTML | 본문이 HTML의 앞 5KB 안에서 시작하고, 학교 검색, 실제 경로와 GenRank.com 링크, 경로 그림, 다음에 할 일, 안전경로가 필요한 이유가 앞 20KB 안에 순서대로 나옵니다. 이 기준을 벗어나면 배포하지 않습니다 |
 
-390·360·320px에서 화면 33개를 점검해 가로 넘침이 없고, 누르는 요소의 높이는 모두 44px 이상입니다. Lighthouse 모바일 점수는 성능 97~99, 접근성 100, 권장 사항 100, 검색 최적화 100입니다. 기준을 벗어나면 배포하지 않습니다(`tests/mobile_check.py`, `docs/mobile-report.md`).
+390·360·320px에서 화면 33개를 점검해 가로 넘침이 없고, 누르는 요소의 높이는 모두 44px 이상입니다. Lighthouse 모바일 점수는 성능 97~99, 접근성 100, 권장 사항 100, 검색 최적화 100입니다. 기준을 벗어나면 배포하지 않습니다(`tests/mobile_check.py`, `docs/mobile-report.md`). 아이폰 Safari와 같은 엔진(WebKit)에서는 화면 12개의 줄바꿈과 가로 넘침, 검색, 3D 지도를 따로 확인합니다(`tests/safari_check.py`, `docs/safari-report.md`).
 
 ## 안전경로 기준
 
@@ -103,6 +103,7 @@ pip install -r requirements.txt && cp .env.example .env   # .env의 GENRANK_API_
 python pipeline/weekly.py         # 새 측정 결과가 있으면 API 호출 → 답변 집계 → 위치 확인 → 경로 계산 (work/*.json)
 SITE_URL=http://localhost:8000/hakwon-gil python site/render.py && python view3d/assemble.py   # dist/에 화면 생성(키 없이 실행)
 for t in weekly source find mobile go view3d; do python tests/${t}_check.py; done   # 자동 점검(playwright 필요)
+python -m playwright install webkit && python tests/safari_check.py                 # 아이폰 Safari와 같은 엔진에서 확인
 mkdir -p /tmp/srv && ln -sfn "$PWD/dist" /tmp/srv/hakwon-gil && python -m http.server -d /tmp/srv 8000
 ```
 
@@ -146,7 +147,7 @@ mkdir -p /tmp/srv && ln -sfn "$PWD/dist" /tmp/srv/hakwon-gil && python -m http.s
 | GenRank.com API를 모두 받지 못한 주 | 모든 화면 위에: 2026-12-28에 GenRank.com에서 새 데이터를 받지 못했습니다(요청 175건 중 60건 응답, 마지막 응답 HTTP 429). 지난번에 저장한 측정 결과를 보여 드립니다. |
 | 측정 결과가 9일 넘게 갱신되지 않음 | 현재 표시된 AI 답변은 2026-12-20 주 측정 결과입니다. 새 측정 결과는 아직 반영되지 않았습니다. |
 
-`tests/find_check.py`(28개 항목)와 `tests/go_check.py`(41개 항목)에서 이런 상황을 직접 만들어 확인합니다.
+`tests/find_check.py`(30개 항목)와 `tests/go_check.py`(41개 항목)에서 이런 상황을 직접 만들어 확인합니다.
 
 ## 데이터로 확인한 사실 (2026-12-27 주 측정)
 

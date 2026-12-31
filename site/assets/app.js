@@ -203,7 +203,7 @@
           var w = q[1].split(' '), kind = w.pop();
           return { url: B + '/q/' + q[0] + '/', name: '“' + q[1] + ' 추천해 줘”', tag: 'AI에게 한 질문', right: '학원 ' + q[2] + '곳', label: q[3], kind: kind, rk: key(w.join('')), stems: [stem(kind)].concat(kind === '피아노학원' ? ['음악'] : []) };
         }),
-        regions: (d.regions || []).map(function (g) { return { url: B + '/r/' + g[0] + '/', name: g[1], tag: '지역', right: '학교 ' + g[2] + '곳', k: flat(g[1]) }; }),
+        regions: (d.regions || []).map(function (g) { return { url: B + '/r/' + g[0] + '/', name: g[1], tag: '지역', right: '학교 ' + g[2] + '곳', k: flat(g[1]), at: g[3] || [] }; }),      /* at: 그 지역 학교들의 시·군·구 주소 */
         leaves: (d.leaves || []).map(function (l) { return { url: B + '/c/' + l[0] + '/', name: l[1], tag: '과목', right: 'AI 추천 학원 ' + l[2] + '곳', keys: [l[1]].concat(l[3] || []).map(flat) }; })
       };
     }).catch(function () { placesP = null; return { places: [], qs: [], regions: [], leaves: [] }; });
@@ -304,7 +304,18 @@
     Promise.all([load(), loadPlaces()]).then(function (r) {
       /* 입력한 글이 12자 이상이면 AI 답변을 붙여넣은 것으로 보고, 글에 나온 학교와 학원 이름을 찾음 */
       var X = r[1], f = flat(raw), pasted = f.length >= 12, inText = 0, where = '', top = [], byWord = false;
-      var byName = function (a, b) { return (b.n > 0) - (a.n > 0) || a.name.length - b.name.length; };
+      /* 띄어 쓴 단어마다 학교 이름(k)과 지역(w, at)으로 비교. ‘도담초에서’와 ‘도담초등학교’는 ‘도담초’로, ‘노원구’는 ‘노원’으로, ‘상계동’은 ‘상계’로도 비교 */
+      var toks = raw.trim().split(/\s+/).map(flat).filter(function (t) { return t.length >= 2; }).map(function (t) {
+        var c = /^(.{2,}?초)(등학교)?(에서|에|의|은|는|이|가|로|까지|부터|앞|옆|근처|정문)?$/.exec(t), w = t.replace(/(.{2,})[구시군]$/, '$1');
+        return { t: t, k: c ? c[1] : t, school: !!c, dong: /..동$/.test(t) ? t.slice(0, -1) : '', w: w,
+                 at: [].concat.apply([], X.regions.filter(function (g) { return g.k.indexOf(w) >= 0; }).map(function (g) { return g.at; })) };
+      });
+      var named = toks.some(function (t) { return t.school; });
+      var isName = function (s, t) { return s.k.indexOf(t.k) >= 0 || (!!t.dong && s.k.indexOf(t.dong) >= 0); };
+      var isPlace = function (s, t) { return s.where.indexOf(t.w) >= 0 || t.at.some(function (w) { return s.where.indexOf(w) === 0; }); };
+      /* 이름과 지역이 많이 맞는 학교부터: “송도 해송초”를 입력하면 이름이 같은 부산 해송초보다 인천 송도의 해송초를 먼저 표시 */
+      var fits = function (s) { return toks.reduce(function (n, t) { return n + isName(s, t) + isPlace(s, t); }, 0); };
+      var byName = function (a, b) { return fits(b) - fits(a) || (b.n > 0) - (a.n > 0) || a.name.length - b.name.length; };
       var m = r[0].filter(function (s) { return s.k.indexOf(v) >= 0 || (pasted && (f.indexOf(s.full) >= 0 || (s.core && f.indexOf(s.core) >= 0))); }).sort(byName);
       var a = f.length < 2 ? [] : X.places.filter(function (p) {
         p.here = pasted && f.indexOf(p.rk) >= 0;                           /* 붙여넣은 글에 학원의 지역 이름이 있는지 확인 */
@@ -323,16 +334,23 @@
         /* AI에게 한 질문: 지역과 과목이 함께 있으면(“일산 미술학원 추천해 줘”) 그 질문의 페이지. ‘부산 해운대 미술학원’은 더 좁은 지역(해운대)의 질문만 표시 */
         var asked = X.qs.filter(function (x) { return f.indexOf(x.rk) >= 0 && x.stems.some(function (t) { return f.indexOf(t) >= 0; }); });
         top = asked.filter(function (x) { return !asked.some(function (y) { return y !== x && y.kind === x.kind && y.label !== x.label && (' ' + y.label + ' ').indexOf(' ' + x.label + ' ') >= 0; }); }).slice(0, 2);
-        var each = raw.trim().split(/\s+/).map(flat).filter(function (t) { return t.length >= 2; });
+        var each = toks.map(function (t) { return t.w; });
         if (!pasted && !top.length && !(a.length && each.length > 1)) {     /* 질문이 아니면 단어별로 지역과 과목 이름을 비교(“제주 태권도”, “강남”). 여러 단어가 학원 이름 하나와 일치하면(“아임파인아트 미술”) 비교하지 않음 */
           var regs = X.regions.filter(function (g) { return each.some(function (t) { return g.k.indexOf(t) >= 0; }); });
-          top = (regs.length > 2 ? [{ url: B + '/r/', name: raw.trim() + ' 지역 ' + regs.length + '곳', tag: '지역 목록', right: '목록에서 선택' }] : regs)
+          top = (regs.length > 2 ? [{ url: B + '/r/', name: toks.filter(function (t) { return t.at.length; }).map(function (t) { return t.t; }).join(' ') + ' 지역 ' + regs.length + '곳', tag: '지역 목록', right: '목록에서 선택' }] : regs)
             .concat(X.leaves.filter(function (l) { return each.some(function (t) { return l.keys.some(function (k) { return k.indexOf(t) === 0; }); }); }));
         }
       }
-      if (!m.length && !a.length) {      /* “둔산초 미술학원”처럼 여러 단어를 입력하면 단어별로 학교 이름과 비교(긴 글이나 지역, 질문으로 인식한 글에서는 ‘○○초’로 끝나는 단어만) */
-        var toks = raw.trim().split(/\s+/), words = toks.map(norm).filter(function (t) { return t.length >= 2 && (!(pasted || top.length) || /초$/.test(t)); });
-        if (words.length && (pasted || toks.length > 1)) { m = r[0].filter(function (s) { return words.some(function (t) { return s.k.indexOf(t) >= 0; }); }).sort(byName); byWord = m.length > 0; }
+      byWord = named && toks.length > 1 && m.length > 0;
+      if (!m.length && !a.length && (pasted || toks.length > 1)) {      /* “둔산초 미술학원”처럼 여러 단어를 입력하면 단어별로 학교 이름과 비교. ‘○○초’가 있으면 그 단어만, 없으면 긴 글이나 지역, 질문이 아닐 때 모든 단어를 비교 */
+        var words = toks.filter(function (t) { return named ? t.school : !(pasted || top.length); });
+        m = r[0].filter(function (s) { return words.some(function (t) { return s.k.indexOf(t.k) >= 0; }); }).sort(byName); byWord = m.length > 0;
+      }
+      if (!m.length && !pasted && !top.some(function (t) { return t.stems || t.tag === '과목'; })) {      /* “노원 상계”, “일산 오마”, “대치동”: 지역과 학교 이름의 일부나 동 이름을 입력하면, 단어가 모두 맞는 학교 */
+        var part = toks.filter(function (t) { return !t.at.length; });
+        if (part.length && (toks.length > part.length || part.some(function (t) { return t.dong; })))
+          m = r[0].filter(function (s) { return part.some(function (t) { return isName(s, t); }) && toks.every(function (t) { return isName(s, t) || isPlace(s, t); }); }).sort(byName);
+        byWord = m.length > 0;
       }
       if (!m.length && !a.length && !top.length) {
         hits.innerHTML = ''; order([]);
@@ -349,7 +367,7 @@
       if (m.length) parts.push('학교 ' + m.length + '곳');
       if (a.length && !inText) parts.push('학원 ' + a.length + '곳');
       var found = parts.join(', ');
-      var kinds = byWord ? top.filter(function (t) { return t.tag === '과목'; }) : [];      /* “둔산초 미술학원”: 학교 먼저, 과목은 그다음 */
+      var kinds = byWord ? top.filter(function (t) { return !t.stems; }) : [];      /* “둔산초 미술학원”, “송도 해송초”: 학교 먼저, 과목과 지역은 그다음 */
       show(top.filter(function (t) { return kinds.indexOf(t) < 0; }).concat(inText ? ps.concat(ms) : ms.concat(kinds, ps)),      /* 붙여넣은 답변에서는 학원 먼저 */
         (parts.length === 1 && m.length && cut ? '학교 ' + m.length + '곳 중 ' + ms.length + '곳을 보여 드립니다.' : (inText ? '입력한 글에서 ' : '') + found + (/개$/.test(found) ? '를' : '을') + ' 찾았습니다.' + (cut ? ' 그중 ' + ((only ? 0 : top.length) + ms.length + ps.length) + '개를 보여 드립니다.' : '')) +
         (cut && !inText ? ' 이름을 더 자세히 입력해 보세요.' : ''));
@@ -636,8 +654,11 @@
   var KO = { 'CooperativeGesturesHandler.MobileHelpText': '두 손가락으로 지도를 움직이세요', 'CooperativeGesturesHandler.WindowsHelpText': 'Ctrl 키를 누른 채 스크롤하면 지도를 확대할 수 있습니다', 'CooperativeGesturesHandler.MacHelpText': '⌘ 키를 누른 채 스크롤하면 지도를 확대할 수 있습니다',
     'NavigationControl.ZoomIn': '지도 확대', 'NavigationControl.ZoomOut': '지도 축소', 'NavigationControl.ResetBearing': '북쪽을 위로', 'AttributionControl.ToggleAttribution': '지도 출처', 'Map.Title': '지도', 'Marker.Title': '표시', 'Popup.Close': '닫기' };
   function mapOf(o) {
-    return new maplibregl.Map(Object.assign({ antialias: FINE, attributionControl: false, maxPitch: 70, cooperativeGestures: TOUCH, scrollZoom: TOUCH, locale: KO,
-      localIdeographFontFamily: '"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif' }, o));
+    var m = new maplibregl.Map(Object.assign({ antialias: FINE, attributionControl: false, maxPitch: 70, cooperativeGestures: TOUCH, scrollZoom: TOUCH, locale: KO,
+      localIdeographFontFamily: '"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif' }, o)), late = 0;
+    /* Safari에서는 경로나 위험 구간을 지도에 넣은 뒤 마지막 화면이 그려지지 않을 때가 있어, 데이터가 다 들어오면 한 번 더 그림 */
+    m.on('sourcedata', function () { clearTimeout(late); late = setTimeout(function () { m.triggerRepaint(); }, 350); });
+    return m;
   }
   /* 범위가 여백(p) 안에 들어오는 카메라. MapLibre의 cameraForBounds와 같은 식이지만, 걷는 동안 지도에 남은 여백(padding)의 영향을 받지 않고 이동하면서 그 여백을 없앰 */
   var FLAT = { top: 0, bottom: 0, left: 0, right: 0 };
@@ -1053,8 +1074,8 @@
         var hitsEl = $('#hits'), wait = 0, sidOf = function (a) { return a && (a.getAttribute('href').match(/\/s\/([^\/]+)\//) || [])[1]; };
         /* 지도에 표시할 학교: 검색 결과의 첫 학교. AI 답변을 붙여넣었으면 정리된 목록에서 선택한 출발 학교 */
         var first = function () {
-          var a = $('a[href*="/s/"]', hitsEl), b = a && $('b', a), o = a ? null : $('#order button.on');
-          peek(a ? sidOf(a) : o ? o.dataset.sid : '', b ? b.textContent : o ? o.firstChild.data.trim() : '');
+          var a = $('a[href*="/s/"],a[data-empty]', hitsEl), b = a && $('b', a), o = a ? null : $('#order button.on');      /* 첫 학교에 추천 학원이 없으면(data-empty) 예시 경로를 그대로 표시 */
+          peek(a ? sidOf(a) : o ? o.dataset.sid : '', b ? b.textContent : o ? o.firstChild.textContent.trim() : '');
         };
         if (hitsEl && 'MutationObserver' in window) {
           var watch = new MutationObserver(function () {
@@ -1813,7 +1834,7 @@
     function quiz(wait) {                              /* 길을 고르기 전의 안내판. wait: 아이가 갈림길에서 기다리는 중 */
       var pr = plates[0].getBoundingClientRect();
       if (wait) show('idle', '어느 길로 보낼까요?', '1번이나 2번을 눌러 보세요. 화면을 더 내리면 정답이 나옵니다.');
-      else if (pr.bottom > window.innerHeight - board.offsetHeight) show('idle', '화면을 내리면 아이가 걸어갑니다', '갈림길에서 1번과 2번 중 하나를 골라 보세요.');   /* 번호 표지판이 아직 안내판 아래에 있는 경우(높이가 낮은 휴대폰 화면) */
+      else if (pr.bottom > window.innerHeight - board.offsetHeight) show('idle', '화면을 내리면 아이가 걸어갑니다', '갈림길에서 1번이나 2번을 고르세요.');   /* 번호 표지판이 아직 안내판 아래에 있는 경우(높이가 낮은 휴대폰 화면) */
       else show('idle', '1번과 2번, 어느 길로 보낼까요?', '하나를 눌러 보세요. 화면을 내리면 아이가 갈림길까지 걸어갑니다.');
     }
     /* 표지판을 눌러 고른 뒤 첫 위험 구간이 안내판에 가려 있으면 보일 만큼만 화면을 내림. 큰 글자가 화면 밖으로 나가지 않는 범위까지. 동작 줄이기를 설정한 기기에서는 이동하지 않음 */
@@ -2315,4 +2336,45 @@
   var film = $('.try-v'); if (!film) return;
   if (calm || !('IntersectionObserver' in window)) { film.controls = true; return; }
   new IntersectionObserver(function (e) { if (e[0].isIntersecting) { var q = film.play(); if (q && q.catch) q.catch(function () { film.controls = true; }); } else film.pause(); }, { threshold: 0.35 }).observe(film);
+})();
+
+/* ===== 10. Safari의 줄바꿈 ===== */
+/* 낱말 중간에서 줄을 바꾸지 않도록 설정해도(word-break:keep-all) Safari는 문장 부호 뒤에서 줄을 바꿉니다. ‘64.8%’가 ‘64.’과 ‘8%’로, ‘203곳(54.3%)’이 ‘203곳(’과 ‘54.3%)’로 나뉘므로,
+   문장 부호가 들어간 짧은 낱말을 <nobr>로 묶어 한 줄에 둡니다. 가운뎃점(·)도 앞 낱말과 묶어 줄 맨 앞에 오지 않게 합니다. 다른 브라우저에서는 실행하지 않습니다. */
+(function () {
+  if (!/Apple/.test(navigator.vendor || '') || !window.MutationObserver) return;
+  var IN = /[.,()“”‘’'"\[\]:;!?…%&「」](?=[^ \n\t])/, NUM = /(\d[\d.,:~%]*[\d%])/, SKIP = 'script,style,svg,textarea,select,pre,code,nobr,.nb,.maplibregl-map', WIDE = 13;
+  var width = function (w) { for (var k = 0, i = 0; i < w.length; i++) k += w.charCodeAt(i) > 0x2e80 ? 1 : 0.55; return k; };      /* 한글을 1로 센 너비. 이보다 넓으면 좁은 화면에서 넘칠 수 있어 숫자만 묶음 */
+  function loose(t) {      /* 묶을 낱말이 있는 글자인지 확인. 글자가 바로 flex나 grid의 칸이 되는 요소는 묶으면 칸이 늘어나므로 제외 */
+    var p = t.parentElement;
+    return !!p && (IN.test(t.data) || t.data.indexOf(' ·') >= 0) && !p.closest(SKIP) && !/flex|grid/.test(getComputedStyle(p).display);
+  }
+  function tie(t) {
+    var ko = /[^\x00-\xff]/.test(t.data), box = document.createDocumentFragment(), plain = '', n = 0;
+    var put = function (w) { if (plain) box.appendChild(document.createTextNode(plain)); plain = ''; var e = document.createElement('nobr'); e.textContent = w; box.appendChild(e); n++; };
+    if (/^ · /.test(t.data)) t.data = '\u00a0' + t.data.slice(1);      /* 링크 바로 뒤의 가운뎃점은 앞 링크와 떨어지지 않게 함 */
+    (t.data.match(/[ \n\t]+|[^ \n\t]+(?: ·(?=[ \n\t]|$))?/g) || []).forEach(function (w) {
+      if (!ko || !(IN.test(w) || / ·$/.test(w))) plain += w;
+      else w.match(/[^·]*·|[^·]+$/g).forEach(function (x) {                   /* 가운뎃점으로 이어 쓴 목록은 가운뎃점 뒤에서 나눔 */
+        if (!(IN.test(x) || / ·$/.test(x))) plain += x;
+        else if (width(x) <= WIDE) put(x);
+        else x.split(NUM).forEach(function (y) { if (/^\d.*[.,:]\d/.test(y)) put(y); else plain += y; });
+      });
+    });
+    if (!n) return;
+    if (plain) box.appendChild(document.createTextNode(plain));
+    t.parentElement.replaceChild(box, t);
+  }
+  function all(root) {
+    if (root.nodeType === 3) { if (loose(root)) tie(root); return; }
+    if (root.nodeType !== 1 || root.closest(SKIP)) return;
+    var walk = document.createTreeWalker(root, 4), t, list = []; while ((t = walk.nextNode())) if (loose(t)) list.push(t);
+    list.forEach(tie);      /* 모두 확인한 뒤 한꺼번에 바꿔야 화면을 다시 계산하는 횟수가 줄어듦 */
+  }
+  all(document.body);
+  var see = new MutationObserver(function (list) {
+    list.forEach(function (r) { if (r.type === 'characterData') all(r.target); else [].forEach.call(r.addedNodes, function (e) { if (e.isConnected) all(e); }); });
+    see.takeRecords();
+  });
+  see.observe(document.body, { childList: true, characterData: true, subtree: true });
 })();
