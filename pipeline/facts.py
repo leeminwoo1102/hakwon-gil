@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""work/routes.json + inputs -> work/facts.json : 엮은 데이터에서 나온 사실과 그 분모.
+"""work/routes.json + inputs -> work/facts.json : 데이터를 연결해 확인한 사실과 그 분모를 계산합니다.
 
- - AI가 추천한 학원의 문 앞 등급 대 같은 지역·같은 종목의 상가 등록부 전체 학원 (전체, 종목별, 지역별, 질문별)
-   학원은 곳으로 센다: 한 질문의 답에서 이름 여러 개로 나온 같은 곳은 한 번(located). 이름으로 센 값은 locatedNames 에 따로 둔다
- - AI 몇 곳이 함께 불렀는지에 따라 (1곳, 2곳, 3곳, 4곳 이상) · 어느 AI가 불렀는지에 따라
-   (여러 이름을 한 자리로 합친 곳을 빼고도 같은 경향인지 따로 센다: byCountOne)
- - 학교 정문에서 걷는 길: 위험 상위 3% 구간을 지나는 비율, 안전경로로 가면 줄어드는 길이
- - 정문에서의 직선거리로 본 길(zone): AI가 추천한 학원이 정문에서 얼마나 떨어져 있고, 길의 위험 상위 3% 구간이 300m 안팎 어디에 놓이는가.
-   거리 구간은 GROV 연구의 학교 근접 위험 곡선(inputs/research.json)과 같은 구간을 쓴다.
+ - AI 추천 학원과, 같은 지역·같은 과목의 상가 정보에 있는 모든 학원의 학원 앞 위험도 비교(전체, 과목별, 지역별, 질문별).
+   학원은 장소 기준으로 셉니다. 한 질문의 답변에 여러 이름으로 나온 같은 학원은 한 번만 셉니다(located). 이름 기준 값은 locatedNames에 따로 저장합니다.
+ - 함께 추천한 AI 수(1개, 2개, 3개, 4개 이상)와 추천한 AI에 따른 학원 앞 위험도.
+   (여러 이름을 하나로 합친 학원을 제외해도 같은 경향인지 따로 확인합니다: byCountOne)
+ - 학교 정문에서 출발하는 경로 중 위험 상위 3% 구간을 지나는 비율과, 안전경로로 갈 때 줄어드는 길이.
+ - 정문에서의 직선거리별 분석(zone): AI 추천 학원이 정문에서 얼마나 떨어져 있고, 위험 상위 3% 구간이 300m 안팎에 얼마나 있는지.
+   거리 구간은 GROV 연구의 학교 주변 위험 곡선(inputs/research.json)과 같습니다.
 """
 import json, gzip, csv, pathlib, collections, unicodedata, sys, os
 import numpy as np
@@ -25,8 +25,8 @@ ZONE_BINS = [(0, 75), (75, 160), (160, 250), (250, 400), (400, 600), (600, 800),
 
 
 def zone(R, schools=None):
-    """최단경로를 정문에서의 직선거리로 나눠 본다. 길의 점은 [경도, 위도, 단계]이고 이웃한 두 점의 큰 단계가 그 구간의 단계다.
-    schools 를 주면 학교마다 같은 값을 따로 담는다: [300m 안 길 m, 그중 상위 3% m, 300m 밖 길 m, 그중 상위 3% m]."""
+    """최단경로를 정문에서의 직선거리별로 나눠 분석합니다. 경로의 점은 [경도, 위도, 등급]이고, 이웃한 두 점 중 높은 등급이 그 구간의 등급입니다.
+    schools를 지정하면 학교별 값도 저장합니다: [300m 이내 경로 m, 그중 상위 3% m, 300m 밖 경로 m, 그중 상위 3% m]."""
     tot = [0.0] * len(ZONE_BINS); hot = [0.0] * len(ZONE_BINS); at = [0] * len(ZONE_BINS)
     m_in = h_in = m_out = h_out = 0.0; crow = []
     for p in R["places"]:
@@ -99,8 +99,8 @@ def main():
     lv = door_levels(cells, x, y)
     sido = np.array([r[0] for r in rows]); sgg = np.array([r[1] for r in rows]); sub = np.array([r[2] for r in rows])
 
-    # 질문 slug -> 위치를 찾은 학원의 문 앞 등급. 한 질문의 답에서 이름 여러 개로 나온 같은 곳은 한 번만 센다(학원 수 = 곳 수).
-    # names 는 위치를 찾은 ‘이름’ 수: “나온 이름의 몇 %에 위치를 붙였나”에만 쓴다.
+    # 질문 slug -> 위치가 확인된 학원의 학원 앞 등급. 한 질문의 답변에 여러 이름으로 나온 같은 학원은 한 번만 계산(학원 수 = 장소 수).
+    # names는 위치를 확인한 ‘이름’의 수: 추천된 이름 중 위치를 확인한 비율에만 사용.
     named = collections.defaultdict(list); names = collections.Counter()
     for p in R["places"]:
         for v in p["venues"]:
@@ -131,12 +131,12 @@ def main():
          "through3_100m": sum(1 for r in walks if r["short"]["l3"] >= 100),
          "unsig": sum(1 for r in walks if r["short"]["unsig"] > 0),
          "hasSafer": sum(1 for r in walks if "safe" in r),
-         # 보행망이 끊겨 지나치게 길게 나온 길(길이가 직선의 2.5배 초과, 150m 넘게 더 걸음): 숫자를 참고로만 보라고 표시한다
+         # 보행로가 끊겨 지나치게 길게 나온 경로(직선거리의 2.5배 초과, 150m 넘게 더 걸음): 참고용으로만 표시
          "round": sum(1 for r in walks if r.get("round")),
          "medianLen": int(np.median([r["short"]["len"] for r in walks])) if walks else 0,
          "saferExtraMedian": int(np.median([r["safe"]["len"] - r["short"]["len"] for r in walks if "safe" in r])) if walks else 0,
          "saferCutsL3Median": int(np.median([r["short"]["l3"] - r["safe"]["l3"] for r in walks if "safe" in r])) if walks else 0}
-    # 안전경로로 가면 위험 상위 3% 구간이 줄어드는 길(routes.py 의 gain 1): 몇 개인지, 얼마나 더 걷고(중앙값) 얼마나 줄어드는지(중앙값), 아예 없어지는 길은 몇 개인지
+    # 안전경로로 가면 위험 상위 3% 구간이 줄어드는 경로(routes.py의 gain 1): 개수, 더 걷는 거리와 줄어드는 길이의 중앙값, 완전히 없어지는 경로 수
     cut = [r for r in walks if r.get("gain") == 1]
     zero = [r for r in cut if r["safe"]["l3"] == 0]
     w.update(cutHot=len(cut), cutHotExtraMedian=int(np.median([max(0, r["safe"]["len"] - r["short"]["len"]) for r in cut])) if cut else 0,
@@ -154,7 +154,7 @@ def main():
                          "base": share(v["baseTop3"], v["base"]), "baseN": v["base"],
                          "gap": round(share(v["top3"], v["located"]) - share(v["baseTop3"], v["base"]), 1)})
     gaps.sort(key=lambda g: -g["gap"])
-    # AI 몇 곳이 같은 학원을 불렀나 / 어느 AI가 불렀나 → 문 앞이 위험 상위 3%인 비율
+    # 함께 추천한 AI 수와 추천한 AI별 → 학원 앞이 위험 상위 3%인 비율
     cnt = collections.defaultdict(lambda: [0, 0]); mod = collections.defaultdict(lambda: [0, 0])
     for p in R["places"]:
         ms = {m for v in p["venues"] for m in v["models"]}
@@ -166,19 +166,19 @@ def main():
     by_model = sorted(({"model": m, "n": v[0], "top3": v[1], "share": share(v[1], v[0])} for m, v in mod.items()), key=lambda t: -t["share"])
 
     def trend(rows):
-        """Cochran-Armitage 추세 검정의 z: 함께 추천한 AI 수가 늘수록 비율이 오르는가."""
+        """Cochran-Armitage 추세 검정의 z값: 함께 추천한 AI 수가 많을수록 비율이 높아지는지 확인합니다."""
         N = sum(c["n"] for c in rows); X = sum(c["top3"] for c in rows); pb = X / max(1, N)
         num = sum(c["ais"] * (c["top3"] - c["n"] * pb) for c in rows)
         den = (pb * (1 - pb) * (sum(c["n"] * c["ais"] ** 2 for c in rows) - sum(c["n"] * c["ais"] for c in rows) ** 2 / max(1, N))) ** 0.5
         return round(num / max(1e-9, den), 2)
-    # 같은 경향이 ‘이름이 조금씩 다른 답 여러 개를 한 자리로 합친 것’ 때문이 아닌지 본다: GenRank.com 이름 하나만 붙은 곳만으로 다시 센다
+    # 여러 이름을 하나로 합쳤기 때문에 생긴 경향이 아닌지 확인: GenRank.com 이름이 하나뿐인 학원만으로 다시 계산
     one = collections.defaultdict(lambda: [0, 0])
     for p in R["places"]:
         if len(p["venues"]) == 1:
             k = min(len(p["venues"][0]["models"]), 4)
             one[k][0] += 1; one[k][1] += int(p["door"] == 3)
     by_count_one = [{"ais": k, "n": one[k][0], "top3": one[k][1], "share": share(one[k][1], one[k][0])} for k in sorted(one)]
-    # AI 답은 주마다 얼마나 바뀌나: 이번 주 (학원, AI) 쌍 가운데 4주 내내 나온 쌍과 이번 주에만 나온 쌍 (4주를 다 잰 AI만)
+    # AI 답변이 주마다 얼마나 바뀌는지: 이번 주 (학원, AI) 조합 중 4주 연속 나온 것과 이번 주에만 나온 것(4주를 모두 측정한 AI만)
     pairs = [e["w4"][m][0] for q in snap["questions"] for e in q["entities"] for m in e["models"]
              if m in e.get("w4", {}) and e["w4"][m][1] == 4]
     churn = {"pairs": len(pairs), "every": sum(1 for k in pairs if k == 4), "onlyNow": sum(1 for k in pairs if k == 1)}

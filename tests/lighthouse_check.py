@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Lighthouse(휴대폰 조건) 점검 — 만든 화면(dist/)을 Lighthouse 에 넣어 성능·접근성·권장 사항·검색 점수를 재고 docs/lighthouse-report.md 에 적는다.
+"""Lighthouse 점검(모바일 조건): 만든 화면(dist/)의 성능, 접근성, 권장 사항, 검색 점수를 측정해 docs/lighthouse-report.md에 기록합니다.
 
   npm i -g lighthouse
-  python tests/lighthouse_check.py --base /hakwon-gil          (site/render.py, view3d/assemble.py 다음에)
+  python tests/lighthouse_check.py --base /hakwon-gil          (site/render.py, view3d/assemble.py 다음에 실행)
 
-Lighthouse 기본 조건(Moto G Power 크기, 느린 4G, CPU 4배 느리게)으로 첫 화면·학교·학원(길)·같이 걷기 네 화면을 본다.
-네 점수 가운데 하나라도 90 아래면 종료 코드 1. lighthouse 나 Chrome 이 없으면 건너뛴다(종료 코드 0).
-이 컴퓨터 안의 서버에서 잰다. 실제 주소(GitHub Pages)처럼 HTML·CSS·JS·JSON 은 gzip 으로 보내고, 캐시는 없다(처음 온 사람의 조건).
+Lighthouse 기본 조건(Moto G Power 크기, 느린 4G, CPU 4배 느리게)으로 첫 화면, 학교, 학원, 아이와 함께 걷기 네 화면을 측정합니다.
+네 가지 점수 중 하나라도 90보다 낮으면 종료 코드 1입니다. lighthouse나 Chrome이 없으면 건너뜁니다(종료 코드 0).
+로컬 서버에서 측정하되, 실제 배포 주소(GitHub Pages)처럼 HTML, CSS, JS, JSON은 gzip으로 보내고 캐시는 사용하지 않습니다(처음 방문한 사용자의 조건).
 """
 import argparse, datetime, functools, gzip, http.server, json, os, pathlib, re, shutil, subprocess, sys, tempfile, threading
 
@@ -43,7 +43,7 @@ def main():
     home = (dist / "index.html").read_text(encoding="utf-8")
     # 첫 화면의 이번 주 길에서 학교 화면과 학원 화면의 주소를 얻는다: 학원 간판과 ‘같은 학교에서 걸어갈 수 있는 다른 학원’ 링크
     pages = [("첫 화면", a.base + "/"), ("학교", re.search(r'href="([^"#]*/s/[^"#/]+/)"', home).group(1)),
-             ("학원(길)", re.search(r'<article class="walk[^"]*"[^>]* data-url="([^"#]+)', home).group(1)), ("같이 걷기", a.base + "/go/")]
+             ("학원(길)", re.search(r'<article class="walk[^"]*"[^>]* data-url="([^"#]+)', home).group(1)), ("아이와 함께 걷기", a.base + "/go/")]
     rows, low = [], 0
     for name, path in pages:
         out = top / "lh.json"
@@ -58,10 +58,10 @@ def main():
         print("  ", name, score)
     srv.shutdown(); shutil.rmtree(top, ignore_errors=True)
     ver = subprocess.run(["lighthouse", "--version"], capture_output=True, text=True).stdout.strip()
-    text = ["# Lighthouse 점검 (휴대폰 조건)", "",
-            f"`python tests/lighthouse_check.py` 가 {datetime.date.today()} 에 만든 화면(dist/)을 Lighthouse {ver} 기본 조건(휴대폰 크기, 느린 4G, CPU 4배 느리게)으로 잰 값입니다. "
-"이 컴퓨터 안의 서버에서 쟀고, 실제 주소(GitHub Pages)처럼 HTML·CSS·JS·JSON 은 gzip 으로 보냈습니다. 캐시가 없는, 처음 온 사람의 조건입니다.", "",
-            "| 화면 | " + " | ".join(k for _, k in CATS) + " | 가장 큰 내용이 그려지는 때 | 화면 밀림(CLS) | 멈춤 시간 |", "|---|---|---|---|---|---|---|---|"] + rows
+    text = ["# Lighthouse 점검 (모바일 조건)", "",
+            f"{datetime.date.today()}에 `python tests/lighthouse_check.py`를 실행한 결과입니다. 만든 화면(dist/)을 Lighthouse {ver} 기본 조건(휴대폰 크기, 느린 4G, CPU 4배 느리게)으로 측정했습니다. "
+            "로컬 서버에서 측정했고, 실제 배포 주소(GitHub Pages)처럼 HTML, CSS, JS, JSON은 gzip으로 보냈습니다. 캐시가 없는 첫 방문 조건입니다.", "",
+            "| 화면 | " + " | ".join(k for _, k in CATS) + " | 가장 큰 요소가 표시되는 시간(LCP) | 화면 밀림(CLS) | 응답 지연(TBT) |", "|---|---|---|---|---|---|---|---|"] + rows
     (ROOT / "docs/lighthouse-report.md").write_text("\n".join(text) + "\n", encoding="utf-8")
     print(f"lighthouse_check: {len(rows)}개 화면, 90 아래 {low}건 → docs/lighthouse-report.md")
     return 1 if low else 0

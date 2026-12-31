@@ -1,29 +1,29 @@
 #!/usr/bin/env python3
-"""출처 줄 점검 — GenRank.com에서 온 자료마다 바로 아래에 출처 줄이 있는지 본다.
+"""출처 점검: GenRank.com 자료마다 바로 아래에 출처 줄이 있는지 확인합니다.
 
-  python tests/source_check.py            (dist/ 의 HTML 을 읽는다. 브라우저 없이 돈다. 어기면 배포하지 않는다)
-  python tests/source_check.py --text     (첫 화면을 글 순서대로 찍어 본다: 링크는 [→ 주소] 로)
+  python tests/source_check.py            (dist/의 HTML을 읽음. 브라우저 없이 실행. 어긋나면 배포하지 않음)
+  python tests/source_check.py --text     (첫 화면을 글 순서대로 출력. 링크는 [→ 주소]로 표시)
 
-출처 줄 = ‘출처: GenRank.com · 측정 주 · 그 자료가 나온 GenRank.com 페이지로 가는 링크’ (site/templates/_m.html 의 src).
-          질문은 /q/…, 브랜드(학원)는 /e/…, 카테고리(종목)는 /c/…, 지역은 /r/… 로 간다.
+출처 줄 = ‘출처: GenRank.com · 측정 주 · 해당 GenRank.com 페이지 링크’ (site/templates/_m.html의 src).
+          질문은 /q/…, 브랜드(학원)는 /e/…, 카테고리(과목)는 /c/…, 지역은 /r/…로 연결합니다.
 
-보는 것 (하나라도 어기면 종료 코드 1, 결과는 docs/source-report.md)
+확인하는 것 (하나라도 어긋나면 종료 코드 1, 결과는 docs/source-report.md)
   첫 화면
-    1. ‘이번 주 길’ 문장 안에 그 질문의 /q/ 링크, 그 학원의 /e/ 링크, 측정 주가 함께 있다
-    2. 길 그림 구획(.trip) 안에 주소까지 적은 출처 줄이 있다 (/q/ 와 /e/)
-    3. ‘이 학원에 보내기로 했다면’ 절의 맨 끝이 출처 줄이다
-    4. AI 답 표 바로 다음(문단 하나까지)이 출처 줄이다
-    5. 옮겨 적은 AI 답 한 문장 아래에 그 질문의 /q/ 링크와 측정 주가 있다
-    6. 발견 목록 바로 다음이 출처 줄이고, 카테고리 /c/ 링크가 종목 수만큼 있다
-    6-1. ‘왜 안전경로로 보내야 할까요’의 까닭마다 맨 끝이 출처 줄이다 (바깥 통계는 기관과 기간, 기사 주소)
-    7. ‘다음 측정’ 절은 숫자 문단 바로 다음이 출처 줄이다
-    8. 지역 절에 /r 링크가 있는 출처 줄이 있다
-    9. 출처 줄이 위에서 본 자리 수만큼(모두 있는 주에는 8개) 있다
-  화면 종류마다 3장씩 (학원 /e/ · 질문 /q/ · 종목 /c/ · 지역 /r/ · 학교 /s/)과 목록·방법·자리 화면
-   10. 출처 줄이 있고, 그 화면의 자료가 나온 바로 그 페이지로 간다 (학원 화면이면 그 학원의 /e/, 질문 화면이면 그 질문의 /q/ …)
-  모든 화면에서 본 것
-   11. GenRank.com 링크는 정해진 꼴뿐이고(/ko-kr, /q/…, /e/…, /c/…, /r, /r/…) rel="noopener" 가 있다
-   12. 출처 줄의 측정 주는 저장해 둔 주(work/snapshot.json)다
+    1. 예시 문장 안에 질문 /q/ 링크, 학원 /e/ 링크, 측정 주가 함께 있음
+    2. 경로 그림(.trip) 안에 주소까지 적은 출처 줄이 있음(/q/와 /e/)
+    3. ‘이 학원에 보내기로 했다면’의 맨 끝이 출처 줄
+    4. AI 답변 표 바로 다음(문단 하나 이내)이 출처 줄
+    5. 인용한 AI 답변 아래에 질문 /q/ 링크와 측정 주가 있음
+    6. 데이터로 확인한 사실 바로 다음이 출처 줄이고, 카테고리 /c/ 링크가 과목 수만큼 있음
+    6-1. ‘왜 안전경로로 보내야 할까요?’의 항목마다 맨 끝이 출처 줄(외부 통계는 기관, 기간, 기사 주소)
+    7. ‘다음 측정 결과’의 숫자 문단 바로 다음이 출처 줄
+    8. ‘지역으로 찾기’에 /r 링크가 있는 출처 줄이 있음
+    9. 출처 줄의 수가 위 항목과 같음(모든 항목이 있는 주에는 8개)
+  페이지 종류마다 3장씩(학원 /e/, 질문 /q/, 과목 /c/, 지역 /r/, 학교 /s/)과 목록, 계산 방법, 위험 지점 화면
+   10. 출처 줄이 있고, 그 자료가 나온 바로 그 페이지로 연결(학원 페이지는 그 학원의 /e/, 질문 페이지는 그 질문의 /q/ …)
+  확인한 모든 화면
+   11. GenRank.com 링크는 정해진 형식뿐이고(/ko-kr, /q/…, /e/…, /c/…, /r, /r/…) rel="noopener"가 있음
+   12. 출처 줄의 측정 주가 저장한 주(work/snapshot.json)와 같음
 """
 import datetime, json, pathlib, re, sys, urllib.parse
 from html.parser import HTMLParser
@@ -145,50 +145,50 @@ def main():
     cap = one(lambda n: "cap" in n.cls)
     expect = 3                                    # 발견 목록, 다음 측정, 지역: 어느 주에나 있다
     if cap is None:
-        check("1. ‘이번 주 길’ 문장", True, "이번 주에는 본보기 길이 없어 문장과 그림을 그리지 않음")
+        check("1. 예시 문장", True, "이번 주에는 본보기 길이 없어 문장과 그림을 그리지 않음")
     else:
         expect += 3
         ps = gr_paths(cap)
-        check("1. ‘이번 주 길’ 문장 안에 질문·브랜드 링크와 측정 주", has(ps, "/q/") and has(ps, "/e/") and label in cap.text() and "출처:" in cap.text(),
+        check("1. 예시 문장 안에 질문·브랜드 링크와 측정 주", has(ps, "/q/") and has(ps, "/e/") and label in cap.text() and "출처:" in cap.text(),
               " ".join(urllib.parse.unquote(p) for p in ps))
         trip = one(lambda n: "trip" in n.cls)
         full = [n for n in trip.els() if n.tag == "p" and is_src(n)]
-        check("2. 길 그림 아래 주소까지 적은 출처 줄", bool(full) and has(gr_paths(full[0]), "/q/") and has(gr_paths(full[0]), "/e/") and "genrank.com/ko-kr/q/" in full[0].text(),
+        check("2. 경로 그림 아래에 주소까지 적은 출처 줄", bool(full) and has(gr_paths(full[0]), "/q/") and has(gr_paths(full[0]), "/e/") and "genrank.com/ko-kr/q/" in full[0].text(),
               full[0].text()[:90] if full else "없음")
         ex = one(lambda n: n.a.get("id") == "example")
         last = ex.els()[-1] if ex else None
-        check("3. ‘이 학원에 보내기로 했다면’ 절의 끝이 출처 줄", is_src(last) and has(gr_paths(last), "/e/"), last.text()[:90] if last else "없음")
+        check("3. ‘이 학원에 보내기로 했다면’의 끝이 출처 줄", is_src(last) and has(gr_paths(last), "/e/"), last.text()[:90] if last else "없음")
     facts = one(lambda n: n.a.get("id") == "facts")
     tbl = one(lambda n: n.tag == "table" and "said" in n.cls)
     if tbl is None:
-        check("4. AI 답 표 다음이 출처 줄", True, "이번 주에는 답 글을 센 값이 없어 표를 그리지 않음")
+        check("4. AI 답변 표 다음이 출처 줄", True, "이번 주에는 답 글을 센 값이 없어 표를 그리지 않음")
     else:
         expect += 1
         nx = tbl.next()
         if nx is not None and nx.tag == "p" and not is_src(nx): nx = nx.next()      # 표를 푸는 문단 하나까지는 사이에 둔다
-        check("4. AI 답 표 다음(문단 하나까지)이 출처 줄", is_src(nx) and has(gr_paths(nx), "/r") and label in nx.text(), nx.text()[:90] if nx else "없음")
+        check("4. AI 답변 표 다음(문단 하나 이내)이 출처 줄", is_src(nx) and has(gr_paths(nx), "/r") and label in nx.text(), nx.text()[:90] if nx else "없음")
         qt = one(lambda n: n.tag == "figure" and "quote" in n.cls)
         if qt is not None:
             expect += 1
             fc = (qt.find(lambda n: n.tag == "figcaption") or [None])[0]
-            check("5. 옮겨 적은 AI 답 아래 그 질문의 링크와 측정 주", is_src(fc) and has(gr_paths(fc), "/q/") and label in fc.text(), fc.text()[:90] if fc else "없음")
+            check("5. 인용한 AI 답변 아래에 질문 링크와 측정 주", is_src(fc) and has(gr_paths(fc), "/q/") and label in fc.text(), fc.text()[:90] if fc else "없음")
     ol = one(lambda n: n.tag == "ol" and "facts" in n.cls)
     after = ol.next() if ol else None
     cats = [p for p in (gr_paths(after) if after else []) if p.startswith("/c/")]
     leafs = {p.name for p in (DIST / "c").iterdir() if p.is_dir()}
-    check("6. 발견 목록 다음이 출처 줄, 카테고리 링크가 종목 수만큼", is_src(after) and {c[3:] for c in cats} == leafs and label in after.text(), f"카테고리 링크 {len(cats)}개 / 종목 {len(leafs)}개")
+    check("6. 데이터로 확인한 사실 다음이 출처 줄, 카테고리 링크가 과목 수만큼", is_src(after) and {c[3:] for c in cats} == leafs and label in after.text(), f"카테고리 링크 {len(cats)}개 / 과목 {len(leafs)}개")
     whys = [li.els()[-1] for li in (facts.find(lambda n: n.tag == "ol" and "whys" in n.cls) or [None])[0].els() if li.els()]
-    check("6-1. ‘왜 안전경로’의 까닭마다 끝이 출처 줄", len(whys) >= 2 and all("src" in p.cls and p.find(lambda n: n.tag == "a" and n.a.get("href", "").startswith("https://")) for p in whys), " / ".join(p.text()[:44] for p in whys))
+    check("6-1. ‘왜 안전경로로 보내야 할까요?’의 항목마다 끝이 출처 줄", len(whys) >= 2 and all("src" in p.cls and p.find(lambda n: n.tag == "a" and n.a.get("href", "").startswith("https://")) for p in whys), " / ".join(p.text()[:44] for p in whys))
     why = one(lambda n: n.tag == "p" and "why" in n.cls)      # 넓은 화면에서 길 그림 옆에 보이는 문단(AI 답 가운데 건너는 곳을 말한 답 수)
     if why is not None:
         expect += 1
-        check("1-1. 길 그림 옆 문단 안에 출처와 측정 주", "출처:" in why.text() and has(gr_paths(why), "/r") and label in why.text(), why.text()[-70:])
+        check("1-1. 경로 그림 옆 문단 안에 출처와 측정 주", "출처:" in why.text() and has(gr_paths(why), "/r") and label in why.text(), why.text()[-70:])
     again = one(lambda n: n.a.get("id") == "again")
     p1 = next((n for n in again.walk() if n.tag == "p"), None)      # 넓은 화면에서 글 묶음(.a-text)으로 감싸여 있다: 절 안의 첫 문단
-    check("7. ‘다음 측정’ 절: 숫자 문단 다음이 출처 줄", is_src(p1.next()) and label in p1.next().text(), p1.next().text()[:90] if p1 and p1.next() else "없음")
+    check("7. ‘다음 측정 결과’의 숫자 문단 다음이 출처 줄", is_src(p1.next()) and label in p1.next().text(), p1.next().text()[:90] if p1 and p1.next() else "없음")
     regs = one(lambda n: n.tag == "section" and any("지역으로 찾기" in h.text() for h in n.walk() if h.tag == "h2"))
     rs = [n for n in (regs.walk() if regs else []) if n.tag == "p" and is_src(n)]      # 넓은 화면에서 글 묶음(.r-text)으로 감싸여 있다
-    check("8. 지역 절의 출처 줄", bool(rs) and "/r" in gr_paths(rs[0]), rs[0].text()[:90] if rs else "없음")
+    check("8. ‘지역으로 찾기’의 출처 줄", bool(rs) and "/r" in gr_paths(rs[0]), rs[0].text()[:90] if rs else "없음")
     n_src = len(home.find(lambda n: is_src(n) and not any(is_src(k) for k in n.walk())))
     check(f"9. 첫 화면의 출처 줄 {expect}개 이상", n_src >= expect, f"{n_src}개")
 
@@ -230,18 +230,18 @@ def main():
             if 'rel="noopener"' not in tag: norel += 1
         for s in re.findall(r"출처: <a [^>]*>GenRank\.com</a> · ([^·<]+?) 측정", html):
             if s.strip() != week_label(week): stale += 1
-    check("11. GenRank.com 링크는 정해진 꼴이고 rel=noopener", not odd and not norel, f"화면 {len(dict.fromkeys(files))}장의 링크 {links:,}개 · 다른 꼴 {len(odd)}개{(' ' + odd[0]) if odd else ''} · rel 없음 {norel}개")
+    check("11. GenRank.com 링크는 정해진 형식이고 rel=noopener", not odd and not norel, f"화면 {len(dict.fromkeys(files))}장의 링크 {links:,}개 · 다른 꼴 {len(odd)}개{(' ' + odd[0]) if odd else ''} · rel 없음 {norel}개")
     check("12. 출처 줄의 측정 주가 저장한 주와 같음", stale == 0, f"{week_label(week)} · 다른 주 {stale}개")
 
-    out = [f"# 출처 줄 점검 ({week} 주 측정)", "", "`python tests/source_check.py` 가 만든다. GenRank.com에서 온 자료마다 바로 아래에 ‘출처: GenRank.com · 측정 주 · 그 페이지 링크’가 있는지 본다.", "",
-           "| 본 것 | 결과 | 화면에서 읽은 것 |", "|---|---|---|"]
+    out = [f"# 출처 점검 ({week} 주 측정)", "", "`python tests/source_check.py`를 실행한 결과입니다. GenRank.com 자료마다 바로 아래에 ‘출처: GenRank.com · 측정 주 · 해당 페이지 링크’가 있는지 확인합니다.", "",
+           "| 확인한 항목 | 결과 | 화면에서 읽은 값 |", "|---|---|---|"]
     for name, ok, seen_ in rows:
-        out.append(f"| {name} | {'통과' if ok else '**어김**'} | {seen_.replace('|', '/')} |")
-    out += ["", f"모두 {len(rows)}가지 · 어김 {bad}가지"]
+        out.append(f"| {name} | {'통과' if ok else '**실패**'} | {seen_.replace('|', '/')} |")
+    out += ["", f"전체 {len(rows)}개 항목 · 실패 {bad}개"]
     (ROOT / "docs/source-report.md").write_text("\n".join(out) + "\n", encoding="utf-8")
     for name, ok, seen_ in rows:
         print(("  " if ok else "!!"), name, "—", seen_)
-    print(f"source_check: {len(rows)}가지 · 어김 {bad}가지")
+    print(f"source_check: 전체 {len(rows)}개 항목 · 실패 {bad}개")
     return 1 if bad else 0
 
 

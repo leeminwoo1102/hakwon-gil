@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""배포한 주소를 검색엔진에 알린다 — IndexNow (Naver · Bing 등이 함께 받는 공개 규약).
+"""배포한 주소를 검색엔진에 알립니다. IndexNow(Naver, Bing 등이 함께 지원하는 공개 규약)를 사용합니다.
 
   python tools/indexnow.py https://leeminwoo1102.github.io/hakwon-gil            (배포 작업의 마지막 단계)
-  python tools/indexnow.py https://leeminwoo1102.github.io/hakwon-gil --dry       (보낼 내용만 보기)
+  python tools/indexnow.py https://leeminwoo1102.github.io/hakwon-gil --dry       (보낼 내용만 확인)
 
-계정이나 비밀 키가 필요 없다: 사이트에 둔 열쇠 파일(/{열쇠}.txt, site/render.py 가 만든다)을 검색엔진이 열어 보고 이 사이트가 보낸 것임을 확인한다.
-열쇠는 공개 값이고(site/indexnow.key), GenRank.com API 키와는 아무 상관이 없다.
-배포된 sitemap.xml 의 주소를 모두 한 번에 보낸다. 새 주 측정으로 화면이 바뀐 배포 뒤에만 돈다(.github/workflows/site.yml).
-검색엔진이 받지 않아도 배포는 실패로 치지 않는다 (종료 코드는 늘 0)."""
+계정이나 비밀 키가 필요 없습니다. 사이트에 올린 확인용 파일(/{열쇠}.txt, site/render.py에서 생성)을 검색엔진이 열어 이 사이트에서 보낸 요청인지 확인합니다.
+확인용 열쇠는 공개 값이며(site/indexnow.key), GenRank.com API 키와는 관계가 없습니다.
+배포된 sitemap.xml의 모든 주소를 한 번에 보냅니다. 새 측정 결과로 화면이 바뀐 배포 다음에만 실행합니다(.github/workflows/site.yml).
+검색엔진이 받지 않아도 배포는 실패로 처리하지 않습니다(종료 코드는 항상 0)."""
 import json, pathlib, re, sys, urllib.parse, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent

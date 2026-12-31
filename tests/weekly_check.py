@@ -1,27 +1,27 @@
 #!/usr/bin/env python3
-"""주간 갱신 자동 점검 — pipeline/weekly.py 를 이 컴퓨터 안의 가짜 GenRank.com API에 붙여, 새 주 측정이 나왔을 때만 다시 읽는지 본다.
-결과는 docs/weekly-report.md 에 적는다. 진짜 API는 부르지 않고 진짜 키도 쓰지 않는다.
+"""주간 갱신 자동 점검: pipeline/weekly.py를 로컬의 가짜 GenRank.com API에 연결해, 새 측정 결과가 나왔을 때만 다시 받는지 확인합니다.
+결과는 docs/weekly-report.md에 기록합니다. 실제 API를 호출하지 않고 실제 키도 사용하지 않습니다.
 
-  python tests/weekly_check.py          (배포 전에 GitHub Actions 에서도 돈다. 어기면 배포하지 않는다)
+  python tests/weekly_check.py          (배포 전에 GitHub Actions에서도 실행. 어긋나면 배포하지 않음)
 
-하는 일
-  임시 폴더에 pipeline/weekly.py 와 fetch_genrank.py 를 그대로 복사하고(계산 단계는 측정 주만 옮겨 적는 대역으로 바꾼다),
-  work/snapshot.json 에 ‘저장해 둔 주’를 적어 둔 다음, 가짜 API가 알려 주는 측정 주와 요일, 응답 코드를 바꿔 가며 weekly.py 를 실제로 실행한다.
-  가짜 API는 진짜와 같은 두 경로만 받는다: /api/v2/regions, /api/v2/questions/{leaf}--{region}/results (질문 175개는 저장해 둔 이번 주 목록 그대로).
+실행 방법
+  임시 폴더에 pipeline/weekly.py와 fetch_genrank.py를 그대로 복사하고(계산 단계는 측정 주만 옮겨 적는 간단한 코드로 바꿈),
+  work/snapshot.json에 ‘저장해 둔 주’를 넣은 다음, 가짜 API의 측정 주, 요일, 응답 코드를 바꿔 가며 weekly.py를 실행합니다.
+  가짜 API는 실제와 같은 두 경로만 받습니다: /api/v2/regions, /api/v2/questions/{leaf}--{region}/results (질문 175개는 이번 주 목록 그대로).
 
-보는 것 (하나라도 어기면 종료 코드 1)
-  1. 같은 주                     1건(측정 주 확인)만 묻고 끝낸다. 저장해 둔 응답을 그대로 쓴다 (종료 코드 3)
-  2. 새 주인데 일요일             1건만 묻고 다음 날로 미룬다 (종료 코드 4)
-  3. 새 주(평일)                  지역 목록 1건 + 질문 175건을 다시 받아 raw/{새 주}/ 에 두고, 저장한 주와 읽은 기록(work/weeks.json)을 바꾼다 (종료 코드 0)
-  4. API가 답하지 않음(HTTP 500)  저장한 주는 그대로 두고 work/status.json 에 실패를 적는다 → 모든 화면 위에 알림 (종료 코드 2)
-  5. 그 뒤 API가 다시 답함         알림을 지운다 (종료 코드 5)
-  6. 새 주를 받다가 하루 한도 초과  받은 데까지만 두고 저장한 주는 바꾸지 않는다 (종료 코드 2)
-  7. 다음 날 다시 실행             GitHub Actions 는 실행마다 새로 받아 온 저장소에서 돈다(raw/ 는 git 에 없다) → 그 주를 처음부터 다시 받아 새 주로 바꾸고 알림을 지운다 (종료 코드 0)
-  7-1. 받은 응답이 남은 폴더에서    내 컴퓨터처럼 raw/ 가 남아 있으면 이미 받은 질문은 건너뛰고 남은 것만 받는다 (종료 코드 0)
-  3-1. 새 주를 읽으면 답 글에서 가는 길을 말한 답도 다시 센다 (pipeline/said.py → work/said.json: 낱말별 답 수와 옮겨 적을 문장만, 답 글은 저장하지 않음)
-  3-2. 새 주를 다 계산한 뒤 앞 주의 파일(이름과 AI)을 넘겨 ‘주마다 달라진 것’을 세게 한다 (pipeline/history.py → work/history.json). 떼어 둔 앞 주 파일은 지운다
-  3-3. 그 단계가 실패해도 새 주로 바꾸는 일은 끝난다
-  + 모든 호출이 Authorization 머리말로 키를 보내고, 주소에는 키가 없다
+확인하는 것 (하나라도 어긋나면 종료 코드 1)
+  1. 같은 주                      1건(측정 주 확인)만 호출하고 끝냄. 저장한 응답을 그대로 사용(종료 코드 3)
+  2. 새 주인데 일요일              1건만 호출하고 다음 날로 연기(종료 코드 4)
+  3. 새 주(평일)                  지역 목록 1건과 질문 175건을 다시 받아 raw/{새 주}/에 저장하고, 측정 주와 받은 기록(work/weeks.json)을 갱신(종료 코드 0)
+  4. API 응답 실패(HTTP 500)       저장한 주는 그대로 두고 work/status.json에 실패를 기록 → 모든 화면 위에 안내(종료 코드 2)
+  5. API가 다시 응답               안내 해제(종료 코드 5)
+  6. 받는 중 하루 한도 초과         받은 데까지만 저장하고 측정 주는 바꾸지 않음(종료 코드 2)
+  7. 다음 날 다시 실행             GitHub Actions는 매번 새 환경에서 실행하므로(raw/는 git에 없음) 처음부터 다시 받아 새 주로 갱신하고 안내를 해제(종료 코드 0)
+  7-1. 받은 응답이 남은 폴더        raw/가 남아 있는 컴퓨터에서는 이미 받은 질문을 건너뛰고 나머지만 받음(종료 코드 0)
+  3-1. 새 주를 받으면 가는 길을 언급한 답변도 다시 집계(pipeline/said.py → work/said.json: 단어별 답변 수와 인용할 문장만 저장, 답변 원문은 저장하지 않음)
+  3-2. 계산이 끝나면 지난주 파일(이름과 AI)로 주별 변화를 기록(pipeline/history.py → work/history.json). 임시로 보관한 지난주 파일은 삭제
+  3-3. 이 단계가 실패해도 새 주로 갱신하는 작업은 끝까지 진행
+  + 모든 호출이 Authorization 헤더로 키를 보내고, 주소에는 키가 없음
 """
 import datetime, functools, http.server, json, os, pathlib, shutil, subprocess, sys, tempfile, threading
 
@@ -156,17 +156,17 @@ def main():
           rc == 0 and len(api.calls) == n + 2 and week() == NEW and got(NEW) == n and status()["ok"] and status()["received"] == n and log[-1]["week"] == NEW and len(log) == 2,
           f"raw/{NEW}/ 에 응답 {got(NEW)}개, 저장한 주 {week()}, 읽은 기록 {' → '.join(x['week'] for x in log)}")
     t = talk() or {"all": {}, "quotes": []}
-    check("3-1. 새 주의 답 글에서 가는 길을 다시 셈", f"`pipeline/said.py`: 답 {t.get('answers')}편(빈 답 {n}편은 빼고), 셔틀·차량 {t['all'].get('car')}편, 걸어 보라 {t['all'].get('tryit')}편, 건너는 곳 {t['all'].get('spot')}편, 걸어서 {t['all'].get('walk')}편",
+    check("3-1. 새 주의 답변에서 가는 길 언급을 다시 집계", f"`pipeline/said.py`: 답 {t.get('answers')}편(빈 답 {n}편은 빼고), 셔틀·차량 {t['all'].get('car')}편, 걸어 보라 {t['all'].get('tryit')}편, 건너는 곳 {t['all'].get('spot')}편, 걸어서 {t['all'].get('walk')}편",
           t.get("week") == NEW and t.get("answers") == 2 * n and t["all"].get("car") == n and t["all"].get("tryit") == 1 and t["all"].get("spot") == 1 and t["all"].get("safe") == 1
           and t["all"].get("walk") == 1 and len(t["quotes"]) == 1 and "**" not in json.dumps(t, ensure_ascii=False) and "수업은 주 2회" not in json.dumps(t, ensure_ascii=False),
           f"work/said.json 의 주 {t.get('week')} · 옮겨 적을 문장 {len(t['quotes'])}개만 남기고 답 글은 저장하지 않음 · ‘진도보다’의 ‘도보’는 세지 않음")
     seen = json.loads((work / "history_seen.json").read_text()) if (work / "history_seen.json").exists() else {}
-    check("3-2. 앞 주와 비교할 것을 넘김", "`pipeline/history.py` 에 앞 주의 snapshot · routes 가 든 폴더를 넘김", seen == {"prev": OLD, "now": NEW} and not (work / "_prev").exists() and said == f"week {NEW} stored in work/",
+    check("3-2. 지난주와 비교할 파일 전달", "`pipeline/history.py` 에 앞 주의 snapshot · routes 가 든 폴더를 넘김", seen == {"prev": OLD, "now": NEW} and not (work / "_prev").exists() and said == f"week {NEW} stored in work/",
           f"넘겨받은 앞 주 {seen.get('prev')} → 이번 주 {seen.get('now')} · 떼어 둔 work/_prev/ 는 지움")
     shutil.rmtree(top / "raw", ignore_errors=True); reset()
     (top / "pipeline/history.py").write_text("import sys; sys.exit(1)")
     rc, said = run("2026-12-28")
-    check("3-3. 그 단계가 실패함", f"`pipeline/history.py` 가 종료 코드 1 · weekly.py 종료 코드 {rc}", rc == 0 and week() == NEW and "history: not written" in run.out and said == f"week {NEW} stored in work/" and not (work / "_prev").exists(),
+    check("3-3. 비교 단계가 실패한 경우", f"`pipeline/history.py` 가 종료 코드 1 · weekly.py 종료 코드 {rc}", rc == 0 and week() == NEW and "history: not written" in run.out and said == f"week {NEW} stored in work/" and not (work / "_prev").exists(),
           f"저장한 주 {week()} 로 바뀜(갱신은 그대로 끝남) · 기록에 ‘history: not written’")
     (top / "pipeline/history.py").write_text(HIST)
     # 4. API가 답하지 않음
@@ -178,13 +178,13 @@ def main():
     # 5. 다시 답함 (같은 주)
     api.fail = 0; api.week = OLD
     rc, said = run("2026-12-29")
-    check("5. 그 뒤 API가 다시 답함", f"API {len(api.calls)}건 · 종료 코드 {rc}", rc == 5 and status()["ok"] and status()["tried"] is None and week() == OLD,
+    check("5. API가 다시 응답", f"API {len(api.calls)}건 · 종료 코드 {rc}", rc == 5 and status()["ok"] and status()["tried"] is None and week() == OLD,
           f"status.json: ok={status()['ok']} → 알림 지움, 저장한 주 {week()}")
     # 6. 새 주를 받다가 한도 초과
     shutil.rmtree(top / "raw", ignore_errors=True); reset(); api.week = NEW; api.quota = 60
     rc, said = run("2026-12-28")
     st = status()
-    check("6. 새 주를 받다가 하루 한도 초과", f"API {len(api.calls)}건(61번째 질문에서 429 QUOTA_EXCEEDED) · 종료 코드 {rc}",
+    check("6. 새 주를 받는 중 하루 한도 초과", f"API {len(api.calls)}건(61번째 질문에서 429 QUOTA_EXCEEDED) · 종료 코드 {rc}",
           rc == 2 and week() == OLD and got(NEW) == 60 and not st["ok"] and st["tried"]["received"] == 60 and st["tried"]["asked"] == n,
           f"받은 {got(NEW)}개만 raw/{NEW}/ 에 두고 저장한 주 {week()} 그대로 · status.json: {st['tried']['asked']}건 중 {st['tried']['received']}건, HTTP {st['tried']['http']}")
     # 7. 다음 날 다시 실행 — 실제 워크플로처럼: GitHub Actions 는 실행마다 새로 받아 온 저장소에서 돈다. raw/ 는 git 에 올리지 않으므로 거기에는 없다
@@ -193,7 +193,7 @@ def main():
     shutil.rmtree(top / "raw")
     api.quota = None
     rc, said = run("2026-12-29")
-    check("7. 다음 날 다시 실행(새 러너, raw/ 없음)", f"API {len(api.calls)}건(확인 1 + 지역 목록 1 + 질문 {n}: 처음부터 다시) · 종료 코드 {rc}",
+    check("7. 다음 날 다시 실행(새 환경, raw/ 없음)", f"API {len(api.calls)}건(확인 1 + 지역 목록 1 + 질문 {n}: 처음부터 다시) · 종료 코드 {rc}",
           rc == 0 and len(api.calls) == n + 2 and week() == NEW and got(NEW) == n and status()["ok"] and status()["tried"] is None,
           f"응답 {got(NEW)}개, 저장한 주 {week()}, status.json: ok={status()['ok']} → 알림 지움 · GitHub Actions 의 예약 실행이 이 경우")
     # 7-1. 받은 응답이 남아 있는 폴더에서 다시 실행 (내 컴퓨터에서 돌릴 때): 6번 직후의 상태로 되돌려 놓고 본다
@@ -207,15 +207,15 @@ def main():
     srv.shutdown(); shutil.rmtree(top, ignore_errors=True)
 
     out = ["# 주간 갱신 자동 점검", "",
-           f"`python tests/weekly_check.py` 가 {datetime.date.today()} 에 `pipeline/weekly.py` 를 이 컴퓨터 안의 가짜 GenRank.com API에 붙여 실제로 실행해 본 결과입니다. "
-           "진짜 API와 진짜 키는 쓰지 않습니다. 배포 전에 GitHub Actions 에서도 같은 점검이 돕니다(어기면 배포하지 않음).", "",
-           f"- 예약: `.github/workflows/site.yml` 의 `cron: \"10 1 * * *\"` → 매일 10:10(한국 시간)에 `pipeline/weekly.py`",
-           f"- 저장해 둔 주 `{OLD}`, 가짜 API가 새로 알려 주는 주 `{NEW}`, 질문 {n}개(저장해 둔 이번 주 목록 그대로)",
-           "- 종료 코드: 0 새 주로 바꿈 · 2 다 못 읽음(지난주 유지, 화면에 알림) · 3 같은 주 · 4 일요일이라 미룸 · 5 알림 지움", "",
-           "| 상황 | weekly.py 가 한 일 | 저장된 것 | 결과 |", "|---|---|---|---|"] + rows
+           f"{datetime.date.today()}에 `python tests/weekly_check.py`를 실행한 결과입니다. `pipeline/weekly.py`를 로컬의 가짜 GenRank.com API에 연결해 실제로 실행했습니다. "
+           "실제 API와 키는 사용하지 않습니다. 배포 전에 GitHub Actions에서도 실행하며, 하나라도 실패하면 배포하지 않습니다.", "",
+           f"- 예약: `.github/workflows/site.yml`의 `cron: \"10 1 * * *\"` → 매일 10:10(한국 시간)에 `pipeline/weekly.py` 실행",
+           f"- 저장해 둔 주 `{OLD}`, 가짜 API의 새 측정 주 `{NEW}`, 질문 {n}개(이번 주 목록 그대로)",
+           "- 종료 코드: 0 새 주로 갱신 · 2 응답 실패(저장한 주 유지, 화면에 안내) · 3 같은 주 · 4 일요일이라 연기 · 5 안내 해제", "",
+           "| 상황 | weekly.py의 동작 | 저장된 값 | 결과 |", "|---|---|---|---|"] + rows
     real = json.loads((ROOT / "work/weeks.json").read_text()) if (ROOT / "work/weeks.json").exists() else []
     if real:
-        out += ["", "## 진짜 API로 읽은 기록 (`work/weeks.json`)", "", "| 측정 주 | 읽은 때(UTC) | 물은 질문 | 받은 응답 |", "|---|---|---|---|"]
+        out += ["", "## 실제 API에서 받은 기록 (`work/weeks.json`)", "", "| 측정 주 | 받은 시각(UTC) | 요청한 질문 | 받은 응답 |", "|---|---|---|---|"]
         out += [f"| {x['week']} | {x['readAt']} | {x['asked']} | {x['received']} |" for x in real]
     (ROOT / "docs/weekly-report.md").write_text("\n".join(out) + "\n", encoding="utf-8")
     print(f"weekly_check: {len(rows) - bad}/{len(rows)} 통과 → docs/weekly-report.md")

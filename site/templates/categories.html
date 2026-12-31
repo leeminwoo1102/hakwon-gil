@@ -2,16 +2,16 @@
 {% block main %}
 <div class="side">
 {{ m.crumbsNav(crumbs) }}
-<h1>종목별: AI가 추천한 학원의 문 앞</h1>
-<p class="lede">문 앞 75m 안에 사고 위험 상위 3% 격자가 있는 학원의 비율입니다. AI가 추천한 곳과 같은 지역의 학원 전체를 나란히 놓았습니다.{% if leafLow %} AI가 추천한 곳이 전체보다 낮은 종목은 {{ leafLow|join(', ') }}{% if leafHigh %}, 높은 종목은 {{ leafHigh|join(', ') }}{% endif %}입니다.{% elif leafHigh %} 다섯 종목 모두 AI가 추천한 곳이 전체보다 높습니다.{% endif %}</p>
+<h1>과목별 AI 추천 학원의 위험도</h1>
+<p class="lede">학원 앞 75m 이내에 사고 위험 상위 3% 지점이 있는 학원의 비율입니다. AI가 추천한 학원과 같은 지역의 전체 학원을 비교했습니다.{% if leafLow %} AI 추천 학원의 비율이 전체보다 낮은 과목은 {{ leafLow|join(', ') }}{% if leafHigh %}, 높은 과목은 {{ leafHigh|join(', ') }}{% endif %}입니다.{% elif leafHigh %} 다섯 과목 모두 AI 추천 학원의 비율이 전체보다 높습니다.{% endif %}</p>
 {{ m.doorfig() }}
 </div>
 <div class="doc">
 <ol class="leafs">{% for r in leafRows %}
   <li><h2><a href="{{ base }}/c/{{ r.leaf }}/">{{ r.ko }}</a></h2>
-    <ul class="pvs"><li><span>AI가 추천한 곳 <small>{{ '{:,}'.format(r.located) }}곳</small></span> <p class="pv" role="img" aria-label="{{ r.top3 }}%"><i style="width:{{ r.top3 }}%"></i><b>{{ r.top3 }}%</b></p></li> <li class="ref"><span>같은 지역 전체 <small>{{ '{:,}'.format(r.base) }}곳</small></span> <p class="pv" role="img" aria-label="{{ r.baseTop3 }}%"><i style="width:{{ r.baseTop3 }}%"></i><b>{{ r.baseTop3 }}%</b></p></li></ul>
-    <p class="src">AI가 추천한 이름 {{ '{:,}'.format(r.named) }}개 가운데 위치를 찾은 곳만 셌습니다 · {{ m.category(r.leaf) }} · {{ weekLabel }} 측정</p></li>{% endfor %}
+    <ul class="pvs"><li><span>AI 추천 학원 <small>{{ '{:,}'.format(r.located) }}곳</small></span> <p class="pv" role="img" aria-label="{{ r.top3 }}%"><i style="width:{{ r.top3 }}%"></i><b>{{ r.top3 }}%</b></p></li> <li class="ref"><span>같은 지역 전체 <small>{{ '{:,}'.format(r.base) }}곳</small></span> <p class="pv" role="img" aria-label="{{ r.baseTop3 }}%"><i style="width:{{ r.baseTop3 }}%"></i><b>{{ r.baseTop3 }}%</b></p></li></ul>
+    <p class="src">AI가 추천한 {{ '{:,}'.format(r.named) }}곳 중 위치가 확인된 곳만 집계 · {{ m.category(r.leaf) }} · {{ weekLabel }} 측정</p></li>{% endfor %}
 </ol>
-{{ m.src(m.gr('/c/services-education', 'GenRank.com ‘교육 서비스’ 카테고리 페이지') ~ ' · 비율은 이 사이트의 계산') }}
+{{ m.src(m.gr('/c/services-education', 'GenRank.com ‘교육 서비스’ 카테고리 페이지') ~ ' · 비율은 이 사이트에서 계산') }}
 </div>
 {% endblock %}

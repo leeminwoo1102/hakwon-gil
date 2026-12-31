@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """work/snapshot.json x inputs/stores_edu.csv.gz -> work/venues.json
 
-AI가 추천한 학원 이름을 공공 상가 등록부(소상공인시장진흥공단 상가(상권)정보)의 상호와 맞춰 위치를 찾는다.
-틀린 곳을 붙이느니 못 찾는 쪽을 택한다:
- - 질문의 지역(시·군·구) 안에서 먼저 찾는다.
- - 그 밖(같은 시·도)의 상호는, AI 답이 그 학원 옆에 쓴 동네 이름이 그 상호의 주소와 맞을 때만 받는다.
-   (다른 도시의 같은 이름 학원을 붙이지 않으려고)
- - 같은 점수로 150m 넘게 떨어진 두 곳이 맞으면 가리지 않고 뺀다.
+AI가 추천한 학원 이름을 공공 상가 정보(소상공인시장진흥공단 상가(상권)정보)의 상호와 비교해 위치를 찾습니다.
+잘못된 위치를 표시하는 것보다 제외하는 편이 낫다고 보고, 확실한 경우에만 위치를 정합니다.
+ - 질문의 지역(시·군·구) 안에서 먼저 찾습니다.
+ - 지역 밖(같은 시·도)의 상호는, AI가 답변에서 학원 이름 옆에 적은 동네 이름이 그 상호의 주소와 일치할 때만 인정합니다
+   (다른 도시에 있는 같은 이름의 학원을 잘못 연결하지 않기 위해서입니다).
+ - 점수가 같은 후보 두 곳이 150m 넘게 떨어져 있으면 어느 쪽인지 알 수 없으므로 제외합니다.
 """
 import csv, gzip, json, re, math, pathlib, unicodedata, collections
 
@@ -93,7 +93,7 @@ def main():
         sido = reg["parentName"] or reg["name"]
         sigungu = reg["name"] if reg["parentName"] else ""
         short = SIDO_SHORT.get(sido, "")
-        drop = tuple(sorted({short, full(sido)} | {full(a) for a in reg["aliases"]}, key=lambda a: (-len(a), a)))   # 긴 것부터, 길이가 같으면 가나다순 (실행마다 같은 결과)
+        drop = tuple(sorted({short, full(sido)} | {full(a) for a in reg["aliases"]}, key=lambda a: (-len(a), a)))   # 긴 이름부터, 길이가 같으면 가나다순(실행할 때마다 같은 결과)
         for e in q["entities"]:
             if not e["models"]:
                 continue
@@ -136,7 +136,7 @@ def main():
                     stats["ambiguous"] += 1
                     best = None
                     break
-                if top[0] >= 0.78 and (not wide or top[1]):   # 지역 밖 상호는 답의 동네 단서가 주소와 맞을 때만
+                if top[0] >= 0.78 and (not wide or top[1]):   # 지역 밖의 상호는 답변에 나온 동네 이름이 주소와 일치할 때만 인정
                     best = top
                     break
                 if wide and top[0] >= 0.78:

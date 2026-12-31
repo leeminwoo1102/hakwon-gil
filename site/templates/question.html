@@ -1,33 +1,33 @@
 {% extends "base.html" %}{% import "_m.html" as m %}
 {% block main %}
-{# 넓은 화면의 무대(app.js 5 라): 읽고 있는 줄의 학원으로 가는 길 #}
+{# 넓은 화면의 지도(app.js 5 라): 읽고 있는 학원까지 가는 경로 #}
 {% set walkable = ps|selectattr('routes')|list %}{% set first = walkable[0] if walkable else none %}
-{% if first %}<div class="pst" id="pst" data-p="{{ first.pid }}" data-name="{{ first.name }}" data-ai="이번 주 AI {{ first.models|length }}곳이 추천" data-list="1">
-  <div id="pstmap" role="img" aria-label="가까운 초등학교 정문에서 읽고 있는 줄의 학원까지 걷는 길을 그린 지도"></div>
+{% if first %}<div class="pst" id="pst" data-p="{{ first.pid }}" data-name="{{ first.name }}" data-ai="이번 주 AI {{ first.models|length }}개가 추천" data-list="1">
+  <div id="pstmap" role="img" aria-label="가까운 초등학교 정문에서 목록의 학원까지 가는 길을 그린 지도"></div>
   <p class="lgd" hidden><span><i class="k way w"></i>최단경로</span> <span class="two"><i class="k way"></i>안전경로</span> <span><i class="k l3"></i>사고 위험 상위 3%</span> <span><i class="k l2"></i>7%</span></p>
   <p class="src">지도 © <span class="nb">OpenStreetMap contributors</span> · OpenFreeMap</p>
 </div>{% endif %}
 {{ m.crumbsNav(crumbs) }}
 <h1>“{{ q.text }}”</h1>
-<p class="lede">이번 주 이 질문에 AI {{ q.answers }}곳이 추천한 {{ q.leafKo }}은 이름으로 {{ named }}개입니다. 그중 위치를 찾은 {{ f.located }}곳의 문 앞과 가는 길을 보여 드립니다.</p>
+<p class="lede">이번 주 이 질문에 AI {{ q.answers }}개가 추천한 {{ q.leafKo }}은 이름 기준으로 {{ named }}곳입니다. 그중 위치가 확인된 {{ f.located }}곳의 학원 앞 위험도와 가는 길을 보여 드립니다.</p>
 <ol class="facts">
-  <li><b class="num">{{ f.top3 }} / {{ f.located }}곳</b><span>문 앞 75m 안에 사고 위험 상위 3% 격자가 있는 곳{% if row.top3 is not none %} ({{ row.top3 }}%){% endif %}. {{ row.label }}의 {{ q.leafKo }} 전체 {{ '{:,}'.format(f.base) }}곳에서는 {{ row.baseTop3 if row.baseTop3 is not none else '–' }}%입니다.</span></li>
+  <li><b class="num">{{ f.top3 }} / {{ f.located }}곳</b><span>학원 앞 75m 이내에 사고 위험 상위 3% 지점이 있는 곳입니다{% if row.top3 is not none %}({{ row.top3 }}%){% endif %}. {{ row.label }}의 {{ q.leafKo }} 전체 {{ '{:,}'.format(f.base) }}곳 중에서는 <span class="nb">{{ row.baseTop3 if row.baseTop3 is not none else '–' }}%입니다.</span></span></li>
 </ol>
-{% if sq and sq.answers %}<p class="saidq"><b>이 질문의 답에서 가는 길 이야기</b> 답한 AI {{ sq.answers }}곳 가운데 셔틀·차량을 말한 곳 {{ sq.car }}곳, ‘동선’을 말한 곳 {{ sq.route }}곳, 길의 안전을 말한 곳 {{ sq.safe }}곳{% if sq.spot %}, 횡단보도·신호등처럼 건너는 곳을 말한 곳 {{ sq.spot }}곳입니다.{% else %}입니다. 횡단보도나 신호등을 말한 답은 없습니다.{% endif %} 아래 학원마다 가장 가까운 초등학교에서 걷는 길을 볼 수 있습니다. <a href="{{ base }}/#said">전국 {{ '{:,}'.format(said.answers) }}편에서 센 값</a> · <a href="{{ base }}/q/">질문 {{ said.questions }}개 전부 보기</a></p>{% endif %}
+{% if sq and sq.answers %}<p class="saidq"><b>답변에서 가는 길을 언급한 AI</b> 이 질문에 답한 AI {{ sq.answers }}개 중 셔틀이나 차량을 언급한 AI는 {{ sq.car }}개, ‘동선’은 {{ sq.route }}개, 길의 안전은 {{ sq.safe }}개{% if sq.spot %}, 횡단보도나 신호등은 {{ sq.spot }}개입니다.{% else %}입니다. 횡단보도나 신호등을 언급한 AI는 없습니다.{% endif %} 아래에서 학원별로 가장 가까운 초등학교에서 가는 길을 볼 수 있습니다. <a href="{{ base }}/#said">전국 답변 {{ '{:,}'.format(said.answers) }}건의 집계 보기</a> · <a href="{{ base }}/q/">질문 {{ said.questions }}개 모두 보기</a></p>{% endif %}
 {{ m.src(m.question(q.slug, q.text) ~ ' · ' ~ m.rank(q.leaf, q.region, row.label, q.leafKo)) }}
-<h2>위치를 찾은 {{ ps|length }}곳</h2>
-{% if not ps %}<p class="state">이 질문에서는 상호명으로 위치를 가릴 수 있는 학원이 없었습니다. 아래 이름은 GenRank.com에서 확인할 수 있습니다.</p>{% endif %}
+<h2>위치가 확인된 학원 {{ ps|length }}곳</h2>
+{% if not ps %}<p class="state">이 질문에서는 위치를 확인할 수 있는 학원이 없었습니다. 아래 학원은 GenRank.com에서 확인할 수 있습니다.</p>{% endif %}
 <ol class="rows">
 {% for p in ps %}
-  <li{% if p.routes %} data-p="{{ p.pid }}" data-ai="이번 주 AI {{ p.models|length }}곳이 추천"{% endif %}><a class="nm" href="{{ p.url }}">{{ p.name }}</a>
-    <span class="meta">AI {{ nModels }}곳 중 {{ p.models|length }}곳 · {{ m.brand(p.venues[0].slug) }} <small>{{ week }} 주 측정</small> · {{ p.addr }}</span>
-    <span class="st">문 앞 <b class="lv lv{{ p.door }}">{{ LEVEL[p.door] }}</b>{% if p.routes %} · {{ p.routes[0].schoolName }}에서 {{ p.routes[0].short.min }}분, 위험 구간 {{ p.routes[0].short.l3 }}m{% else %} · 걸어갈 거리의 초등학교 없음{% endif %}</span></li>
+  <li{% if p.routes %} data-p="{{ p.pid }}" data-ai="이번 주 AI {{ p.models|length }}개가 추천"{% endif %}><a class="nm" href="{{ p.url }}">{{ p.name }}</a>
+    <span class="meta">AI {{ nModels }}개 중 {{ p.models|length }}개 추천 · {{ m.brand(p.venues[0].slug) }}<small>({{ week|day }} 주 측정)</small> · {{ p.addr }}</span>
+    <span class="st">학원 앞 사고 위험 <b class="lv lv{{ p.door }}">{{ LEVEL[p.door] }}</b>{% if p.routes %} · {{ p.routes[0].schoolName }}에서 걸어서 {{ p.routes[0].short.min }}분, 위험 구간 {{ p.routes[0].short.l3 }}m{% else %} · 걸어갈 수 있는 초등학교 없음{% endif %}</span></li>
 {% endfor %}
 </ol>
 {% if missing %}
-<h2>위치를 가리지 못한 {{ missing|length }}곳</h2>
-<p class="fine">같은 이름이 여러 곳이거나 상가 정보에 없는 이름입니다. 틀린 위치를 붙이지 않으려고 뺐습니다.</p>
+<h2>위치를 확인하지 못한 {{ missing|length }}곳</h2>
+<p class="fine">같은 이름의 학원이 여러 곳이거나 상가 정보에 없는 학원입니다. 잘못된 위치를 표시하지 않기 위해 제외했습니다.</p>
 <p class="names">{% for e in missing %}<a href="{{ GR }}/e/{{ uq(e.slug) }}" rel="noopener">{{ e.name }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
-{{ m.src('이름마다 GenRank.com 브랜드 페이지로 이어집니다 · ' ~ m.rank(q.leaf, q.region, row.label, q.leafKo)) }}
+{{ m.src('이름을 누르면 GenRank.com 브랜드 페이지로 이동합니다 · ' ~ m.rank(q.leaf, q.region, row.label, q.leafKo)) }}
 {% endif %}
 {% endblock %}

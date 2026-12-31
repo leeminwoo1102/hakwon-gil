@@ -1,4 +1,4 @@
-"""Reader for the GROV-3D binary containers (header 16 B, directory 8 B x k, columns)."""
+"""GROV-3D 바이너리 파일을 읽습니다(헤더 16바이트, 목차 8바이트 × k, 열 단위 데이터)."""
 import json, struct
 import numpy as np
 

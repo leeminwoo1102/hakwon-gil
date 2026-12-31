@@ -4,10 +4,10 @@
     "name": "GROV v2",
     "cellM": 50,
     "cells": 3098375,
-    "labelKo": "도로교통공단 보행자·노인·어린이·스쿨존 사고다발지(2019~2024)를 격자에 옮긴 것",
+    "labelKo": "도로교통공단 보행자·노인·어린이·스쿨존 사고 다발지(2019~2024)를 격자로 변환한 값",
     "positiveCells": 52154,
     "positivePct": 1.68,
-    "methodKo": "L2 로지스틱 회귀, 20km 공간 블록 375개를 5묶음으로 나눈 교차검증",
+    "methodKo": "L2 로지스틱 회귀, 20km 공간 블록 375개를 5개 그룹으로 나눈 교차 검증",
     "pai1": "24.58±3.64",
     "pai1PopulationOnly": "11.80±0.72",
     "layers": 14,
@@ -33,7 +33,7 @@
     "window": "2019~2021",
     "entrances": 5463,
     "bins": [
-      {"ko": "출입구 칸", "lo": 0, "hi": 0, "oe": 1.245, "lo95": 1.117, "hi95": 1.383, "oe2": 1.092},
+      {"ko": "출입구 앞", "lo": 0, "hi": 0, "oe": 1.245, "lo95": 1.117, "hi95": 1.383, "oe2": 1.092},
       {"ko": "50~71m", "lo": 0, "hi": 75, "oe": 0.912, "lo95": 0.874, "hi95": 0.951, "oe2": 0.856},
       {"ko": "100~158m", "lo": 75, "hi": 160, "oe": 0.922, "lo95": 0.902, "hi95": 0.942, "oe2": 0.897},
       {"ko": "160~250m", "lo": 160, "hi": 250, "oe": 1.012, "lo95": 0.995, "hi95": 1.030, "oe2": 1.006},
@@ -48,8 +48,8 @@
   "series": [
     {"n": "I", "ko": "격자 해상도", "en": "Resolution Refinement of a Pedestrian Accident-Risk Grid"},
     {"n": "II", "ko": "변수별 공간 영향 범위", "en": "Spatial-Influence Analysis of Pedestrian Accident Risk"},
-    {"n": "III", "ko": "노출을 걷어 낸 구조 위험", "en": "Exposure-adjusted Structural Risk"},
-    {"n": "IV", "ko": "변수 소거와 가지치기", "en": "Variable Ablation and Model Pruning"},
+    {"n": "III", "ko": "노출 효과를 제외한 구조적 위험", "en": "Exposure-adjusted Structural Risk"},
+    {"n": "IV", "ko": "변수 제거와 모델 간소화", "en": "Variable Ablation and Model Pruning"},
     {"n": "V", "ko": "공간 영향장 검증(부정적 결과)", "en": "An Analog Spatial-Influence Field as a Validation Instrument"}
   ]
 }

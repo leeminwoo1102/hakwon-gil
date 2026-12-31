@@ -1,17 +1,17 @@
 {% extends "base.html" %}{% import "_m.html" as m %}
 {% block main %}
-{% if sl %}{{ m.stage('data-kind="region" data-r="' ~ r.slug ~ '"', r.label ~ '의 초등학교 정문에서 AI가 추천한 학원까지 걷는 길을 모두 그린 지도') }}{% endif %}
+{% if sl %}{{ m.stage('data-kind="region" data-r="' ~ r.slug ~ '"', r.label ~ '의 초등학교 정문에서 AI 추천 학원까지 가는 길을 모두 그린 지도') }}{% endif %}
 {{ m.crumbsNav(crumbs) }}
-<h1>{{ r.label }}: AI가 추천한 학원 가는 길</h1>
-<p class="lede">이번 주 {{ r.label }} 질문 {{ qs|length }}개에 AI가 추천한 학원 이름은 {{ row.g.named }}개이고, 그중 {{ row.g.located }}곳의 위치를 찾았습니다.</p>
-<ol class="facts"><li><b class="num">{{ row.top3 if row.top3 is not none else '–' }}% 대 {{ row.baseTop3 if row.baseTop3 is not none else '–' }}%</b><span>문 앞 75m 안에 사고 위험 상위 3% 격자가 있는 학원의 비율입니다. 앞은 AI가 추천한 곳, 뒤는 {{ r.label }}의 같은 종목 학원 전체({{ '{:,}'.format(row.g.base) }}곳)입니다.</span></li></ol>
+<h1>{{ r.label }} AI 추천 학원 가는 길</h1>
+<p class="lede">이번 주 {{ r.label }} 질문 {{ qs|length }}개에 AI가 추천한 학원은 이름 기준으로 {{ row.g.named }}곳이며, 그중 {{ row.g.located }}곳의 위치를 확인했습니다.</p>
+<ol class="facts"><li><b class="num">{{ row.top3 if row.top3 is not none else '–' }}%</b><span>AI가 추천한 학원 중 학원 앞 75m 이내에 사고 위험 상위 3% 지점이 있는 비율입니다. {{ r.label }}의 같은 과목 학원 전체({{ '{:,}'.format(row.g.base) }}곳)는 <span class="nb">{{ row.baseTop3 if row.baseTop3 is not none else '–' }}%입니다.</span></span></li></ol>
 <table class="tbl stack">
-  <caption>질문마다 본 비율입니다. 앞은 AI가 추천한 곳, 뒤는 같은 지역의 학원 전체입니다.</caption>
-  <thead><tr><th scope="col">AI에게 한 질문</th><th scope="col">추천한 이름</th><th scope="col">위치를 찾은 곳</th><th scope="col">문 앞 상위 3%</th></tr></thead>
-  <tbody>{% for x in qs %}<tr><th scope="row"><a href="{{ x.url }}">{{ x.q.text }}</a> <small>{{ m.question(x.q.slug) }} · {{ x.q.week }} 주 측정</small></th><td data-label="추천한 이름">{{ x.f.named }}개</td><td data-label="위치를 찾은 곳">{{ x.f.located }}곳</td><td data-label="문 앞 상위 3%">{{ m.vs(x.top3, x.baseTop3) }}</td></tr>{% endfor %}</tbody>
+  <caption>질문별로 학원 앞이 사고 위험 상위 3%인 비율을 비교했습니다. ‘전체’는 같은 지역의 같은 과목 학원 전체입니다.</caption>
+  <thead><tr><th scope="col">AI에게 한 질문</th><th scope="col">추천 학원</th><th scope="col">위치 확인</th><th scope="col">학원 앞 상위 3%</th></tr></thead>
+  <tbody>{% for x in qs %}<tr><th scope="row"><a href="{{ x.url }}">{{ x.q.text }}</a> <small>{{ m.question(x.q.slug) }} · {{ x.q.week|day }} 주 측정</small></th><td data-label="추천 학원">{{ x.f.named }}곳</td><td data-label="위치 확인">{{ x.f.located }}곳</td><td data-label="학원 앞 상위 3%">{{ m.vs(x.top3, x.baseTop3) }}</td></tr>{% endfor %}</tbody>
 </table>
 {{ m.src(m.region(r.slug, r.label)) }}
 <h2>학교로 찾기 ({{ sl|length }}곳)</h2>
-{% if not sl %}<p class="state">이 지역에서는 초등학교 정문에서 1.2km 안에 위치를 찾은 학원이 없습니다.</p>{% endif %}
+{% if not sl %}<p class="state">이 지역에는 초등학교 정문에서 걸어서 1.2km 이내에 위치가 확인된 학원이 없습니다.</p>{% endif %}
 <p class="regs" id="rs">{% for sid, name, n in sl %}<a href="{{ base }}/s/{{ sid }}/" data-s="{{ sid }}">{{ name }} <small>{{ n }}</small></a>{% endfor %}</p>
 {% endblock %}

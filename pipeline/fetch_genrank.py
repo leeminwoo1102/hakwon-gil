@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""GenRank.com API에서 이번 주 지역 질문의 AI 답을 받는다 (서버 쪽에서만 실행).
+"""GenRank.com API에서 이번 주 지역별 질문의 AI 답변을 받아 저장합니다(서버에서만 실행).
 
-키: GENRANK_API_KEY 환경 변수에서만 읽는다 (내 컴퓨터는 .env, CI는 저장소 Secret). 저장소·화면·브라우저에는 없다.
-쓰는 경로:  GET /api/v2/regions?language=ko
-           GET /api/v2/questions/{leaf}--{region}/results?language=ko     (학원 5종목 × 공개 지역 = 질문 175개)
-받은 응답은 raw/q/ 에 질문마다 한 파일로 둔다 (git 에 올리지 않는다). 화면에 필요한 것만 build_snapshot.py 가 추린다.
-한도: 분당 30건 → 호출 사이 2.3초. 429 면 Retry-After 만큼 쉬고, 하루 한도(QUOTA_EXCEEDED)면 멈춘다.
-다 못 받으면 work/status.json 에 받은 수와 HTTP 코드를 적고 종료 코드 2 — 화면 맨 위에 그대로 알린다.
-새 주가 나왔을 때만 부르는 주간 갱신은 weekly.py.
+키: 환경 변수 GENRANK_API_KEY에서만 읽습니다(로컬은 .env, CI는 저장소 Secret). 저장소, 화면, 브라우저에는 키가 없습니다.
+사용하는 경로:  GET /api/v2/regions?language=ko
+             GET /api/v2/questions/{leaf}--{region}/results?language=ko     (학원 과목 5개 × 공개 지역 = 질문 175개)
+응답은 질문마다 raw/q/에 파일 하나로 저장합니다(git에는 올리지 않습니다). 화면에 필요한 항목은 build_snapshot.py에서 추립니다.
+요청 한도: 분당 30건을 넘지 않도록 2.3초 간격으로 호출합니다. 429를 받으면 Retry-After만큼 기다리고, 하루 한도(QUOTA_EXCEEDED)에 닿으면 멈춥니다.
+응답을 다 받지 못하면 work/status.json에 받은 건수와 HTTP 코드를 기록하고 종료 코드 2로 끝냅니다. 이 내용은 모든 화면 위에 안내됩니다.
+새 측정 결과가 나왔을 때만 다시 받는 주간 갱신은 weekly.py에 있습니다.
 """
 import json, os, sys, time, pathlib, urllib.request, urllib.error
 
 _ALT = os.environ.get("GENRANK_API_BASE", "")
-# 점검(tests/weekly_check.py)은 가짜 API를 쓴다. 이 컴퓨터 안의 주소일 때만 받는다 — 키가 GenRank.com 밖으로 나가지 않게
+# 점검(tests/weekly_check.py)에서는 가짜 API를 사용. 키가 GenRank.com 밖으로 나가지 않도록 로컬 주소일 때만 허용
 BASE = _ALT if _ALT.startswith("http://127.0.0.1:") else "https://www.genrank.com/api/v2"
 LEAVES = [
     "services-education-english",
@@ -64,7 +64,7 @@ def get(path, k):
 
 
 def write_status(ok, http, asked, received, miss=0):
-    """화면이 읽는 API 읽기 상태. 실패하면 마지막으로 다 읽은 기록(at, asked, received)은 두고 tried 에 이번 시도를 적는다."""
+    """화면에서 사용하는 API 상태를 기록합니다. 실패하면 마지막으로 모두 받은 기록(at, asked, received)은 유지하고 tried에 이번 시도를 적습니다."""
     p = ROOT / "work/status.json"
     now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     old = json.loads(p.read_text()) if p.exists() else {}

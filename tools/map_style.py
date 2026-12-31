@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""지도 바탕 스타일을 파일로 꺼낸다 (MapLibre GL JS 스타일 문서 · OpenFreeMap 벡터 타일).
+"""지도 스타일을 파일로 저장합니다(MapLibre GL JS 스타일 문서, OpenFreeMap 벡터 타일).
 
-  docs/asphalt-model-style.json   화면이 쓰는 것: 아스팔트 바닥 위에 건물을 흰 모형으로 세운다 — style(true)
-  docs/asphalt-style.json         같은 바닥에 건물은 윤곽만 — style()
+  docs/asphalt-model-style.json   사이트에서 사용하는 스타일. 아스팔트 바탕에 건물을 흰 모형처럼 세움: style(true)
+  docs/asphalt-style.json         같은 바탕에 건물은 윤곽만 표시: style()
 
-  python tools/map_style.py            (site/render.py 다음에) 만든 첫 화면을 띄워 HG.mapkit.style() 이 돌려준 값을 그대로 적는다
-  python tools/map_style.py --check    적어 둔 파일이 지금 코드와 같은지만 본다. 다르면 종료 코드 1
+  python tools/map_style.py            (site/render.py 다음에 실행) 첫 화면을 열어 HG.mapkit.style()의 결과를 그대로 저장
+  python tools/map_style.py --check    저장된 파일이 현재 코드와 같은지만 확인. 다르면 종료 코드 1
 
-스타일을 정하는 곳은 site/assets/app.js 5번 구획의 style() 하나다. 이 파일은 다른 지도에 가져다 쓰기 쉽게 꺼내 둔 사본이고,
-화면은 이 파일을 읽지 않는다. style() 을 고치면 이 도구를 다시 돌린다."""
+스타일은 site/assets/app.js 5번의 style()에서만 정합니다. 이 파일은 다른 지도에서 쉽게 사용할 수 있도록 따로 저장한 사본이며,
+사이트에서는 이 파일을 읽지 않습니다. style()을 바꾸면 이 도구를 다시 실행합니다."""
 import functools, http.server, json, os, pathlib, sys, tempfile, threading
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent

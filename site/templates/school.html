@@ -2,67 +2,67 @@
 {% block main %}
 {{ m.crumbsNav(crumbs) }}
 <h1>{{ s.name }}에서 걸어갈 수 있는 AI 추천 학원 {{ rows|length }}곳</h1>
-<p class="lede">정문에서 걸어서 1.2km 안에 있습니다. {{ w.hotLede|safe }}{% if w.cutLede %} {{ w.cutLede|safe }}{% endif %}</p>
+<p class="lede">정문에서 걸어서 1.2km 이내에 있는 학원입니다. {{ w.hotLede|safe }}{% if w.cutLede %} {{ w.cutLede|safe }}{% endif %}</p>
 {% if best %}{% set v = best[1].road.v %}<p class="bestway"><em><a href="#p-{{ best[0].pid }}">{{ best[0].name }}</a>까지는 {{ more(v.extra) }} {{ v.gain[0].what }}이 {{ v.gain[0].a }}에서 {{ v.gain[0].b }}로 줄어듭니다</em></p>{% endif %}
 <div class="overview">
-{# 이 학교에서 가는 길 전부를 한 장에: 어느 쪽 길에 위험 구간이 몰려 있는지 목록을 읽기 전에 보인다. 동그라미는 아래 목록의 그 학원 줄로 간다 #}
+{# 이 학교에서 가는 모든 경로를 한 장에 표시: 어느 방향에 위험 구간이 많은지 먼저 볼 수 있음. 동그라미를 누르면 목록의 그 학원으로 이동 #}
 <figure class="fanbox" data-s="{{ s.id }}" data-zone="{{ zone.m }}" data-gate="{{ s.name|replace('등학교', '') }} 정문">{{ fan|safe }}
-  {# 지도가 다 뜨면 약도 자리를 넘겨받는다(app.js 5 다). 받지 못하면 약도가 그대로 남는다 #}
+  {# 지도가 준비되면 약도를 지도로 바꿈(app.js 5 다). 지도를 받지 못하면 약도를 그대로 사용 #}
   <div id="smap" role="img" aria-label="{{ s.name }} 정문에서 AI 추천 학원 {{ rows|length }}곳까지 가는 길을 그린 지도"></div>
-  <figcaption><span><i class="k gate"></i>정문</span> <span><i class="k door"></i>학원</span> <span><i class="k l3"></i>사고 위험 구간</span> <span><i class="k z"></i>정문에서 {{ zone.m }}m</span>{% if spots and spots.spots %} <span><i class="k spot"></i>길이 가장 많이 겹치는 위험 칸</span>{% endif %}</figcaption>
+  <figcaption><span><i class="k gate"></i>정문</span> <span><i class="k door"></i>학원</span> <span><i class="k l3"></i>사고 위험 구간</span> <span><i class="k z"></i>정문에서 {{ zone.m }}m</span>{% if spots and spots.spots %} <span><i class="k spot"></i>경로가 가장 많이 겹치는 위험 지점</span>{% endif %}</figcaption>
 </figure>
 <div class="pair">
-  <div><b class="num">{{ w.zoneNum }}</b> <span>{{ w.zoneText }} 어린이보호구역을 지정하는 범위({{ zone.m }}m, 필요하면 500m) {{ '바깥' if beyond else '안쪽' }}입니다.</span></div>
-  {% if zs and zs[0] >= 100 and zs[2] >= 100 %}<div><b class="num">{{ pct(zs[1], zs[0]) }}% → {{ pct(zs[3], zs[2]) }}%</b> <span>최단경로에서 사고 위험 구간이 차지하는 비율입니다. 앞은 정문에서 {{ zone.m }}m 안, 뒤는 그 밖입니다. 전국 평균은 {{ zone.inShare }}% → {{ zone.outShare }}%입니다.</span></div>{% endif %}
+  <div><b class="num">{{ w.zoneNum }}</b> <span>{{ w.zoneText }} 어린이보호구역은 보통 정문에서 {{ zone.m }}m(최대 500m) 이내에 지정됩니다.</span></div>
+  {% if zs and zs[0] >= 100 and zs[2] >= 100 %}<div><b class="num">{{ pct(zs[1], zs[0]) }}% → {{ pct(zs[3], zs[2]) }}%</b> <span>최단경로에서 사고 위험 구간이 차지하는 비율입니다. 앞은 정문에서 {{ zone.m }}m 이내, 뒤는 {{ zone.m }}m 밖입니다. 전국 평균은 {{ zone.inShare }}% → {{ zone.outShare }}%입니다.</span></div>{% endif %}
 </div>
 </div>
-{{ m.src(m.region(region.slug, region.label) ~ ' · 거리와 비율은 이 사이트의 계산') }}
+{{ m.src(m.region(region.slug, region.label) ~ ' · 거리와 비율은 이 사이트에서 계산') }}
 <p id="since" class="saved" role="status" hidden></p>
-<p class="act trio"><button type="button" class="btn pri" id="save" data-sid="{{ s.id }}" data-name="{{ s.name }}">이 학교 저장</button>
-<a class="btn" href="{{ base }}/s/{{ s.id }}/next.ics" title="{{ nextUpdate }}부터 8주 동안, 측정일 아침 9시에 알림">측정일 달력에 넣기</a>
-<button type="button" class="btn" data-send="{{ s.name }}에서 걸어갈 수 있는 {{ w.zoneSay }} {{ w.hotSay }}{% if w.cutSay %} {{ w.cutSay }}{% endif %}">이 결과 보내기</button></p>
-<p class="fine">AI의 답은 매주 바뀝니다. {{ churnLine }} 학교를 저장해 두면 다음 측정({{ nextUpdate }}쯤) 뒤에 달라진 곳을 첫 화면과 이 화면에서 알려 드립니다. 달력에 넣으면 8주 동안 측정일 아침에 알림이 옵니다.</p>
-{# 고르는 칸과 ‘성인 대상’ 줄은 처음부터 스크립트가 만들 모습 그대로 둔다: 스크립트가 늦게 돌아도 목록이 밀리지 않는다 #}
+<p class="act trio"><button type="button" class="btn pri" id="save" data-sid="{{ s.id }}" data-name="{{ s.name }}">이 학교 저장하기</button>
+<a class="btn" href="{{ base }}/s/{{ s.id }}/next.ics" title="{{ nextUpdate }}부터 8주 동안 측정일 오전 9시에 알림">캘린더에 추가</a>
+<button type="button" class="btn" data-send="{{ s.name }}에서 걸어갈 수 있는 {{ w.zoneSay }} {{ w.hotSay }}{% if w.cutSay %} {{ w.cutSay }}{% endif %}">결과 공유하기</button></p>
+<p class="fine">AI의 답변은 매주 바뀝니다. {{ churnLine }} 학교를 저장해 두면 다음 측정 결과가 반영된 뒤({{ nextUpdate }}쯤) 달라진 학원을 첫 화면과 이 화면에서 알려 드립니다. 캘린더에 추가하면 8주 동안 측정일 아침에 알림을 받을 수 있습니다.</p>
+{# 목록이 밀리지 않도록 필터와 ‘성인 대상’ 항목은 스크립트가 만들 모습 그대로 HTML에 포함 #}
 <noscript><style>#filters,#count{display:none}#rows li[hidden]{display:grid!important}</style></noscript>
 <div class="filters" id="filters">
-  <div class="chips" role="group" aria-label="종목"><button type="button" class="chip on" data-leaf="">전체</button>{% for l in leafs %} <button type="button" class="chip" data-leaf="{{ l }}">{{ l }}</button>{% endfor %}{% if nNew %} <button type="button" class="chip" data-leaf="@new">4주 만에 처음 나온 곳</button>{% endif %}{% if nSteady %} <button type="button" class="chip" data-leaf="@steady">4주 내내 나온 곳</button>{% endif %}</div>
-  <label>AI <select id="ai"><option value="">{{ nModels }}곳 전체</option> {% for id in askedOf %}{% set maker = {'openai': 'OpenAI', 'anthropic': 'Anthropic', 'google': 'Google'}.get(id.split('/')[0]) %}<option value="{{ id }}" data-name="{{ models[id] }}">{{ models[id] }}{% if maker %} · {{ maker }}{% endif %}</option> {% endfor %}</select></label>
-  <label>순서 <select id="sort"><option value="len">가까운 순</option> <option value="l3">위험 구간 짧은 순</option> <option value="ai">AI가 많이 추천한 순</option></select></label>
-  <label><input type="checkbox" id="adult" checked> 성인 대상으로 보이는 곳 빼기</label>
+  <div class="chips" role="group" aria-label="과목"><button type="button" class="chip on" data-leaf="">전체</button>{% for l in leafs %} <button type="button" class="chip" data-leaf="{{ l }}">{{ l }}</button>{% endfor %}{% if nNew %} <button type="button" class="chip" data-leaf="@new">새로 추천된 곳</button>{% endif %}{% if nSteady %} <button type="button" class="chip" data-leaf="@steady">4주 연속 추천된 곳</button>{% endif %}</div>
+  <label>AI <select id="ai"><option value="">전체 {{ nModels }}개</option> {% for id in askedOf %}{% set maker = {'openai': 'OpenAI', 'anthropic': 'Anthropic', 'google': 'Google'}.get(id.split('/')[0]) %}<option value="{{ id }}" data-name="{{ models[id] }}">{{ models[id] }}{% if maker %} · {{ maker }}{% endif %}</option> {% endfor %}</select></label>
+  <label>정렬 <select id="sort"><option value="len">가까운 순</option> <option value="l3">위험 구간이 짧은 순</option> <option value="ai">AI 추천이 많은 순</option></select></label>
+  <label><input type="checkbox" id="adult" checked> 성인 대상으로 보이는 학원 제외</label>
 </div>
-{% set shown = rows|rejectattr('0.adult')|list|length %}<p id="count" class="state" role="status">{% if shown %}{{ shown }}곳을 보여 드립니다.{% else %}고른 조건에 맞는 학원이 없습니다. 종목과 AI를 ‘전체’로 바꾸거나 ‘성인 대상’ 빼기를 풀어 보세요.{% endif %}</p>
-<p class="legend"><span><i class="k l3"></i>사고 위험 구간(상위 3%)</span> <span><i class="k l2"></i>주의 구간(상위 7%)</span> <span><i class="k l1"></i>상위 20%</span> <span><i class="k z"></i>정문에서 300m</span> <span>띠가 길수록 많이 걷는 길</span></p>
+{% set shown = rows|rejectattr('0.adult')|list|length %}<p id="count" class="state" role="status">{% if shown %}학원 {{ shown }}곳이 있습니다.{% else %}선택한 조건에 맞는 학원이 없습니다. 과목과 AI를 ‘전체’로 바꾸거나 ‘성인 대상’ 제외를 해제해 보세요.{% endif %}</p>
+<p class="legend"><span><i class="k l3"></i>사고 위험 구간(상위 3%)</span> <span><i class="k l2"></i>주의 구간(상위 7%)</span> <span><i class="k l1"></i>상위 20%</span> <span><i class="k z"></i>정문에서 300m</span> <span>막대가 길수록 먼 거리</span></p>
 <ol class="rows" id="rows">
-{# 같은 건물의 학원들은 길이 같다: 바로 위에 보이는 줄과 같은 길이면(.same) 띠와 한 줄을 다시 그리지 않고 ‘위 학원과 같은 길’이라고만 적는다. 걸러 보거나 순서를 바꾸면 app.js 4 가 다시 매긴다 #}
+{# 같은 건물의 학원들은 경로가 같으므로, 바로 위 학원과 경로가 같으면(.same) 막대와 설명을 반복하지 않고 ‘위 학원과 같은 길’로 표시. 필터나 정렬을 바꾸면 app.js 4가 다시 계산 #}
 {% set ns = namespace(prev='') %}
 {% for p, r in rows %}
   <li id="p-{{ p.pid }}"{% if not p.adult and r.sig == ns.prev %} class="same"{% endif %} data-sig="{{ r.sig }}" data-leaf="{{ p.leaves|join(' ') }}" data-len="{{ r.short.len }}" data-l3="{{ r.short.l3 }}" data-ai="{{ p.models|length }}" data-m="{{ p.models|join(' ') }}" data-adult="{{ 1 if p.adult else 0 }}" data-pid="{{ p.pid }}" data-new="{{ 1 if p.new else 0 }}" data-steady="{{ 1 if p.steady else 0 }}" data-key="{{ p.pid }}.{{ s.id }}"{% if p.adult %} hidden{% endif %}>
     <a class="nm" href="{{ p.url }}#s-{{ s.id }}">{{ p.name }}</a>
     {{ mini(p, r, longest)|safe }}
-    {# 이 길의 한 줄(site/roadpaint.py 의 verdict): 얼마나 더 걸으면 위험 구간을 피하는가. 안전경로가 따로 없으면 그 사실을 #}
+    {# 결과 한 줄(site/roadpaint.py의 verdict): 얼마나 더 걸으면 위험 구간을 피할 수 있는지. 안전경로가 따로 없으면 그 내용을 표시 #}
     <span class="st"><em>{{ r.road.v.line }}</em></span>
-    <span class="meta">최단경로 {{ r.short.min }}분 · {{ r.short.len }}m · 위험 구간 <b class="{{ 'bad' if r.short.l3 >= 100 else '' }}">{{ r.short.l3 }}m</b> · {{ p.leaves|join(' · ') }} · AI {{ nModels }}곳 중 {{ p.models|length }}곳{% if p.new %} · 4주 만에 처음 나옴{% endif %}{% if p.steady %} · 4주 내내 추천한 AI {{ p.steady }}곳{% endif %}{% if p.adult %} · 성인 대상으로 보임{% endif %} · {{ m.brand(p.venues[0].slug) }} <small>{{ week }} 주 측정</small></span>
+    <span class="meta">최단경로 {{ r.short.min }}분 · {{ r.short.len|n }}m · 위험 구간 <b class="{{ 'bad' if r.short.l3 >= 100 else '' }}">{{ r.short.l3 }}m</b> · {{ p.leaves|join(' · ') }} · AI {{ nModels }}개 중 {{ p.models|length }}개 추천{% if p.new %} · 이번 주 새로 추천{% endif %}{% if p.steady %} · AI {{ p.steady }}개가 4주 연속 추천{% endif %}{% if p.adult %} · 성인 대상으로 보임{% endif %} · {{ m.brand(p.venues[0].slug) }}<small>({{ week|day }} 주 측정)</small></span>
   </li>
   {% if not p.adult %}{% set ns.prev = r.sig %}{% endif %}
 {% endfor %}
 </ol>
 {% if spots %}
 <section id="spots">
-  <h2>먼저 고칠 자리</h2>
-  <p>이 학교 정문에서 AI가 추천한 학원으로 가는 최단경로 <b>{{ spots.walks }}개</b>가 위험 상위 3% 칸(50m) 가운데 어디에서 겹치는지 셌습니다. 가장 많은 길이 모이는 칸부터 적었습니다. 안전시설을 놓는다면 가장 많은 길에 도움이 되는 곳입니다.</p>
+  <h2>안전시설이 먼저 필요한 곳</h2>
+  <p>이 학교 정문에서 AI 추천 학원으로 가는 최단경로 <b>{{ spots.walks }}개</b>가 사고 위험 상위 3% 지점 중 어디에서 가장 많이 겹치는지 계산했습니다. 많이 겹치는 순서로 보여 드립니다. 안전시설을 설치한다면 가장 먼저 검토할 만한 곳입니다.</p>
   <ol class="rows spotlist">
   {% for t in spots.spots %}
     <li>
-      <b class="nm">정문에서 {{ t.gate }}m · 길 {{ spots.walks }}개 중 {{ t.n }}개가 지나는 칸</b>
-      <span class="st">{% for p in t.places %}<a href="{{ p.url }}#s-{{ s.id }}">{{ p.name }}</a>{{ ", " if not loop.last }}{% endfor %}{% if t.n > t.places|length %} 등{% endif %} 가는 길이 여기를 지납니다.{% if not loop.first %} 위의 자리와 합치면 모두 길 {{ t.cum }}개가 지납니다.{% endif %}</span>
-      <span class="act"><a class="btn" href="https://map.kakao.com/link/map/{{ uq(s.name ~ ' 먼저 고칠 자리 ' ~ loop.index) }},{{ t.lat }},{{ t.lon }}" rel="noopener">카카오맵에서 위치 보기</a> <button type="button" class="btn" data-copy-text="{{ t.ask }}">건의 문구 복사</button></span>
+      <b class="nm">정문에서 {{ t.gate }}m · 경로 {{ spots.walks }}개 중 {{ t.n }}개가 지나는 곳</b>
+      <span class="st">{% for p in t.places %}<a href="{{ p.url }}#s-{{ s.id }}">{{ p.name }}</a>{{ ", " if not loop.last }}{% endfor %}{% if t.n > t.places|length %} 등{% endif %} 가는 길이 이곳을 지납니다.{% if not loop.first %} 위의 지점까지 합치면 경로 {{ t.cum }}개가 해당합니다.{% endif %}</span>
+      <span class="act"><a class="btn" href="https://map.kakao.com/link/map/{{ uq(s.name ~ ' 안전시설이 먼저 필요한 곳 ' ~ loop.index) }},{{ t.lat }},{{ t.lon }}" rel="noopener">카카오맵에서 위치 보기</a> <button type="button" class="btn" data-copy-text="{{ t.ask }}">민원 문구 복사</button></span>
     </li>
   {% endfor %}
   </ol>
-  <p class="act"><a class="btn pri" href="{{ base }}/3d/?s={{ s.id }}">GROV-3D에서 길이 겹치는 모습 보기</a> <a class="btn" href="https://www.safetyreport.go.kr/" rel="noopener">안전신문고에서 건의하기</a></p>
-  <p class="fine">‘길’은 정문에서 학원까지 계산한 최단경로이며 실제 통행량이 아닙니다. 위험 등급은 모델의 추정이므로 현장 확인이 필요합니다. 전국에서 길이 가장 많이 겹치는 곳은 <a href="{{ base }}/spots/">먼저 고칠 자리 {{ 30 }}곳</a>에 있습니다.</p>
+  <p class="act"><a class="btn pri" href="{{ base }}/3d/?s={{ s.id }}">GROV-3D에서 경로가 겹치는 모습 보기</a> <a class="btn" href="https://www.safetyreport.go.kr/" rel="noopener">안전신문고에 신고하기</a></p>
+  <p class="fine">경로 수는 정문에서 학원까지 계산한 최단경로의 수이며 실제 통행량이 아닙니다. 위험 등급은 모델이 추정한 값이므로 현장 확인이 필요합니다. <a href="{{ base }}/spots/">전국에서 경로가 가장 많이 겹치는 곳 {{ 30 }}곳 보기</a></p>
 </section>
 {% endif %}
 {{ m.src(m.region(region.slug, region.label)) }}
-<p class="fine">{{ region.label }} 질문에 AI가 추천한 학원 가운데 상호명으로 위치를 찾은 곳만 실었습니다. <a href="{{ base }}/r/{{ region.slug }}/">{{ region.label }} 전체 보기</a></p>
+<p class="fine">{{ region.label }} 질문에서 AI가 추천한 학원 중 위치가 확인된 곳만 표시했습니다. <a href="{{ base }}/r/{{ region.slug }}/">{{ region.label }} 전체 보기</a></p>
 {% endblock %}

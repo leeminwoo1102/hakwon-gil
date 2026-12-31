@@ -8,8 +8,8 @@
 <link rel="canonical" href="{{ site }}{{ path|urlencode }}">
 <meta property="og:title" content="{{ title }}">
 <meta property="og:image" content="{{ site }}/og/{{ og }}.png">
-{# 머리는 짧게 둔다: 제목 · 설명 · 주소 · 공유 그림, 그다음 꾸밈 규칙 파일(site/assets/style.css) 하나. 본문(한 줄 설명 · 학교 찾기 · 이번 주 길과 그 출처 링크)이 HTML 의 맨 앞쪽에서 시작하게.
-   같이 걷기 화면(/go/)만 꾸밈 규칙을 HTML 안에 넣는다: 길 위에서 연결이 나빠도 요청 한 번으로 그려지게(머리에는 첫 화면에 보이는 것만 — site/critical.py, 전체 규칙은 그 HTML 맨 끝). #}
+{# <head>는 짧게 유지: 제목, 설명, 주소, 공유 이미지, 스타일 파일(site/assets/style.css). 본문(서비스 설명, 학교 검색, 예시 경로와 출처 링크)이 HTML의 앞부분에서 시작하도록 함.
+   아이와 함께 걷기 화면(/go/)만 스타일을 HTML 안에 넣음: 밖에서 연결이 나빠도 요청 한 번으로 표시(<head>에는 첫 화면에 필요한 스타일만, 전체 스타일은 HTML 맨 끝. site/critical.py) #}
 {% if path == "/go/" %}<style>
 {{ cssFirst[path] }}</style>
 <link rel="prefetch" href="{{ base }}/assets/style.css?v={{ ver.css }}">
@@ -17,7 +17,7 @@
 {% endif %}<meta property="og:type" content="website">
 <meta property="og:site_name" content="학원 가는 길">
 <meta property="og:locale" content="ko_KR">
-<meta property="og:description" content="{{ desc }}">
+<meta property="og:description" content="{% if path == "/" %}{{ desc.split(". ")[:2]|join(". ") }}.{% else %}{{ desc }}{% endif %}">
 <meta property="og:url" content="{{ site }}{{ path|urlencode }}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -25,35 +25,35 @@
 <meta name="theme-color" content="#ffd400">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23ffd400'/%3E%3Cpath d='M6 25V11l10-5 10 5v14' fill='none' stroke='%23000' stroke-width='3'/%3E%3Cpath d='M16 25v-8' stroke='%23de2016' stroke-width='4'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="{{ base }}/assets/type.css" id="type">
-{# 글꼴(type.css 안에 들어 있다)을 다 푼 다음에 첫 화면을 그린다. 0.4초가 지나면 기다리지 않는다.
-   저장한 학교나 걷던 길이 있으면(다시 온 사람) html.back: 첫 화면이 학교 찾기보다 먼저 그 학교의 이번 주 변화를 보여 줄 자리를 잡는다.
-   (이 설명은 화면에 싣지 않는다: 머리가 짧을수록 본문이 HTML 앞쪽에 온다) #}
+{# 글꼴(type.css에 포함)이 준비된 뒤 첫 화면을 표시. 0.4초가 지나면 기다리지 않음.
+   저장한 학교나 걸은 경로가 있으면 html.back: 첫 화면에서 학교 검색보다 먼저 그 학교의 이번 주 변화를 보여 줄 자리를 확보.
+   (이 설명은 화면에 포함하지 않음) #}
 <script>(function(d){var h=d.documentElement,done=function(){h.classList.remove('type-wait')};try{var L=localStorage,s=L.getItem('hg.school');if(s||L.getItem('hg.last'))h.className+=' back'+(s?' back-s':'')}catch(e){}
 if(!d.fonts||!d.fonts.load)return;h.classList.add('type-wait');setTimeout(done,400);
 try{Promise.all(['400','700','900'].map(function(w){return d.fonts.load(w+' 1em "Gothic A1"')})).then(done,done)}catch(e){done()}})(document)</script>
 <script type="application/ld+json">{{ jsonld|safe }}</script>
 </head>
 <body{% if path == "/" %} class="home"{% endif %} data-base="{{ base }}" data-week="{{ week }}"{% if maplib %} data-ml="1"{% endif %}>
-<a class="skip" href="#main">본문으로</a>
+<a class="skip" href="#main">본문 바로가기</a>
 <header class="band">
   <a class="logo" href="{{ base }}/">학원 가는 길</a>
-  <nav aria-label="주 메뉴"><a href="{{ base }}/#find">학교로 찾기</a>{% for u, n in [("/r/", "지역"), ("/c/", "종목"), ("/about/", "계산 방법")] %}<a href="{{ base }}{{ u }}"{% if path.startswith(u) %} aria-current="{{ 'page' if path == u else 'true' }}"{% endif %}>{{ n }}</a>{% endfor %}</nav>
+  <nav aria-label="주 메뉴"><a href="{{ base }}/#find">학교 검색</a>{% for u, n in [("/r/", "지역"), ("/c/", "과목"), ("/about/", "계산 방법")] %}<a href="{{ base }}{{ u }}"{% if path.startswith(u) %} aria-current="{{ 'page' if path == u else 'true' }}"{% endif %}>{{ n }}</a>{% endfor %}</nav>
 </header>
 <p id="stale" class="notice" hidden></p>
-{% if not status.ok %}<p class="notice" role="status">{{ status.tried.at[:10] }}에 GenRank.com API를 다시 읽지 못했습니다(물은 {{ status.tried.asked }}건 중 {{ status.tried.received }}건 받음, 마지막 응답 HTTP {{ status.tried.http }}). 지난번에 저장한 {{ weekLabel }} 측정분을 그대로 보여 드립니다.</p>{% endif %}
+{% if not status.ok %}<p class="notice" role="status">{{ status.tried.at[:10] }}에 GenRank.com에서 새 데이터를 받지 못했습니다(요청 {{ status.tried.asked }}건 중 {{ status.tried.received }}건 응답, 마지막 응답 HTTP {{ status.tried.http }}). 지난번에 저장한 {{ weekLabel }} 측정 결과를 보여 드립니다.</p>{% endif %}
 <main id="main">
 {% block main %}{% endblock %}
 </main>
-{# 약도의 빗금 무늬(위험 상위 3% · 7% 칸). 본문 뒤에 둔다: 첫 HTML 앞쪽에는 내용이 먼저 오게 #}
+{# 약도의 빗금 무늬(위험 상위 3%, 7% 격자). HTML 앞부분에 내용이 먼저 나오도록 본문 뒤에 배치 #}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
   <pattern id="hx3" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#fff"/><rect width="2.2" height="5" fill="#de2016"/></pattern>
   <pattern id="hx2" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="6" height="6" fill="#fff"/><rect width="1.6" height="6" fill="#ff8b00"/></pattern>
 </defs></svg>
 <footer>
-  <p>AI 답변: <a href="https://www.genrank.com/ko-kr" rel="noopener">출처: GenRank.com</a> · {{ weekLabel }} 측정분을 저장해 씁니다. 새 주 측정이 나오면 다시 받아 바꿉니다. 마지막으로 API를 다 읽은 때 {{ status.at[:10] }}: 질문 {{ status.asked }}개 중 {{ status.received }}개 응답.{% if not status.ok %} 그 뒤 {{ status.tried.at[:10] }}의 읽기는 실패했습니다.{% endif %}</p>
-  <p>보행 위험: GROV 50m 격자(이민우) · 길: © OpenStreetMap contributors (ODbL) · 학원 위치: 소상공인시장진흥공단 상가(상권)정보 · 학교 정문: 행정안전부 위치정보요약DB</p>
-  <p>위험 등급은 모델이 추정한 값이며 실제 사고 건수가 아닙니다. AI가 추천한 횟수는 학원의 품질이나 인기 순위가 아닙니다. GenRank.com은 여기 나온 어떤 학원도 추천하거나 보증하지 않습니다. <a href="{{ base }}/about/">계산 방법과 한계</a></p>
-  <p>코드와 계산 과정은 <a href="{{ repo }}" rel="noopener">GitHub</a>에 있습니다. 길이 실제와 다르면 <a href="{{ repo }}/issues/new/choose" rel="noopener">알려 주세요</a>. <a href="{{ video }}" rel="noopener">{{ videoLen }} 시연 영상</a></p>
+  <p>AI 답변 <a href="https://www.genrank.com/ko-kr" rel="noopener">출처: GenRank.com</a> · {{ weekLabel }} 측정 결과입니다. 매주 새 측정 결과가 나오면 자동으로 갱신합니다. 마지막 갱신 {{ status.at[:10] }} (질문 {{ status.asked }}개 중 {{ status.received }}개 응답).{% if not status.ok %} {{ status.tried.at[:10] }} 갱신은 실패했습니다.{% endif %}</p>
+  <p>보행 위험도: GROV 50m 격자(이민우) · 보행로: © OpenStreetMap contributors (ODbL) · 학원 위치: 소상공인시장진흥공단 <span class="nb">상가(상권)정보</span> · 학교 정문: 행정안전부 위치정보요약DB</p>
+  <p>위험 등급은 모델이 추정한 값이며 실제 사고 건수가 아닙니다. AI 추천 횟수는 학원의 품질이나 인기 순위가 아닙니다. GenRank.com은 이 사이트에 나온 학원을 추천하거나 보증하지 않습니다. <a href="{{ base }}/about/">계산 방법과 한계</a></p>
+  <p>코드와 계산 과정은 <a href="{{ repo }}" rel="noopener">GitHub</a>에서 볼 수 있습니다. 실제 길과 다른 곳이 있으면 <a href="{{ repo }}/issues/new/choose" rel="noopener">알려 주세요</a>. <a href="{{ video }}" rel="noopener">{{ videoLen }} 시연 영상</a></p>
 </footer>
 {% if path == "/go/" %}<style id="rest">
 {{ cssText }}</style>

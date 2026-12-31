@@ -1,23 +1,23 @@
 #!/usr/bin/env python3
-"""휴대폰 화면 자동 점검 — 만든 화면(dist/)을 실제 브라우저에 390px, 360px, 320px 폭으로 띄워 재고 docs/mobile-report.md 에 적는다.
+"""휴대폰 화면 자동 점검: 만든 화면(dist/)을 실제 브라우저에서 390px, 360px, 320px 폭으로 열어 측정하고 docs/mobile-report.md에 기록합니다.
 
-  python tests/mobile_check.py --base /hakwon-gil          (빌드한 뒤. 배포 전에 GitHub Actions 에서도 돈다)
+  python tests/mobile_check.py --base /hakwon-gil          (빌드 다음에 실행. 배포 전에 GitHub Actions에서도 실행)
 
-재는 것 (하나라도 어기면 종료 코드 1 → 배포하지 않는다)
-  - 가로로 넘치는 것이 없다                      scrollWidth <= 화면 폭
-  - 누르는 것은 모두 높이 44px 이상              버튼, 칩, 입력 칸, 고르기 상자, 메뉴, 바로 보기 링크, 체크 줄
-  - 본문 글자 16px 이상, 가장 작은 글자 13px 이상
-  - 한 열로 쌓인다                               길 카드(.walk)가 두 열로 갈라지지 않는다
-  - 첫 화면: 한 줄 설명 바로 아래가 학교 입력 칸이다   입력 칸이 길 그림보다 위에 있고, 화면 높이의 60% 안에 다 들어온다.
-                                               그 아래가 이번 주 길의 그림이고(맨 위 48px: 정문 표지와 큰 글자 첫 줄이 안내판 위로 보인다), ‘미리 걷기’ 버튼은 화면 아래에 붙은 안내판에 있어 스크롤하지 않고 보인다
-  - ‘이제 할 일’ 버튼은 카드 폭을 다 쓴다
-  - 화면의 글자가 모두 화면 글꼴(assets/type.css)에 있고, 글꼴 파일을 따로 받지 않는다   site/typecut.py 가 빠뜨린 글자가 없는지
-    (검색 칸에 화면에 없는 글자를 치면 그때 그 글자의 조각을 받는지도 첫 화면에서 한 번 본다)
-  - 그려진 화면에 흔한 꾸밈이 없다               브라우저가 계산한 스타일을 요소마다 읽어 센다: 그라데이션, 그림자, 흐림(유리) 효과, 둥근 상자,
-                                               한쪽에만 색 띠를 두른 상자, 이모지 → 모두 0 이어야 한다. 화면에 실제로 쓰인 색도 적는다
-그리고 첫 화면을 390px 와 1280px 에서 재어, 같은 요소가 폭에 따라 어디로 가는지(한 열 ↔ 두 열: 왼쪽에 설명과 학교 찾기, 오른쪽에 길 그림) 적는다.
-또 첫 화면(/)과 같이 걷기 화면(/go/)은 꾸밈 규칙을 HTML 안에 넣는데, 머리(head)에는 첫 화면에 쓰는 규칙만 있고 전체 규칙은 HTML 끝에 있다(site/critical.py).
-머리의 규칙만으로도 처음 보이는 화면이 한 픽셀도 다르지 않은지, HTML 끝의 규칙을 뺀 화면과 찍어서 비교한다.
+측정하는 것 (하나라도 어긋나면 종료 코드 1 → 배포하지 않음)
+  - 가로 넘침 없음                    scrollWidth <= 화면 폭
+  - 누르는 요소는 모두 높이 44px 이상   버튼, 칩, 입력창, 선택 상자, 메뉴, 링크, 체크박스
+  - 본문 16px 이상, 가장 작은 글자 13px 이상
+  - 한 열 배치                        경로 카드(.walk)가 두 열로 나뉘지 않음
+  - 첫 화면: 서비스 설명 바로 아래에 학교 검색창   검색창이 경로 그림보다 위에 있고, 화면 높이의 60% 안에 모두 들어옴.
+                                      그 아래에 경로 그림이 이어지고(정문 표지와 큰 글자 첫 줄이 안내판 위로 보임), ‘자동 재생’ 버튼은 화면 아래에 고정된 안내판에 있어 스크롤하지 않아도 보임
+  - ‘이렇게 준비해 보세요’의 버튼은 카드 폭 전체를 사용
+  - 화면의 모든 글자가 사이트 글꼴(assets/type.css)에 있고, 글꼴 파일을 따로 받지 않음(site/typecut.py가 빠뜨린 글자가 있는지 확인)
+    (검색창에 화면에 없는 글자를 입력하면 그때 그 글자의 글꼴 조각을 받는지도 첫 화면에서 한 번 확인)
+  - 흔한 장식 없음                    브라우저가 계산한 스타일을 요소마다 읽어 집계: 그라데이션, 그림자, 흐림(유리) 효과, 둥근 카드,
+                                      한쪽 색 띠 상자, 이모지 → 모두 0개여야 함. 화면에 실제로 쓰인 색도 기록
+첫 화면은 390px와 1280px에서 측정해, 폭에 따라 요소가 어디로 이동하는지(한 열 ↔ 두 열: 왼쪽에 설명과 학교 검색, 오른쪽에 경로 그림) 기록합니다.
+첫 화면(/)과 아이와 함께 걷기 화면(/go/)은 스타일을 HTML 안에 넣습니다. <head>에는 첫 화면에 필요한 스타일만, 전체 스타일은 HTML 끝에 있습니다(site/critical.py).
+<head>의 스타일만으로도 처음 보이는 화면이 한 픽셀도 다르지 않은지, HTML 끝의 스타일을 뺀 화면과 비교합니다.
 """
 import argparse, collections, datetime, functools, hashlib, http.server, io, json, os, pathlib, re, shutil, sys, tempfile, threading
 
@@ -94,7 +94,7 @@ LAYOUT = r"""() => {
 }"""
 
 
-HEAD_ONLY = [("/go/", 390, 844), ("/go/", 320, 640), ("/go/", 768, 1024), ("/go/", 1280, 800)]      # 같이 걷기 화면만 꾸밈 규칙을 HTML 안에 넣는다. 첫 화면은 style.css 를 따로 받는다(아래 front)
+HEAD_ONLY = [("/go/", 390, 844), ("/go/", 320, 640), ("/go/", 768, 1024), ("/go/", 1280, 800)]      # 아이와 함께 걷기 화면만 꾸밈 규칙을 HTML 안에 넣는다. 첫 화면은 style.css 를 따로 받는다(아래 front)
 FRONT = {"body": 5000, "link": 7500, "window": 20000}      # 첫 화면 HTML 의 앞쪽에 와야 하는 것(바이트): 본문 시작 · 첫 GenRank.com 세부 링크(질문 · 브랜드 · 카테고리) · 답 바로 아래의 할 일 넷(.nexts)과 ‘왜 안전경로로 보내야 할까요’ 구획의 시작
 
 
@@ -193,7 +193,7 @@ def main():
             place_path = pages[2][1]
             pg.goto(url + pages[3][1], wait_until="load")
             pages.append(("질문", pg.locator("table.tbl tbody th a").first.get_attribute("href")[len(a.base):]))
-            pages += [("같이 걷기", "/go/"), ("먼저 고칠 자리", "/spots/"), ("질문 목록", "/q/"), ("종목", "/c/"), ("계산 방법", "/about/"), ("없는 주소", "/404.html")]
+            pages += [("아이와 함께 걷기", "/go/"), ("안전시설이 먼저 필요한 곳", "/spots/"), ("질문 목록", "/q/"), ("과목", "/c/"), ("계산 방법", "/about/"), ("없는 주소", "/404.html")]
             for name, path in pages:
                 del files[:]
                 pg.goto(url + path, wait_until="load"); pg.wait_for_timeout(400)
@@ -214,10 +214,10 @@ def main():
                     if L["q"]["y"] + L["q"]["h"] > 0.6 * h or L["q"]["y"] > L["scene"]["y"] or L["q"]["y"] < L["h1"]["y"]:
                         bad.append(f"학교 입력 칸이 한 줄 설명 바로 아래, 화면 높이의 60% 안에 있지 않음 (입력 칸 y {L['q']['y']}, 길 그림 y {L['scene']['y']}, 화면 높이 {h})")
                     m["qEnd"] = round(100 * (L["q"]["y"] + L["q"]["h"]) / h)
-                    # 글자를 치지 않고 한 번 누르는 ‘미리 걷기’: 화면 아래에 붙은 안내판에 있어, 어느 크기에서도 스크롤하지 않고 보여야 한다.
+                    # 글자를 치지 않고 한 번 누르는 ‘자동 재생’: 화면 아래에 붙은 안내판에 있어, 어느 크기에서도 스크롤하지 않고 보여야 한다.
                     # 그림은 입력 칸 아래에서 시작하고, 맨 위 48px(정문 표지와 큰 글자 첫 줄)이 아래에 붙은 안내판 위로 보여야 한다
                     if not L["demo"] or L["demo"]["y"] < L["q"]["y"] or L["demo"]["y"] + L["demo"]["h"] > h or not L["board"] or L["scene"]["y"] + 48 > L["board"]["y"]:
-                        bad.append(f"‘미리 걷기’와 길 그림이 입력 칸 아래 첫 화면 안에 있지 않음 (버튼 y {L['demo'] and L['demo']['y']}, 그림 y {L['scene']['y']}, 안내판 y {L['board'] and L['board']['y']}, 화면 높이 {h})")
+                        bad.append(f"‘자동 재생’과 경로 그림이 입력 칸 아래 첫 화면 안에 있지 않음 (버튼 y {L['demo'] and L['demo']['y']}, 그림 y {L['scene']['y']}, 안내판 y {L['board'] and L['board']['y']}, 화면 높이 {h})")
                     m["demoEnd"] = round(100 * (L["demo"]["y"] + L["demo"]["h"]) / h) if L["demo"] else None
                     if w == 390: lay[390] = L
                 if w == 390:                                          # 그려진 화면의 꾸밈: 화면 종류마다 한 번
@@ -279,11 +279,11 @@ def main():
         if C2["over"] > 0 or not C2["sameRow"] or C2["ix"] < C2["gx"] + C2["gw"] or C2["sw"] > 0:
             fails.append(f"1000px 학원 화면: 그림과 숫자가 두 열로 놓이지 않음 ({C2})")
         pg.close()
-        pg = b.new_page(viewport={"width": 1280, "height": 660})          # 노트북 화면 높이: 왼쪽 열의 학교 입력 칸과 오른쪽 열의 ‘미리 걷기’가 스크롤하지 않고 함께 보여야 한다
+        pg = b.new_page(viewport={"width": 1280, "height": 660})          # 노트북 화면 높이: 왼쪽 열의 학교 입력 칸과 오른쪽 열의 ‘자동 재생’가 스크롤하지 않고 함께 보여야 한다
         pg.goto(url + "/", wait_until="load"); pg.wait_for_timeout(500)
         N = pg.evaluate(LAYOUT)
         if N["demo"]["x"] <= N["find"]["x"] + N["find"]["w"] or N["demo"]["y"] + N["demo"]["h"] > 660 or N["q"]["y"] + N["q"]["h"] > 660:
-            fails.append(f"1280×660 첫 화면: 입력 칸과 ‘미리 걷기’가 한 화면에 나란히 있지 않음 (버튼 x {N['demo']['x']} y {N['demo']['y']}, 입력 칸 y {N['q']['y']})")
+            fails.append(f"1280×660 첫 화면: 입력 칸과 ‘자동 재생’이 한 화면에 나란히 있지 않음 (버튼 x {N['demo']['x']} y {N['demo']['y']}, 입력 칸 y {N['q']['y']})")
         pg.close()
         heads = head_only(b, url)                                         # 머리의 규칙만으로 그린 첫 화면
         for path, w, h, n, at, diff in heads:
@@ -304,85 +304,85 @@ def main():
     tops = []
     for f, what, limit in TOP:
         at = (ROOT / f).read_text(encoding="utf-8").find(what); tops.append((f, what, at, limit))
-        if not 0 <= at <= limit: fails.append(f"{f}: `{what}` 가 {at:,}자째에 있음 ({limit:,}자 안이어야 함)")
+        if not 0 <= at <= limit: fails.append(f"{f}: `{what}`이 {at:,}번째 글자에 있음({limit:,}자 이내여야 함)")
     srv.shutdown(); shutil.rmtree(top, ignore_errors=True)
 
     week = json.load(open(ROOT / "work/snapshot.json", encoding="utf-8"))["week"]
     out = ["# 휴대폰 화면 자동 점검", "",
-           "`tests/mobile_check.py` 가 만든 파일입니다. 만든 화면을 Chrome 에 휴대폰 크기로 띄워 잰 값이고, 배포 전에 GitHub Actions 에서 같은 점검이 돕니다(어기면 배포하지 않음).", "",
-           f"- 잰 날: {datetime.date.today().isoformat()} · 측정 주 {week} 데이터로 만든 화면",
-           f"- 결과: **{'모두 통과' if not fails else str(len(fails)) + '건 어김'}** ({len(rows)}개 화면 × 조건 8가지, 1280px 첫 화면의 두 열 배치, 첫 화면 HTML 의 앞쪽 자리, 머리의 꾸밈 규칙만으로 그린 같이 걷기 화면 {len(heads)}가지)",
-           f"- 글꼴: 화면 글꼴(`assets/type.css`)에 든 글자 {len(have):,}자. 화면마다 그 밖의 글자가 없는지, 글꼴 파일을 따로 받지 않는지 봅니다. "
-           f"검색 칸에 화면에 없는 글자(‘뷁’)를 쳤을 때 받은 글꼴 조각: {typed}개", "",
-           "| 폭 | 화면 | 가로 넘침 | 누르는 것 (개수 · 가장 낮은 높이) | 본문 글자 · 줄 간격 | 가장 작은 글자 | 한 줄 글자 수 | 좌우 여백 | 열 | 화면 글꼴 밖 글자 · 따로 받은 글꼴 파일 |",
+           "`tests/mobile_check.py`를 실행한 결과입니다. 만든 화면을 Chrome에서 휴대폰 크기로 열어 측정했습니다. 배포 전에 GitHub Actions에서도 실행하며, 하나라도 실패하면 배포하지 않습니다.", "",
+           f"- 점검한 날: {datetime.date.today().isoformat()} · {week} 주 데이터로 만든 화면",
+           f"- 결과: **{'모두 통과' if not fails else str(len(fails)) + '건 실패'}** (화면 {len(rows)}개 × 조건 8가지, 1280px 첫 화면의 두 열 배치, 첫 화면 HTML의 앞부분 위치, <head>의 스타일만 적용한 아이와 함께 걷기 화면 {len(heads)}가지)",
+           f"- 글꼴: 사이트 글꼴(`assets/type.css`)에 들어 있는 글자는 {len(have):,}자입니다. 화면마다 여기에 없는 글자가 있는지, 글꼴 파일을 따로 받는지 확인합니다. "
+           f"검색창에 화면에 없는 글자(‘뷁’)를 입력했을 때 받은 글꼴 조각: {typed}개", "",
+           "| 폭 | 화면 | 가로 넘침 | 누르는 요소(개수 · 최소 높이) | 본문 글자 · 줄 간격 | 가장 작은 글자 | 한 줄 글자 수 | 좌우 여백 | 열 | 글꼴에 없는 글자 · 따로 받은 글꼴 파일 |",
            "|---|---|---|---|---|---|---|---|---|---|"]
     for m in rows:
         out.append(f"| {m['w']}px | {m['page']} `{m['path'][:34]}` | {'없음' if m['overflow'] <= 0 else str(m['overflow']) + 'px'} | {m['taps']}개 · {m['minTap']}px | "
                    f"{m['bodyFont']:g}px · {m['lineHeight']} | {m['minFont']:g}px | 약 {m['charsPerLine']}자 | {m['sidePad']:g}px | {m['walkCols'] or 1} | {m['offType'] or '없음'} · {m['fontFiles']}개 |")
     P, D = lay[390], lay[1280]
-    side = lambda L: "입력 칸 아래 한 줄 전체" if L["near"]["y"] > L["q"]["y"] + 4 else f"입력 칸 오른쪽 같은 줄(x {L['near']['x']})"
-    scene = lambda L: f"오른쪽 열 x {L['scene']['x']}, 폭 {L['scene']['w']} × 높이 {L['scene']['h']}" if L["scene"]["x"] > L["find"]["x"] + L["find"]["w"] else f"학교 찾기 아래 y {L['scene']['y']}, 폭 {L['scene']['w']} × 높이 {L['scene']['h']}"
-    demo = lambda L: ("오른쪽 열의 안내판" if L["demo"]["x"] > L["find"]["x"] + L["find"]["w"] else "화면 아래에 붙은 안내판") + f" y {L['demo']['y']} (화면 높이의 {round(100 * (L['demo']['y'] + L['demo']['h']) / L['vh'])}% 안)"
-    out += ["", "## 같은 첫 화면이 폭에 따라 놓이는 자리 (390px ↔ 1280px)", "",
-            "브라우저에 그려진 요소의 자리(px)를 잰 값입니다. 휴대폰에서는 한 열로 쌓이고, 넓은 화면에서는 왼쪽에 한 줄 설명과 학교 찾기가 붙어 있고 오른쪽에서 길 그림이 내려갑니다. 학원 페이지의 펼친 길도 넓은 화면에서는 그림 옆에 숫자와 할 일이 옵니다.", "",
-            "| 무엇 | 390×844 (휴대폰) | 1280×800 (책상) |", "|---|---|---|",
+    side = lambda L: "검색창 아래 한 줄 전체" if L["near"]["y"] > L["q"]["y"] + 4 else f"검색창 오른쪽(x {L['near']['x']})"
+    scene = lambda L: f"오른쪽 열 x {L['scene']['x']}, 폭 {L['scene']['w']} × 높이 {L['scene']['h']}" if L["scene"]["x"] > L["find"]["x"] + L["find"]["w"] else f"학교 검색 아래 y {L['scene']['y']}, 폭 {L['scene']['w']} × 높이 {L['scene']['h']}"
+    demo = lambda L: ("오른쪽 열의 안내판" if L["demo"]["x"] > L["find"]["x"] + L["find"]["w"] else "화면 아래에 고정된 안내판") + f" y {L['demo']['y']} (화면 높이의 {round(100 * (L['demo']['y'] + L['demo']['h']) / L['vh'])}% 안)"
+    out += ["", "## 화면 폭에 따른 첫 화면 배치 (390px ↔ 1280px)", "",
+            "브라우저에 표시된 요소의 위치(px)를 측정했습니다. 휴대폰에서는 한 열로 배치되고, 넓은 화면에서는 왼쪽에 서비스 설명과 학교 검색이 고정되고 오른쪽에서 경로 그림이 스크롤됩니다. 학원 페이지도 넓은 화면에서는 그림 옆에 숫자와 준비할 일이 나옵니다.", "",
+            "| 요소 | 390×844 (휴대폰) | 1280×800 (PC) |", "|---|---|---|",
             f"| 좌우 여백 | {P['pad']}px | {D['pad']}px |",
-            f"| 한 줄 설명 `h1` | y {P['h1']['y']}, 폭 {P['h1']['w']}, {P['h1']['fs']:g}px·{P['h1']['fw']}, 높이 {P['h1']['h']} | y {D['h1']['y']}, 폭 {D['h1']['w']}, {D['h1']['fs']:g}px·{D['h1']['fw']}, 높이 {D['h1']['h']} |",
-            f"| 학교 입력 칸 `#q` | y {P['q']['y']} (화면 높이의 {round(100 * (P['q']['y'] + P['q']['h']) / P['vh'])}% 안), 폭 {P['q']['w']} × 높이 {P['q']['h']}, 글자 {P['q']['fs']:g}px | y {D['q']['y']}, 폭 {D['q']['w']} × 높이 {D['q']['h']} |",
+            f"| 서비스 설명 `h1` | y {P['h1']['y']}, 폭 {P['h1']['w']}, {P['h1']['fs']:g}px·{P['h1']['fw']}, 높이 {P['h1']['h']} | y {D['h1']['y']}, 폭 {D['h1']['w']}, {D['h1']['fs']:g}px·{D['h1']['fw']}, 높이 {D['h1']['h']} |",
+            f"| 학교 검색창 `#q` | y {P['q']['y']} (화면 높이의 {round(100 * (P['q']['y'] + P['q']['h']) / P['vh'])}% 안), 폭 {P['q']['w']} × 높이 {P['q']['h']}, 글자 {P['q']['fs']:g}px | y {D['q']['y']}, 폭 {D['q']['w']} × 높이 {D['q']['h']} |",
             f"| ‘내 위치에서 가까운 학교’ | {side(P)}, 폭 {P['near']['w']} × 높이 {P['near']['h']} | {side(D)}, 폭 {D['near']['w']} |",
-            f"| 길 그림 `#scene .sheet` | {scene(P)} | {scene(D)} |",
-            f"| 그림의 첫 붉은 구간(답을 고른 뒤) | y {P['hot']} | y {D['hot']} |",
-            f"| 길바닥의 큰 글자 `.say` | x {P['say']['x']} y {P['say']['y']}, 폭 {P['say']['w']} × 높이 {P['say']['h']} | x {D['say']['x']} y {D['say']['y']}, 폭 {D['say']['w']} × 높이 {D['say']['h']} |" if P["say"] and D["say"] else "| 길바닥의 큰 글자 | 이번 주 길은 갈림길이 정문 가까이에 있어 그림 위에 적음 | 같음 |",
-            f"| ‘미리 걷기’ 버튼 `[data-walk]` | {demo(P)}, 폭 {P['demo']['w']} × 높이 {P['demo']['h']}, 안내판 폭 {P['board']['w']} | {demo(D)}, 폭 {D['demo']['w']}, 안내판 폭 {D['board']['w']} |",
-            f"| 이 길에서 할 일 `.walk` | {P['walkCols']}열: 로드뷰(폭 {P['hots']['w']}) → 물어볼 것 → 이제 할 일(폭 {P['next']['w']}) | {D['walkCols']}열 틀, 할 일 폭 {D['next']['w']} |" if P["hots"] and P["next"] else f"| 이 길에서 할 일 `.walk` | {P['walkCols']}열 | {D['walkCols']}열 |",
-            f"| 학원 페이지의 펼친 길 `details.walk` | 한 열: 그림 → 숫자 → 할 일 | 왼쪽에 붙어 있는 무대(모형 지도) 폭 {lay['place']['sw']} × 높이 {lay['place']['sh']}, 오른쪽 한 열 x {lay['place']['gx']} 폭 {lay['place']['gw']}에 그림 → 숫자와 할 일 (1000px 에서는 두 열: 그림 폭 {lay['place1000']['gw']}, 그 옆 x {lay['place1000']['ix']} 폭 {lay['place1000']['iw']}) |"]
-    out += ["", "## 첫 화면이 390px 에서 놓이는 순서", "",
-            f"위에서부터의 위치(y), 높이, 폭, 글자 크기·굵기입니다. 한 줄 설명 바로 아래가 학교 입력 칸이고(y {P['q']['y']}), 그 아래가 이번 주 길의 그림입니다(y {P['scene']['y']}). 화면 높이 {P['vh']}px 안에 입력 칸, ‘내 위치’ 버튼, 길 그림의 정문과 물음(‘어느 길로 보낼까요?’ y {P['say']['y']}), 화면 아래에 붙은 안내판의 ‘미리 걷기’ 버튼(y {P['demo']['y']})이 들어옵니다. "
-            + "입력 칸의 아래 끝은 " + ", ".join(f"{m['w']}×{m['h']} 화면에서 높이의 {m['qEnd']}%" for m in rows if m["page"] == "첫 화면" and "qEnd" in m) + " 자리이고, "
-            + "‘미리 걷기’ 버튼의 아래 끝은 " + ", ".join(f"{m['w']}×{m['h']}에서 {m['demoEnd']}%" for m in rows if m["page"] == "첫 화면" and m.get("demoEnd")) + " 자리입니다.", "",
-            "| y | 높이 | 폭 | 글자 | 무엇 | 내용 |", "|---|---|---|---|---|---|"]
+            f"| 경로 그림 `#scene .sheet` | {scene(P)} | {scene(D)} |",
+            f"| 그림의 첫 위험 구간(길을 고른 뒤) | y {P['hot']} | y {D['hot']} |",
+            f"| 경로 그림의 큰 글자 `.say` | x {P['say']['x']} y {P['say']['y']}, 폭 {P['say']['w']} × 높이 {P['say']['h']} | x {D['say']['x']} y {D['say']['y']}, 폭 {D['say']['w']} × 높이 {D['say']['h']} |" if P["say"] and D["say"] else "| 경로 그림의 큰 글자 | 이번 주 경로는 갈림길이 정문과 가까워 그림 위에 표시 | 같음 |",
+            f"| ‘자동 재생’ 버튼 `[data-walk]` | {demo(P)}, 폭 {P['demo']['w']} × 높이 {P['demo']['h']}, 안내판 폭 {P['board']['w']} | {demo(D)}, 폭 {D['demo']['w']}, 안내판 폭 {D['board']['w']} |",
+            f"| 경로별 준비 `.walk` | {P['walkCols']}열: 로드뷰(폭 {P['hots']['w']}) → 문의할 내용 → 준비하기(폭 {P['next']['w']}) | {D['walkCols']}열 배치, 준비할 일 폭 {D['next']['w']} |" if P["hots"] and P["next"] else f"| 경로별 준비 `.walk` | {P['walkCols']}열 | {D['walkCols']}열 |",
+            f"| 학원 페이지의 펼친 경로 `details.walk` | 한 열: 그림 → 숫자 → 준비할 일 | 왼쪽에 고정된 3D 지도 폭 {lay['place']['sw']} × 높이 {lay['place']['sh']}, 오른쪽 한 열 x {lay['place']['gx']} 폭 {lay['place']['gw']}에 그림 → 숫자와 준비할 일 (1000px에서는 두 열: 그림 폭 {lay['place1000']['gw']}, 그 옆 x {lay['place1000']['ix']} 폭 {lay['place1000']['iw']}) |"]
+    out += ["", "## 390px 첫 화면의 배치 순서", "",
+            f"위에서부터의 위치(y), 높이, 폭, 글자 크기와 굵기입니다. 서비스 설명 바로 아래가 학교 검색창이고(y {P['q']['y']}), 그 아래가 경로 그림입니다(y {P['scene']['y']}). 화면 높이 {P['vh']}px 안에 검색창, ‘내 위치’ 버튼, 경로 그림의 정문과 질문(‘어느 길로 보낼까요?’ y {P['say']['y']}), 화면 아래에 고정된 안내판의 ‘자동 재생’ 버튼(y {P['demo']['y']})이 모두 들어옵니다. "
+            + "검색창의 아래쪽 끝은 " + ", ".join(f"{m['w']}×{m['h']} 화면에서 높이의 {m['qEnd']}%" for m in rows if m["page"] == "첫 화면" and "qEnd" in m) + "이고, "
+            + "‘자동 재생’ 버튼의 아래쪽 끝은 " + ", ".join(f"{m['w']}×{m['h']}에서 {m['demoEnd']}%" for m in rows if m["page"] == "첫 화면" and m.get("demoEnd")) + "입니다.", "",
+            "| y | 높이 | 폭 | 글자 | 요소 | 내용 |", "|---|---|---|---|---|---|"]
     for t in sorted(trace, key=lambda t: t["y"]):      # 화면에 놓인 순서대로
         out.append(f"| {t['y']} | {t['h']} | {t['w']} | {t['font']} · {t['weight']} | `{t['s']}` | {t['text']} |")
     full = len(critical.plain((ROOT / "site/assets/style.css").read_text(encoding="utf-8")))
-    out += ["", "## 첫 화면 HTML 의 앞쪽", "",
-            "첫 화면(`/`)은 꾸밈 규칙을 HTML 안에 넣지 않고 `assets/style.css` 한 파일로 받습니다. 그래서 머리(`<head>`)가 짧고, 한 줄 설명 · 학교 찾기 · ‘이번 주 길’과 그 출처 링크가 HTML 의 맨 앞쪽에 옵니다. "
-            "지도가 읽는 숫자 더미는 본문 끝(`#locdata`)에 둡니다. 아래 자리를 넘으면 배포하지 않습니다.", "",
-            "| 무엇 | HTML 에서의 자리 | 한도 |", "|---|---|---|",
+    out += ["", "## 첫 화면 HTML의 앞부분", "",
+            "첫 화면(`/`)은 스타일을 HTML 안에 넣지 않고 `assets/style.css` 파일 하나로 받습니다. 그래서 `<head>`가 짧고, 서비스 설명, 학교 검색, 예시 경로와 출처 링크가 HTML의 앞부분에 나옵니다. "
+            "지도에 필요한 좌표 데이터는 본문 끝(`#locdata`)에 있습니다. 아래 한도를 넘으면 배포하지 않습니다.", "",
+            "| 요소 | HTML에서의 위치 | 한도 |", "|---|---|---|",
             f"| 본문(`<body>`) 시작 | {F['body']:,}바이트째 | {FRONT['body']:,} |",
             f"| 처음 나오는 GenRank.com 링크 | `{F['first']}` | 질문 페이지 |",
             f"| GenRank.com 질문 · 브랜드 · 카테고리 페이지 링크 | {F['q']:,} · {F['e']:,} · {F['c']:,}바이트째 | {FRONT['link']:,} |",
-            f"| 답 바로 아래의 할 일 넷(로드뷰 · 걸으면서 알림 · 물어볼 것 · 가족에게) | {F['nexts']:,}바이트째 | {FRONT['window']:,} |",
-            f"| ‘왜 안전경로로 보내야 할까요’ 구획 | {F['facts']:,}바이트째 | {FRONT['window']:,} |",
+            f"| 정답 바로 아래의 버튼 네 개(로드뷰, 걸으면서 알림, 문의할 내용, 가족에게 물어보기) | {F['nexts']:,}바이트째 | {FRONT['window']:,} |",
+            f"| ‘왜 안전경로로 보내야 할까요?’ | {F['facts']:,}바이트째 | {FRONT['window']:,} |",
             f"| HTML 전체 | {F['size']:,}바이트 | |",
-            "", "코드 파일도 설명보다 코드가 먼저 오게 둡니다(파일 맨 앞에서 센 글자 수).", "",
-            "| 파일 | 맨 앞에 있어야 하는 코드 | 자리 | 한도 |", "|---|---|---|---|"]
+            "", "코드 파일도 앞부분에서 핵심 코드가 바로 보이도록 합니다(파일 맨 앞에서 센 글자 수).", "",
+            "| 파일 | 앞부분에 있어야 하는 코드 | 위치 | 한도 |", "|---|---|---|---|"]
     out += [f"| `{f}` | `{what}` | {at:,}자째 | {limit:,} |" for f, what, at, limit in tops]
     out += [
-            "", "## 머리의 꾸밈 규칙만으로 그린 같이 걷기 화면", "",
-            f"같이 걷기 화면(`/go/`)은 길 위에서 쓰는 화면이라 꾸밈 규칙을 HTML 안에 넣어 요청 한 번으로 그립니다. 머리(`<head>`)에는 첫 화면에 보이는 것의 규칙만 두고(`site/critical.py` 가 고름), "
-            f"전체 규칙 {full:,}자는 같은 HTML 의 맨 끝에 둡니다. "
-            "아래는 HTML 끝의 규칙을 뺀 화면과 그대로 둔 화면을 같은 크기로 찍어 픽셀을 비교한 결과입니다. 한 픽셀이라도 다르면 배포하지 않습니다.", "",
-            "| 화면 | 크기 | 머리의 규칙 | 본문이 시작하는 자리 | 처음 보이는 화면 |", "|---|---|---|---|---|"]
+            "", "## <head>의 스타일만 적용한 아이와 함께 걷기 화면", "",
+            f"아이와 함께 걷기 화면(`/go/`)은 밖에서 걸으면서 사용하는 화면이어서 스타일을 HTML 안에 넣어 요청 한 번으로 표시합니다. `<head>`에는 첫 화면에 보이는 요소의 스타일만 넣고(`site/critical.py`에서 선택), "
+            f"전체 스타일 {full:,}자는 같은 HTML의 맨 끝에 있습니다. "
+            "아래는 HTML 끝의 스타일을 뺀 화면과 그대로 둔 화면을 같은 크기로 촬영해 픽셀을 비교한 결과입니다. 한 픽셀이라도 다르면 배포하지 않습니다.", "",
+            "| 화면 | 크기 | <head>의 스타일 | 본문이 시작하는 위치 | 처음 보이는 화면 |", "|---|---|---|---|---|"]
     for path, w, h, n, at, diff in heads:
-        out.append(f"| `{path}` | {w}×{h} | {n:,}자 | HTML 의 {at:,}바이트째 | {'다름: ' + diff if diff else '전체 규칙으로 그린 것과 같음'} |")
-    NAME = {"#ffffff": "흰색", "#000000": "검정", "#ffd400": "스쿨존 노랑", "#26282c": "아스팔트", "#f4f4f0": "길바닥의 흰 칠", "#d4d6d8": "보도", "#de2016": "빨강(위험 상위 3%)", "#ff8b00": "주황(상위 7%)",
-            "#55595f": "회색 글자", "#d2d5d9": "가는 선", "#f1f2f4": "칸 바탕", "#d9dbdf": "아스팔트 위 글자", "#d6d8db": "아스팔트 위 작은 글자", "#c3c6ca": "아스팔트 위 출처 글자", "#a3a6ab": "지운 숫자", "#2a2d31": "지도 자리",
-            "#c4c7ca": "보도 위의 칸", "#44484e": "보도 위 작은 글자"}
+        out.append(f"| `{path}` | {w}×{h} | {n:,}자 | HTML의 {at:,}바이트째 | {'다름: ' + diff if diff else '전체 스타일을 적용한 화면과 같음'} |")
+    NAME = {"#ffffff": "흰색", "#000000": "검은색", "#ffd400": "스쿨존 노란색", "#26282c": "아스팔트", "#f4f4f0": "도로 표시의 흰색", "#d4d6d8": "보도", "#de2016": "빨간색(위험 상위 3%)", "#ff8b00": "주황색(상위 7%)",
+            "#55595f": "회색 글자", "#d2d5d9": "가는 선", "#f1f2f4": "입력창 배경", "#d9dbdf": "아스팔트 위 글자", "#d6d8db": "아스팔트 위 작은 글자", "#c3c6ca": "아스팔트 위 출처 글자", "#a3a6ab": "취소선 숫자", "#2a2d31": "지도 배경",
+            "#c4c7ca": "보도 위 상자", "#44484e": "보도 위 작은 글자"}
     fill, ink = collections.Counter(), collections.Counter()
     for st in style + wide_style:
         fill.update(st["fill"]); ink.update(st["ink"])
     tot = sum(fill.values()) or 1
     drawn = sum(st["n"] for st in style + wide_style)
-    out += ["", "## 그려진 화면의 꾸밈 (390px 와 1440px, 브라우저가 계산한 스타일을 요소마다 읽은 값)", "",
-            "CSS 파일에서 글자를 찾은 것이 아니라, 화면에 그려진 요소 하나하나의 `getComputedStyle` 값을 센 것입니다. 하나라도 0이 아니면 배포하지 않습니다.", "",
-            "| 화면 | 폭 | 본 요소 | 그라데이션 | 그림자 | 흐림(유리) 효과 | 둥근 상자 | 한쪽 색 띠 상자 | 이모지 |", "|---|---|---|---|---|---|---|---|---|"]
+    out += ["", "## 화면의 장식 요소 (390px와 1440px, 브라우저가 계산한 스타일을 요소마다 읽은 값)", "",
+            "CSS 파일을 검색한 것이 아니라 화면에 표시된 요소마다 `getComputedStyle` 값을 읽어 집계했습니다. 하나라도 0이 아니면 배포하지 않습니다.", "",
+            "| 화면 | 폭 | 확인한 요소 | 그라데이션 | 그림자 | 흐림(유리) 효과 | 둥근 카드 | 한쪽 색 띠 상자 | 이모지 |", "|---|---|---|---|---|---|---|---|---|"]
     for w, group in ((390, style), (1440, wide_style)):
         for st in group:
             out.append(f"| {st['page']} | {w} | {st['n']:,}개 | {st['grad']} | {st['shadow']} | {st['blur']} | {st['round']} | {st['bar']} | {st['emoji']} |")
-    out.append(f"| 모두 {len(style) + len(wide_style)}개 화면 | | {drawn:,}개 | " + " | ".join(str(sum(st[k] for st in style + wide_style)) for k in ("grad", "shadow", "blur", "round", "bar", "emoji")) + " |")
-    out += ["", f"화면에 실제로 칠해진 바탕색 {len(fill)}가지(넓이 순): " + ", ".join(f"`{k}` {NAME.get(k, '')} {100 * v / tot:.0f}%".replace("  ", " ") for k, v in fill.most_common()) + ".",
+    out.append(f"| 전체 화면 {len(style) + len(wide_style)}개 | | {drawn:,}개 | " + " | ".join(str(sum(st[k] for st in style + wide_style)) for k in ("grad", "shadow", "blur", "round", "bar", "emoji")) + " |")
+    out += ["", f"화면에 실제로 쓰인 배경색 {len(fill)}가지(넓은 순서): " + ", ".join(f"`{k}` {NAME.get(k, '')} {100 * v / tot:.0f}%".replace("  ", " ") for k, v in fill.most_common()) + ".",
             f"글자색 {len(ink)}가지: " + ", ".join(f"`{k}` {NAME.get(k, '')}".strip() for k, _ in ink.most_common()) + ".",
-            "빨강은 위험 상위 3% 구간·격자와 오류 알림에만, 주황은 상위 7%에만 씁니다. 글꼴은 Gothic A1 한 가지(400·700·900). 값은 `site/assets/style.css` 의 `:root`.", ""]
+            "빨간색은 위험 상위 3% 구간과 오류 안내에만, 주황색은 상위 7%에만 사용합니다. 글꼴은 Gothic A1 하나(400·700·900)입니다. 색상 값은 `site/assets/style.css`의 `:root`에 있습니다.", ""]
     pathlib.Path(a.out).write_text("\n".join(out), encoding="utf-8")
     for f in fails:
         print("FAIL", f)

@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
 """raw/q/*.json (GenRank.com API 응답) -> work/said.json
 
-AI가 학원을 추천하면서 ‘가는 길’을 어떻게 말했는지를 낱말로 센다. GenRank.com 순위표에는 없는 쓰임이다:
-API가 주는 답 글(responses[].response_text)을 문장으로 나눠, 아래 낱말이 나온 답이 몇 편인지 센다.
+AI가 학원을 추천하면서 가는 길을 얼마나 언급하는지 단어로 집계합니다. GenRank.com 순위표에는 없는 활용 방법입니다.
+API 응답에 들어 있는 답변(responses[].response_text)을 문장으로 나누고, 아래 단어가 나온 답변이 몇 건인지 셉니다.
 
-  car    셔틀·차량     학원이 태워 준다는 말            셔틀, 차량 운행, 통학 차량, 픽업, 승하차 …
-  route  동선          가는 길을 살피라는 말            동선
-  walk   걸어서        걸어 다닌다는 말                 도보, 걸어서, 걸어갈 …
-  safe   길의 안전     한 문장에 ‘안전·위험’과 길 낱말이 함께   (안전|위험) + (동선·통학·등하원·귀가·도보·걸어·혼자 다니기 …)
-  spot   길 위의 자리   건너는 곳과 찻길을 가리키는 말     횡단보도, 신호등, 건널목, 보호구역, 스쿨존, 교통사고, 찻길, 육교
-  tryit  걸어 보라     부모에게 직접 걸어 보라는 말       직접 걸어, 걸어 보
+  car    셔틀·차량         셔틀, 차량 운행, 통학 차량, 픽업, 승하차 …
+  route  동선              동선
+  walk   걸어서            도보, 걸어서, 걸어갈 …
+  safe   길의 안전         한 문장에 ‘안전’이나 ‘위험’과 길을 가리키는 단어(동선, 통학, 등하원, 귀가, 도보, 걸어 …)가 함께 나온 경우
+  spot   횡단보도·신호등    횡단보도, 신호등, 건널목, 보호구역, 스쿨존, 교통사고, 찻길, 육교
+  tryit  걸어 보라는 조언   직접 걸어, 걸어 보
 
-답 글 자체는 저장하지 않는다. 남기는 것은 답 수와 낱말별 답 수(전체 · AI별 · 종목별 · 질문별),
-그리고 화면에 그대로 옮겨 적을 문장 최대 3개(한 문장 140자 이하, 어느 AI가 어느 질문에 한 말인지와 함께)뿐이다.
-세는 규칙은 화면의 ‘계산 방법’에 그대로 적는다(site/templates/about.html #said).
+답변 원문은 저장하지 않습니다. 저장하는 것은 단어별 답변 수(전체, AI별, 과목별, 질문별)와
+화면에 인용할 문장 최대 3개(문장당 140자 이하, 어느 AI가 어느 질문에 답한 문장인지 함께 기록)뿐입니다.
+집계 기준은 화면의 ‘계산 방법’에도 똑같이 적었습니다(site/templates/about.html #said).
 """
 import collections, glob, json, os, pathlib, re
 
@@ -26,7 +26,7 @@ LEAF_KO = {
     "services-education-music": "음악학원",
     "services-fitness-martial-arts": "태권도장",
 }
-WALKW = r"도보(?!다)|걸어서|걸어\s?[가갈다보]|걷는|걸을"          # ‘속도보다 · 진도보다’의 ‘도보’는 뺀다
+WALKW = r"도보(?!다)|걸어서|걸어\s?[가갈다보]|걷는|걸을"          # ‘속도보다’, ‘진도보다’에 들어 있는 ‘도보’는 제외
 WAYW = r"동선|통학|등하원|등·하원|등하교|등원|하원|하교|귀가|혼자\s?다니|오가|오갈|" + WALKW
 PAT = {
     "car": re.compile(r"셔틀|차량\s?운행|차량\s?운영|차량\s?지원|통학\s?차량|통학\s?버스|학원\s?차량|등하원\s?차량|픽업|승하차"),
@@ -37,23 +37,23 @@ PAT = {
 }
 SAFE, WAY = re.compile(r"안전|위험"), re.compile(WAYW)
 KINDS = ["car", "route", "walk", "safe", "spot", "tryit"]
-WORDS = {                                                     # 화면에 적는 풀이 (about.html #said)
+WORDS = {                                                     # 화면에 표시하는 설명(about.html #said)
     "car": "셔틀, 차량 운행, 차량 운영, 차량 지원, 통학 차량, 통학 버스, 학원 차량, 등하원 차량, 픽업, 승하차",
     "route": "동선",
     "walk": "도보, 걸어서, 걸어가·걸어갈·걸어 다닐·걸어 보, 걷는, 걸을",
-    "safe": "한 문장 안에 ‘안전’이나 ‘위험’과, 길을 가리키는 낱말(동선, 통학, 등하원, 등하교, 등원, 하원, 하교, 귀가, 혼자 다니, 오가, 도보, 걸어 …)이 함께 나옴",
+    "safe": "한 문장 안에 ‘안전’이나 ‘위험’과, 길을 가리키는 단어(동선, 통학, 등하원, 등하교, 등원, 하원, 하교, 귀가, 혼자 다니, 오가, 도보, 걸어 …)이 함께 나옴",
     "spot": "횡단보도, 신호등, 건널목, 보호구역, 스쿨존, 교통사고, 찻길, 육교",
     "tryit": "직접 걸어, 걸어 보",
 }
 
 
 def sentences(text):
-    """답 글을 문장으로 나눈다: 줄바꿈과 마침표·물음표·느낌표 뒤."""
+    """답변을 문장으로 나눕니다: 줄바꿈, 마침표, 물음표, 느낌표 뒤."""
     return [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", text or "") if s.strip()]
 
 
 def kinds_in(text):
-    """한 답에서 낱말 종류마다 그 말이 나온 첫 문장. 없으면 그 종류는 빠진다."""
+    """답변 하나에서 단어 종류별로 그 단어가 나온 첫 문장을 찾습니다. 없으면 그 종류는 제외합니다."""
     hit = {}
     for s in sentences(text):
         for k, p in PAT.items():
@@ -65,7 +65,7 @@ def kinds_in(text):
 
 
 def plain(s):
-    """옮겨 적을 문장: 굵게 표시(**)와 목록 표시, 각주 번호만 떼고 낱말은 받은 그대로 둔다."""
+    """인용할 문장: 굵은 글씨 표시(**), 목록 기호, 각주 번호만 지우고 원문 그대로 둡니다."""
     s = re.sub(r"\[\d+\]", "", s)
     s = re.sub(r"^[\s>#*\-•·\d.)]+", "", s).replace("**", "").replace("__", "")
     return re.sub(r"\s+", " ", s).strip()
@@ -96,8 +96,8 @@ def main():
                     t = plain(s)
                     if 25 <= len(t) <= 140:
                         cand.append({"kind": k, "model": r["model_id"], "question": q["slug"], "ask": q.get("text") or "", "text": t})
-    # 옮겨 적을 문장: 드문 말부터. ‘횡단보도·신호등’처럼 건너는 곳을 말한 문장 → ‘직접 걸어 보라’ → ‘혼자 다니기 안전’ → 그 밖의 길의 안전 순서,
-    # 같은 종류 안에서는 짧은 문장부터. 질문이 겹치지 않게 최대 3개
+    # 인용할 문장은 드문 내용부터 선택: 횡단보도나 신호등을 언급한 문장 → ‘직접 걸어 보라’ → ‘혼자 다니기 안전’ → 그 밖의 길의 안전,
+    # 같은 종류에서는 짧은 문장부터. 질문이 겹치지 않도록 최대 3개
     def order(c):
         return ({"spot": 0, "tryit": 1}.get(c["kind"], 2 if re.search(r"혼자\s?다니", c["text"]) else 3), len(c["text"]), c["question"])
     quotes, seen = [], set()
@@ -118,7 +118,7 @@ def main():
         "all": {k: tot[k] for k in KINDS},
         "byModel": rows(by_model, lambda k: names.get(k, k)),
         "byLeaf": rows(by_leaf, lambda k: LEAF_KO[k]),
-        "byQuestion": {s: [c["answers"]] + [c[k] for k in KINDS] for s, c in sorted(by_q.items())},   # [답 수, car, route, walk, safe, spot, tryit]
+        "byQuestion": {s: [c["answers"]] + [c[k] for k in KINDS] for s, c in sorted(by_q.items())},   # [답변 수, car, route, walk, safe, spot, tryit]
         "kinds": KINDS, "words": WORDS, "quotes": quotes,
     }
     os.makedirs(ROOT / "work", exist_ok=True)

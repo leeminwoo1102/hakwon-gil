@@ -1,7 +1,7 @@
-{# 여러 화면이 같이 쓰는 조각.
-   GenRank.com 데이터가 나오는 자리마다, 그 데이터가 나온 바로 그 GenRank.com 페이지로 가는 링크를 단다:
-   학원 이름 → brand()   질문 → question()   종목 → category()   지역 → region()   종목×지역 → rank()
-   src() 는 “출처: GenRank.com · 측정 주 · 원본 링크” 한 줄. u() 는 주소를 그대로 보여 주는 링크. #}
+{# 여러 화면에서 함께 사용하는 매크로.
+   GenRank.com 데이터가 나오는 곳마다 해당 GenRank.com 페이지로 연결되는 링크를 표시:
+   학원 이름 → brand()   질문 → question()   과목 → category()   지역 → region()   과목×지역 → rank()
+   src()는 “출처: GenRank.com · 측정 주 · 원본 링크” 한 줄. u()는 주소를 그대로 보여 주는 링크 #}
 {% macro brand(slug, name=None) -%}
 <a href="{{ GR }}/e/{{ uq(slug) }}" rel="noopener">GenRank.com {% if name %}‘{{ name }}’ {% endif %}브랜드 페이지</a>
 {%- endmacro %}
@@ -20,56 +20,56 @@
 {% macro rank(leaf, slug, label, ko) -%}
 <a href="{{ GR }}/c/{{ leaf }}/r/{{ slug }}" rel="noopener">GenRank.com ‘{{ label }} {{ ko }}’ 카테고리 페이지</a>
 {%- endmacro %}
-{# 출처 줄에 쓰는 꼴: 링크 글자가 곧 주소라서, 어느 GenRank.com 페이지로 가는지 글만 읽어도 보인다 #}
+{# 출처 줄의 링크: 링크 글자에 주소를 그대로 표시해 어느 GenRank.com 페이지인지 바로 알 수 있음 #}
 {% macro u(path, label) -%}
 {{ label }} <a href="{{ GR }}{{ path }}" rel="noopener">genrank.com/ko-kr{{ path|urldecode }}</a>
 {%- endmacro %}
 {% macro src(links) -%}
 <p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ links }}</p>
 {%- endmacro %}
-{# AI 답 글에서 ‘가는 길’을 가리키는 낱말을 센 표(pipeline/said.py). 첫 화면의 발견 절과 계산 방법 화면이 같이 쓴다. 건너는 곳이 0이면 그 칸을 노랗게 #}
+{# AI 답변에서 가는 길을 언급한 단어를 집계한 표(pipeline/said.py). 첫 화면과 계산 방법 화면에서 사용. 횡단보도 등이 0건이면 노란색으로 표시 #}
 {% macro saidtable() -%}
 {% set A = said.all %}<table class="tbl said">
-    <caption>AI마다 가는 길을 말한 답의 수입니다. {{ weekLabel }} 측정. 한 답에 여러 낱말이 나오면 칸마다 한 번씩 셌습니다.</caption>
-    <thead><tr><th scope="col">AI <small>답 수</small></th> <th scope="col">셔틀·차량</th> <th scope="col">‘동선’</th> <th scope="col">길의 안전</th> <th scope="col">건너는 곳</th></tr></thead>
-    <tbody>{% for r in said.byModel %}<tr><th scope="row">{{ r.name }} <small>{{ r.answers }}편</small></th> <td>{{ r.car }}</td> <td>{{ r.route }}</td> <td>{% if r.safe %}<b>{{ r.safe }}</b>{% else %}0{% endif %}</td> <td>{{ r.spot }}</td></tr>
+    <caption>AI별로 학원 가는 길을 언급한 답변 수입니다({{ weekLabel }} 측정). 한 답변이 여러 항목에 해당하면 각각 집계했습니다. ‘횡단보도 등’은 횡단보도, 신호등, 건널목, 보호구역, 육교를 언급한 답변입니다.</caption>
+    <thead><tr><th scope="col">AI <small>답변 수</small></th> <th scope="col">셔틀·차량</th> <th scope="col">‘동선’</th> <th scope="col">길의 안전</th> <th scope="col">횡단보도 등</th></tr></thead>
+    <tbody>{% for r in said.byModel %}<tr><th scope="row">{{ r.name }} <small>{{ r.answers }}건</small></th> <td>{{ r.car }}</td> <td>{{ r.route }}</td> <td>{% if r.safe %}<b>{{ r.safe }}</b>{% else %}0{% endif %}</td> <td>{{ r.spot }}</td></tr>
     {% endfor %}
-    <tr class="sum"><th scope="row">모두 <small>{{ '{:,}'.format(said.answers) }}편</small></th> <td>{{ A.car }}</td> <td>{{ A.route }}</td> <td><b>{{ A.safe }}</b></td> <td><b{% if A.spot == 0 %} class="zero"{% endif %}>{{ A.spot }}</b></td></tr></tbody>
+    <tr class="sum"><th scope="row">전체 <small>{{ '{:,}'.format(said.answers) }}건</small></th> <td>{{ A.car }}</td> <td>{{ A.route }}</td> <td><b>{{ A.safe }}</b></td> <td><b{% if A.spot == 0 %} class="zero"{% endif %}>{{ A.spot }}</b></td></tr></tbody>
   </table>
 {%- endmacro %}
-{# AI 답에서 옮긴 한 문장과, 그 답이 나온 GenRank.com 질문 페이지 #}
+{# 인용한 AI 답변 한 문장과, 그 답변이 나온 GenRank.com 질문 페이지 #}
 {% macro saidquote(sq) -%}
 <figure class="quote">
     <blockquote>“{{ sq.text }}”</blockquote>
-    <figcaption>{{ sq.modelName }} · <a href="{{ base }}/q/{{ sq.question }}/">“{{ sq.ask }}”</a>에 답하며 · 출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ u('/q/' ~ sq.question, '질문 페이지') }}</figcaption>
+    <figcaption>{{ sq.modelName }} · <a href="{{ base }}/q/{{ sq.question }}/">“{{ sq.ask }}”</a>에 대한 답변 · 출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ u('/q/' ~ sq.question, '질문 페이지') }}</figcaption>
   </figure>
 {%- endmacro %}
 {% macro ai(ms) -%}
 {% for m in ms %}{{ models[m] }}{% if not loop.last %}, {% endif %}{% endfor %}
 {%- endmacro %}
-{# 목록 화면의 무대(app.js 5 마): 넓은 화면(1100px 이상)에서 왼쪽에 붙어 있는 지도. 읽고 있는 줄이 가리키는 동네로 간다. 좁은 화면에서는 감춘다 #}
+{# 목록 화면의 지도(app.js 5 마): 넓은 화면(1100px 이상)에서 왼쪽에 고정되고, 읽고 있는 항목의 위치로 이동. 좁은 화면에서는 숨김 #}
 {% macro stage(attrs, label) -%}
 <div class="pst" id="dst" {{ attrs|safe }}>
   <div id="dstmap" role="img" aria-label="{{ label }}"></div>
-  <p class="lgd" hidden><span><i class="k way"></i>학교 정문에서 AI 추천 학원까지 걷는 길</span> <span><i class="k l3"></i>사고 위험 구간</span></p>
+  <p class="lgd" hidden><span><i class="k way"></i>학교 정문에서 AI 추천 학원까지 가는 길</span> <span><i class="k l3"></i>사고 위험 구간</span></p>
   <p class="src">지도 © <span class="nb">OpenStreetMap contributors</span> · OpenFreeMap</p>
 </div>
 {%- endmacro %}
-{# 지역으로 찾기: 지역 하나가 보도블록 한 장. 놓는 자리는 site/regionblocks.py. 블록 아래 붉은 띠의 길이 = 문 앞 75m 안에 사고 위험 상위 3% 격자가 있는 학원의 비율.
-   넓은 화면에서 블록에 손을 올리면 그 지역의 숫자가 .b-now 에 나온다(app.js 1) #}
+{# 지역으로 찾기: 지역 하나가 네모 하나. 위치는 site/regionblocks.py에서 정함. 아래쪽 빨간 막대의 길이 = 학원 앞 75m 이내에 사고 위험 상위 3% 지점이 있는 학원의 비율.
+   넓은 화면에서 지역을 가리키면 숫자가 .b-now에 나옴(app.js 1) #}
 {% macro regionblocks(blocks, on='') -%}
 <nav class="blocks" aria-label="지역 {{ blocks|length }}곳">{% for b in blocks %}<a href="{{ base }}/r/{{ b.slug }}/" style="--c:{{ b.col }};--r:{{ b.row }}"{% if b.slug == on or b.short|length > 3 %} class="{{ 'on' if b.slug == on }}{{ ' l4' if b.short|length > 3 }}"{% endif %} data-v="{{ b.n }}|{{ b.top3 if b.top3 is not none else '–' }}|{{ b.base if b.base is not none else '–' }}">{% if b.pre %}<span class="vh">{{ b.pre }} </span>{% endif %}{% if b.short|length > 3 %}<span>{{ b.short[:2] }}<wbr>{{ b.short[2:] }}</span>{% else %}{{ b.short }}{% endif %}<i style="width:{{ b.top3 or 0 }}%"></i></a> {% endfor %}</nav>
 {%- endmacro %}
-{# ‘문 앞 75m 안에 사고 위험 상위 3% 격자가 있다’는 말을 그림으로: 50m 격자, 학원 문, 반경 75m 의 원. 한가운데가 원 안에 드는 칸(밝은 칸)만 본다 (pipeline/routes.py 의 cells.around(x, y, 75)) #}
+{# ‘학원 앞 75m 이내에 사고 위험 상위 3% 격자가 있는지’ 확인하는 방법을 설명하는 그림: 50m 격자, 학원, 반경 75m 원. 중심이 원 안에 있는 격자(밝은 칸)만 확인(pipeline/routes.py의 cells.around(x, y, 75)) #}
 {% macro doorfig() -%}
 <figure class="doorfig">
-  <svg viewBox="0 0 400 225" role="img" aria-label="학원 문에서 반경 75m 원을 그리고, 한가운데가 그 안에 드는 50m 칸 여덟 개를 본 그림. 그중 한 칸이 붉다"><path class="see" d="M150 25h100v50h50v100H150z"/><path class="hit" d="M250 125h150v50H250z"/><path class="net" d="M0 25H400M0 75H400M0 125H400M0 175H400M50 0V225M100 0V225M150 0V225M200 0V225M250 0V225M300 0V225M350 0V225"/><circle class="rad" cx="212" cy="112" r="75"/><path class="rad" d="M212 112L159 59"/><circle class="door" cx="212" cy="112" r="9"/><text x="228" y="105">학원 문</text><text x="150" y="104">75m</text><text x="11" y="56">50m</text></svg>
-  <figcaption>학원 문에서 75m 안에 한가운데가 드는 칸을 봅니다. 그 가운데 붉은 칸(사고 위험 상위 3%)이 하나라도 있으면 ‘문 앞 상위 3%’로 셉니다. 칸 하나는 가로세로 50m입니다.</figcaption>
+  <svg viewBox="0 0 400 225" role="img" aria-label="학원에서 반경 75m 원을 그리고, 중심이 원 안에 들어오는 50m 격자 8칸을 확인하는 그림. 그중 한 칸이 붉은색입니다"><path class="see" d="M150 25h100v50h50v100H150z"/><path class="hit" d="M250 125h150v50H250z"/><path class="net" d="M0 25H400M0 75H400M0 125H400M0 175H400M50 0V225M100 0V225M150 0V225M200 0V225M250 0V225M300 0V225M350 0V225"/><circle class="rad" cx="212" cy="112" r="75"/><path class="rad" d="M212 112L159 59"/><circle class="door" cx="212" cy="112" r="9"/><text x="228" y="105">학원</text><text x="150" y="104">75m</text><text x="11" y="56">50m</text></svg>
+  <figcaption>학원에서 75m 이내에 중심이 있는 격자를 확인합니다. 그중 사고 위험 상위 3%인 붉은 격자가 하나라도 있으면 ‘학원 앞이 상위 3%’로 집계합니다. 격자 한 칸은 가로세로 50m입니다.</figcaption>
 </figure>
 {%- endmacro %}
 {% macro crumbsNav(crumbs) -%}
 {% if crumbs|length > 1 %}<nav class="crumbs" aria-label="위치">{% for n, u in crumbs %}{% if not loop.last %}<a href="{{ base }}{{ u }}">{{ n }}</a> › {% else %}<span>{{ n }}</span>{% endif %}{% endfor %}</nav>{% endif %}
 {%- endmacro %}
 {% macro vs(a, b) -%}
-<span class="vs"><b>{{ a if a is not none else '–' }}%</b> 대 {{ b if b is not none else '–' }}%</span>
+<span class="vs"><span class="nb">AI 추천 <b>{{ a if a is not none else '–' }}%</b></span> · <span class="nb">전체 {{ b if b is not none else '–' }}%</span></span>
 {%- endmacro %}

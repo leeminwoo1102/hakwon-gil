@@ -1,5 +1,5 @@
-"""One-off: turn the GROV-3D pack and the public store register into the compact inputs this repo uses.
-Run on the machine that holds the source data; the outputs go to inputs/ (published as release assets)."""
+"""원본 데이터를 이 저장소에서 사용하는 입력 파일로 바꿉니다(한 번만 실행).
+GROV-3D 데이터와 공공 상가 정보가 있는 컴퓨터에서 실행하며, 결과는 inputs/에 저장합니다(저장소의 Release 파일로 배포)."""
 import sys, json, sqlite3, glob, gzip, csv, unicodedata, os
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

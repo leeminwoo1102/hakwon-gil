@@ -1,12 +1,12 @@
 {% extends "base.html" %}{% import "_m.html" as m %}
 {% block main %}
-{{ m.stage('data-kind="list" data-r="' ~ rows[0].slug ~ '"', '읽고 있는 줄의 지역에서 AI가 추천한 학원까지 걷는 길을 그린 지도') }}
+{{ m.stage('data-kind="list" data-r="' ~ rows[0].slug ~ '"', '목록에서 보고 있는 지역의 AI 추천 학원 가는 길을 그린 지도') }}
 {{ m.crumbsNav(crumbs) }}
-<h1>지역별: AI가 추천한 학원의 문 앞</h1>
-<p class="lede">문 앞 75m 안에 사고 위험 상위 3% 격자가 있는 학원의 비율입니다. AI가 추천한 곳과 같은 지역의 학원 전체를 나란히 놓았습니다.</p>
+<h1>지역별 AI 추천 학원의 위험도</h1>
+<p class="lede">학원 앞 75m 이내에 사고 위험 상위 3% 지점이 있는 학원의 비율입니다. AI가 추천한 학원과 같은 지역의 전체 학원을 비교했습니다.</p>
 <table class="tbl stack">
-  <thead><tr><th scope="col">지역</th><th scope="col">위치를 찾은 학원</th><th scope="col">문 앞 상위 3%: AI가 추천한 곳 대 전체</th><th scope="col">초등학교</th></tr></thead>
-  <tbody>{% for x in rows %}<tr data-r="{{ x.slug }}" data-at="{{ x.at }}" data-n="{{ x.g.located }}"><th scope="row"><a href="{{ base }}/r/{{ x.slug }}/">{{ x.label }}</a> <small>{{ m.region(x.slug) }}</small></th><td data-label="위치를 찾은 학원">{{ x.g.located }}곳</td><td data-label="문 앞 상위 3%">{{ m.vs(x.top3, x.baseTop3) }}</td><td data-label="초등학교">{{ x.schools }}곳</td></tr>{% endfor %}</tbody>
+  <thead><tr><th scope="col">지역</th><th scope="col">위치 확인 학원</th><th scope="col">학원 앞이 상위 3%인 비율</th><th scope="col">초등학교</th></tr></thead>
+  <tbody>{% for x in rows %}<tr data-r="{{ x.slug }}" data-at="{{ x.at }}" data-n="{{ x.g.located }}"><th scope="row"><a href="{{ base }}/r/{{ x.slug }}/">{{ x.label }}</a> <small>{{ m.region(x.slug) }}</small></th><td data-label="위치 확인 학원">{{ x.g.located }}곳</td><td data-label="학원 앞 상위 3%">{{ m.vs(x.top3, x.baseTop3) }}</td><td data-label="초등학교">{{ x.schools }}곳</td></tr>{% endfor %}</tbody>
 </table>
 {{ m.src(m.gr('/r', 'GenRank.com 지역 목록 페이지')) }}
 {% endblock %}

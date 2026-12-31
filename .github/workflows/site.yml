@@ -1,11 +1,12 @@
 name: site
-# push           -> 저장해 둔 주로 화면을 다시 만들어 배포한다 (GenRank.com API를 부르지 않는다)
-# 매일 10:10 KST -> pipeline/weekly.py: 새 주 측정이 나왔는지 1건으로 확인하고,
-#                   나왔으면 지역 질문 175개를 다시 읽어 계산(학원 위치 · 걷는 길 · 답 글에서 가는 길을 말한 답 수) → work/*.json 커밋(읽은 주는 work/weeks.json, 앞 주와 비교한 수는 work/history.json 에 기록) → 화면 다시 만들어 배포
-#                   API 키는 저장소 Secret GENRANK_API_KEY 에서만 읽는다. 없으면 저장한 주를 그대로 둔다.
-# 배포 전 점검   -> 주간 갱신(가짜 API) · 출처 줄 · 휴대폰 화면 · 첫 화면 입력 칸 · 같이 걷기 · GROV-3D 화면. 하나라도 어기면 배포하지 않는다
-# 배포 뒤 점검   -> 방금 올린 판이 실제 주소에 보일 때까지 기다린 뒤(sitemap.xml 의 build 표시) 주소를 종류마다(학원·질문·종목·지역·학교) 실제로 열어 본다
-#                   · 새 주 측정이 들어온 배포면 바뀐 주소를 검색엔진에 알린다(IndexNow)
+# push           -> 저장해 둔 주의 데이터로 화면을 다시 만들어 배포합니다(GenRank.com API를 호출하지 않음)
+# 매일 10:10 KST -> pipeline/weekly.py: 요청 1건으로 새 측정 결과가 나왔는지 확인합니다.
+#                   나왔으면 지역별 질문 175개를 다시 받아 학원 위치, 경로, AI 답변 집계를 계산하고 work/*.json을 커밋한 뒤 배포합니다.
+#                   (받은 기록은 work/weeks.json, 지난주와 비교한 값은 work/history.json)
+#                   API 키는 저장소 Secret GENRANK_API_KEY에서만 읽습니다. 키가 없으면 저장된 주를 유지합니다.
+# 배포 전 점검   -> 주간 갱신(가짜 API), 출처 줄, 휴대폰 화면, 첫 화면 검색창, 아이와 함께 걷기, GROV-3D 화면. 하나라도 실패하면 배포하지 않습니다.
+# 배포 후 점검   -> 새 버전이 실제 주소에 보일 때까지 기다린 뒤(sitemap.xml의 build 표시) 학원, 질문, 과목, 지역, 학교 페이지를 열어 봅니다.
+#                   새 측정 결과를 배포한 경우에는 바뀐 주소를 검색엔진에 알립니다(IndexNow).
 on:
   push:
     branches: [main]
@@ -22,7 +23,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 35          # 평소 8분. 어느 단계든 멈추면 6시간을 기다리지 않고 실패로 끝낸다
+    timeout-minutes: 35          # 보통 15~20분. 어느 단계든 멈추면 6시간을 기다리지 않고 실패로 종료
     outputs:
       deploy: ${{ steps.week.outputs.deploy }}
     steps:
@@ -32,18 +33,18 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
-      - name: 주간 갱신 점검 (가짜 API로 같은 주 · 새 주 · 새 주의 답 글에서 가는 길 다시 세기 · 일요일 · 실패 · 회복 · 한도 초과 뒤 다시 실행)
+      - name: 주간 갱신 점검 (가짜 API로 같은 주, 새 주, AI 답변 다시 집계, 일요일, 실패, 복구, 호출 한도 초과 후 재실행)
         run: python tests/weekly_check.py
-      - name: 배포 뒤 점검의 기다림 점검 (가짜 서버로 지난 판이 남아 있다가 바뀌는 경우 · 끝내 안 바뀌는 경우 · 새 주소가 늦게 열리는 경우)
+      - name: 배포 후 점검 도구의 자체 점검 (이전 버전이 잠시 남아 있는 경우, 끝까지 바뀌지 않는 경우, 새 주소가 늦게 열리는 경우)
         run: python tests/live_check.py --selftest
-      - name: 새 주 측정 확인과 다시 읽기 (GenRank.com API)
+      - name: 새 측정 결과 확인 (GenRank.com API)
         id: week
         env:
           GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
         run: |
           if [ "${{ github.event_name }}" = "push" ]; then echo "deploy=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           if [ -z "$GENRANK_API_KEY" ]; then
-            echo "::notice::GENRANK_API_KEY 가 없어 저장한 주를 그대로 둡니다"
+            echo "::notice::GENRANK_API_KEY가 없어 저장된 주를 유지합니다"
             echo "deploy=${{ github.event_name == 'workflow_dispatch' }}" >> "$GITHUB_OUTPUT"; exit 0
           fi
           git config user.name "github-actions[bot]"
@@ -52,50 +53,50 @@ jobs:
           case $rc in
             0) git add work/status.json work/snapshot.json work/said.json work/venues.json work/routes.json work/spots.json work/facts.json work/weeks.json work/history.json
                git commit -m "data: GenRank.com week $(python -c "import json;print(json.load(open('work/snapshot.json'))['week'])")" || true
-               git pull --rebase origin main      # 읽는 사이에 main 에 새 커밋이 들어왔어도 데이터 커밋을 그 위에 올린다
+               git pull --rebase origin main      # 그사이 main에 새 커밋이 있어도 데이터 커밋을 그 위에 추가
                git push; echo "deploy=true" >> "$GITHUB_OUTPUT" ;;
-            2|5) git add work/status.json     # 2 = 다 못 읽음: 지난주 데이터 유지, 화면 위에 알림 · 5 = 알림 지움
+            2|5) git add work/status.json     # 2: 일부를 받지 못함(지난주 데이터를 유지하고 화면 위에 안내 표시), 5: 안내 제거
                git commit -m "data: GenRank.com API read status" || true
                git pull --rebase origin main
                git push; echo "deploy=true" >> "$GITHUB_OUTPUT" ;;
-            3|4) echo "deploy=${{ github.event_name == 'workflow_dispatch' }}" >> "$GITHUB_OUTPUT" ;;   # 같은 주 · 일요일이라 미룸
+            3|4) echo "deploy=${{ github.event_name == 'workflow_dispatch' }}" >> "$GITHUB_OUTPUT" ;;   # 같은 주이거나 일요일이라 갱신하지 않음
             *) exit $rc ;;
           esac
-      - name: 화면 만들기 (정적 HTML, 공유 그림)
+      - name: 화면 생성 (정적 HTML, 공유 이미지)
         if: steps.week.outputs.deploy == 'true'
         env:
           SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
           REPO_URL: ${{ github.server_url }}/${{ github.repository }}
-          BUILD_ID: ${{ github.run_id }}          # sitemap.xml 에 적어 두고, 배포 뒤 점검이 이 판이 보일 때까지 기다린다
+          BUILD_ID: ${{ github.run_id }}          # sitemap.xml에 기록하고, 배포 후 점검에서 이 버전이 보일 때까지 기다림
         run: |
-          # 공유 그림에 쓰는 글꼴. apt 저장소가 답하지 않아 이 단계가 14분 동안 멈춘 적이 있다(2026-12-30) → 시간 제한을 두고 세 번까지 다시 한다
+          # 공유 이미지에 사용하는 글꼴. apt 저장소가 응답하지 않아 14분 동안 멈춘 적이 있어(2026-12-30) 시간제한을 두고 세 번까지 재시도
           APT="sudo timeout 180 apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15"
           for n in 1 2 3; do
             $APT update -qq && $APT install -y -qq fonts-noto-cjk && break
-            echo "::warning::apt 시도 $n 이 실패했거나 시간을 넘겼습니다. 10초 뒤 다시 합니다"; sleep 10
+            echo "::warning::apt 시도 $n회가 실패했거나 시간을 초과했습니다. 10초 뒤 재시도합니다"; sleep 10
           done
-          dpkg -s fonts-noto-cjk >/dev/null 2>&1 || { echo "::error::fonts-noto-cjk 를 설치하지 못했습니다"; exit 1; }
+          dpkg -s fonts-noto-cjk >/dev/null 2>&1 || { echo "::error::fonts-noto-cjk를 설치하지 못했습니다"; exit 1; }
           python site/render.py
           python view3d/assemble.py
           python site/share_image.py
-      - name: 출처 줄 점검 (GenRank.com에서 온 자료마다 바로 아래에 출처 · 측정 주 · 그 질문·브랜드·카테고리·지역 페이지 링크가 있는지)
+      - name: 출처 줄 점검 (GenRank.com 데이터 바로 아래에 출처, 측정 주, 질문·브랜드·카테고리·지역 페이지 링크가 있는지)
         if: steps.week.outputs.deploy == 'true'
         run: python tests/source_check.py
-      - name: 휴대폰 화면 점검 (390·360·320px와 1280px 두 열 배치 · 그려진 화면에 그라데이션·그림자·이모지가 없는지 · 화면 글꼴에 없는 글자가 없는지)
+      - name: 휴대폰 화면 점검 (폭 390, 360, 320px과 1280px 두 열 배치, 그라데이션·그림자·이모지가 없는지, 글꼴에 없는 글자가 없는지)
         if: steps.week.outputs.deploy == 'true'
         run: |
           pip install -q playwright
           python tests/mobile_check.py --base /${{ github.event.repository.name }}
-      - name: 첫 화면 입력 칸 점검 (학교 이름 · 학원 이름 · 붙여 넣은 AI 답과 예시 넣어 보기 · 빈 결과 · 학원 없는 학교 · 내 위치 · 질문 · 지역 · 종목 · 목록 실패 · 없어진 학원 주소 21가지)
+      - name: 첫 화면 검색창 점검 (학교와 학원 이름, 붙여넣은 AI 답변, 검색 결과 없음, 내 위치, 질문, 지역, 과목, 목록을 받지 못한 경우 등 28가지)
         if: steps.week.outputs.deploy == 'true'
         run: python tests/find_check.py --base /${{ github.event.repository.name }}
-      - name: 같이 걷기와 첫 화면의 길바닥 그림 점검 (가짜 위치를 길 위에 놓아 가며 · 화면을 내리면 아이가 걷는지 · 첫 화면의 공유 그림에 넣을 길 그림 찍기)
+      - name: 아이와 함께 걷기와 경로 그림 점검 (가짜 위치로 걸으며 알림 확인, 화면을 내리면 아이가 걸어가는지, 공유 이미지에 넣을 화면 촬영)
         if: steps.week.outputs.deploy == 'true'
         run: python tests/go_check.py --base /${{ github.event.repository.name }} --shot work/_scene.png
-      - name: GROV-3D 화면 점검 (길이 그려지는지, 원본 링크, 첫 화면에 쓰는 그림 찍기)
+      - name: GROV-3D 화면 점검 (경로 표시, 원본 링크, 미리보기 이미지 촬영)
         if: steps.week.outputs.deploy == 'true'
         run: python tests/view3d_check.py --base /${{ github.event.repository.name }} --shot dist/3d/preview.jpg
-      - name: 첫 화면의 공유 그림을 방금 찍은 길바닥 그림으로 다시 그리기
+      - name: 첫 화면의 공유 이미지를 방금 촬영한 화면으로 다시 생성
         if: steps.week.outputs.deploy == 'true'
         run: python site/share_image.py --home
       - uses: actions/upload-pages-artifact@v3
@@ -113,8 +114,8 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v4
       - uses: actions/checkout@v4
-      - name: 배포된 주소 열어 보기 (방금 올린 판이 보일 때까지 기다린 뒤, 학원·질문·종목·지역·학교 주소를 종류마다 3개씩 — HTTP 200, 제목, canonical, 공유 그림, 출처 표기)
+      - name: 배포된 주소 확인 (새 버전이 보일 때까지 기다린 뒤 학원, 질문, 과목, 지역, 학교 페이지를 3개씩 열어 HTTP 200, 제목, canonical, 공유 이미지, 출처 표기 확인)
         run: python3 tests/live_check.py "${{ steps.deployment.outputs.page_url }}" --build "${{ github.run_id }}"
-      - name: 바뀐 주소를 검색엔진에 알리기 (IndexNow — Naver · Bing. 새 주 측정이 들어온 배포와 손으로 돌린 배포, 커밋 글에 [indexnow] 가 있는 배포에서만)
+      - name: 바뀐 주소를 검색엔진에 알리기 (IndexNow로 Naver와 Bing에 전송. 새 측정 결과를 배포하거나 직접 실행했을 때, 커밋 메시지에 [indexnow]가 있을 때만)
         if: github.event_name != 'push' || contains(github.event.head_commit.message, '[indexnow]')
         run: python3 tools/indexnow.py "${{ steps.deployment.outputs.page_url }}"

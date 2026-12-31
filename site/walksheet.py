@@ -1,20 +1,20 @@
-"""이번 주에 걸어 본 길 전부를 그림 한 장에 겹칠 자료: dist/data/walks.json
+"""이번 주에 계산한 모든 경로를 그림 한 장에 겹쳐 그리기 위한 데이터를 만듭니다: dist/data/walks.json
 
-첫 화면의 ‘길 N개를 걸어 보았습니다’ 그림(site/assets/app.js 의 8)이 읽는다. 학교마다 다른 정문을 한 점에 겹쳐 놓고,
-길마다 실제 방향과 거리 그대로 뻗어 나가게 그린다. 위험 상위 3% 구간인지는 토막마다 들어 있다.
+첫 화면의 ‘최단경로 3개 중 2개는 사고 위험 구간을 지납니다’ 그림(site/assets/app.js 8)에서 사용합니다.
+학교마다 다른 정문을 한 점에 모으고, 경로마다 실제 방향과 거리대로 그립니다. 위험 상위 3% 구간인지는 조각마다 표시합니다.
 
-길 하나 = 정문(0, 0)에서 시작하는 걸음의 줄. 걸음 하나 = 글자 두 개.
-  첫 글자: 동쪽으로 간 칸 수 + 21 (위험 구간이면 43 을 더한다)     둘째 글자: 북쪽으로 간 칸 수 + 21     한 칸 = 3m, 한 걸음은 -21~21칸
-  길과 길 사이는 빈칸. 글자는 ABC 의 자리로 읽는다.
-길 4,581개가 130KB 쯤(받을 때는 100KB)이다. 만들고 나서 다시 풀어, 길의 수와 위험 구간을 지나는 길의 수가 계산 결과(work/facts.json)와 같은지 본다."""
+경로 하나는 정문(0, 0)에서 시작하는 조각의 목록이고, 조각 하나는 글자 두 개입니다.
+  첫 글자: 동쪽으로 이동한 칸 수 + 21(위험 구간이면 43을 더함)     둘째 글자: 북쪽으로 이동한 칸 수 + 21     한 칸은 3m, 조각 하나는 -21~21칸
+  경로 사이는 빈칸으로 구분하고, 글자는 ABC에서의 위치로 읽습니다.
+경로 4,581개가 130KB 정도입니다(전송할 때는 100KB). 만든 뒤 다시 풀어 전체 경로 수와 위험 구간을 지나는 경로 수가 계산 결과(work/facts.json)와 같은지 확인합니다."""
 import math
 
 UNIT, REACH = 3, 21
-ABC = "".join(chr(c) for c in range(35, 123) if c != 92)[:2 * (2 * REACH + 1)]      # 큰따옴표와 역슬래시는 쓰지 않는다
+ABC = "".join(chr(c) for c in range(35, 123) if c != 92)[:2 * (2 * REACH + 1)]      # 큰따옴표와 역슬래시는 사용하지 않음
 
 
 def _thin(pts, tol):
-    """곧은 데의 점을 덜어 낸다(Douglas-Peucker). 두 끝은 남긴다"""
+    """곧은 부분의 점을 줄입니다(Douglas-Peucker). 양 끝은 남깁니다."""
     if len(pts) < 3:
         return pts
     (x0, y0), (x1, y1) = pts[0], pts[-1]
@@ -29,11 +29,11 @@ def _thin(pts, tol):
 
 
 def _one(line):
-    """길 하나 → 글자. line = [[경도, 위도, 단계], …] 정문부터"""
+    """경로 하나를 글자로 바꿉니다. line = [[경도, 위도, 등급], …], 정문부터"""
     lon, lat = line[0][0], line[0][1]
     kx, ky = 111320 * math.cos(math.radians(lat)), 110540
     P = [((q[0] - lon) * kx, (q[1] - lat) * ky) for q in line]
-    runs = []                                                     # 위험 구간과 아닌 구간으로 끊는다: 끊긴 자리는 점을 남긴다
+    runs = []                                                     # 위험 구간과 아닌 구간으로 나누고, 나뉜 지점의 점은 유지
     for i in range(len(P) - 1):
         hot = max(line[i][2], line[i + 1][2]) == 3
         if not runs or runs[-1][0] != hot:
@@ -51,13 +51,13 @@ def _one(line):
                 if nx == cx and ny == cy:
                     continue
                 out.append(ABC[nx - cx + REACH + (43 if hot else 0)] + ABC[ny - cy + REACH]); cx, cy = nx, ny; wrote = True
-        if hot and not wrote:                                     # 한 칸보다 짧은 위험 구간도 지난 것은 지난 것이다
+        if hot and not wrote:                                     # 한 칸보다 짧은 위험 구간도 지난 것으로 처리
             out.append(ABC[REACH + 43] + ABC[REACH])
     return "".join(out)
 
 
 def read(text):
-    """풀기: 길마다 [(동쪽 m, 북쪽 m, 위험 구간인가), …]"""
+    """글자를 다시 경로로 풉니다: 경로마다 [(동쪽 m, 북쪽 m, 위험 구간 여부), …]"""
     at = {c: i for i, c in enumerate(ABC)}
     for w in text.split(" "):
         x = y = 0; o = []

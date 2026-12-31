@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """raw/q/*.json (GenRank.com API 응답) -> work/snapshot.json
 
-화면에 필요한 것만 추린다: 이번 주 어느 AI가 어느 학원을 불렀는지(responses[].entities), 최근 4주 동안 AI마다 몇 주 불렀는지
-(cells_4w 의 mentions / trials), 답이 그 이름 옆에 쓴 동네 낱말(위치를 가리는 단서), 측정 주(week_start).
+응답에서 화면에 필요한 항목만 추립니다: 이번 주에 어느 AI가 어느 학원을 추천했는지(responses[].entities), AI별로 최근 4주 중
+몇 주나 추천했는지(cells_4w의 mentions / trials), 답변에서 학원 이름 옆에 적힌 동네 이름(위치를 찾는 단서), 측정 주(week_start).
 """
 import json, re, glob, os, pathlib, collections
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-RAW = pathlib.Path(os.environ.get("GENRANK_RAW") or ROOT / "raw")   # weekly.py 는 주마다 다른 폴더에 받는다
+RAW = pathlib.Path(os.environ.get("GENRANK_RAW") or ROOT / "raw")   # weekly.py에서는 주마다 다른 폴더에 저장
 LEAF_KO = {
     "services-education-english": "영어학원",
     "services-education-math": "수학학원",
@@ -92,14 +92,14 @@ def main():
                 if ctx and len(x["ctx"]) < 300:
                     x["ctx"] = (x["ctx"] + " " + ctx).strip()[:400]
         trials = collections.Counter()
-        cells4 = d.get("cells_4w") or {}                  # 최근 4주 표가 빠진 응답도 그 주의 답만으로 읽는다
+        cells4 = d.get("cells_4w") or {}                  # 최근 4주 표가 빠진 응답도 그 주의 답변만으로 처리
         for c in cells4.get("cells") or []:
             x = ent.get(c["entity_id"])
             if x is None:
                 continue
             x["m4"] += c["mentions"] or 0
             if c["mentions"]:
-                x.setdefault("w4", {})[c["model_id"]] = [c["mentions"], c["trials"] or 0]   # 이 AI가 최근 4주 중 몇 주 불렀나
+                x.setdefault("w4", {})[c["model_id"]] = [c["mentions"], c["trials"] or 0]   # 이 AI가 최근 4주 중 몇 주나 추천했는지
             trials[c["model_id"]] = max(trials[c["model_id"]], c["trials"] or 0)
         t4 = sum(trials.values())
         ents = []

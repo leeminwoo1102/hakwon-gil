@@ -1,19 +1,18 @@
 #!/usr/bin/env python3
-"""work/venues.json x risk cells x school gates x pedestrian graph -> work/routes.json
+"""work/venues.json x 위험 격자 x 학교 정문 x 보행로 -> work/routes.json
 
-For every located academy: the 50 m risk cells around its door, and the walk from each elementary-school
-gate within reach - once as the shortest walk, once as the walk that avoids high-risk cells and
-unsignalised crossings. Risk = GROV model grade of the cell (1: top 3 %, 2: top 7 %, 3: top 20 %).
+위치를 확인한 학원마다 학원 앞 50m 격자의 위험 등급을 확인하고, 걸어갈 수 있는 거리의 초등학교 정문에서 학원까지
+두 가지 경로를 찾습니다. 하나는 거리가 가장 짧은 최단경로, 다른 하나는 거리와 사고 위험(위험 격자, 신호등 없는 횡단보도)을
+함께 고려한 경로입니다. 위험 등급은 GROV 모델의 격자 등급입니다(1: 상위 3%, 2: 상위 7%, 3: 상위 20%).
 
-안전경로는 권할 만할 때만 적는다 (worth()). 위험과 거리를 함께 따진 길이 최단경로와 다르더라도,
-  위험 상위 3% 구간이 10m 넘게 줄거나 아예 없어지고 신호 없는 횡단보도가 늘지 않을 때 (gain 1),
-  신호 없는 횡단보도가 줄고 위험 상위 3% 구간이 10m 넘게 늘지 않을 때 (gain 2),
-  둘 다 그대로이고 위험 상위 7% 구간이 30m 넘게 줄 때 (gain 3)
-에만 '안전경로'이다. 위험 구간이 1~2m 줄 뿐이거나, 한쪽을 줄이는 대신 다른 쪽이 늘어나는 길은 권하지 않는다.
+두 번째 경로는 최단경로보다 확실히 나을 때만 안전경로로 안내합니다(worth()). 다음 세 가지 중 하나에 해당하는 경우입니다.
+  gain 1  위험 상위 3% 구간이 10m 넘게 줄거나 완전히 없어지고, 신호등 없는 횡단보도가 늘지 않는 경우
+  gain 2  신호등 없는 횡단보도가 줄고, 위험 상위 3% 구간이 10m 넘게 늘지 않는 경우
+  gain 3  두 가지는 그대로이면서 위험 상위 7% 구간이 30m 넘게 줄어드는 경우
+위험 구간이 1~2m만 줄거나, 한쪽이 줄어드는 대신 다른 쪽이 늘어나는 경로는 안내하지 않습니다.
 
-위험 구간 길이는 길을 12.5m마다 찍어서 잰다: 보행망의 선분(교차점과 교차점 사이)을 12.5m 이하 조각으로 나누고,
-조각의 양 끝이 놓인 격자 등급 중 높은 쪽을 그 조각의 등급으로 친다. 길 찾기 비용, 표의 숫자, 그림의 붉은 구간이
-모두 이 조각 등급 하나를 쓴다(선분 양 끝만 보면 긴 선분이 가운데에서 지나는 격자를 놓친다).
+위험 구간의 길이는 보행로를 12.5m 이하 조각으로 나누어 계산합니다. 조각의 양 끝이 속한 격자 중 높은 등급을 그 조각의 등급으로 정하고,
+경로 탐색 비용과 표의 숫자, 그림의 붉은 구간에 모두 이 등급을 사용합니다(교차점 사이의 양 끝만 보면 중간에 지나는 격자를 놓칠 수 있습니다).
 """
 import json, heapq, math, pathlib, gzip, collections, struct, sys, os
 import numpy as np
@@ -34,7 +33,7 @@ TO4326 = Transformer.from_crs(5179, 4326, always_xy=True)
 
 
 def worth(short, safe):
-    """안전경로를 권할 만한가: 0 아니다 · 1 위험 상위 3% 구간이 준다 · 2 신호 없는 횡단보도가 준다 · 3 위험 상위 7% 구간이 준다."""
+    """안전경로로 안내할 만한지 판단합니다: 0 아님, 1 위험 상위 3% 구간 감소, 2 신호등 없는 횡단보도 감소, 3 위험 상위 7% 구간 감소."""
     d3, du, d2 = short["l3"] - safe["l3"], short["unsig"] - safe["unsig"], short["l2"] - safe["l2"]
     if (d3 >= 10 or (short["l3"] > 0 and safe["l3"] == 0)) and du >= 0:
         return 1
@@ -49,7 +48,7 @@ DT = {"u8": "<u1", "u16": "<u2", "u32": "<u4", "i16": "<i2", "i32": "<i4", "f32"
 
 
 def read_pack(path, columns):
-    """보행 그래프 묶음(inputs/ped/*.bin) 읽기: 머리 16B, 열마다 (위치, 길이) 8B, 그다음 열 자료."""
+    """보행로 그래프 파일(inputs/ped/*.bin)을 읽습니다: 헤더 16B, 열마다 (위치, 길이) 8B, 그다음 열 데이터."""
     buf = open(path, "rb").read()
     out = {}
     for i, col in enumerate(columns):
@@ -97,7 +96,7 @@ class Graph:
         self.row = g["rowPtr"].tolist(); self.col = g["col"].tolist(); self.len = g["len"].tolist()
         self.flags = g["flags"].tolist()
         self.cells = cells
-        # 선분마다: 12.5m 이하 조각으로 나눠, 등급별 길이 비율 f1(상위 20%)·f2(상위 7%)·f3(상위 3%)과 비용 가중 w
+        # 선분마다 12.5m 이하 조각으로 나눠 등급별 길이 비율 f1(상위 20%), f2(상위 7%), f3(상위 3%)과 비용 가중치 w를 계산
         row, col = g["rowPtr"].astype(np.int64), g["col"].astype(np.int64)
         src = np.repeat(np.arange(len(self.x)), np.diff(row))
         dx, dy = self.x[col] - self.x[src], self.y[col] - self.y[src]
@@ -177,8 +176,8 @@ class Graph:
         return out
 
     def crossings(self, nodes, arcs):
-        """건널목마다 [정문에서 그 건널목이 시작하는 곳까지 m, 건너는 길이 m, 신호가 있으면 1 없으면 0]. 정문에서 가까운 순서.
-        거리는 line() 과 같은 자(교차점 사이 직선거리)로 재고, 개수는 measure() 의 cross 와 같다(건널목 선분 하나가 한 번)."""
+        """횡단보도마다 [정문에서 횡단보도 시작까지 m, 횡단 길이 m, 신호등이 있으면 1 없으면 0]. 정문에서 가까운 순서입니다.
+    거리는 line()과 같은 기준(교차점 사이 직선거리)이고, 개수는 measure()의 cross와 같습니다(횡단보도 선분 하나가 한 곳)."""
         out, cum = [], 0.0
         for k, a in enumerate(arcs):
             d = math.hypot(self.xl[nodes[k + 1]] - self.xl[nodes[k]], self.yl[nodes[k + 1]] - self.yl[nodes[k]])
@@ -189,8 +188,8 @@ class Graph:
         return out
 
     def line(self, nodes):
-        """길의 점 [경도, 위도, 단계]. 선분을 measure 와 같은 조각으로 나눈 점 가운데 교차점과 단계가 바뀌는 앞뒤 점만 남긴다.
-        이웃한 두 점의 단계 중 큰 쪽이 그 사이 구간의 단계다(그림과 표가 같은 값을 쓴다)."""
+        """경로의 점 [경도, 위도, 등급]. 선분을 measure와 같은 조각으로 나눈 점 중 교차점과 등급이 바뀌는 앞뒤 점만 남깁니다.
+    이웃한 두 점 중 높은 등급이 그 사이 구간의 등급입니다(그림과 표에서 같은 값을 사용)."""
         xs, ys, node = [], [], []
         for a, b in zip(nodes, nodes[1:]):
             dx, dy = self.xl[b] - self.xl[a], self.yl[b] - self.yl[a]
@@ -262,7 +261,7 @@ def main():
             for f, (rl, n) in sorted(best.items(), key=lambda t: t[1][0])[:4]:
                 n1, arcs1 = g.path(n, p1, a1)
                 short = g.measure(n1, arcs1)
-                # 직선거리: 보행망이 끊겨 크게 도는 길(길이가 직선의 2.5배를 넘고 150m 넘게 더 걷는 길)을 가려내는 데 쓴다
+                # 직선거리: 보행로가 끊겨 크게 우회하는 경로(길이가 직선거리의 2.5배를 넘고 150m 넘게 더 걷는 경로)를 구분하는 데 사용
                 crow = int(round(math.hypot(g.xl[n1[0]] - g.xl[n1[-1]], g.yl[n1[0]] - g.yl[n1[-1]])))
                 route = {"school": schools[str(f)]["id"], "schoolName": schools[str(f)]["name"],
                          "short": short, "shortLine": g.line(n1), "shortX": g.crossings(n1, arcs1), "crow": crow,

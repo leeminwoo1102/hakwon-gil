@@ -1,32 +1,32 @@
 #!/usr/bin/env python3
-"""배포된 주소 열어 보기 — 배포가 끝난 뒤 GitHub Actions 에서, 실제 주소를 종류마다 골라 열어 본다 (브라우저 없이 요청만).
+"""배포한 주소 점검: 배포가 끝난 뒤 GitHub Actions에서 실제 주소를 종류별로 골라 열어 봅니다(브라우저 없이 요청만 보냄).
 
   python tests/live_check.py https://leeminwoo1102.github.io/hakwon-gil            (배포 작업의 마지막 단계)
   python tests/live_check.py https://leeminwoo1102.github.io/hakwon-gil --out docs/live-report.md
 
-배포된 sitemap.xml 을 받아 주소를 종류로 나누고 — 학원(브랜드) /e/, 질문 /q/, 종목(카테고리) /c/, 지역 /r/, 학교 /s/, 그 밖(첫 화면·같이 걷기·3D·먼저 고칠 자리·계산 방법) —
-종류마다 처음·가운데·끝 3개씩 실제로 연다.
+배포된 sitemap.xml에서 주소를 종류별로 나누고(학원(브랜드) /e/, 질문 /q/, 과목(카테고리) /c/, 지역 /r/, 학교 /s/, 그 밖의 첫 화면, 아이와 함께 걷기, 3D,
+안전시설이 먼저 필요한 곳, 계산 방법) 종류마다 처음, 가운데, 끝에서 3개씩 실제로 엽니다.
 
-보는 것 (하나라도 어기면 종료 코드 1)
+확인하는 것 (하나라도 어긋나면 종료 코드 1)
   - HTTP 200
-  - <title> 이 있고, 연 주소끼리 서로 다르다
-  - rel=canonical 이 바로 그 주소다
-  - og:image 그림이 열린다 (종류마다 1장)
-  - 화면에 “출처: GenRank.com” 과 측정 주가 있다 (GenRank.com 데이터를 싣는 종류)
-  - noindex 가 없고, robots.txt 가 막지 않는다
+  - <title>이 있고, 주소마다 서로 다름
+  - rel=canonical이 해당 주소와 같음
+  - og:image 이미지가 열림(종류마다 1장)
+  - 화면에 “출처: GenRank.com”과 측정 주가 있음(GenRank.com 데이터를 사용하는 종류)
+  - noindex가 없고, robots.txt가 막지 않음
 
-방금 올린 판이 보일 때까지 기다리기 (--build <표시>)
-  배포가 끝난 직후 몇 초~몇 분 동안은 실제 주소가 지난 판의 파일을 돌려줄 수 있다(GitHub Pages 앞의 캐시, 최대 10분).
-  새 주 측정이 들어온 배포에서는 지난 판의 sitemap.xml 에 이번 주에 빠진 학원·학교 주소가 남아 있어, 그 주소를 열면 404 가 난다
-  (2026-12-28 예약 실행이 바로 이렇게 멈췄다: 배포 5초 뒤에 지난 판의 sitemap 을 받아 없어진 주소 2개를 열었다).
-  그래서 화면을 만들 때 sitemap.xml 에 적어 둔 <!-- build 표시 --> 가 실제 주소의 sitemap 에 보일 때까지 15초마다 다시 받고(최대 15분),
-  보인 뒤에 연 주소가 어긋나면 30초 뒤에 그 판을 다시 열어 본다(두 번까지). 끝내 보이지 않으면 종료 코드 1.
+새 버전이 보일 때까지 기다리기 (--build <표시>)
+  배포 직후에는 실제 주소가 이전 버전의 파일을 돌려줄 수 있습니다(GitHub Pages 앞의 캐시, 최대 10분).
+  새 측정 결과를 배포한 날에는 이전 버전의 sitemap.xml에 이번 주에 빠진 학원과 학교 주소가 남아 있어, 그 주소를 열면 404가 나옵니다
+  (2026-12-28 예약 실행이 이 이유로 멈췄습니다. 배포 5초 뒤에 이전 sitemap을 받아 없어진 주소 2개를 열었습니다).
+  그래서 화면을 만들 때 sitemap.xml에 <!-- build 표시 -->를 넣고, 실제 주소의 sitemap에 이 표시가 보일 때까지 15초마다 다시 받습니다(최대 15분).
+  표시가 보인 뒤에 연 주소가 어긋나면 30초 뒤에 다시 열어 봅니다(최대 두 번). 끝까지 보이지 않으면 종료 코드 1입니다.
 
-  python tests/live_check.py --selftest      가짜 서버로 이 기다림을 점검한다(지난 판이 남아 있다가 바뀌는 경우 · 끝내 안 바뀌는 경우 · 새 판에 없는 주소가 섞인 경우)
+  python tests/live_check.py --selftest      가짜 서버로 기다리는 과정을 점검(이전 버전이 남아 있다가 바뀌는 경우, 끝까지 바뀌지 않는 경우, 새 버전에 없는 주소가 섞인 경우)
 """
 import datetime, re, ssl, sys, time, urllib.parse, urllib.request
 
-KINDS = [("/e/", "학원(브랜드)"), ("/q/", "질문"), ("/c/", "종목(카테고리)"), ("/r/", "지역"), ("/s/", "학교")]
+KINDS = [("/e/", "학원(브랜드)"), ("/q/", "질문"), ("/c/", "과목(카테고리)"), ("/r/", "지역"), ("/s/", "학교")]
 
 
 def get(url, tries=3):
@@ -125,15 +125,15 @@ def check(site, waited=None):
                         f"{'열림' if ogst == 200 else '–' if ogst is None else ogst} | {'있음' if src else '–'} |")
     if blocked:
         bad.append("robots.txt 가 막음")
-    head = ["# 배포된 주소 열어 보기", "",
-            f"`python tests/live_check.py {site}` 가 {datetime.datetime.now(datetime.timezone.utc):%Y-%m-%d %H:%M} UTC 에 배포된 `sitemap.xml` 의 주소 {len(locs):,}개 가운데 "
-            f"종류마다 처음·가운데·끝을 실제로 열어 본 결과입니다({len(rows)}개). 배포가 끝날 때마다 GitHub Actions 의 배포 작업이 같은 점검을 돌립니다.", "",
-            f"- 결과: **{'모두 열림' if not bad else str(len(bad)) + '건 어김'}** · robots.txt: {'막음' if blocked else '전부 허용, sitemap 안내 있음'}",
+    head = ["# 배포한 주소 점검", "",
+            f"{datetime.datetime.now(datetime.timezone.utc):%Y-%m-%d %H:%M}(UTC)에 `python tests/live_check.py {site}`를 실행한 결과입니다. 배포된 `sitemap.xml`의 주소 {len(locs):,}개 중 "
+            f"종류마다 처음, 가운데, 끝에서 고른 {len(rows)}개를 실제로 열어 확인했습니다. 배포가 끝날 때마다 GitHub Actions에서 실행합니다.", "",
+            f"- 결과: **{'모두 정상' if not bad else str(len(bad)) + '건 실패'}** · robots.txt: {'차단' if blocked else '모두 허용, sitemap 주소 포함'}",
             "- 종류별 주소 수: " + " · ".join(f"{ko} {len(urls):,}" for ko, urls in groups), "",
-            "| 종류 | 그 종류의 주소 수 | 연 주소 | HTTP | `<title>` | canonical | og:image | 출처·측정 주 |", "|---|---|---|---|---|---|---|---|"]
+            "| 종류 | 주소 수 | 확인한 주소 | HTTP | `<title>` | canonical | og:image | 출처·측정 주 |", "|---|---|---|---|---|---|---|---|"]
     if waited is not None:
-        head.insert(3, f"- 올린 판이 실제 주소에 보일 때까지 기다린 시간: {waited}초 (sitemap.xml 의 build 표시로 확인)")
-    text = "\n".join(head + rows + ([""] + ["어긴 것: " + b for b in bad] if bad else [])) + "\n"
+        head.insert(3, f"- 새 버전이 실제 주소에 보일 때까지 기다린 시간: {waited}초 (sitemap.xml의 build 표시로 확인)")
+    text = "\n".join(head + rows + ([""] + ["실패: " + b for b in bad] if bad else [])) + "\n"
     return (1 if bad else 0), text, bad, len(rows)
 
 

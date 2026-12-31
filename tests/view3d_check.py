@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""GROV-3D 화면 자동 점검 — 만든 화면(dist/3d/)을 실제 브라우저에 띄워 길이 그려지는지 보고 docs/view3d-report.md 에 적는다.
+"""GROV-3D 화면 자동 점검: 만든 화면(dist/3d/)을 실제 브라우저에서 열어 경로가 그려지는지 확인하고 docs/view3d-report.md에 기록합니다.
 
-  python tests/view3d_check.py --base /hakwon-gil          (site/render.py, view3d/assemble.py 다음에)
+  python tests/view3d_check.py --base /hakwon-gil          (site/render.py, view3d/assemble.py 다음에 실행)
 
-보는 것 (하나라도 어기면 종료 코드 1 → 배포하지 않는다)
-  - 엔진이 뜬다                               window.__GROV__.dataReady === true, 스크립트 오류 0건, 404 0건
-  - 길이 그려진다                             경로 리본 수 = 길 수(안전경로가 있으면 2)
-  - 옆 판에 GenRank.com 원본 링크와 측정 주    /ko-kr/q/…, /ko-kr/e/… 링크와 ‘측정 주’ 글자
-  - 숫자가 요약 페이지와 같다                  옆 판의 걷는 거리 = data/p/{학원}.json 의 값
-  - 전국 화면에 점이 찍힌다                    data/3d.json 의 학원 수만큼 좌표를 읽음
-  - 학교 화면(먼저 고칠 자리)                  그 학교에서 가는 길 수와 자리 수가 data/s/{학교}.json 과 같다
-  - 없는 주소                                 ‘이번 주 측정에 없는 학원입니다’ 알림
-  - 누르는 것은 높이 44px 이상
-브라우저가 없으면 건너뛴다(종료 코드 0). GPU가 없는 곳에서는 소프트웨어 렌더링으로 돈다.
+확인하는 것 (하나라도 어긋나면 종료 코드 1 → 배포하지 않음)
+  - 엔진 실행                        window.__GROV__.dataReady === true, 스크립트 오류 0건, 404 0건
+  - 경로 표시                        경로 수가 데이터와 같음(안전경로가 있으면 2개)
+  - 옆 패널의 출처                    GenRank.com /ko-kr/q/…, /ko-kr/e/… 링크와 ‘측정 주’
+  - 학원 페이지와 같은 숫자            옆 패널의 걷는 거리 = data/p/{학원}.json의 값
+  - 전국 화면의 점                    data/3d.json의 학원 수만큼 좌표를 읽음
+  - 학교 화면(안전시설이 먼저 필요한 곳)  경로 수와 위험 지점 수가 data/s/{학교}.json과 같음
+  - 없는 주소                        이번 주 AI 답변에 나오지 않은 학원이라는 안내
+  - 누르는 요소는 높이 44px 이상
+브라우저가 없으면 건너뜁니다(종료 코드 0). GPU가 없는 환경에서는 소프트웨어 렌더링으로 실행합니다.
 """
 import argparse, datetime, functools, http.server, json, os, pathlib, re, sys, tempfile, threading
 
@@ -98,20 +98,20 @@ def main():
         boot = (datetime.datetime.now() - t0).total_seconds()
         pg.wait_for_timeout(2500)
         w = pg.evaluate(PANEL)
-        check("엔진이 뜨고 길 화면까지", True, f"{boot:.0f}초 (소프트웨어 렌더링)")
-        check("경로 리본 수", w["ribbons"] == 2, f"{w['ribbons']}개 (최단경로 + 안전경로)")
+        check("엔진 실행과 경로 표시", True, f"{boot:.0f}초 (소프트웨어 렌더링)")
+        check("경로 수", w["ribbons"] == 2, f"{w['ribbons']}개 (최단경로 + 안전경로)")
         check("제목", route["name"] in w["title"] and place["name"] in w["title"], w["title"])
         m = route["m"]
-        check("걷는 거리가 요약 페이지와 같다", f"{m[0]['len']}m" in w["text"] and f"{m[1]['len']}m" in w["text"], f"{m[0]['len']}m / {m[1]['len']}m")
+        check("걷는 거리가 학원 페이지와 같음", f"{m[0]['len']}m" in w["text"] and f"{m[1]['len']}m" in w["text"], f"{m[0]['len']}m / {m[1]['len']}m")
         check("GenRank.com 원본 링크", w["q"] >= 1 and w["e"] >= 1, f"질문 {w['q']}개, 브랜드 {w['e']}개")
         check("측정 주와 출처 표기", "측정 주" in w["text"] and "출처: GenRank.com" in w["text"], "측정 주 · 출처: GenRank.com")
         check("이름표", len(w["chips"]) == 2, " / ".join(w["chips"]))
-        check("누르는 것 높이", (w["minTap"] or 0) >= 44, f"가장 낮은 것 {w['minTap']}px")
+        check("누르는 요소의 높이", (w["minTap"] or 0) >= 44, f"가장 낮은 것 {w['minTap']}px")
         if a.shot:                                   # 첫 화면에 쓰는 그림: 같은 길을 1440×810 으로 찍어 1200×675 로 줄인다
             from PIL import Image
             pg.set_viewport_size({"width": 1440, "height": 810})
             pg.evaluate("window.dispatchEvent(new Event('resize'))")
-            pg.wait_for_timeout(9000)
+            pg.wait_for_timeout(1500)      # 건물 윤곽이 겹치기 전, 격자와 경로가 잘 보일 때
             raw = pathlib.Path(tempfile.mkdtemp()) / "shot.png"
             pg.screenshot(path=str(raw))
             pic = Image.open(raw).convert("RGB").resize((1200, 675), Image.LANCZOS)
@@ -124,17 +124,17 @@ def main():
         pg.wait_for_function("document.documentElement.dataset.view3d === 'home'", timeout=150000)
         h = pg.evaluate(PANEL)
         n = len(idx["places"])
-        check("전국 화면의 점", f"{n:,}개" in h["text"], f"학원 {n:,}곳")
-        check("전국 화면 링크", len([1 for _ in h["chips"]]) == 0 and "우리 학교 이름으로 찾기" in h["text"], "학교 찾기로 가는 버튼")
+        check("전국 화면의 점", f"{n:,}곳" in h["text"], f"학원 {n:,}곳")
+        check("전국 화면 링크", len([1 for _ in h["chips"]]) == 0 and "우리 아이 학교 검색하기" in h["text"], "학교 찾기로 가는 버튼")
 
-        # 2-1. 학교 화면: 먼저 고칠 자리
+        # 2-1. 학교 화면: 안전시설이 먼저 필요한 곳
         sj = json.load(open(dist / f"data/s/{sid}.json", encoding="utf-8"))
         pg.goto(f"{root}/3d/?s={sid}", wait_until="domcontentloaded")
         pg.wait_for_function("document.documentElement.dataset.view3d === 'school'", timeout=150000)
         pg.wait_for_timeout(1500)
         s3 = pg.evaluate(PANEL)
-        check("학교 화면의 길과 자리", f"최단경로 {len(sj['lines'])}개" in s3["text"] and len(s3["chips"]) == 1 + len(sj["spots"]),
-              f"길 {len(sj['lines'])}개, 먼저 고칠 자리 {len(sj['spots'])}곳")
+        check("학교 화면의 경로와 위험 지점", f"최단경로 {len(sj['lines'])}개" in s3["text"] and len(s3["chips"]) == 1 + len(sj["spots"]),
+              f"길 {len(sj['lines'])}개, 안전시설이 먼저 필요한 곳 {len(sj['spots'])}곳")
         if a.shot:
             from PIL import Image
             pg.wait_for_timeout(7000)
@@ -146,7 +146,7 @@ def main():
         pg.goto(f"{root}/3d/?p=0000000000", wait_until="domcontentloaded")
         pg.wait_for_function("document.getElementById('hg-state').dataset.kind === 'none'", timeout=150000)
         none = pg.evaluate("document.getElementById('hg-state').innerText")
-        check("없는 주소 알림", "이번 주 측정에 없는 학원입니다" in none, none[:30])
+        check("없는 주소 안내", "이번 주 AI 답변에 나오지 않은 학원" in none, none[:30])
         bad = [b for b in bad if "0000000000" not in b]
         check("스크립트 오류", not errs, f"{len(errs)}건" + (f": {errs[0]}" if errs else ""))
         check("없는 파일 요청", not bad, f"{len(bad)}건" + (f": {bad[0]}" if bad else ""))
@@ -154,9 +154,9 @@ def main():
     srv.shutdown()
 
     out = ["# GROV-3D 화면 자동 점검", "",
-           f"`python tests/view3d_check.py` 가 {datetime.date.today().isoformat()} 에 만든 화면(dist/3d/)을 Chrome 1440×900 에 띄워 본 결과입니다. "
-           f"본 길: {route['name']} 정문 → {place['name']} (`/3d/?p={pid}&s={sid}`).", "",
-           "| 본 것 | 결과 | 값 |", "|---|---|---|"]
+           f"{datetime.date.today().isoformat()}에 `python tests/view3d_check.py`를 실행한 결과입니다. 만든 화면(dist/3d/)을 Chrome 1440×900에서 열어 확인했습니다. "
+           f"확인한 경로: {route['name']} 정문 → {place['name']} (`/3d/?p={pid}&s={sid}`).", "",
+           "| 확인한 항목 | 결과 | 화면에서 읽은 값 |", "|---|---|---|"]
     out += [f"| {n} | {r} | {g} |" for n, r, g in rows]
     (ROOT / "docs/view3d-report.md").write_text("\n".join(out) + "\n", encoding="utf-8")
     print(f"view3d_check: {len(rows) - len(fails)}/{len(rows)} 통과" + (f" · 실패: {', '.join(fails)}" if fails else ""))
