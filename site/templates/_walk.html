@@ -27,7 +27,7 @@
    HTML 에는 답이 그대로 있고(스크립트가 없으면 처음부터 답이 보인다), 물음은 아래의 한 줄 스크립트가 그림에 .ask 를 붙여 켠다:
    붉은 포장·구간 이름표·주황 선·발자국을 가리고 큰 글자 자리에 물음을 보인다(style.css 의 .ask). 표지를 누르거나 아이가 갈림길에 닿으면 답이 나온다(app.js 7).
    답을 고른 뒤 그림 아래에 적는 말은 안내판의 말(10m만 더 걸으면 …)을 되풀이하지 않는다: 그 물음에 답한 AI 답에 건너는 곳이 몇 번 나왔는지(gap)를 적는다.
-   ask='now' 는 열자마자 묻는 그림(첫 화면), ask='link' 는 주소의 ?ask=학교 로 들어왔을 때만 묻는 그림(학원 화면: ‘이 길을 문제로 보내기’) #}
+   ask='now' 는 열자마자 묻는 그림(첫 화면), ask='link' 는 주소의 ?ask=학교 로 들어왔을 때만 묻는 그림(학원 화면: ‘어느 길이 좋을지 물어보기’) #}
 {# 그 물음에 답한 AI 답이 건너는 곳을 말했는가(pipeline/said.py 가 답의 낱말을 센 값). 답을 고른 뒤 그림 아래에 적는다 #}
 {% macro gapline(q) -%}
 {% set sq = said.q.get(q.slug) if said and q else none %}{% if sq and sq.answers %}“{{ q.text }}”에 답한 AI {{ sq.answers }}곳 가운데 횡단보도나 신호등처럼 건너는 곳을 말한 곳은 {% if sq.spot %}{{ sq.spot }}곳입니다{% else %}없습니다{% endif %}. 그래서 이 사이트가 두 길을 비교해 드립니다.{% endif %}
@@ -85,6 +85,7 @@
   <tr><th scope="row">횡단보도</th> <td>{{ a.cross }}번 <small>(신호 없는 곳 {{ a.unsig }}번)</small></td>{% if b %} <td>{{ b.cross }}번 <small>(신호 없는 곳 {{ b.unsig }}번)</small></td>{% endif %}</tr>
   </tbody>
 </table>
+{% if b %}<p class="fine">안전경로는 사고 위험이 더 낮은 길입니다. 사고가 나지 않는다는 뜻은 아니니, 혼자 보내기 전에 꼭 같이 걸어 보세요.</p>{% endif %}
 {%- endmacro %}
 
 {# 학원 페이지: 학교 하나에서 걷는 길. 학교가 여럿이면 가장 가까운 학교의 길만 펼쳐 두고 나머지는 접어 둔다(주소의 #s-학교 로 들어오면 그 길을 펼친다: app.js 7) #}
@@ -142,7 +143,7 @@
     <li><span>집에서 먼저 같이 걸어 보세요.</span> {{ feel(r.road.v) }} <a class="btn" href="{{ base }}/3d/?p={{ p.pid }}&amp;s={{ r.school }}">GROV-3D에서 크게 보기</a></li>
     <li><span>학원 차와 인솔은 학원에 물어보세요.</span> <button type="button" class="btn" data-copy>물어볼 것 복사</button></li>
     <li><span>주말에 실제 길을 같이 걸어 보세요.</span> <a class="btn" href="{{ base }}/go/?p={{ p.pid }}&amp;s={{ r.school }}">걸으면서 위험 구간 알림 받기</a> <a class="btn" href="https://map.kakao.com/link/to/{{ uq(p.name) }},{{ p.lat }},{{ p.lon }}" rel="noopener">카카오맵으로 길찾기</a></li>
-    <li><span>데리러 가는 가족에게도 보내 두세요.</span> <button type="button" class="btn" data-share="{{ r.schoolName }} 정문에서 {{ p.name }}까지: {{ r.road.v.line }}">이 길 보내기</button>{% if r.road.has and r.road.room and r.road.v.kind == 'detour' %} <button type="button" class="btn" data-quiz="{{ r.schoolName }} 정문에서 {{ p.name }}까지 두 길이 있습니다. 아이 혼자 간다면 어느 길로 보낼까요?">문제로 보내기</button>{% endif %} <button type="button" class="btn" data-print>이 길만 인쇄</button></li>
+    <li><span>가족에게도 보내 두세요.</span> <button type="button" class="btn" data-share="{{ r.schoolName }} 정문에서 {{ p.name }}까지: {{ r.road.v.line }}">이 길 보내기</button>{% if r.road.has and r.road.room and r.road.v.kind == 'detour' %} <button type="button" class="btn" data-quiz="{{ r.schoolName }} 정문에서 {{ p.name }}까지 두 길이 있습니다. 아이 혼자 간다면 어느 길로 보낼까요?">어느 길이 좋을지 물어보기</button>{% endif %} <button type="button" class="btn" data-print>이 길만 인쇄</button></li>
   </ol>
 {%- endmacro %}
 

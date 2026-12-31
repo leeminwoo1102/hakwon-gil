@@ -42,21 +42,6 @@ def steps(m):
     return int(round(m / STEP_M))
 
 
-def count_ko(n):
-    """걸음 수를 우리말 수로 (스무, 서른여섯). 100부터는 숫자."""
-    ones = ["", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉"]
-    tens = ["", "열", "스물", "서른", "마흔", "쉰", "예순", "일흔", "여든", "아흔"]
-    if n <= 0 or n > 99:
-        return f"{n:,}"
-    return "스무" if n == 20 else tens[n // 10] + ones[n % 10]
-
-
-def steps_ko(m):
-    """“스무 걸음”, “서른여섯 걸음”, “250걸음”."""
-    n = steps(m)
-    return f"{count_ko(n)} 걸음" if 0 < n <= 99 else f"{n:,}걸음"
-
-
 def more(extra):
     """얼마나 더 걷는가: “10m만 더 걸으면”. 100m 가 넘으면 ‘만’을 빼고, 거리가 같으면 그렇게 적는다."""
     return "같은 거리로" if extra < 1 else f"{extra:,}m{'만' if extra <= 100 else ''} 더 걸으면"
@@ -337,7 +322,8 @@ def paint(place, route, school_url="", place_url="", ai=0, uid="rp"):
     say += f'횡단보도를 {m1["cross"]}번 건넙니다' + (f'(신호 없는 곳 {m1["unsig"]}번). ' if m1["cross"] else ". ")
     if has:
         m2 = route["safe"]
-        say += (f'안전경로는 정문에서 {round(pre)}m 지점에서 갈라져 {m2["len"]}m를 걷습니다({steps_ko(m2["len"] - m1["len"])} 더). '
+        far = m2["len"] - m1["len"]
+        say += (f'안전경로는 정문에서 {round(pre)}m 지점에서 갈라져 {m2["len"]}m를 걷습니다({f"최단경로보다 {far}m 더" if far >= 1 else "최단경로와 같은 거리"}). '
                 f'사고 위험 상위 3% 구간 {m2["l3"]}m, 횡단보도 {m2["cross"]}번' + (f'(신호 없는 곳 {m2["unsig"]}번)' if m2["cross"] else "") + "입니다.")
     svg = re.sub(r"(\d)\.0+(?=[^\d])|(\.\d*[1-9])0+(?=[^\d])", lambda m: m[1] or m[2], "".join(o))      # 좌표의 끝자리 0 을 뺀다(98.0 → 98)
     svg = svg.replace('<desc id="{uid}-d"></desc>', f'<desc id="{uid}-d">{say}</desc>')
@@ -364,8 +350,7 @@ def paint(place, route, school_url="", place_url="", ai=0, uid="rp"):
     rows = [{"name": "최단경로", **{k: m1[k] for k in ("len", "min", "l3", "l2", "cross", "unsig")}, "runs": len(hot)}]
     if "safe" in route:
         m2 = route["safe"]
-        rows.append({"name": "안전경로", **{k: m2[k] for k in ("len", "min", "l3", "l2", "cross", "unsig")},
-                     "steps": steps_ko(v["extra"]) if v["extra"] >= 1 else ""})
+        rows.append({"name": "안전경로", **{k: m2[k] for k in ("len", "min", "l3", "l2", "cross", "unsig")}})
     return {"svg": svg, "h": round(h), "meta": meta, "say": say, "has": has, "fork": round(pre) if has else None,
             "forkY": round(y0 + (pre + TRANS + 16) * s) if has else None,          # 두 길의 이름표를 세울 높이
             "sayTop": say_top, "room": bool(not has or fork_y + 10 - say_top >= need), "roomy": bool(not has or fork_y + 10 - say_top >= need + 56), "scale": round(s, 2), "v": v, "rows": rows,

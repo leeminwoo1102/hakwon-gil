@@ -1,10 +1,12 @@
-# Hakwon-gil: the walk to the academy an AI recommended
+# Hakwon-gil: the safer walk to the academy an AI recommended
 
-Ask an AI assistant for a good art academy near home and it gives you names. It rarely says anything about the walk there, and almost never where the child has to cross the road. In the week of 2026-12-27, six AI services answered 175 "recommend an academy in this district" questions (measured by GenRank.com). Of those 1,049 answers, 2 mention a crosswalk, a traffic signal or a school zone.
+In Korea many primary-school children walk from school to a private academy (hakwon) in the afternoon, while both parents are still at work. Ask an AI assistant for a good art academy near home and it gives you names. It says almost nothing about the walk. In the week of 2026-12-27, six AI services answered 175 "recommend an academy in this district" questions (measured by GenRank.com). Of those 1,049 answers, 2 mention a crosswalk, a traffic signal or a school zone.
 
-Hakwon-gil (학원 가는 길, "the way to the academy") takes the names from those answers and shows the walk a primary-school child would make from the school gate to each one: where it crosses the riskiest blocks, and how many extra steps a detour around them costs. It is a static site on GitHub Pages, rebuilt by GitHub Actions when a new weekly measurement comes out.
+Hakwon-gil (학원 가는 길, "the way to the academy") takes the names from those answers and compares two routes from the school gate to each one: the shortest, and a safer one that stays off the blocks where pedestrian crashes are most likely. A few more metres are often enough. In the example on the first screen the shortest route is 431 m and runs 103 m through high-risk blocks. The safer route is 441 m and runs through none.
 
-![The first screen on a desktop. The neighbourhood stands up as a white model, two routes are drawn from the school gate, and picking one lays the risk cells on the ground. Scrolling walks the child down the street strip while the camera follows.](map.gif)
+It is a static site on GitHub Pages, rebuilt by GitHub Actions when a new weekly measurement comes out.
+
+![The first screen on a desktop. The neighbourhood stands up as a white model, two routes are drawn from the school gate, and the page asks which one you would send your child on. Picking one lays the risk cells on the ground. Scrolling walks the child down the street strip while the camera follows.](map.gif)
 
 [Live site](https://leeminwoo1102.github.io/hakwon-gil/) · [29-second demo video](https://youtu.be/900wDhfNBiU) · [README in Korean](../README.md)
 
@@ -12,10 +14,10 @@ The site is in Korean. This page is for developers who want to see how it is bui
 
 ## Try it without reading Korean
 
-1. Open the [home page](https://leeminwoo1102.github.io/hakwon-gil/). It asks which of two ways is less risky. Click sign 1 or 2, on the model or on the street strip. Red is the top 3% of the country, orange the top 7%.
-2. Press the yellow button under the answer ("스무 걸음 걸어 보기", walk the twenty steps). On a phone, hold it and walk on the spot: every step the motion sensor hears leaves a yellow footprint, and after twenty you know how long the detour is. On a desktop, press the space bar.
-3. Scroll. The child walks down the strip, the camera follows the same walk through the model, and the board under the strip counts down to the next risky stretch.
-4. Keep scrolling to the black page. All 4,581 walks of the week set off from one school gate at once. The red parts are the top-3% stretches.
+1. Open the [home page](https://leeminwoo1102.github.io/hakwon-gil/). It asks which way you would send your child: 1 (431 m) or 2 (441 m). Click a sign, on the model or on the street strip. Red is the top 3% of the country, orange the top 7%.
+2. Press the yellow button under the answer ("집에서 먼저 걸어 보기", walk it at home first). On a phone, walk on the spot and the child in the model walks the route. The phone vibrates when the route enters a high-risk stretch. At a crossing with no signal the child stops, and goes on only after you have turned the phone left and right and the car has stopped. On a desktop, the space bar walks and the arrow keys look.
+3. Close it and scroll. The child walks down the strip, the camera follows the same walk through the model, and the board under the strip counts down to the next high-risk stretch.
+4. Keep scrolling, past the three reasons for picking the safer route (when children are hit, where, and how rarely an AI mentions the walk). All 4,581 shortest routes of the week set off from one school gate at once. The red parts are the top-3% stretches.
 5. Open a school page, for example [Oma Elementary in Goyang](https://leeminwoo1102.github.io/hakwon-gil/s/S090001016/). Every dot is an academy within walking distance. A bigger dot was named by more of the six AI services this week. Click one.
 6. Follow the same walk in [3D](https://leeminwoo1102.github.io/hakwon-gil/3d/?p=41d23179eb&s=S090001016). A desktop browser is best for this one.
 
@@ -25,7 +27,7 @@ Academy pages follow the weekly measurement. If an academy drops out of next wee
 
 ## Parts you can lift
 
-The code is MIT. These five pieces are the ones most likely to be useful somewhere else.
+The code is MIT. These six pieces are the ones most likely to be useful somewhere else.
 
 ### 1. A white model on asphalt: a style for OpenFreeMap
 
@@ -67,7 +69,7 @@ Section 5 of [`site/assets/app.js`](../site/assets/app.js), exported as `HG.mapk
 
 `paint(place, route)` in [`site/roadpaint.py`](../site/roadpaint.py) returns one route as a vertical SVG, plus the positions the page needs to move a marker along it. Standard library only.
 
-It draws pavement joints every 5 m, red anti-skid surfacing over top-3% stretches, crosswalks, yellow footprints before crossings with no signal, and the fork where the detour really leaves the shortest way and rejoins it. One metre is 1.1 to 2 px. It would work for any route whose condition changes with distance: gradient on a trail, surface on a bike path.
+It draws pavement joints every 5 m, red anti-skid surfacing over top-3% stretches, crosswalks, yellow footprints before crossings with no signal, and the fork where the safer route leaves the shortest one and rejoins it. One metre is 1.1 to 2 px. It would work for any route whose condition changes with distance: gradient on a trail, surface on a bike path.
 
 ### 4. A weekly API refresh with no server
 
@@ -79,7 +81,17 @@ It is written against the GenRank.com API and its README is in Korean, but the p
 
 [`tests/mobile_check.py`](../tests/mobile_check.py) opens the built pages in Chromium at 390, 360 and 320 px. It exits non-zero, and the workflow does not deploy, if anything overflows sideways, a tap target is under 44 px, body text is under 16 px or any text under 13 px, or a character on screen is missing from the subset font. It also reads the computed style of every element it draws and fails on a gradient, a shadow, a blur, a rounded box or an emoji, because the house style has none.
 
-More detail on 3 to 5, in Korean: [`docs/reuse.md`](reuse.md).
+### 6. Counting steps and looking both ways with a phone
+
+Section 9 of [`site/assets/app.js`](../site/assets/app.js) turns two sensors into two inputs, with no library.
+
+- Steps: `devicemotion`, projected on the direction of gravity and smoothed. A step is a crossing of a threshold that follows how hard this person walks, and a second crossing within 0.3 s counts as the same step.
+- Looking left and right: `deviceorientation`, turned into a compass heading. More than 22° away from where the phone pointed when the child stopped counts as a look to that side.
+- iOS asks for permission first. If there is no sensor or the answer is no, tapping, the space bar and the arrow keys do the same job. Nothing the sensors read is stored or sent.
+
+`tests/go_check.py` walks it end to end with a fake clock and synthetic sensor events, and once more with the map tiles blocked.
+
+More detail on 3 to 6, in Korean: [`docs/reuse.md`](reuse.md).
 
 ## How the numbers are made
 
@@ -90,11 +102,11 @@ More detail on 3 to 5, in Korean: [`docs/reuse.md`](reuse.md).
 | Walking network | OpenStreetMap (ODbL) | Two routes per school gate and academy, up to 1.2 km: the shortest, and one that treats top-3% cells as 3× their length, top-7% cells as 2×, a crossing with no signal as 40 m, and a main road with no sidewalk as 2× |
 | Risk grade | GROV, the author's research: a 50 m grid over South Korea, 3,098,375 cells, estimating how likely a cell is to be a pedestrian-crash hotspot | Only the grade (top 3%, 7%, 20%) is in this repository. A route is measured by sampling it every 12.5 m |
 
-A detour is offered only when it is worth it (`worth()` in `pipeline/routes.py`): the top-3% stretch gets at least 10 m shorter or disappears without adding a crossing that has no signal; or the detour has fewer such crossings and its top-3% stretch is not 10 m longer; or, with those two about equal, it cuts at least 30 m of top-7% stretch.
+The safer route is offered only when it is worth it (`worth()` in `pipeline/routes.py`): the top-3% stretch gets at least 10 m shorter or disappears without adding a crossing that has no signal; or there are fewer such crossings and the top-3% stretch is not 10 m longer; or, with those two about equal, it cuts at least 30 m of top-7% stretch.
 
 What the week of 2026-12-27 showed:
 
-- 2,970 of 4,581 walks (64.8%) cross a top-3% stretch. For half of those, 1,479 walks, a detour of 30 m (median) takes 85 m (median) off that stretch.
+- 2,970 of the 4,581 shortest routes (64.8%) cross a top-3% stretch. For half of those, 1,479 routes, walking 30 m more (median) takes 85 m (median) off that stretch.
 - The more AI services name the same academy, the more often its door is within 75 m of a top-3% cell: 41.0% when one service names it, 59.6% when four or more do. Across all 129,176 academies in the same districts and subjects it is 40.6%.
 - 292 of the 1,049 answers mention a shuttle or vehicle. 2 mention a crosswalk, a signal or a school zone.
 
@@ -110,7 +122,7 @@ Reading a new week needs a GenRank.com API key in `.env` (`python pipeline/weekl
 
 ## Limits
 
-- A risk grade is a model's estimate of relative rank, not a count of crashes. "Top 3%" means crashes were frequent in places like this one, not that one happened here.
+- "Safer" means a lower estimated risk on the same trip, not a route where nothing can happen. A risk grade is a model's estimate of relative rank, not a count of crashes. "Top 3%" means crashes were frequent in places like this one, not that one happened here.
 - How often AI services name an academy is not a quality or popularity ranking. GenRank.com does not recommend or endorse any academy shown.
 - The GROV model's raw scores, inputs and coefficients are not in this repository, and the 3D engine is shipped as a built bundle without its source.
 - Time of day, weather, roadworks and parked cars are not in the data.

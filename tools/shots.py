@@ -7,8 +7,8 @@
   python tools/shots.py --style    (지도 스타일 견본만: model-style.jpg. tools/map_style.py 다음에)
 
 만드는 것
-  docs/mobile-1-first.jpg … mobile-11-all.jpg   390×844(배율 2) 휴대폰 화면 열하나
-  docs/phone.jpg    그 가운데 다섯을 나란히: 첫 화면, 화면을 내려 위험 구간에 들어선 때(먼저 묻는 주에는 1번을 고른 때), 같은 길의 모형 지도, 이번 주 길 전부, AI 답 표와 그 아래 출처 줄
+  docs/mobile-1-first.jpg … mobile-12-why.jpg   390×844(배율 2) 휴대폰 화면 열둘
+  docs/phone.jpg    그 가운데 다섯을 나란히: 첫 화면, 화면을 내려 위험 구간에 들어선 때(먼저 묻는 주에는 1번을 고른 때), 집에서 먼저 걸어 보기(횡단보도 앞에서 왼쪽을 보는 때), 왜 안전경로인가, AI 답 표와 그 아래 출처 줄
   docs/desk.jpg     넓은 화면(1440×900) 넷: 첫 화면, 화면을 내려 위험 구간을 걷는 중, 이번 주 길 전부를 한 장에, 지역으로 찾기(보도블록 지도)
   docs/school-map.jpg   넓은 화면의 학교 화면: 정문에서 걸어갈 수 있는 AI 추천 학원과 가는 길 전부
   docs/widths.jpg   폭 320·768·1280 에서 연 첫 화면 (320은 한 열, 720부터 두 열)
@@ -48,7 +48,7 @@ def shot(pg):
 
 
 def phones(b, url):
-    """휴대폰 화면 열하나. 서비스를 쓰는 순서대로 찍는다."""
+    """휴대폰 화면 열둘. 서비스를 쓰는 순서대로 찍는다."""
     host = "http://" + url.split("/")[2]
     save = lambda pg, name: (shot(pg).save(DOCS / name, quality=76), print("saved", name))
     ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, locale="ko-KR")
@@ -58,7 +58,7 @@ def phones(b, url):
     place = pg.locator("#example .walk").get_attribute("data-url"); school = pg.locator("#example .fine a").first.get_attribute("href")
     asks = "ask" in (pg.get_attribute("#scene", "class") or "")
     (DOCS / ".asks").write_text("1" if asks else "")      # 묶음 그림의 글을 맞춘다(--sheets 로 따로 묶을 때도)
-    if asks:      # 먼저 묻는 주: ② 는 1번(최단경로)을 고른 때. 붉은 포장이 깔리고 답이 나온다. ③ 은 안전경로를 누른 때(안내판이 답을 2.6초 들고 있다가 걷는 말로 돌아온 뒤)
+    if asks:      # 먼저 묻는 주: ② 는 1번(최단경로)을 고른 때. 붉은 포장이 깔리고 답이 나온다. ③ 은 안전경로를 누른 때(안내판이 답을 3.2초 들고 있다가 걷는 말로 돌아온 뒤)
         pg.evaluate("(() => { const p = document.querySelector('#scene .say'); scrollTo(0, p.getBoundingClientRect().top + scrollY - 14); })()"); pg.wait_for_timeout(400)      # 답의 큰 글자가 맨 위에 오는 자리
         pg.click("#scene .plate[data-r=short]"); pg.wait_for_timeout(1600); save(pg, "mobile-2-walk.jpg")
         pg.wait_for_timeout(1400); pg.click("#scene .plate[data-r=safe]"); pg.wait_for_timeout(700); save(pg, "mobile-3-detour.jpg")
@@ -71,8 +71,9 @@ def phones(b, url):
     except Exception as e:
         print("skip mobile-10-model.jpg:", str(e).splitlines()[0])
     pg.evaluate("document.querySelector('#walks').scrollIntoView()"); pg.wait_for_function("document.querySelector('#walks').classList.contains('walked')", timeout=60000); pg.wait_for_timeout(500); save(pg, "mobile-11-all.jpg")
+    pg.evaluate("document.querySelector('#facts h2').scrollIntoView(); scrollBy(0, -14)"); pg.wait_for_timeout(400); save(pg, "mobile-12-why.jpg")
     # AI 답 표: 표와 그것을 푸는 문단, 출처 줄이 함께 보이게. 표가 없는 주에는 발견 절의 머리부터
-    pg.evaluate("""(() => { const t = document.querySelector('#facts .tbl.said'); if (!t) { document.querySelector('#facts').scrollIntoView(); scrollBy(0, -8); return; }
+    pg.evaluate("""(() => { const t = document.querySelector('#more .tbl.said'); if (!t) { document.querySelector('#more').scrollIntoView(); scrollBy(0, -8); return; }
       let s = t.nextElementSibling; while (s && !s.classList.contains('src')) s = s.nextElementSibling;
       const top = t.getBoundingClientRect().top + scrollY - 8, need = s ? s.getBoundingClientRect().bottom + scrollY - innerHeight + 16 : top;
       scrollTo(0, Math.max(top, need)); })()""")      # 표의 끝줄(모두 …편)과 그 아래 출처 줄이 화면 안에 들어오게
@@ -84,14 +85,28 @@ def phones(b, url):
     pg.evaluate(f"document.getElementById('{sid}').scrollIntoView(); window.scrollBy(0,-12)"); pg.wait_for_timeout(500); save(pg, "mobile-6-place.jpg")
     art = pg.locator(f"#{sid}")
     art.locator(".sub", has_text="이제 할 일").scroll_into_view_if_needed(); pg.evaluate("window.scrollBy(0,250)"); pg.wait_for_timeout(300); save(pg, "mobile-7-next.jpg")
-    try:  # 지도 타일은 바깥에서 받는다. 못 받으면 앞서 찍어 둔 그림을 그대로 둔다
-        art.locator("[data-map]").click(); pg.wait_for_timeout(9000); pg.locator("#mapbox").scroll_into_view_if_needed(); pg.evaluate("window.scrollBy(0,-10)"); pg.wait_for_timeout(2500)
-        if "불러오지 못했습니다" not in pg.locator("#mapState").inner_text()[:80]:
-            save(pg, "mobile-8-map.jpg")
-    except Exception as e:
-        print("map shot skipped:", str(e)[:120])
+    home_walk(b, url, save)
     pg.goto(url + "/go/", wait_until="load"); pg.wait_for_selector("#goDemo:not([disabled])"); pg.click("#goDemo")
     pg.wait_for_function("document.getElementById('goBoard').className.includes('hot')", timeout=60000); pg.wait_for_timeout(600); save(pg, "mobile-9-go.jpg")
+    ctx.close()
+
+
+def home_walk(b, url, save):
+    """집에서 먼저 걸어 보기: 최단경로의 첫 신호 없는 횡단보도까지 걷고, 휴대폰을 왼쪽으로 돌려 차가 멈추는 것을 보는 때."""
+    ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, locale="ko-KR"); pg = ctx.new_page()
+    try:  # 지도 타일은 바깥에서 받는다. 못 받으면 앞서 찍어 둔 그림을 그대로 둔다
+        pg.goto(url + "/", wait_until="load"); pg.wait_for_timeout(900)
+        pg.evaluate("document.querySelector('#scene .plate[data-r=short]') && document.querySelector('#scene .plate[data-r=short]').click()"); pg.wait_for_timeout(700)
+        pg.evaluate("[...document.querySelectorAll('.feel')].find(e => e.offsetParent).click()"); pg.wait_for_selector(".reh.on", timeout=60000); pg.wait_for_timeout(1500)
+        face = lambda a: pg.evaluate("a => window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: a, beta: 55, gamma: 0 }))", a); face(0)
+        for _ in range(120):
+            if not pg.evaluate("document.querySelector('.rh-look').hidden"): break
+            pg.evaluate("document.querySelector('.reh').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))"); pg.wait_for_timeout(120)
+        pg.wait_for_timeout(1200)
+        for a in (10, 22, 34, 45): face(a); pg.wait_for_timeout(120)
+        pg.wait_for_timeout(1500); save(pg, "mobile-8-home.jpg")
+    except Exception as e:
+        print("skip mobile-8-home.jpg:", str(e).splitlines()[0])
     ctx.close()
 
 
@@ -100,14 +115,14 @@ def desk(b, url):
     ctx = b.new_context(viewport={"width": 1440, "height": 900}, locale="ko-KR"); pg = ctx.new_page(); out = []
     pg.goto(url + "/", wait_until="load")
     pg.wait_for_selector(".loc.on:not(.opening)", timeout=60000); pg.wait_for_timeout(2500)
-    out.append((shot(pg), "① 첫 화면: 그 동네 모형 위의 두 길, 어느 길이 덜 위험한지 먼저 묻는다"))
+    out.append((shot(pg), "① 첫 화면: 그 동네 모형 위의 두 길, 어느 길로 보낼지 먼저 묻는다"))
     R = json.loads(pg.get_attribute("#scene", "data-road")); hot = R["short"]["hot"][0]
     pg.click("#scene .plate[data-r=short]"); pg.wait_for_timeout(1500)
     pg.evaluate(TO, ["#scene", hot[0] + (hot[1] - hot[0]) * 0.35, "short"]); pg.wait_for_timeout(5000)
     out.append((shot(pg), "② 화면을 내리면 아이가 걷고 지도도 따라 걷는다. 위험 구간에 들어선 때"))
     pg.evaluate("document.querySelector('#walks').scrollIntoView()"); pg.wait_for_function("document.querySelector('#walks').classList.contains('walked')", timeout=60000); pg.wait_for_timeout(500)
-    n = pg.locator("#walks h2").inner_text()
-    out.append((shot(pg), "③ 이번 주 길 전부를 정문 한 점에서 걷게 한 그림. 붉은 선이 위험 구간"))
+    n = pg.locator("#walks h3").inner_text().replace("\n", " ")
+    out.append((shot(pg), "③ 이번 주 최단경로 전부를 정문 한 점에 겹친 그림. 붉은 선이 사고 위험 구간"))
     pg.evaluate("document.querySelector('#regions').scrollIntoView()"); pg.wait_for_timeout(700)
     out.append((shot(pg), "④ 지역으로 찾기: 지역 하나가 보도블록 한 장, 붉은 띠는 문 앞이 위험한 학원의 비율"))
     school = pg.locator("#example .fine a").first.get_attribute("href"); ctx.close(); print("desk:", n)
@@ -282,7 +297,7 @@ def main():
     m = lambda n: Image.open(DOCS / f"mobile-{n}.jpg").convert("RGB")
     asks = (DOCS / ".asks").exists() and (DOCS / ".asks").read_text() == "1"
     two = "② 1번을 고르면 답이 나온다" if asks else "② 화면을 내려 위험 구간에"
-    sheet([(m("1-first"), "① 첫 화면 390×844"), (m("2-walk"), two), (m("10-model"), "③ 같은 길을 동네 모형에서"), (m("11-all"), "④ 이번 주 길 전부"), (m("4-facts"), "⑤ AI 답 표와 출처 줄")], 844, DOCS / "phone.jpg")
+    sheet([(m("1-first"), "① 첫 화면 390×844"), (m("2-walk"), two), (m("8-home"), "③ 집에서 먼저 걸어 보기"), (m("12-why"), "④ 왜 안전경로인가"), (m("4-facts"), "⑤ AI 답 표와 출처 줄")], 844, DOCS / "phone.jpg")
     sheet(wide, 600, DOCS / "widths.jpg")
 
 

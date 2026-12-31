@@ -51,7 +51,7 @@ MEASURE = r"""() => {
 }"""
 
 TRACE = r"""() => {
-  const pick = ['header.band', 'h1', '.find label', '#q', '#near', '#findState', '.trip .cap', '#scene .sheet', '.say .verdict', '.say .gain', '.plate', '.plate + .plate', '#scene .board', '#scene [data-walk]', '.trip .key', '.trip .opt', '#example h2', '#example > p', '.walk .hots', '.walk .tips', '.next li', '.todo', '#facts h2', '#facts .lede', '.facts li', '#again h2', '.quick .regs button', '.quick .regs a', '.fold summary'];
+  const pick = ['header.band', '.hook', 'h1', '.find label', '#q', '#near', '#findState', '.trip .cap', '#scene .sheet', '.say .verdict', '.say .gain', '.plate', '.plate + .plate', '#scene .board', '#scene [data-walk]', '.nexts', '.trip .key', '.trip .opt', '#example h2', '#example > p', '.walk .hots', '.walk .tips', '.next li', '.todo', '#facts h2', '#facts .lede', '.facts li', '#again h2', '.quick .regs button', '.quick .regs a', '.fold summary'];
   const out = [];
   for (const s of pick) {
     const e = document.querySelector(s); if (!e) continue;

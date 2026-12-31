@@ -45,7 +45,7 @@
   </div>
   <noscript><style>.loc{display:none!important}</style></noscript>
   {# 넓고 높은 화면에서만: 지도 아래에, 이 서비스가 있는 까닭 한 문단(좁은 화면에서는 그림 아래 ‘이번 주 AI가 추천한 학원까지’에 같은 말이 표와 함께 있다) #}
-  {% if said %}<p class="why">학원은 AI가 골라 주지만, 거기까지는 아이가 혼자 걸어갑니다. 이번 주 AI {{ nModels }}곳이 내놓은 학원 추천 답 {{ '{:,}'.format(said.answers) }}편 가운데 횡단보도, 신호등, 보호구역을 말한 답은 {% if said.all.spot == 0 %}<b>0편</b>입니다{% else %}<b>{{ said.all.spot }}편</b>뿐입니다{% endif %}. <a href="#said">AI별 표 보기</a> <span class="src">출처: <a href="{{ GR }}/r" rel="noopener">GenRank.com 지역&nbsp;질문 {{ nQuestions }}개의 AI&nbsp;답</a> · <span class="nb">{{ weekLabel }} 측정</span></span></p>{% endif %}
+  {% if said %}<p class="why">학원은 AI가 골라 주지만, 거기까지는 아이가 혼자 걸어갑니다. 이번 주 AI {{ nModels }}곳의 추천 답 {{ '{:,}'.format(said.answers) }}편 가운데 횡단보도, 신호등, 보호구역을 말한 답은 {% if said.all.spot == 0 %}<b>0편</b>이고{% else %}<b>{{ said.all.spot }}편</b>뿐이고{% endif %}, 그 학원까지 최단경로 {{ '{:,}'.format(head.walks) }}개 가운데 <b>{{ head.through }}%</b>는 사고 위험 구간을 지납니다. <a href="#said">AI별 표 보기</a> <span class="src">출처: <a href="{{ GR }}/r" rel="noopener">GenRank.com 지역&nbsp;질문 {{ nQuestions }}개의 AI&nbsp;답</a> · <span class="nb">{{ weekLabel }} 측정</span></span></p>{% endif %}
     <script>(function(l,b,w){if(l&&b&&matchMedia('(min-width:720px)').matches){l.appendChild(b);w&&l.appendChild(w)}})(document.querySelector('.lead'),document.getElementById('loc'),document.querySelector('.why'))</script>
     {{ m.src(m.u('/q/' ~ exq.slug, '질문 페이지') ~ ' · ' ~ m.u('/e/' ~ uq(exq.eslug), '브랜드 페이지') ~ ' · 길, 걸음 수, 위험 등급은 이 사이트의 계산') }}
     {{ film() }}
@@ -69,13 +69,13 @@
       <p class="src">2014~2018년 도로교통공단 통계, <a href="https://www.newsis.com/view/NISX20190822_0000747690" rel="noopener">뉴시스 2019년 8월 22일</a> · 함께 걷는 사람은 현대해상 교통기후환경연구소의 서울 초등학생 925명 설문, <a href="https://www.dailian.co.kr/news/view/1207297/" rel="noopener">데일리안 2023년 3월 2일</a></p>
     </li>
     <li>
-      <h3>사고의 87%는 어린이보호구역 밖에서 났습니다</h3>
-      <p class="io" role="img" aria-label="보호구역 안 13%, 밖 87%"><span style="width:13.1%"><b>안</b></span><span><b>보호구역 밖 87%</b></span></p>
-      <p>걷다가 다치거나 숨진 초등학생 12,273명 가운데 보호구역 안에서 사고를 당한 아이는 1,602명입니다. 보호구역은 학교 정문에서 {{ zone.m }}m 안에 정하는데, 이번 주 AI가 추천한 학원으로 가는 길은 {{ zone.beyond }}%가 그보다 멀리 나갑니다.</p>
-      <p class="src">2016~2020년 경찰청 · 한국도로교통공단, <a href="https://view.asiae.co.kr/en/article/2022022808500009355" rel="noopener">아시아경제 2022년 2월 28일</a> · 학원까지의 거리는 <a href="{{ GR }}/r" rel="noopener">GenRank.com 지역 질문의 AI 답</a>으로 이 사이트가 계산</p>
+      <h3>사고를 당한 아이의 87%는 어린이보호구역 밖에 있었습니다</h3>
+      <p class="io" role="img" aria-label="보호구역 안 13%, 밖 87%"><span style="width:13%"><b>안</b></span><span><b>보호구역 밖 87%</b></span></p>
+      <p>걷다가 교통사고로 다치거나 숨진 어린이 15,221명 가운데 보호구역 안에 있던 아이는 1,979명입니다. 보호구역은 학교 정문에서 {{ zone.m }}m 안에 정하는데, 이번 주 AI가 추천한 학원으로 가는 길은 {{ zone.beyond }}%가 그보다 멀리 나갑니다.</p>
+      <p class="src">2018~2022년 도로교통공단 통계(12세 이하), <a href="https://www.newdaily.co.kr/site/data/html/2024/03/20/2024032000317.amp.html" rel="noopener">뉴데일리 2024년 3월 23일</a> · 학원까지의 거리는 <a href="{{ GR }}/r" rel="noopener">GenRank.com 지역 질문의 AI 답</a>으로 이 사이트가 계산</p>
     </li>
     {% if said %}<li>
-      <h3>AI는 학원만 알려 주고, 가는 길은 {% if A.spot %}거의 {% endif %}말해 주지 않습니다</h3>
+      <h3>AI는 학원만 알려 주고, <span class="nb">가는 길은</span> {% if A.spot %}거의 {% endif %}말해 주지 않습니다</h3>
       {% set cols = 70 %}{% set rows = said.answers // cols %}{% set rest = said.answers % cols %}<svg class="tiles" viewBox="0 0 700 {{ 10 * (rows + (1 if rest else 0)) }}" role="img" aria-label="이번 주 AI의 답 {{ '{:,}'.format(said.answers) }}편을 네모 한 장씩으로 그린 그림. {{ A.spot }}장만 노랗다"><defs><pattern id="tl" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M.5.5h9v9h-9z"/></pattern></defs><path fill="url(#tl)" d="M0 0h700v{{ 10 * rows }}H0z{% if rest %}M0 {{ 10 * rows }}h{{ 10 * rest }}v10H0z{% endif %}"/>{% for i in [371, 706, 128, 893, 540, 215, 964, 47][:A.spot] %}<path class="on" d="M{{ 10 * (i % cols) - 5 }} {{ 10 * (i // cols) - 5 }}h20v20h-20z"/>{% endfor %}</svg>
       <p>이번 주 AI {{ nModels }}곳이 내놓은 학원 추천 답은 {{ '{:,}'.format(said.answers) }}편입니다. 네모 하나가 답 한 편인데, 횡단보도나 신호등, 보호구역을 말한 답은 {% if A.spot %}노란 <b>{{ A.spot }}편</b>뿐입니다{% else %}<b>한 편도 없습니다</b>{% endif %}. <a href="#said">AI별 표 보기</a></p>
       <p class="src">출처: <a href="{{ GR }}/r" rel="noopener">GenRank.com 지역 질문 {{ said.questions }}개의 AI 답</a> · {{ weekLabel }} 측정 · 낱말을 센 값은 이 사이트의 계산</p>
@@ -84,7 +84,7 @@
   <div class="walks" id="walks" data-src="{{ base }}/data/walks.json?w={{ week }}">
     <div class="w-pic" role="img" aria-label="초등학교 정문을 한 점에 겹쳐 놓고 학원까지 가는 길 {{ '{:,}'.format(head.walks) }}개를 모두 그린 그림. 붉은 선이 사고 위험 상위 3% 구간이다"><canvas class="w-ink"></canvas><canvas class="w-dots"></canvas><span class="w-r" data-m="300">300m</span><span class="w-r" data-m="600">600m</span><span class="w-r" data-m="900">900m</span><i class="w-gate"></i></div>
     <div class="w-text">
-      <h3>그래서 최단경로로 보내면, {% if 62 <= head.through <= 71 %}셋 중 둘은{% else %}{{ head.through }}%는{% endif %} 사고 위험 구간을 지납니다</h3>
+      <h3>그래서 최단경로로 보내면, <span class="nb">{% if 62 <= head.through <= 71 %}셋 중 둘은{% else %}{{ head.through }}%는{% endif %}</span> <span class="nb">사고 위험 구간을</span> 지납니다</h3>
       <p class="w-n">위험 구간을 지나는 길 <span class="nb"><b>{{ '{:,}'.format(head.throughN) }}</b>개</span></p>
       <p>초등학교 정문에서 이번 주 AI가 추천한 학원까지, 최단경로 {{ '{:,}'.format(head.walks) }}개를 모두 계산했습니다. {{ head.through }}%가 사고 위험 구간(보행 사고 위험이 전국 상위 3%인 곳)을 지나고, {{ head.unsig }}%는 신호 없는 횡단보도를 건넙니다.</p>
       <p class="w-how">초등학교 {{ '{:,}'.format(head.schools) }}곳의 정문을 한 점에 겹쳐 놓고, 길마다 실제 방향과 거리 그대로 그렸습니다. 점선은 정문에서 300m, 600m, 900m입니다.</p>
@@ -92,7 +92,7 @@
     </div>
   </div>
   {% if head.cutN %}<div class="relief">
-    <h3>그런데 그중 {% if 45 <= head.cutShare <= 55 %}절반은{% else %}{{ head.cutShare }}%는{% endif %}, {{ cutMore }} 위험 구간이 {{ head.cutM }}m 줄어듭니다</h3>
+    <h3>그런데 그중 {% if 45 <= head.cutShare <= 55 %}절반은{% else %}{{ head.cutShare }}%는{% endif %}, {{ cutMore }} <span class="nb">위험 구간이</span> <span class="nb">{{ head.cutM }}m 줄어듭니다</span></h3>
     <p class="duo" role="img" aria-label="더 걷는 거리 {{ head.cutExtra }}m, 줄어드는 위험 구간 {{ head.cutM }}m">
       <span>더 걷는 거리 <b>{{ head.cutExtra }}m</b></span><i class="walk" style="width:{{ '%.1f'|format(100 * head.cutExtra / [head.cutExtra, head.cutM]|max) }}%"></i>
       <span>줄어드는 위험 구간 <b>{{ head.cutM }}m</b></span><i class="hot" style="width:{{ '%.1f'|format(100 * head.cutM / [head.cutExtra, head.cutM]|max) }}%"></i>

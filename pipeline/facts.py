@@ -5,7 +5,7 @@
    학원은 곳으로 센다: 한 질문의 답에서 이름 여러 개로 나온 같은 곳은 한 번(located). 이름으로 센 값은 locatedNames 에 따로 둔다
  - AI 몇 곳이 함께 불렀는지에 따라 (1곳, 2곳, 3곳, 4곳 이상) · 어느 AI가 불렀는지에 따라
    (여러 이름을 한 자리로 합친 곳을 빼고도 같은 경향인지 따로 센다: byCountOne)
- - 학교 정문에서 걷는 길: 위험 상위 3% 구간을 지나는 비율, 돌아가면 줄어드는 길이
+ - 학교 정문에서 걷는 길: 위험 상위 3% 구간을 지나는 비율, 안전경로로 가면 줄어드는 길이
  - 정문에서의 직선거리로 본 길(zone): AI가 추천한 학원이 정문에서 얼마나 떨어져 있고, 길의 위험 상위 3% 구간이 300m 안팎 어디에 놓이는가.
    거리 구간은 GROV 연구의 학교 근접 위험 곡선(inputs/research.json)과 같은 구간을 쓴다.
 """
@@ -25,7 +25,7 @@ ZONE_BINS = [(0, 75), (75, 160), (160, 250), (250, 400), (400, 600), (600, 800),
 
 
 def zone(R, schools=None):
-    """가장 짧은 길을 정문에서의 직선거리로 나눠 본다. 길의 점은 [경도, 위도, 단계]이고 이웃한 두 점의 큰 단계가 그 구간의 단계다.
+    """최단경로를 정문에서의 직선거리로 나눠 본다. 길의 점은 [경도, 위도, 단계]이고 이웃한 두 점의 큰 단계가 그 구간의 단계다.
     schools 를 주면 학교마다 같은 값을 따로 담는다: [300m 안 길 m, 그중 상위 3% m, 300m 밖 길 m, 그중 상위 3% m]."""
     tot = [0.0] * len(ZONE_BINS); hot = [0.0] * len(ZONE_BINS); at = [0] * len(ZONE_BINS)
     m_in = h_in = m_out = h_out = 0.0; crow = []
@@ -131,12 +131,12 @@ def main():
          "through3_100m": sum(1 for r in walks if r["short"]["l3"] >= 100),
          "unsig": sum(1 for r in walks if r["short"]["unsig"] > 0),
          "hasSafer": sum(1 for r in walks if "safe" in r),
-         # 보행망이 끊겨 크게 돌아가는 것으로 나온 길(길이가 직선의 2.5배 초과, 150m 넘게 더 걸음): 숫자를 참고로만 보라고 표시한다
+         # 보행망이 끊겨 지나치게 길게 나온 길(길이가 직선의 2.5배 초과, 150m 넘게 더 걸음): 숫자를 참고로만 보라고 표시한다
          "round": sum(1 for r in walks if r.get("round")),
          "medianLen": int(np.median([r["short"]["len"] for r in walks])) if walks else 0,
          "saferExtraMedian": int(np.median([r["safe"]["len"] - r["short"]["len"] for r in walks if "safe" in r])) if walks else 0,
          "saferCutsL3Median": int(np.median([r["short"]["l3"] - r["safe"]["l3"] for r in walks if "safe" in r])) if walks else 0}
-    # 돌아가면 위험 상위 3% 구간이 줄어드는 길(routes.py 의 gain 1): 몇 개인지, 얼마나 더 걷고(중앙값) 얼마나 줄어드는지(중앙값), 아예 없어지는 길은 몇 개인지
+    # 안전경로로 가면 위험 상위 3% 구간이 줄어드는 길(routes.py 의 gain 1): 몇 개인지, 얼마나 더 걷고(중앙값) 얼마나 줄어드는지(중앙값), 아예 없어지는 길은 몇 개인지
     cut = [r for r in walks if r.get("gain") == 1]
     zero = [r for r in cut if r["safe"]["l3"] == 0]
     w.update(cutHot=len(cut), cutHotExtraMedian=int(np.median([max(0, r["safe"]["len"] - r["short"]["len"]) for r in cut])) if cut else 0,

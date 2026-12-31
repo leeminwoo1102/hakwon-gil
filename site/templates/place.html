@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% import "_m.html" as m %}{% import "_walk.html" as w %}
 {% block main %}
-{# ‘문제로 보내기’로 받은 주소(?ask=1#s-학교): 그 학교의 길을 그리기 전에 물음부터 켠다. 답이 되는 칠과 숫자는 style.css 의 .asking :target 이 가리고, 답하면 app.js 7 이 걷는다 #}
+{# ‘어느 길이 좋을지 물어보기’로 받은 주소(?ask=1#s-학교): 그 학교의 길을 그리기 전에 물음부터 켠다. 답이 되는 칠과 숫자는 style.css 의 .asking :target 이 가리고, 답하면 app.js 7 이 걷는다 #}
 <script>/[?&]ask=/.test(location.search)&&(document.documentElement.className+=' asking')</script>
 {# 넓은 화면(1100px 이상)의 무대: 왼쪽에 붙어 있는 그 동네 모형과 두 길. 길바닥 그림의 아이가 걷는 만큼 카메라가 따라 걷는다(app.js 5 라). 좁은 화면에서는 감춘다 #}
 {% if p.routes %}<div class="pst" id="pst" data-p="{{ p.pid }}" data-name="{{ p.name }}" data-ai="이번 주 AI {{ p.models|length }}곳이 추천">
