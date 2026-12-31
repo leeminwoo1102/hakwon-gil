@@ -507,6 +507,7 @@ details.walk[open]>summary .vl{color:var(--mute)}
   @media (max-width:340px){.act.trio .btn{flex-basis:100%}}   /* the narrowest phones: one action per row, no label breaks in two */
   .next .btn{justify-self:stretch}
   .hots .btn{flex:1 1 100%}
+  .tbl.cmp td small{display:block}
   .tbl.cmp th[scope=row]{width:34%}                 /* the comparison keeps its 3 columns, labels wrap */
   .tbl th,.tbl td{padding-right:6px}
   /* list tables (regions, questions, classes): on a phone each row becomes a block — the name, then its numbers in one line with their column names */
@@ -587,6 +588,9 @@ details.walk[open]>summary .vl{color:var(--mute)}
   #regions .ridx dt,#regions .ridx dd{border-top:1px solid var(--rule);padding:10px 0}#regions .ridx dt:first-of-type,#regions .ridx dd:first-of-type{border-top:0}
   #regions .ridx dt{font-size:19px;line-height:44px}#regions .ridx a{font-size:19px}
 }
+
+/* pages with a stage: the band's name starts where the stage's plates start */
+@media (min-width:1100px){body:has(main>.hero) .band,body:has(main>.pst) .band,body:has(main>.overview) .band{padding-left:36px;padding-right:36px}}
 
 /* 10b. School page on a desk screen (>= 1100px): the same stage as the first screen. The model of the neighbourhood with every way
    out of the gate stays on the left for the whole page; the words and the list go down the right */

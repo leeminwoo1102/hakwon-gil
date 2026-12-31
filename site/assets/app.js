@@ -621,7 +621,7 @@
         { id: 'road-name', type: 'symbol', source: 'omt', 'source-layer': 'transportation_name', minzoom: 15,
           layout: { 'symbol-placement': 'line', 'text-field': name, 'text-font': ['Noto Sans Regular'], 'text-size': 12.5 },
           paint: { 'text-color': '#d0d3d7', 'text-halo-color': ROAD, 'text-halo-width': 1.6 } },
-        { id: 'poi', type: 'symbol', source: 'omt', 'source-layer': 'poi', minzoom: 14,
+        { id: 'poi', type: 'symbol', source: 'omt', 'source-layer': 'poi', minzoom: 15.2,
           filter: ['in', ['get', 'class'], ['literal', ['school', 'park', 'railway', 'hospital', 'town_hall', 'library', 'college']]],
           layout: { 'text-field': name, 'text-font': ['Noto Sans Regular'], 'text-size': 11.5, 'text-max-width': 7 },
           paint: { 'text-color': '#b4b8be', 'text-halo-color': ROAD, 'text-halo-width': 1.5 } }
