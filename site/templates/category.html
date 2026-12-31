@@ -6,7 +6,7 @@
 <ol class="facts"><li><b class="num">{{ lr.top3 }}% 대 {{ lr.baseTop3 }}%</b><span>문 앞 75m 안에 사고 위험 상위 3% 격자가 있는 비율입니다. 앞은 AI가 추천한 {{ lr.ko }}, 뒤는 같은 지역의 {{ lr.ko }} 전체({{ '{:,}'.format(lr.base) }}곳)입니다. AI가 추천한 이름 {{ '{:,}'.format(lr.named) }}개 가운데 위치를 찾은 곳만 셌습니다.</span></li></ol>
 <table class="tbl stack">
   <thead><tr><th scope="col">AI에게 한 질문</th><th scope="col">위치를 찾은 곳</th><th scope="col">문 앞 상위 3%: AI가 추천한 곳 대 전체</th></tr></thead>
-  <tbody>{% for x in qs %}<tr data-r="{{ x.q.region }}"><th scope="row"><a href="{{ x.url }}">{{ x.q.text }}</a> <small>{{ m.question(x.q.slug) }} · {{ x.q.week }} 주 측정</small></th><td data-label="위치를 찾은 곳">{{ x.f.located }}곳</td><td data-label="문 앞 상위 3%">{{ m.vs(x.top3, x.baseTop3) }}</td></tr>{% endfor %}</tbody>
+  <tbody>{% for x in qs %}<tr data-r="{{ x.q.region }}" data-at="{{ at[x.q.region] }}" data-n="{{ x.f.located }}" data-l="{{ x.label }}"><th scope="row"><a href="{{ x.url }}">{{ x.q.text }}</a> <small>{{ m.question(x.q.slug) }} · {{ x.q.week }} 주 측정</small></th><td data-label="위치를 찾은 곳">{{ x.f.located }}곳</td><td data-label="문 앞 상위 3%">{{ m.vs(x.top3, x.baseTop3) }}</td></tr>{% endfor %}</tbody>
 </table>
 {{ m.src(m.category(lr.leaf, lr.ko)) }}
 {% endblock %}

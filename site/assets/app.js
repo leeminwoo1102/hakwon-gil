@@ -122,6 +122,27 @@
   }
 })();
 
+/* 지역으로 찾기(보도블록 지도): 손을 올린 블록의 지역 이름과 숫자를 옆에 적는다. 계산 방법 화면의 차례: 지금 읽는 절에 노란 칠을 한다 */
+(function () {
+  'use strict';
+  var HG = window.HG, bk = HG.$('.blocks'), bn = HG.$('.b-now'), toc = HG.$$('.toc a');
+  if (bk && bn) ['mouseover', 'focusin'].forEach(function (ev) {
+    bk.addEventListener(ev, function (e) {
+      var a = e.target.closest('a'), v = a && a.dataset.v.split('|'), was = HG.$('.on', bk); if (!v) return;
+      if (was) was.classList.remove('on'); a.classList.add('on');
+      bn.innerHTML = '<b>' + HG.esc(a.textContent.trim()) + '</b>위치를 찾은 AI 추천 학원 ' + (+v[0]) + '곳 가운데 ' + HG.esc(v[1]) + '%가 문 앞 상위 3%입니다. 같은 지역의 학원 전체는 ' + HG.esc(v[2]) + '%입니다.';
+    });
+  });
+  if (!toc.length) return;
+  var at = toc.map(function (a) { return document.getElementById(a.hash.slice(1)); }), tick = 0;
+  function look() {
+    tick = 0; var i, k = 0, end = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+    for (i = 0; i < at.length; i++) if (at[i] && (at[i].getBoundingClientRect().top < 160 || end)) k = i;
+    toc.forEach(function (a, j) { a.classList.toggle('now', j === k); });
+  }
+  window.addEventListener('scroll', function () { if (!tick) tick = requestAnimationFrame(look); }, { passive: true }); look();
+})();
+
 /* ===== 2. 학교 찾기와 상태 알림 (첫 화면) ===== */
 /* 첫 화면의 입력 칸 하나가 받는 것: 학교 이름, AI가 추천한 학원 이름, AI에게 물은 말(“일산 미술학원”), 지역·종목 이름, AI에게 받은 답을 통째로 붙여 넣은 글.
    그 밖에 내 위치에서 가까운 학교, 다시 온 사람에게는 저장한 학교의 새 학원과 지난번 같이 걷던 길.
@@ -698,15 +719,16 @@
     return el;
   }
   /* 읽고 있는 줄: 화면 위에서 40% 자리에 걸친 줄. 손을 움직여 다른 줄에 올리면 그 줄. 바뀌고 0.25초 머물면 set 을 부르고, 그 줄에 now 를 단다 */
-  function reader(rows, set) {
+  function reader(rows, set, top) {
     if (!rows.length) return;
     var cur = null, wait = 0, tick = 0;
     var go = function (row) {
-      if (row === cur) return; if (cur) cur.classList.remove('now'); cur = row; row.classList.add('now');
-      clearTimeout(wait); wait = setTimeout(function () { set(row); }, 250);
+      if (row === cur) return; if (cur) cur.classList.remove('now'); cur = row; if (row) row.classList.add('now');
+      clearTimeout(wait); wait = setTimeout(function () { if (row) set(row); else top(); }, 250);
     };
     var look = function () {
       tick = 0; var y = window.innerHeight * 0.4, best = rows[0], i;
+      if (top && window.scrollY < 40) return go(null);
       for (i = 0; i < rows.length; i++) { if (rows[i].getBoundingClientRect().top <= y) best = rows[i]; else break; }
       go(best);
     };
@@ -715,7 +737,7 @@
       r.addEventListener('mousemove', function (e) { if (e.movementX || e.movementY) go(r); });
       r.addEventListener('focusin', function () { go(r); });
     });
-    cur = rows[0]; cur.classList.add('now');      /* 처음에는 첫 줄: 무대가 그 줄로 시작한다 */
+    if (!top || window.scrollY >= 40) { cur = rows[0]; cur.classList.add('now'); }      /* 처음에는 첫 줄: 무대가 그 줄로 시작한다. top 이 있으면 화면 맨 위에서는 어느 줄도 고르지 않는다 */
   }
   HG.mapkit = { load: loadLib, style: style, cells: cellsOf, line: ln, hot: hotOf, along: along, band: band, ribbons: ribbons };
 
@@ -1149,6 +1171,7 @@
     var pad = { top: 90, bottom: 150, left: 90, right: 90 }, fc = function (f) { return { type: 'FeatureCollection', features: f || [] }; };
     function fail() { live = false; try { if (m) m.remove(); } catch (e) {} m = null; el.innerHTML = '<p class="state">' + HG.NOTE.mapFail + '</p>'; }
     function route(sid) { return P.routes.filter(function (x) { return x.school === sid; })[0] || null; }
+    function says() { var n = {}; (P.qs || []).forEach(function (q) { (q.w4 || []).forEach(function (w) { if (w[3]) n[w[0]] = 1; }); }); return '이번 주 AI ' + Object.keys(n).length + '곳이 추천'; }
     function brg(r) {      /* 가로로 긴 틀: 길이 왼쪽 아래(정문)에서 오른쪽 위(학원)로 눕게 */
       var a = r.short[0], z = r.short[r.short.length - 1];
       return Math.atan2((z[0] - a[0]) * Math.cos(P.lat * Math.PI / 180), z[1] - a[1]) * 180 / Math.PI + (el.clientWidth >= el.clientHeight ? -55 : 12);
@@ -1172,14 +1195,14 @@
       m.getSource('me').setData({ type: 'Point', coordinates: [r.short[0][0], r.short[0][1]] });
       marks.forEach(function (x) { x.remove(); });
       marks = [mark(r.short[0], HG.esc(r.name.replace(/등학교$/, '')) + ' 정문', 'gate'),
-               mark(r.short[r.short.length - 1], HG.esc(box.dataset.name) + '<b>' + HG.esc(box.dataset.ai) + '</b>', 'dest')];
+               mark(r.short[r.short.length - 1], HG.esc(box.dataset.name || P.name) + '<b>' + HG.esc(box.dataset.ai || says()) + '</b>', 'dest')];
       var two = $('.lgd .two', box); if (two) two.hidden = !(r.safe && r.safe.length > 1);
     }
     function reveal() { if (live) ['cells', 'hot', 'hot2'].forEach(function (id) { if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', 'visible'); }); box.classList.add('told'); }
-    function follow(pts, f, here) {      /* 아이가 걷는 만큼 그 뒤 위에서 따라 걷는다. 출발 자리로 돌아오면 다시 길 전체 */
+    function follow(pts, f, here, back) {      /* 아이가 걷는 만큼 그 뒤 위에서 따라 걷는다. 출발 자리로 돌아오면 다시 길 전체. back: 학원에서 학교로 */
       if (calm) return;
-      if (f <= 0.006) { if (look !== null) { look = null; cancelAnimationFrame(cam); over(900); } return; }
-      var a = along(pts, Math.max(0, f - 0.05), P.lat), c = along(pts, Math.min(1, f + 0.08), P.lat);
+      if ((back ? 1 - f : f) <= 0.006) { if (look !== null) { look = null; cancelAnimationFrame(cam); over(900); } return; }
+      var a = along(pts, Math.max(0, Math.min(1, f + (back ? 0.05 : -0.05))), P.lat), c = along(pts, Math.max(0, Math.min(1, f + (back ? -0.08 : 0.08))), P.lat);
       var b = Math.atan2((c[0] - a[0]) * Math.cos(P.lat * Math.PI / 180), c[1] - a[1]) * 180 / Math.PI;
       if (look === null) look = b; else look += (((b - look + 540) % 360) - 180) * 0.3;
       cancelAnimationFrame(cam);
@@ -1188,7 +1211,7 @@
       });
     }
     function draw() {
-      var open = $('details.walk[open]'), r = (open && route(open.id.slice(2))) || P.routes[0]; if (!r) return;
+      var open = $('details.walk[open]'), r = (open && route(open.id.slice(2))) || route(box.dataset.s) || P.routes[0]; if (!r) return;
       R = r;
       try {
         m = new maplibregl.Map({ antialias: FINE, container: el, style: style(true), bounds: bounds(r), fitBoundsOptions: { padding: pad, pitch: PITCH, bearing: brg(r), maxZoom: 18 }, pitch: PITCH, bearing: brg(r), maxPitch: 70,
@@ -1220,7 +1243,7 @@
       if (sid && sid !== cur) show(sid, 0);
       var pts = d.r === 'safe' && R.safe && R.safe.length > 1 ? R.safe : R.short, here = along(pts, d.f || 0, P.lat);
       m.getSource('me').setData({ type: 'Point', coordinates: here });
-      follow(pts, d.f || 0, here);
+      follow(pts, d.f || 0, here, d.back);
     });
     document.addEventListener('hg:told', function () { if (!told) { told = true; reveal(); } });
     /* 질문 화면: 학원 목록이다. 읽고 있는 줄(손을 올린 줄)의 학원으로 옮겨 가, 가장 가까운 학교에서 오는 길을 보인다 */
@@ -1278,10 +1301,25 @@
       el.classList.add('cut');
       cutT = setTimeout(function () { m.jumpTo(Object.assign({}, cam, { zoom: z - 0.7, bearing: o.bearing - 24 })); el.classList.remove('cut'); m.easeTo(Object.assign({ duration: 1900 }, cam)); }, 220);
     }
+    function legend(ways) { var lg = $('.lgd', box); if (lg) lg.hidden = !ways; }      /* 길을 그리지 않은 전국 그림에서는 길의 범례를 감춘다 */
+    /* 목록 화면의 첫 장면: 전국. 줄마다 적힌 그 지역의 한가운데(data-at)에 점을 찍는다. 점을 누르면 그 줄로, 줄을 읽기 시작하면 그 지역으로 */
+    function nation(first) {
+      if (!live) return;
+      D = null; reg = ''; near = null; sweep(); ['near', 'near-hot', 'doors', 'cell', 'far', 'far-hot'].forEach(function (id) { set(id, []); }); dim(false);
+      var b = new maplibregl.LngLatBounds(), seen = {}, f = [];
+      HG.$$('tr[data-at]').forEach(function (tr) {
+        var p = tr.dataset.at.split(',').map(Number), n = tr.dataset.l || $('th a', tr).textContent; if (p.length < 2 || seen[tr.dataset.r]) return;
+        seen[tr.dataset.r] = 1; b.extend(p); f.push({ type: 'Feature', properties: { reg: tr.dataset.r, name: n, n: Math.max(1, Math.round(+tr.dataset.n / 8)) }, geometry: { type: 'Point', coordinates: p } });
+      });
+      set('gates', f); legend(false);
+      var o = { pad: { top: 50, bottom: 130, left: 60, right: 60 }, pitch: 24, bearing: 0, max: 8 };
+      if (first) { var c = m.cameraForBounds(b, { padding: o.pad, bearing: 0, maxZoom: 8 }); if (c) m.jumpTo({ center: c.center, zoom: c.zoom, pitch: o.pitch, bearing: 0 }); }
+      else to(b, o);
+    }
     function overview(slug, first) {      /* 지역 하나를 멀리서 */
       want('r/' + slug).then(function (d) {
         if (!live) return;
-        D = d; reg = slug; near = null; sweep(); set('near', []); set('near-hot', []); set('doors', []); set('cell', []); dim(false);
+        D = d; reg = slug; near = null; sweep(); legend(true); set('near', []); set('near-hot', []); set('doors', []); set('cell', []); dim(false);
         var b = new maplibregl.LngLatBounds(), ways = [], hots = [];
         d.walks.forEach(function (w) { ways.push(ln(w[1])); hots = hots.concat(hot(w[1])); w[1].forEach(function (p) { b.extend([p[0], p[1]]); }); });
         d.schools.forEach(function (s) { b.extend([s[2], s[3]]); });
@@ -1333,16 +1371,18 @@
         m.on('zoomend', function () { if (near && Math.abs(wide() - w0) / w0 >= 0.25) bands(); });
         var tell = function (e) {
           var f = e.features && e.features[0]; if (!f) return; if (pop) pop.remove();
+          var row = f.properties.reg && $('tr[data-r="' + f.properties.reg + '"]');
+          if (row) { row.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' }); return; }      /* 전국 그림의 점: 그 지역의 줄로 */
           pop = new maplibregl.Popup({ closeButton: false, offset: 12, className: 'sp' }).setLngLat(f.geometry.coordinates).setHTML('<b>' + HG.esc(f.properties.name) + '</b><span>걸어갈 거리의 AI 추천 학원 ' + (+f.properties.n) + '곳</span><a href="' + B + '/s/' + HG.esc(f.properties.sid) + '/">이 학교에서 가는 길</a>').addTo(m);
         };
         ['gates', 'gate-names'].forEach(function (id) { m.on('click', id, tell); m.on('mouseenter', id, function () { m.getCanvas().style.cursor = 'pointer'; }); m.on('mouseleave', id, function () { m.getCanvas().style.cursor = ''; }); });
         var at = $('.maplibregl-ctrl-attrib', el); if (at) at.classList.remove('maplibregl-compact-show');
-        live = true; var lg = $('.lgd', box); if (lg) lg.hidden = false; box.classList.add('on');
+        live = true; legend(true); box.classList.add('on');
         var now = $('tr.now[data-r]'), li = $('li.now[data-n]');
-        if (kind === 'spots') spot(li ? +li.dataset.n : 0, true); else overview(now ? now.dataset.r : box.dataset.r, true);
+        if (kind === 'spots') spot(li ? +li.dataset.n : 0, true); else if (kind === 'list' && !now) nation(true); else overview(now ? now.dataset.r : box.dataset.r, true);
       });
     }
-    if (kind === 'list') reader(HG.$$('tr[data-r]'), function (tr) { if (live && tr.dataset.r !== reg) overview(tr.dataset.r); });
+    if (kind === 'list') reader(HG.$$('tr[data-r]'), function (tr) { if (live && tr.dataset.r !== reg) overview(tr.dataset.r); }, function () { nation(); });
     if (kind === 'spots') reader(HG.$$('li[data-n]'), function (li) { if (live) spot(+li.dataset.n); });
     if (kind === 'region') {
       var rs = $('#rs'), on = function (e) { var a = e.target.closest && e.target.closest('a[data-s]'); if (!a) return; clearTimeout(later); later = setTimeout(function () { school(a.dataset.s); }, 260); };
@@ -1439,6 +1479,8 @@
   var board = $('#goBoard'), now = $('#goNow'), sub = $('#goSub'), road = $('#goRoad'), state = $('#goState');
   var bStart = $('#goStart'), bDemo = $('#goDemo'), bFlip = $('#goFlip'), pick = $('#goPick'), bSay = $('#goSay');
   var demoText = bDemo.textContent;                 /* 버튼의 처음 글자 */
+  var pst = $('#pst'); if (pst) { pst.dataset.p = pid; pst.dataset.s = sid || ''; }      /* 넓은 화면의 무대(5 라)도 이 길로 */
+  function tell(f) { root.dispatchEvent(new CustomEvent('hg:walk', { bubbles: true, detail: { r: which, f: back ? 1 - f : f, back: back } })); }      /* 걸어온 만큼(0~1)을 무대에 알린다 */
   function put(sel, text) { var e = $(sel); if (e) e.textContent = text; return e; }
   var NEAR = 30, AHEAD = 20, OFF = 40, FUZZY = 50, ZONE = 300;   /* m: 위험 구간을 미리 알리는 거리 · 신호 없는 횡단보도를 미리 알리는 거리 · 길에서 벗어났다고 보는 거리 · 믿지 않는 위치 오차 · 정문에서의 직선거리 표시 */
   var P, R, which = 'short', back = false;           /* 학원 자료 · 고른 학교의 길 · 가장 짧은 길/돌아가는 길 · 하원길(학원 → 학교) */
@@ -1487,7 +1529,7 @@
     var from = back ? P.name : R.name + ' 정문', to = back ? R.name + ' 정문' : P.name;
     if (put('#goWho', from + '에서 ' + to + '까지')) document.title = from + '에서 ' + to + '까지 같이 걷기 | 학원 가는 길';
     if (bFlip) bFlip.textContent = back ? '학교에서 학원으로' : '학원에서 학교로';
-    last = ''; prev = 0;
+    last = ''; prev = 0; tell(0);
     hotAll = sum && sum.l3 ? sum.l3 : Math.round(hot);
     show('idle', bStart ? (back ? '학원 문 앞' : '정문') + '에서 ‘걷기 시작’을 누르세요' : '정문에서 학원까지 ' + Math.round(total) + 'm',
       '길 ' + Math.round(total) + 'm 가운데 위험 상위 3% 구간은 ' + (runs ? runs + '곳, 모두 ' + hotAll + 'm입니다.' : '없습니다.'));
@@ -1514,7 +1556,7 @@
     else if (off > 500) { kind = 'off'; head = '지금은 이 길 근처가 아닙니다'; tail = '길에서 ' + (off / 1000).toFixed(off < 9950 ? 1 : 0) + 'km 떨어져 있습니다. 이 길에 오면 알리고, 지금은 ‘걷지 않고 미리 보기’로 볼 수 있습니다.'; }
     else if (off > OFF) { kind = 'off'; head = '길에서 ' + m5(off) + 'm 벗어났습니다'; tail = '이 길로 돌아오면 다시 알립니다.'; }
     else {
-      prev = s; me.style.left = (100 * s / total).toFixed(1) + '%';
+      prev = s; me.style.left = (100 * s / total).toFixed(1) + '%'; tell(s / total);
       var left = Math.round(total - s), x = null;
       for (var q = 0; q < xs.length; q++) if (s >= xs[q][0] - AHEAD && s < xs[q][0] + xs[q][1]) x = xs[q];   /* 신호 없는 횡단보도 20m 앞부터 다 건널 때까지 */
       if (total - s < 12) {

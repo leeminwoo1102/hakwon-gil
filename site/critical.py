@@ -10,19 +10,19 @@ import re
 # 첫 화면에 나오는 것. 화면마다 따로 고른다: 머리의 규칙이 짧을수록 본문(한 줄 설명, 학교 찾기)이 HTML 앞쪽에 온다
 #   두 화면 모두: 머리띠, 글과 버튼의 기본 모양
 #   첫 화면(/): 한 줄 설명, 학교 찾기, 저장한 학교가 들어갈 자리, 이번 주 길(길바닥 그림 · 아이 · 이름표 · 아래에 붙은 안내판)
-#   같이 걷기 화면(/go/): 길 띠와 내 자리, 안내판, 버튼 세 개
+#   같이 걷기 화면(/go/): 길 띠와 내 자리, 안내판, 버튼 세 개, 넓은 화면의 무대가 설 자리(.pst)
 BOTH = r"nb|vh|lede|src|state|skip|crumbs|fine|band|logo|btn|chip|act|board"
 ONLY = {
     "/": r"home|hero|lead|find|saved|back|back-s|trip|cap|scene|sheet|rp(?:-\w+)?|say|verdict|gain|plates|plate|kid|loc|frame",
-    "/go/": r"trio|back|back-s|opt|strip|lane|track|road(?!\.mini)|who|tips",
+    "/go/": r"trio|back|back-s|opt|strip|lane|track|road(?!\.mini)|who|tips|pst",
 }
 IDS = {"/": r"near|saved|locmap", "/go/": r"goRoad|goLane|goPick"}
 # 비어 있어도 자리를 차지하는 것: 찾은 목록의 빈 틀(<ul id="hits">)은 여백을 0으로 하는 규칙 하나만 머리에 둔다 (목록의 줄 모양은 찾은 뒤에야 쓰인다)
 #   지도 자리(.loc · #locmap)는 넓은 화면에서 학교 찾기 아래에 처음부터 자리를 잡는다(지도는 뒤에 그려진다): 자리의 크기 규칙은 머리에 둔다. 지도 위의 표지와 범례(.mk · .lgd)는 지도가 뜬 뒤의 것이라 머리에 두지 않는다
 EXACT = {"/": {".hits", ".why"}, "/go/": set()}      # .why: 넓고 높은 화면에서만 지도 아래에 보이는 문단. 머리에는 ‘감춘다’만 둔다(나타날 때 다른 것을 밀지 않는다: 왼쪽 열의 맨 끝)
 # 첫 화면 아래에 있거나 다른 화면에만 있는 것: 위 이름과 함께 쓰였어도(.spotlist .act 처럼) 머리에는 넣지 않는다
-BELOW = r"spotlist|filters|next|hots|order|type-wait|walk|todo|quick|regs|hits|key|k|facts|tbl|fold|jump|mapbox|notice|film|asking|why|lgd|mk|onroad|tosay|quote|pv|pvs|duo|overview|fanbox|fan|pst"
-BELOW_ONLY = {"/": r"tips", "/go/": r""}
+BELOW = r"spotlist|filters|next|hots|order|type-wait|walk|todo|quick|regs|hits|key|k|facts|tbl|jump|mapbox|notice|film|asking|why|lgd|mk|onroad|tosay|quote|pv|pvs|duo|overview|fanbox|fan|side|doc|blocks"
+BELOW_ONLY = {"/": r"tips|pst", "/go/": r""}
 BELOW_IDS = r"example|facts|again|regions"      # 첫 화면 아래 구역의 이름: #facts .lede 처럼 첫 화면의 이름과 함께 쓰여도 머리에 넣지 않는다
 BARE = {page: re.compile(rf"^(:root|\*|html|body|main|a|b|strong|small|p|h1|{more}\[hidden\]|:focus-visible)(?![\w-])") for page, more in (("/", ""), ("/go/", "h2|"))}   # 같이 걷기 화면은 큰 화면에서 ‘걷기 전에’ 소제목까지 보인다
 # 처음 그릴 때는 쓰이지 않는 것: 손을 대야 나오는 모양(가리킴·누름·알림이 온 안내판·걷는 아이의 말풍선). 이 규칙들은 HTML 끝의 전체 규칙에 있다

@@ -1,8 +1,15 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% import "_m.html" as m %}
 {% block main %}
+<div class="side">
 <h1>찾는 주소가 없습니다</h1>
 {# AI 답은 주마다 바뀌어서 지난주의 학원(/e/이름-지역/) · 학교(/s/번호/) · 질문(/q/종목--지역/) 주소가 이번 주에는 없을 수 있다.
    스크립트(app.js 1)가 주소를 읽어 이유를 적고 이번 주에 갈 곳(그 지역의 목록, 자료가 있는 가까운 학교, 물은 말 전부)으로 잇는다 #}
 <p class="lede" id="lost" data-regions="{{ lostRegions }}">주소가 바뀌었거나, 이번 주 AI 답에서 빠진 학원이나 학교의 주소입니다.</p>
 <p class="act" id="lostAct"><a class="btn pri" href="{{ base }}/#find">학교나 학원 이름으로 다시 찾기</a> <a class="btn" href="{{ base }}/r/">지역으로 찾기</a></p>
+<svg class="dead" viewBox="0 0 300 250" aria-hidden="true"><path d="M106 0h88v150h-88z" fill="#d4d6d8"/><path d="M106 25h88M106 50h88M106 75h88M106 100h88M106 125h88" stroke="#000" stroke-opacity=".16"/><path d="M106 134h88v16h-88z" fill="#ffd400"/><path d="M62 172v44M238 172v44" stroke="#f4f4f0" stroke-width="8"/><path d="M40 172h220v26H40z" fill="#ffd400" stroke="#000" stroke-width="3"/><path d="M60 172l-18 26h28l18-26zM116 172l-18 26h28l18-26zM172 172l-18 26h28l18-26zM228 172l-18 26h28l18-26z"/><path d="M106 224v26M194 224v26" stroke="#f4f4f0" stroke-width="2" stroke-dasharray="6 6"/></svg>
+</div>
+<div class="doc">
+<h2>지역으로 찾기</h2>
+{{ m.regionblocks(blocks) }}
+</div>
 {% endblock %}

@@ -37,7 +37,7 @@ try{Promise.all(['400','700','900'].map(function(w){return d.fonts.load(w+' 1em 
 <a class="skip" href="#main">본문으로</a>
 <header class="band">
   <a class="logo" href="{{ base }}/">학원 가는 길</a>
-  <nav aria-label="주 메뉴"><a href="{{ base }}/#find">학교로 찾기</a><a href="{{ base }}/r/">지역</a><a href="{{ base }}/c/">종목</a><a href="{{ base }}/about/">계산 방법</a></nav>
+  <nav aria-label="주 메뉴"><a href="{{ base }}/#find">학교로 찾기</a>{% for u, n in [("/r/", "지역"), ("/c/", "종목"), ("/about/", "계산 방법")] %}<a href="{{ base }}{{ u }}"{% if path.startswith(u) %} aria-current="{{ 'page' if path == u else 'true' }}"{% endif %}>{{ n }}</a>{% endfor %}</nav>
 </header>
 <p id="stale" class="notice" hidden></p>
 {% if not status.ok %}<p class="notice" role="status">{{ status.tried.at[:10] }}에 GenRank.com API를 다시 읽지 못했습니다(물은 {{ status.tried.asked }}건 중 {{ status.tried.received }}건 받음, 마지막 응답 HTTP {{ status.tried.http }}). 지난번에 저장한 {{ weekLabel }} 측정분을 그대로 보여 드립니다.</p>{% endif %}

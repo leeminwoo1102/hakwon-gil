@@ -183,14 +183,13 @@ def main():
             pg.on("request", lambda r: files.append(r.url) if r.url.endswith(".woff2") else None)
             pg.goto(url + "/", wait_until="load"); pg.wait_for_timeout(500)
             school = pg.locator(".quick a").first.get_attribute("href")
-            pg.evaluate("document.querySelector('.fold').open = true")
             place = pg.locator("#example .walk").first.get_attribute("data-url")
-            region = pg.locator("#regions .ridx a").first.get_attribute("href")
+            region = pg.locator("#regions .blocks a").first.get_attribute("href")
             pages = [("첫 화면", "/"), ("학교", school[len(a.base):]), ("학원(길)", place[len(a.base):].split("#")[0]), ("지역", region[len(a.base):])]
             place_path = pages[2][1]
             pg.goto(url + pages[3][1], wait_until="load")
             pages.append(("질문", pg.locator("table.tbl tbody th a").first.get_attribute("href")[len(a.base):]))
-            pages += [("같이 걷기", "/go/"), ("먼저 고칠 자리", "/spots/"), ("물은 말 전부", "/q/")]
+            pages += [("같이 걷기", "/go/"), ("먼저 고칠 자리", "/spots/"), ("질문 목록", "/q/"), ("종목", "/c/"), ("계산 방법", "/about/"), ("없는 주소", "/404.html")]
             for name, path in pages:
                 del files[:]
                 pg.goto(url + path, wait_until="load"); pg.wait_for_timeout(400)

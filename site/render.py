@@ -10,6 +10,7 @@ import numpy as np
 import page_meta as M
 import typecut
 import critical
+import regionblocks
 import walksheet
 from sketch import sketch, mini, fan, advice, hots
 import roadpaint
@@ -61,20 +62,6 @@ SIDO_SHORT = {"서울특별시": "서울", "부산광역시": "부산", "대구�
 LEAVES = ["services-education-english", "services-education-math", "services-education-art",
           "services-education-music", "services-fitness-martial-arts"]
 T4326 = Transformer.from_crs(5179, 4326, always_xy=True)
-
-
-def region_groups(rows):
-    """첫 화면의 ‘지역으로 찾기’: 지역 이름(‘경기 일산’)을 시·도로 묶는다. 광역시처럼 시 하나가 곧 지역인 곳은 한 묶음으로."""
-    many = {}
-    for r in rows:
-        many.setdefault(r["label"].split(" ")[0], []).append(r)
-    city = [g for g, v in many.items() if any(" " not in r["label"] for r in v)]                  # ‘대전’, ‘부산 해운대’의 부산 …
-    out = [(g, [dict(slug=r["slug"], pre=g, short=r["label"].split(" ", 1)[1]) for r in v]) for g, v in many.items() if g not in city]
-    out.sort(key=lambda t: (t[0] != "서울", -len(t[1]), t[0]))
-    cities = [dict(slug=r["slug"], pre="", short=r["label"]) for g in sorted(city) for r in many[g]]
-    if cities:
-        out.insert(min(2, len(out)), ("광역시·세종·제주", cities))
-    return out
 
 
 def pct(a, n):
@@ -479,14 +466,16 @@ def main():
          rows=sorted(q_rows, key=lambda x: (x["label"], x["q"]["leafKo"])), sqs=SAID["q"] if SAID else {})
 
     # ---- region pages
-    reg_rows = []
+    reg_rows, reg_at = [], {}
     for slug, r in sorted(regions.items(), key=lambda t: t[1]["label"]):
         g = F["groups"].get("region:" + slug, {})
         qs = [x for x in q_rows if x["q"]["region"] == slug]
         sl = sorted(((sid, sch_meta[sid]["name"], len(v)) for sid, v in schools.items() if v[0][0]["region"] == slug), key=lambda t: -t[2])
         row = {"slug": slug, "label": r["label"], "g": g, "top3": pct(g.get("top3", 0), g.get("located", 0)),
                "baseTop3": pct(g.get("baseTop3", 0), g.get("base", 0)), "schools": len(sl)}
-        reg_rows.append(row)
+        xy = [sid_xy[sid] for sid, _, _ in sl if sid in sid_xy]                 # 그 지역 정문들의 한가운데: 목록 화면의 무대가 전국 그림에 점을 찍는 자리
+        row["at"] = "%.4f,%.4f" % T4326.transform(sum(x for x, _ in xy) / len(xy), sum(y for _, y in xy) / len(xy)) if xy else ""
+        reg_rows.append(row); reg_at[slug] = row["at"]
         emit(f"/r/{slug}/", "region.html", M.region(r["label"], g, len(sl), row["top3"], row["baseTop3"]),
              [("학원 가는 길", "/"), (r["label"], f"/r/{slug}/")], r=r, row=row, qs=qs, sl=sl)
     emit("/r/", "regions.html", M.regions_index(len(reg_rows)), [("학원 가는 길", "/"), ("지역", "/r/")], rows=reg_rows)
@@ -495,7 +484,7 @@ def main():
     for lr in leaf_rows:
         qs = sorted([x for x in q_rows if x["q"]["leaf"] == lr["leaf"]], key=lambda x: x["label"])
         emit(f"/c/{lr['leaf']}/", "category.html", M.category(lr),
-             [("학원 가는 길", "/"), (lr["ko"], f"/c/{lr['leaf']}/")], lr=lr, qs=qs)
+             [("학원 가는 길", "/"), (lr["ko"], f"/c/{lr['leaf']}/")], lr=lr, qs=qs, at=reg_at)
     emit("/c/", "categories.html", M.categories_index(), [("학원 가는 길", "/"), ("종목", "/c/")])
 
     # 첫 화면 입력 칸(app.js 2)이 학교 이름 말고도 알아듣는 것: 학원 이름, AI에게 물은 말(“일산 미술학원”), 지역, 종목.
@@ -611,10 +600,10 @@ def main():
               "ask": bool(exr and road and road["has"] and road["room"] and road["v"]["kind"] == "detour")},      # 먼저 묻는 길이면 공유 그림도 물음으로(_walk.html 의 scene 과 같은 조건)
          ex=ex, exr=exr, exq=ex["qs"][0], exn=len(schools.get(exr["school"], [])) if exr else 0, sample=sample,
          road=road, exloc=exloc, cutSteps=roadpaint.steps_ko(head["cutExtra"]), nQuestions=len(snap["questions"]),
-         regs=reg_rows, regGroups=region_groups(reg_rows), quick=quick, newCount=sum(1 for p in places if p["new"]), churn=F["churn"], **facts_ctx)
+         regs=reg_rows, blocks=regionblocks.lay(reg_rows), quick=quick, newCount=sum(1 for p in places if p["new"]), churn=F["churn"], **facts_ctx)
     emit("/go/", "go.html", M.go(), [("학원 가는 길", "/"), ("같이 걷기", "/go/")], ex=ex, exr=exr)
     emit("/about/", "about.html", M.about(),
-         [("학원 가는 길", "/"), ("계산 방법", "/about/")], stats=json.load(open(ROOT / "work/venues.json", encoding="utf-8"))["stats"], merged=F.get("merged"),
+         [("학원 가는 길", "/"), ("계산 방법", "/about/")], stats=json.load(open(ROOT / "work/venues.json", encoding="utf-8"))["stats"], merged=F.get("merged"), ex=ex, exr=exr,
          cutSteps=roadpaint.steps_ko(head["cutExtra"]), **facts_ctx)
 
     # ---- sitemap, robots, 404
@@ -624,7 +613,7 @@ def main():
     (DIST / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?><!-- build {build} --><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>', encoding="utf-8")
     (DIST / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
     (DIST / "404.html").write_text(env.get_template("404.html").render(title="찾는 주소가 없습니다 | 학원 가는 길", desc="주소가 바뀌었거나 이번 주 측정에서 빠진 곳입니다.", path="/404.html", og="none", crumbs=[], jsonld="{}",
-                                                                      lostRegions=json.dumps({k: v["label"] for k, v in regions.items()}, ensure_ascii=False)), encoding="utf-8")
+                                                                      lostRegions=json.dumps({k: v["label"] for k, v in regions.items()}, ensure_ascii=False), blocks=regionblocks.lay(reg_rows)), encoding="utf-8")
     (DIST / ".nojekyll").write_text("")
     key = (ROOT / "site/indexnow.key").read_text().strip()               # 검색엔진에 바뀐 주소를 알릴 때(tools/indexnow.py) 쓰는 공개 열쇠 파일
     (DIST / f"{key}.txt").write_text(key)

@@ -1,11 +1,19 @@
 {% extends "base.html" %}{% import "_m.html" as m %}
 {% block main %}
+{# 왼쪽 판의 차례. 넓은 화면에서는 처음부터 펼쳐 두고 지금 읽는 절에 노란 칠을 한다(app.js 1). 좁은 화면에서는 접어 둔다 #}
+{% set toc = [("data", "쓰는 데이터 네 가지"), ("genrank", "GenRank.com 데이터를 다루는 방식"), ("steps", "계산 순서"), ("grade", "등급의 뜻"), ("grov", "GROV 연구"), ("grov3d", "GROV-3D 화면"), ("find", "입력 칸이 받는 것"),
+  ("said", "AI 답에서 가는 길을 센 방법") if said else none, ("numbers", "이번 주 데이터 표"), ("weeks", "지난주와 비교하면") if vs else none, ("zone", "보호구역이 끝나는 곳"), ("road", "길바닥 그림 읽는 법"),
+  ("alert", "걸으면서 알림"), ("limits", "못 잰 것"), ("film", "시연 영상"), ("made", "만든 사람과 도구")] %}
+<div class="side">
 {{ m.crumbsNav(crumbs) }}
 <h1>계산 방법과 데이터 출처</h1>
 <p class="lede">AI는 학원 이름까지만 알려 줍니다. 이 사이트는 그 이름으로 위치를 찾고, 학교 정문에서 학원 문까지 걷는 길을 50m 격자의 보행사고 위험 추정과 겹쳐 봅니다.</p>
-
-<h2>쓰는 데이터 네 가지</h2>
-<table class="tbl">
+<details class="toc"><summary>차례</summary><ol>{% for x in toc if x %}<li><a href="#{{ x[0] }}">{{ x[1] }}</a></li>{% endfor %}</ol></details>
+<script>(function(d){if(matchMedia('(min-width:1100px)').matches)d.open=true})(document.querySelector('.toc'))</script>
+</div>
+<div class="doc">
+<h2 id="data">쓰는 데이터 네 가지</h2>
+<table class="tbl stack long">
 <thead><tr><th scope="col">무엇</th><th scope="col">어디서</th><th scope="col">조건</th></tr></thead>
 <tbody>
 <tr><th scope="row">AI 답변과 답에 나온 학원 이름</th><td><a href="https://www.genrank.com/data/api" rel="noopener">GenRank.com API v2</a> · <code>/regions</code>, <code>/questions/{slug}/results</code>. 지역 질문 {{ nQuestions }}개(영어·수학·미술·음악학원, 태권도장)</td><td>출처: GenRank.com. 응답은 서버에서만 받아 저장하고, 새 주 측정이 나오면 다시 읽어 바꿉니다. 지금 화면은 {{ weekLabel }} 측정분입니다.</td></tr>
@@ -14,7 +22,15 @@
 <tr><th scope="row">학원 위치 · 학교 정문</th><td>소상공인시장진흥공단 상가(상권)정보의 교육 업종 187,341곳 · 행정안전부 위치정보요약DB에서 가려낸 초등학교 정문 5,542개</td><td>공공데이터포털 공개 자료(상가 정보: 이용허락범위 제한 없음). 파일을 내려받아 썼고 웹 화면을 긁지 않았습니다.</td></tr>
 </tbody></table>
 
-<h2>계산 순서</h2>
+<h2 id="genrank">GenRank.com 데이터를 다루는 방식</h2>
+<ul class="tips">
+<li>API 키는 서버 쪽 환경 변수에만 있습니다. 이 페이지들은 미리 만들어 둔 파일이라 브라우저가 GenRank.com API를 부르지 않습니다.</li>
+<li>GenRank.com의 순위와 점수는 옮기지 않습니다. “이번 주 AI 몇 곳이 이 이름을 답에 넣었는가”와 답 글에서 가는 길을 가리키는 낱말이 나온 답의 수만 쓰고, 이름과 질문마다 GenRank.com 원본 페이지로 잇습니다.</li>
+<li>문 앞 등급, 걷는 길, 비율은 모두 이 사이트의 계산입니다. GenRank.com의 조사 결과가 아닙니다.</li>
+<li>받은 응답은 저장해 두고 씁니다. 매일 10시 10분에 질문 1건으로 측정 주만 확인하고, 새 주가 나왔을 때만 질문 {{ status.asked }}개를 다시 읽어 화면을 바꿉니다. 지금까지 읽은 주: {% for x in weeksLog %}{{ x.week }} 주({{ x.readAt[:10] }}에 {{ x.asked }}개 중 {{ x.received }}개){% if not loop.last %}, {% endif %}{% endfor %}. 다음 측정은 {{ nextUpdate }} 무렵 반영됩니다.</li>
+</ul>
+
+<h2 id="steps">계산 순서</h2>
 <ol class="steps">
 <li><b>이름 모으기.</b> 이번 주 AI {{ nModels }}곳({% for k, v in models.items() %}{{ v }}{% if not loop.last %}, {% endif %}{% endfor %})의 답에 나온 학원 이름 {{ '{:,}'.format(head.named) }}개를 받습니다.</li>
 <li><b>위치 붙이기.</b> 질문의 지역(시·군·구) 안에서 상호명이 맞는 곳을 상가 정보에서 찾습니다. 이름이 서로 다른 두 곳과 비슷하게 맞으면 넣지 않습니다. 지역 밖에 같은 이름이 있어도, AI 답이 그 학원 옆에 쓴 동네 이름과 주소가 맞지 않으면 넣지 않습니다(이번 주 {{ stats.outside_region_dropped }}개를 이렇게 뺐습니다). 찾은 곳 {{ '{:,}'.format(head.located) }}개({{ head.locatedPct }}%), 가리지 못한 이름 {{ stats.ambiguous }}개, 못 찾은 이름 {{ '{:,}'.format(stats.unlocated - stats.ambiguous) }}개.</li>
@@ -25,7 +41,7 @@
 <li><b>비교하기.</b> 같은 지역·같은 종목의 상가 정보 전체 학원에도 ‘문 앞’ 등급을 똑같이 매겨, AI가 추천한 곳과 나란히 놓습니다.</li>
 </ol>
 
-<h2>등급의 뜻</h2>
+<h2 id="grade">등급의 뜻</h2>
 <p>GROV 모델은 인구·사업체·도로·횡단·조명 같은 격자 특성으로 보행사고 다발지를 추정합니다. 2019–2024년 한국도로교통공단 보행 사고 다발지를 정답으로 두고, 20km 블록 375개를 다섯으로 나눠 교차 검증했습니다. 위험도 상위 1% 격자는 무작위로 고른 격자보다 다발지를 24.6배 많이 담았습니다(PAI@1% 24.58 ± 3.64, 인구만 쓴 모델은 11.80).</p>
 <p>그래서 ‘상위 3%’는 “여기서 사고가 났다”가 아니라 “이런 자리에서 사고가 잦았다”는 뜻입니다.</p>
 
@@ -34,18 +50,18 @@
 <table class="tbl">
 <caption>등급이 실제 사고다발지를 얼마나 담는가 · 정답: {{ RS.model.labelKo }}</caption>
 <thead><tr><th scope="col">등급</th><th scope="col">칸 수</th><th scope="col">사고다발지인 칸</th><th scope="col">전체 평균 대비</th></tr></thead>
-<tbody>{% for g in RS.model.grades %}<tr><th scope="row">{{ g.ko }}</th><td>{{ '{:,}'.format(g.cells) }}</td><td><b{% if loop.first %} class="bad"{% endif %}>{{ g.hotspotPct }}%</b></td><td>{{ g.times }}배</td></tr>{% endfor %}
-<tr><th scope="row">전체</th><td>{{ '{:,}'.format(RS.model.cells) }}</td><td>{{ RS.model.positivePct }}%</td><td>1배</td></tr></tbody>
+<tbody>{% for g in RS.model.grades %}<tr><th scope="row">{{ g.ko }}</th><td>{{ '{:,}'.format(g.cells) }}</td><td class="meter"><b>{{ g.hotspotPct }}%</b><i{% if loop.first %} class="on"{% endif %} style="width:{{ '%.1f'|format(100 * g.hotspotPct / RS.model.grades[0].hotspotPct) }}%"></i></td><td>{{ g.times }}배</td></tr>{% endfor %}
+<tr><th scope="row">전체</th><td>{{ '{:,}'.format(RS.model.cells) }}</td><td class="meter"><b>{{ RS.model.positivePct }}%</b><i style="width:{{ '%.1f'|format(100 * RS.model.positivePct / RS.model.grades[0].hotspotPct) }}%"></i></td><td>1배</td></tr></tbody>
 </table>
 <p>상위 20%까지의 칸이 사고다발지 칸의 {{ RS.model.coveragePct }}%를 담습니다. 검증은 {{ RS.model.methodKo }}으로 했습니다. 가까운 칸끼리는 서로 닮아서, 학습한 지역과 20km 넘게 떨어진 지역에서 맞히는지를 본 것입니다.</p>
 <table class="tbl">
 <caption>모델에 들어간 변수 묶음과 비중(표준화 계수 절댓값의 합 기준)</caption>
 <thead><tr><th scope="col">묶음</th><th scope="col">비중</th></tr></thead>
-<tbody>{% for f in RS.model.families %}<tr><th scope="row">{{ f.ko }}</th><td>{{ f.weight }}%</td></tr>{% endfor %}</tbody>
+<tbody>{% for f in RS.model.families %}<tr><th scope="row">{{ f.ko }}</th><td class="meter"><b>{{ f.weight }}%</b><i style="width:{{ '%.1f'|format(100 * f.weight / RS.model.families[0].weight) }}%"></i></td></tr>{% endfor %}</tbody>
 </table>
 <p>비중의 3분의 2가 노출, 곧 사람과 가게가 얼마나 모이는가에서 나옵니다. {% if ct.dir > 0 %}AI가 여러 곳에서 함께 추천하는 학원일수록 문 앞 등급이 높게 나오는 것도 같은 이유로 보입니다. 널리 알려진 학원은 사람이 모이는 큰길가에 있습니다.{% else %}등급이 높다는 것은 사람이 많이 다니는 자리라는 뜻이기도 합니다.{% endif %}</p>
 <h3>학교 둘레에서 잰 것</h3>
-<p>첫 화면의 ‘보호구역이 끝나는 곳’ 표는 이 연구의 학교 근접 위험 곡선입니다. 초등학교 출입구 {{ '{:,}'.format(RS.schoolCurve.entrances) }}곳에서 50m 칸 단위로 거리를 재고, {{ RS.schoolCurve.window }}년 보행사고 {{ '{:,}'.format(RS.schoolCurve.accidents) }}건이 거리대마다 기대보다 많은지 적은지를 봤습니다. 기대값은 인구(10분위)·상가 유무·교차로 유무·도로 유무가 같은 칸의 전국 평균입니다. {{ RS.schoolCurve.window2 }}년 사고 {{ '{:,}'.format(RS.schoolCurve.accidents2) }}건으로 다시 재도 250~600m 구간은 {{ RS.schoolCurve.bins[4].oe2 }}, {{ RS.schoolCurve.bins[5].oe2 }}로 같은 모양입니다.</p>
+<p>아래 <a href="#zone">‘보호구역이 끝나는 곳’</a> 표는 이 연구의 학교 근접 위험 곡선입니다. 초등학교 출입구 {{ '{:,}'.format(RS.schoolCurve.entrances) }}곳에서 50m 칸 단위로 거리를 재고, {{ RS.schoolCurve.window }}년 보행사고 {{ '{:,}'.format(RS.schoolCurve.accidents) }}건이 거리대마다 기대보다 많은지 적은지를 봤습니다. 기대값은 인구(10분위)·상가 유무·교차로 유무·도로 유무가 같은 칸의 전국 평균입니다. {{ RS.schoolCurve.window2 }}년 사고 {{ '{:,}'.format(RS.schoolCurve.accidents2) }}건으로 다시 재도 250~600m 구간은 {{ RS.schoolCurve.bins[4].oe2 }}, {{ RS.schoolCurve.bins[5].oe2 }}로 같은 모양입니다.</p>
 <p>이 사이트가 더한 것은 그 곡선 위에 이번 주 AI가 추천한 학원을 올려 본 것입니다. 정문에서 학원까지의 직선거리, 걷는 길을 정문에서 {{ zone.m }}m 안과 밖으로 나눈 위험 구간 비율은 <code>pipeline/facts.py</code>의 <code>zone()</code>이 매주 다시 계산합니다(이번 주 길 {{ '{:,}'.format(zone.walks) }}개, {{ zone.m }}m 안 {{ zone.inKm }}km 가운데 {{ zone.inShare }}%, 밖 {{ zone.outKm }}km 가운데 {{ zone.outShare }}%).</p>
 {{ m.src(m.u('/r', '지역 질문 ' ~ nQuestions ~ '개의 AI 답, 지역 목록') ~ ' · 거리와 비율은 이 사이트의 계산') }}
 <h3>연구 기록</h3>
@@ -53,6 +69,17 @@
 <li>모델 ARM과의 통합 연구: 두 연구의 격자·정답·검증 방식을 맞춰 같은 기준으로 비교하는 설계, 보행자 알림 서비스의 판정 단위(3×3 칸) 설계</li>
 <li>GROV-3D: 전국 50m 격자, 보행망, 경로 탐색을 3D로 보여 주는 화면. 이 사이트의 <a href="{{ base }}/3d/">3D 화면</a>이 그 엔진입니다.</li></ul>
 <p class="fine">연구가 스스로 적어 둔 한계: 등급은 확률이 아니라 상대 순위입니다. 관측된 연관이고 원인이 아닙니다. 단속카메라와 보호구역은 사고가 난 뒤에 놓이는 시설이라 인과로 읽지 않습니다. 보안등과 일부 시설 자료는 전국을 다 덮지 못합니다.</p>
+
+<h2 id="grov3d">GROV-3D 화면</h2>
+<p>길마다 있는 ‘GROV-3D에서 크게 보기’는 <a href="{{ base }}/3d/">GROV-3D 화면</a>을 엽니다. GROV-3D는 이 서비스를 만든 사람이 먼저 만들어 둔 전국 보행 위험 3D 지도(Three.js)이고, 이번 공모전에서 새로 한 일은 거기에 GenRank.com API로 받은 ‘AI가 추천한 학원’과 그 학원까지 걷는 길을 얹은 것입니다(저장소의 <code>view3d/overlay.js</code>).</p>
+<figure class="grovshot"><a href="{{ base }}/3d/{% if exr %}?p={{ ex.pid }}&amp;s={{ exr.school }}{% endif %}"><img src="{{ base }}/assets/grov3d.jpg" width="1120" height="700" loading="lazy" decoding="async" alt="GROV-3D 화면. 50m 칸마다 위험 등급만큼 선 기둥 사이로, 학교 정문에서 학원까지 가는 두 길이 그려져 있다"></a>
+<figcaption>오마초등학교 정문에서 후곡씨앤씨미술학원까지 가는 두 길입니다(2026년 12월 27일 주에 찍은 화면). 기둥 하나가 50m 칸이고, 붉은 기둥이 사고 위험 상위 3%입니다. 누르면 이번 주 예시 길이 3D로 열립니다.</figcaption></figure>
+<ul class="tips">
+<li>3D 화면의 길과 숫자는 요약 페이지와 같은 계산 결과입니다. 화면에서 다시 계산하지 않습니다.</li>
+<li>공개판에는 격자의 위치와 등급(1~3)만 실었습니다. 모델의 원점수와 격자별 원자료(인구, 사업체, 사고 수 등), 모델 계수는 싣지 않았습니다. 그래서 기둥 높이는 세 단계입니다.</li>
+<li>보행망과 건물 모양은 OpenStreetMap에서 만든 것이고 ODbL 조건으로 저장소에 있습니다. 엔진은 빌드된 묶음으로 실었고 소스는 공개하지 않았습니다.</li>
+<li>무거운 화면이라 PC를 권합니다. 휴대폰에서는 요약 페이지와 그 안의 가벼운 3D 지도가 같은 내용을 보여 줍니다.</li>
+</ul>
 
 <h2 id="find">첫 화면의 입력 칸이 받는 것</h2>
 <p>학교 이름, 이번 주 AI가 추천한 학원 이름, 그리고 AI에게 받은 답을 통째로 붙여 넣은 글 세 가지입니다. 붙여 넣은 글에서는 이번 주 GenRank.com 측정에 나온 학원 {{ '{:,}'.format(head.places) }}곳의 이름과 초등학교 이름을 찾고, 글에 지역 이름이 있으면 그 지역 학원만 남깁니다(이름이 같은 다른 지역 지점을 걸러 내려고). 찾은 학원은 걸어갈 수 있는 초등학교를 모아, 고른 학교 정문에서 가장 짧은 길의 위험 상위 3% 구간이 짧은 순서로 다시 줄 세웁니다(같으면 걷는 거리가 짧은 순). 이 순서는 AI가 추천한 순서가 아니라 이 사이트의 계산이고, 그 학교에서 걸어갈 거리(1.2km) 밖인 학원은 따로 적습니다.</p>
@@ -92,7 +119,7 @@
 {{ m.src(m.u('/r', '지역 질문 ' ~ said.questions ~ '개의 AI 답, 지역 목록') ~ ' · 낱말을 센 값은 이 사이트의 계산') }}
 {% endif %}
 
-<h2 id="facts">이번 주 데이터 표</h2>
+<h2 id="numbers">이번 주 데이터 표</h2>
 <p>첫 화면의 세 가지가 나온 숫자입니다. 걷는 길 {{ '{:,}'.format(head.walks) }}개 가운데 가장 짧은 길이 사고 위험 상위 3% 구간을 지나는 길은 {{ '{:,}'.format(head.throughN) }}개({{ head.through }}%), 신호 없는 횡단보도를 건너는 길은 {{ head.unsig }}%입니다. 위험 구간을 지나는 길 가운데 {{ '{:,}'.format(head.cutN) }}개({{ head.cutShare }}%)는 돌아가면 그 구간이 줄어듭니다. 그 길들에서 더 걷는 거리의 중앙값은 {{ head.cutExtra }}m({{ cutSteps }}, 한 걸음 50cm로 셈), 줄어드는 위험 구간의 중앙값은 {{ head.cutM }}m이고, {{ '{:,}'.format(head.cutZero) }}개는 위험 구간이 아예 없어집니다.</p>
 <p>돌아가는 길은 위험 등급이 높은 칸과 신호 없는 횡단보도에 벌점을 주고 다시 찾은 길입니다. 그 길이 가장 짧은 길과 다르더라도 권할 만할 때만 ‘돌아가는 길’로 적습니다: 위험 상위 3% 구간이 10m 넘게 줄거나 아예 없어지고 신호 없는 횡단보도가 늘지 않을 때, 신호 없는 횡단보도가 줄고 위험 구간이 10m 넘게 늘지 않을 때, 둘 다 그대로이고 상위 7% 구간이 30m 넘게 줄 때입니다. 위험 구간이 1~2m 줄 뿐이거나 한쪽을 줄이는 대신 다른 쪽이 늘어나는 길은 적지 않습니다(<code>pipeline/routes.py</code> 의 <code>worth()</code>). 이렇게 적은 돌아가는 길은 모두 {{ '{:,}'.format(head.hasSafer) }}개입니다.</p>
   <table class="tbl">
@@ -173,7 +200,7 @@
   <li>저장한 학교, 걷기 시작한 길, ‘해 본 것’ 표시, 고른 AI, 말로 알림을 껐는지는 이 기기의 브라우저에만 기억합니다(다음에 열면 첫 화면 맨 위에 그 학교와 길이 먼저 나옵니다). 브라우저의 사이트 데이터를 지우면 없어집니다.</li>
 </ul>
 
-<h2>못 잰 것</h2>
+<h2 id="limits">못 잰 것</h2>
 <ul class="tips">
 <li>AI가 추천한 이름의 {{ '{:.1f}'.format(100 - head.locatedPct) }}%는 위치를 찾지 못해 계산에서 빠졌습니다. 틀린 곳을 붙이느니 빼는 쪽을 골랐습니다. 각 질문 페이지에 그 이름을 그대로 적어 두었습니다.</li>
 <li>“영어학원” 질문에는 성인 회화·토익 학원도 답으로 나옵니다. 답의 맥락에 토익, 회화, 성인 같은 말만 있으면 ‘성인 대상으로 보이는 곳’으로 표시하고 학교 목록에서 기본으로 뺍니다. 틀릴 수 있습니다.</li>
@@ -183,27 +210,11 @@
 <li>학교 정문은 2024년 12월 기준입니다.</li>
 </ul>
 
-<h2>시연 영상</h2>
+<h2 id="film">시연 영상</h2>
 <p>“어느 쪽이 덜 위험할까요”라는 문제로 시작해, 두 길을 차례로 걸어 보고 아이 학교를 넣는 데까지 {{ videoLen }}에 담았습니다: <a href="{{ video }}" rel="noopener">{{ video|replace('https://', '') }}</a>. 문제를 내는 첫 6초 동안만 붉은 포장과 구간 표시를 가렸고, 그 뒤는 화면에 나오는 그대로입니다. 걷는 장면으로 시작해 걸을 때의 알림까지 담은 영상({{ videoWalkLen }}): <a href="{{ videoWalk }}" rel="noopener">{{ videoWalk|replace('https://', '') }}</a>. 첫 화면을 바꾸기 전에 찍은 영상도 있습니다. 붙여 넣은 AI 답을 걷는 길로 다시 줄 세우는 것과 로드뷰({{ videoPrevLen }}): <a href="{{ videoPrev }}" rel="noopener">{{ videoPrev|replace('https://', '') }}</a>, 학교 화면과 3D 지도, 먼저 고칠 자리({{ videoFullLen }}): <a href="{{ videoFull }}" rel="noopener">{{ videoFull|replace('https://', '') }}</a>. 배포한 화면을 휴대폰 폭(390px)으로 띄워 실제로 내리고 눌러 가며 찍었습니다. 잘라 낸 것은 화면을 불러오는 시간과, 같이 걷기의 미리 보기에서 첫 알림까지 걷는 가운데 구간입니다. 화면 녹화에는 소리가 담기지 않아, 알림 소리는 앱과 같은 높이(660Hz 한 번)로 다시 넣었고 말소리는 음성 합성(Supertonic 3)으로 입혔습니다. 화면을 내릴 때의 걸음 소리와 누르는 소리는 영상에 입힌 것이고 앱에서 나는 소리가 아닙니다. 실제 휴대폰에서는 그 기기의 한국어 음성으로 읽습니다. 영상에는 한국어 자막이 있습니다.</p>
 
-<h2>GROV-3D 화면</h2>
-<p>길마다 있는 ‘GROV-3D에서 크게 보기’는 <a href="{{ base }}/3d/">GROV-3D 화면</a>을 엽니다. GROV-3D는 이 서비스를 만든 사람이 먼저 만들어 둔 전국 보행 위험 3D 지도(Three.js)이고, 이번 공모전에서 새로 한 일은 거기에 GenRank.com API로 받은 ‘AI가 추천한 학원’과 그 학원까지 걷는 길을 얹은 것입니다(저장소의 <code>view3d/overlay.js</code>).</p>
-<ul class="tips">
-<li>3D 화면의 길과 숫자는 요약 페이지와 같은 계산 결과입니다. 화면에서 다시 계산하지 않습니다.</li>
-<li>공개판에는 격자의 위치와 등급(1~3)만 실었습니다. 모델의 원점수와 격자별 원자료(인구, 사업체, 사고 수 등), 모델 계수는 싣지 않았습니다. 그래서 기둥 높이는 세 단계입니다.</li>
-<li>보행망과 건물 모양은 OpenStreetMap에서 만든 것이고 ODbL 조건으로 저장소에 있습니다. 엔진은 빌드된 묶음으로 실었고 소스는 공개하지 않았습니다.</li>
-<li>무거운 화면이라 PC를 권합니다. 휴대폰에서는 요약 페이지와 그 안의 가벼운 3D 지도가 같은 내용을 보여 줍니다.</li>
-</ul>
-
-<h2>GenRank.com 데이터를 다루는 방식</h2>
-<ul class="tips">
-<li>API 키는 서버 쪽 환경 변수에만 있습니다. 이 페이지들은 미리 만들어 둔 파일이라 브라우저가 GenRank.com API를 부르지 않습니다.</li>
-<li>GenRank.com의 순위와 점수는 옮기지 않습니다. “이번 주 AI 몇 곳이 이 이름을 답에 넣었는가”와 답 글에서 가는 길을 가리키는 낱말이 나온 답의 수만 쓰고, 이름과 질문마다 GenRank.com 원본 페이지로 잇습니다.</li>
-<li>문 앞 등급, 걷는 길, 비율은 모두 이 사이트의 계산입니다. GenRank.com의 조사 결과가 아닙니다.</li>
-<li>받은 응답은 저장해 두고 씁니다. 매일 10시 10분에 질문 1건으로 측정 주만 확인하고, 새 주가 나왔을 때만 질문 {{ status.asked }}개를 다시 읽어 화면을 바꿉니다. 지금까지 읽은 주: {% for x in weeksLog %}{{ x.week }} 주({{ x.readAt[:10] }}에 {{ x.asked }}개 중 {{ x.received }}개){% if not loop.last %}, {% endif %}{% endfor %}. 다음 측정은 {{ nextUpdate }} 무렵 반영됩니다.</li>
-</ul>
-
-<h2>만든 사람과 도구</h2>
+<h2 id="made">만든 사람과 도구</h2>
 <p>기획과 GROV 보행 위험 모델: 이민우(한밭대학교 산업경영공학과). 서비스(파이프라인과 화면 코드, 문구)와 시연 영상 제작에는 AI 도구 Claude(Anthropic)를 썼고, 요구 사항을 정하고 결과를 검수한 것은 사람입니다. 지도: MapLibre GL JS, OpenFreeMap. 글꼴: Gothic A1(한양정보통신, SIL OFL 1.1). 시연 영상의 읽어 주는 목소리: Supertonic 3(Supertone, OpenRAIL-M).</p>
 <p class="fine">만든 날 {{ built }} · 소스와 실행 방법은 저장소 README에 있습니다. 코드는 MIT이고, 다른 서비스에 떼어 쓸 수 있는 부분(GenRank.com API 주간 갱신, 길바닥 그림, 지도 바탕)은 <a href="{{ repo }}/blob/main/docs/reuse.md" rel="noopener">가져다 쓰기</a>에 모아 두었습니다.</p>
+</div>
 {% endblock %}
