@@ -10,10 +10,10 @@
 </div>{% endif %}
 {{ m.crumbsNav(crumbs) }}
 <h1>{{ p.name }} 가는 길</h1>
-<p class="lede">{{ p.regionLabel }} · {{ p.leaves|join(' · ') }}{% if p.adult %} · 답의 맥락상 성인 대상으로 보이는 곳{% endif %}. 이번 주 AI {{ nModels }}곳 중 {{ p.models|length }}곳이 답에 넣은 학원입니다(<a href="#named">AI가 부른 기록</a>).</p>
+<p class="lede">{{ p.regionLabel }}의 {{ p.leaves|join(', ') }}입니다.{% if p.adult %} 답의 내용으로 보아 성인 대상인 곳입니다.{% endif %} 이번 주 AI {{ nModels }}곳 중 {{ p.models|length }}곳이 추천했습니다(<a href="#named">AI가 추천한 기록</a>).</p>
 {{ m.src(m.u("/e/" ~ uq(qs[0].eslug), "브랜드 페이지") ~ " · 길과 위험 등급은 이 사이트의 계산") }}
 
-{# 순서: 정문에서 걷는 길(학교마다 길바닥 그림과 할 일) → AI가 이 이름을 부른 기록 → 문 앞 75m. 이름으로 찾아 들어온 사람도 학교 목록에서 넘어온 사람도 길부터 보게 #}
+{# 순서: 정문에서 걷는 길(학교마다 길바닥 그림과 할 일) → AI가 이 학원을 추천한 기록 → 문 앞 75m. 이름으로 찾아 들어온 사람도 학교 목록에서 넘어온 사람도 길부터 보게 #}
 <section id="walks">
   <h2>초등학교 정문에서 걷는 길</h2>
   {% if not p.routes %}
@@ -29,14 +29,14 @@
 {{ w.mapbox() }}
 
 <section id="named">
-  <h2>AI가 이 이름을 부른 기록</h2>
+  <h2>AI가 이 학원을 추천한 기록</h2>
   {% set names = qs|map(attribute='ename')|unique|list %}
   {% if names|length > 1 %}<p class="fine">AI의 답에 나온 이름 {{ names|length }}개({{ names|join(', ') }})가 상가 정보의 같은 한 곳(“{{ p.store }}”)으로 맞아 한 곳으로 합쳤습니다. 지점 이름이 다르면 실제로는 다른 지점일 수 있으니 아래 주소를 확인하세요.</p>{% endif %}
   {% for q in qs %}
   <p>“{{ q.text }}”에 이번 주 AI {{ nModels }}곳 중 <b>{{ q.models|length }}곳</b>이 {% if q.ename != p.name %}‘{{ q.ename }}’{{ q.ename|ira }} 이름으로 답에 넣었습니다{% else %}이 학원을 답에 넣었습니다{% endif %}({{ m.ai(q.models) }}). 최근 4주 동안 받은 답 {{ q.t4 }}개 가운데 {{ q.m4 }}개에 나왔습니다.</p>
   {% if q.w4 %}<table class="tbl w4">
-    <caption>최근 4주 동안 AI마다 이 학원을 부른 주 · AI 답은 주마다 바뀝니다</caption>
-    <tbody>{% for name, k, n, now in q.w4 %}<tr><th scope="row">{{ name }}</th><td><b>{{ n }}주 중 {{ k }}주</b></td><td>{% if now %}이번 주에도 부름{% else %}이번 주에는 안 부름{% endif %}</td></tr>{% endfor %}</tbody>
+    <caption>최근 4주 가운데 AI마다 이 학원을 추천한 주의 수입니다. AI의 답은 매주 바뀝니다.</caption>
+    <tbody>{% for name, k, n, now in q.w4 %}<tr><th scope="row">{{ name }}</th><td><b>{{ n }}주 중 {{ k }}주</b></td><td>{% if now %}이번 주에도 추천{% else %}이번 주에는 빠짐{% endif %}</td></tr>{% endfor %}</tbody>
   </table>{% endif %}
   <p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ m.u('/e/' ~ uq(q.eslug), '브랜드 페이지') }} · {{ m.u('/q/' ~ q.slug, '질문 페이지') }} · <a href="{{ base }}/q/{{ q.slug }}/">같은 질문의 다른 학원</a></p>
   {% endfor %}
@@ -47,5 +47,5 @@
   <p><b class="lv lv{{ p.door }}">사고 위험 {{ LEVEL[p.door] }}</b> 문에서 75m 안에 있는 50m 격자 가운데 가장 높은 등급입니다{% if p.door == 3 %}. 전국 격자 310만 개 중 보행사고 다발 가능성이 가장 높게 추정된 3%에 듭니다{% endif %}.</p>
   <p class="src">위치: 상가(상권)정보의 “{{ p.store }}”, {{ p.addr }} · {% if p.match == 'exact' %}상호명 일치{% elif p.match == 'core' %}‘학원’ 같은 일반어를 뺀 이름 일치{% else %}이름 일부 일치 — 주소를 한 번 확인하세요{% endif %} · <a href="https://map.kakao.com/link/map/{{ uq(p.name) }},{{ p.lat }},{{ p.lon }}" rel="noopener">카카오맵에서 위치 확인</a></p>
 </section>
-<p class="fine">등급은 GROV 모델의 추정이고 실제 사고 건수가 아닙니다. 길은 OpenStreetMap 보행로 기준이라 새로 난 길이나 공사 구간은 다를 수 있습니다. 아이와 한 번 걸어 보고 정하세요.</p>
+<p class="fine">등급은 GROV 모델의 추정이며 실제 사고 건수가 아닙니다. 길은 OpenStreetMap 보행로 기준이라 새로 난 길이나 공사 구간은 다를 수 있습니다. 아이와 한 번 걸어 보고 정하세요.</p>
 {% endblock %}

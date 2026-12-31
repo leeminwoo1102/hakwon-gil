@@ -2,7 +2,7 @@
 {% block main %}
 {{ m.crumbsNav(crumbs) }}
 <h1>계산 방법과 데이터 출처</h1>
-<p class="lede">AI는 학원 이름까지만 알려 줍니다. 이 사이트는 그 이름에 위치를 붙이고, 학교 정문에서 그 문까지 걷는 길을 50m 격자의 보행사고 위험 추정과 겹쳐 봅니다.</p>
+<p class="lede">AI는 학원 이름까지만 알려 줍니다. 이 사이트는 그 이름으로 위치를 찾고, 학교 정문에서 학원 문까지 걷는 길을 50m 격자의 보행사고 위험 추정과 겹쳐 봅니다.</p>
 
 <h2>쓰는 데이터 네 가지</h2>
 <table class="tbl">
@@ -21,8 +21,8 @@
 <li><b>문 앞 보기.</b> 문에서 75m 안의 격자 중 가장 높은 등급을 ‘문 앞’ 등급으로 씁니다.</li>
 <li><b>길 찾기.</b> 직선 950m 안의 초등학교 정문마다 보행망에서 1.2km까지 걷는 길을 찾습니다. 한 번은 가장 짧게, 한 번은 위험 격자(상위 3%는 거리의 3배, 7%는 2배로 셈)와 신호 없는 횡단보도(40m 더 걷는 셈), 보도 없는 큰길(2배)을 피해서.</li>
 <li><b>위험 구간 재기.</b> 길을 12.5m마다 찍어서 잽니다. 보행망의 선분을 12.5m 이하 조각으로 나누고, 조각 양 끝이 놓인 격자 등급 중 높은 쪽을 그 조각의 등급으로 칩니다. 길 찾기 비용, 표의 숫자, 그림의 붉은 구간이 모두 이 값 하나를 씁니다.</li>
-<li><b>먼저 고칠 자리.</b> 학교마다, 정문에서 AI가 부른 학원들로 가는 가장 짧은 길이 위험 상위 3% 칸 가운데 어디에서 겹치는지 셉니다. 아직 덮이지 않은 길이 가장 많이 지나는 칸을 고르고, 그 칸을 지나는 길을 덮인 것으로 친 다음 되풀이합니다(최대 3곳, 새로 덮는 길이 2개보다 적으면 멈춤). 길이 4개 이상인 학교 {{ sp.schools4 }}곳 중 {{ sp.half }}곳은 한 칸이 길의 절반 이상을 덮습니다. 길은 계산한 것이고 실제 통행량이 아닙니다.</li>
-<li><b>견주기.</b> 같은 지역·같은 종목의 상가 정보 전체 학원에도 ‘문 앞’ 등급을 똑같이 매겨, AI가 부른 곳과 나란히 놓습니다.</li>
+<li><b>먼저 고칠 자리.</b> 학교마다, 정문에서 AI가 추천한 학원들로 가는 가장 짧은 길이 위험 상위 3% 칸 가운데 어디에서 겹치는지 셉니다. 아직 덮이지 않은 길이 가장 많이 지나는 칸을 고르고, 그 칸을 지나는 길을 덮인 것으로 친 다음 되풀이합니다(최대 3곳, 새로 덮는 길이 2개보다 적으면 멈춤). 길이 4개 이상인 학교 {{ sp.schools4 }}곳 중 {{ sp.half }}곳은 한 칸이 길의 절반 이상을 덮습니다. 길은 계산한 것이고 실제 통행량이 아닙니다.</li>
+<li><b>비교하기.</b> 같은 지역·같은 종목의 상가 정보 전체 학원에도 ‘문 앞’ 등급을 똑같이 매겨, AI가 추천한 곳과 나란히 놓습니다.</li>
 </ol>
 
 <h2>등급의 뜻</h2>
@@ -46,18 +46,18 @@
 <p>비중의 3분의 2가 노출, 곧 사람과 가게가 얼마나 모이는가에서 나옵니다. {% if ct.dir > 0 %}AI가 여러 곳에서 함께 추천하는 학원일수록 문 앞 등급이 높게 나오는 것도 같은 이유로 보입니다. 널리 알려진 학원은 사람이 모이는 큰길가에 있습니다.{% else %}등급이 높다는 것은 사람이 많이 다니는 자리라는 뜻이기도 합니다.{% endif %}</p>
 <h3>학교 둘레에서 잰 것</h3>
 <p>첫 화면의 ‘보호구역이 끝나는 곳’ 표는 이 연구의 학교 근접 위험 곡선입니다. 초등학교 출입구 {{ '{:,}'.format(RS.schoolCurve.entrances) }}곳에서 50m 칸 단위로 거리를 재고, {{ RS.schoolCurve.window }}년 보행사고 {{ '{:,}'.format(RS.schoolCurve.accidents) }}건이 거리대마다 기대보다 많은지 적은지를 봤습니다. 기대값은 인구(10분위)·상가 유무·교차로 유무·도로 유무가 같은 칸의 전국 평균입니다. {{ RS.schoolCurve.window2 }}년 사고 {{ '{:,}'.format(RS.schoolCurve.accidents2) }}건으로 다시 재도 250~600m 구간은 {{ RS.schoolCurve.bins[4].oe2 }}, {{ RS.schoolCurve.bins[5].oe2 }}로 같은 모양입니다.</p>
-<p>이 사이트가 더한 것은 그 곡선 위에 이번 주 AI가 부른 학원을 올려 본 것입니다. 정문에서 학원까지의 직선거리, 걷는 길을 정문에서 {{ zone.m }}m 안과 밖으로 나눈 위험 구간 비율은 <code>pipeline/facts.py</code>의 <code>zone()</code>이 매주 다시 계산합니다(이번 주 길 {{ '{:,}'.format(zone.walks) }}개, {{ zone.m }}m 안 {{ zone.inKm }}km 가운데 {{ zone.inShare }}%, 밖 {{ zone.outKm }}km 가운데 {{ zone.outShare }}%).</p>
+<p>이 사이트가 더한 것은 그 곡선 위에 이번 주 AI가 추천한 학원을 올려 본 것입니다. 정문에서 학원까지의 직선거리, 걷는 길을 정문에서 {{ zone.m }}m 안과 밖으로 나눈 위험 구간 비율은 <code>pipeline/facts.py</code>의 <code>zone()</code>이 매주 다시 계산합니다(이번 주 길 {{ '{:,}'.format(zone.walks) }}개, {{ zone.m }}m 안 {{ zone.inKm }}km 가운데 {{ zone.inShare }}%, 밖 {{ zone.outKm }}km 가운데 {{ zone.outShare }}%).</p>
 {{ m.src(m.u('/r', '지역 질문 ' ~ nQuestions ~ '개의 AI 답, 지역 목록') ~ ' · 거리와 비율은 이 사이트의 계산') }}
 <h3>연구 기록</h3>
 <ul class="tips">{% for s in RS.series %}<li>GROV Research Series {{ s.n }}: {{ s.ko }} <small lang="en">{{ s.en }}</small></li>{% endfor %}
-<li>모델 ARM과의 통합 연구: 두 연구의 격자·정답·검증 방식을 맞춰 같은 기준으로 견주는 설계, 보행자 알림 서비스의 판정 단위(3×3 칸) 설계</li>
+<li>모델 ARM과의 통합 연구: 두 연구의 격자·정답·검증 방식을 맞춰 같은 기준으로 비교하는 설계, 보행자 알림 서비스의 판정 단위(3×3 칸) 설계</li>
 <li>GROV-3D: 전국 50m 격자, 보행망, 경로 탐색을 3D로 보여 주는 화면. 이 사이트의 <a href="{{ base }}/3d/">3D 화면</a>이 그 엔진입니다.</li></ul>
 <p class="fine">연구가 스스로 적어 둔 한계: 등급은 확률이 아니라 상대 순위입니다. 관측된 연관이고 원인이 아닙니다. 단속카메라와 보호구역은 사고가 난 뒤에 놓이는 시설이라 인과로 읽지 않습니다. 보안등과 일부 시설 자료는 전국을 다 덮지 못합니다.</p>
 
 <h2 id="find">첫 화면의 입력 칸이 받는 것</h2>
-<p>학교 이름, 이번 주 AI가 부른 학원 이름, 그리고 AI에게 받은 답을 통째로 붙여 넣은 글 세 가지입니다. 붙여 넣은 글에서는 이번 주 GenRank.com 측정에 나온 학원 {{ '{:,}'.format(head.places) }}곳의 이름과 초등학교 이름을 찾고, 글에 지역 이름이 있으면 그 지역 학원만 남깁니다(이름이 같은 다른 지역 지점을 걸러 내려고). 찾은 학원은 걸어갈 수 있는 초등학교를 모아, 고른 학교 정문에서 가장 짧은 길의 위험 상위 3% 구간이 짧은 순서로 다시 줄 세웁니다(같으면 걷는 거리가 짧은 순). 이 순서는 AI가 추천한 순서가 아니라 이 사이트의 계산이고, 그 학교에서 걸어갈 거리(1.2km) 밖인 학원은 따로 적습니다.</p>
+<p>학교 이름, 이번 주 AI가 추천한 학원 이름, 그리고 AI에게 받은 답을 통째로 붙여 넣은 글 세 가지입니다. 붙여 넣은 글에서는 이번 주 GenRank.com 측정에 나온 학원 {{ '{:,}'.format(head.places) }}곳의 이름과 초등학교 이름을 찾고, 글에 지역 이름이 있으면 그 지역 학원만 남깁니다(이름이 같은 다른 지역 지점을 걸러 내려고). 찾은 학원은 걸어갈 수 있는 초등학교를 모아, 고른 학교 정문에서 가장 짧은 길의 위험 상위 3% 구간이 짧은 순서로 다시 줄 세웁니다(같으면 걷는 거리가 짧은 순). 이 순서는 AI가 추천한 순서가 아니라 이 사이트의 계산이고, 그 학교에서 걸어갈 거리(1.2km) 밖인 학원은 따로 적습니다.</p>
 <ul>
-  <li>넣은 글은 브라우저 안에서만 견주고 어디로도 보내지 않습니다.</li>
+  <li>넣은 글은 브라우저 안에서만 비교하고 어디로도 보내지 않습니다.</li>
   <li>AI가 답에 쓴 이름이 측정에 나온 이름과 다르면 찾지 못합니다. 그럴 때는 학교 이름으로 찾으면 그 학교에서 걸어갈 수 있는 학원이 모두 나옵니다.</li>
   <li>걸어갈 거리에 학원이 없는 학교를 고르면 자료가 있는 가까운 학교를 대신 보여 줍니다. 학교는 전국 {{ '{:,}'.format(nSchoolsAll) }}곳을 찾을 수 있고, 그 가운데 이번 주 걸어갈 학원이 있는 곳은 {{ '{:,}'.format(head.schools) }}곳입니다.</li>
   <li>사람이 넣을 만한 글을 실제로 넣어 본 점검 결과는 저장소의 <code>docs/find-report.md</code>에 있습니다.</li>
@@ -86,7 +86,7 @@
 <p>길 이야기는 대부분 두 가지입니다. 학원 차가 다닌다는 말({{ A.car }}편, {{ pct(A.car, said.answers) }}%)과 동선을 살피라는 당부({{ A.route }}편, {{ pct(A.route, said.answers) }}%)입니다. 그 길에서 아이가 건너는 곳, 곧 횡단보도·신호등·건널목·보호구역·스쿨존·교통사고를 말한 답은 {% if A.spot == 0 %}한 편도 없습니다{% else %}{{ A.spot }}편입니다{% endif %}.</p>
   {{ m.saidtable() }}
   <p>길의 안전은 한 문장에 ‘안전’이나 ‘위험’이 통학·등하원·동선·도보 같은 낱말과 함께 나온 답입니다. 모두 {{ A.safe }}편({{ pct(A.safe, said.answers) }}%){% if said.top %}이고, 그중 {{ said.top.safe }}편이 {{ said.top.name }} 한 곳의 답입니다{% else %}입니다{% endif %}.{% if said.none %} {{ said.none|join(', ') }}의 답에는 한 편도 없습니다.{% endif %} 같은 질문이라도 어느 AI에게 묻느냐에 따라 길 이야기를 듣기도 하고 못 듣기도 합니다.</p>
-  <p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ m.u('/r', '지역 질문 ' ~ said.questions ~ '개의 AI 답, 지역 목록') }} · 낱말을 센 값은 이 사이트의 계산 · <a href="{{ base }}/about/#said">센 낱말과 규칙</a> · <a href="{{ base }}/q/">물은 말 {{ said.questions }}개마다 보기</a></p>
+  <p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ m.u('/r', '지역 질문 ' ~ said.questions ~ '개의 AI 답, 지역 목록') }} · 낱말을 센 값은 이 사이트의 계산 · <a href="{{ base }}/about/#said">센 낱말과 규칙</a> · <a href="{{ base }}/q/">질문 {{ said.questions }}개를 하나씩 보기</a></p>
   {% if sq %}{{ m.saidquote(sq) }}
   {% endif %}
 {{ m.src(m.u('/r', '지역 질문 ' ~ said.questions ~ '개의 AI 답, 지역 목록') ~ ' · 낱말을 센 값은 이 사이트의 계산') }}
@@ -96,39 +96,39 @@
 <p>첫 화면의 세 가지가 나온 숫자입니다. 걷는 길 {{ '{:,}'.format(head.walks) }}개 가운데 가장 짧은 길이 사고 위험 상위 3% 구간을 지나는 길은 {{ '{:,}'.format(head.throughN) }}개({{ head.through }}%), 신호 없는 횡단보도를 건너는 길은 {{ head.unsig }}%입니다. 위험 구간을 지나는 길 가운데 {{ '{:,}'.format(head.cutN) }}개({{ head.cutShare }}%)는 돌아가면 그 구간이 줄어듭니다. 그 길들에서 더 걷는 거리의 중앙값은 {{ head.cutExtra }}m({{ cutSteps }}, 한 걸음 50cm로 셈), 줄어드는 위험 구간의 중앙값은 {{ head.cutM }}m이고, {{ '{:,}'.format(head.cutZero) }}개는 위험 구간이 아예 없어집니다.</p>
 <p>돌아가는 길은 위험 등급이 높은 칸과 신호 없는 횡단보도에 벌점을 주고 다시 찾은 길입니다. 그 길이 가장 짧은 길과 다르더라도 권할 만할 때만 ‘돌아가는 길’로 적습니다: 위험 상위 3% 구간이 10m 넘게 줄거나 아예 없어지고 신호 없는 횡단보도가 늘지 않을 때, 신호 없는 횡단보도가 줄고 위험 구간이 10m 넘게 늘지 않을 때, 둘 다 그대로이고 상위 7% 구간이 30m 넘게 줄 때입니다. 위험 구간이 1~2m 줄 뿐이거나 한쪽을 줄이는 대신 다른 쪽이 늘어나는 길은 적지 않습니다(<code>pipeline/routes.py</code> 의 <code>worth()</code>). 이렇게 적은 돌아가는 길은 모두 {{ '{:,}'.format(head.hasSafer) }}개입니다.</p>
   <table class="tbl">
-    <caption>AI 몇 곳이 같은 학원을 불렀나 → 문 앞 75m 안에 사고 위험 상위 3% 격자가 있는 비율 · {{ weekLabel }} 측정</caption>
-    <thead><tr><th scope="col">함께 부른 AI</th><th scope="col">학원</th><th scope="col">문 앞 상위 3%</th></tr></thead>
+    <caption>AI 몇 곳이 같은 학원을 추천했나 → 문 앞 75m 안에 사고 위험 상위 3% 격자가 있는 비율 · {{ weekLabel }} 측정</caption>
+    <thead><tr><th scope="col">함께 추천한 AI</th><th scope="col">학원</th><th scope="col">문 앞 상위 3%</th></tr></thead>
     <tbody>{% for c in byCount %}<tr><th scope="row">{{ c.ais }}곳{% if loop.last %} 이상{% endif %}</th><td>{{ '{:,}'.format(c.n) }}곳</td><td><b{% if loop.last %} class="bad"{% endif %}>{{ c.share }}%</b></td></tr>{% endfor %}
-    <tr><th scope="row">견줄 곳: 같은 지역·종목 전체 학원</th><td>{{ '{:,}'.format(head.base) }}곳</td><td>{{ head.baseTop3 }}%</td></tr></tbody>
+    <tr><th scope="row">비교 기준: 같은 지역·종목 전체 학원</th><td>{{ '{:,}'.format(head.base) }}곳</td><td>{{ head.baseTop3 }}%</td></tr></tbody>
   </table>
-  <p>{% if ct.dir > 0 %}{% if ct.mono %}함께 부른 AI가 한 곳 늘 때마다 비율이 올라갑니다{% else %}함께 부른 AI가 많을수록 비율이 높아지는 경향입니다{% endif %}{% elif ct.dir < 0 %}함께 부른 AI가 많을수록 비율이 낮아지는 경향입니다{% else %}함께 부른 AI 수와 비율 사이에 뚜렷한 경향은 없습니다{% endif %}(추세 검정 z = {{ trendZ }}).{% if strict %} 이름이 조금씩 다른 답 여러 개를 한 자리로 합친 {{ strict.merged }}곳을 빼고 세{% if ct.dir and strict.dir == ct.dir %}어도 {{ strict.rows[0].share }}% → {{ strict.rows[-1].share }}%로 같은 경향입니다{% else %}면 {{ strict.rows[0].share }}% → {{ strict.rows[-1].share }}%입니다{% endif %}(z = {{ strict.z }}).{% endif %}{% if ct.dir > 0 %} 널리 알려진 학원은 사람과 차가 몰리는 큰길가에 있기 때문으로 보입니다. AI가 입을 모아 추천한 곳일수록 가는 길을 한 번 더 보세요.{% endif %}</p>
+  <p>{% if ct.dir > 0 %}{% if ct.mono %}함께 추천한 AI가 한 곳 늘 때마다 비율이 올라갑니다{% else %}함께 추천한 AI가 많을수록 비율이 높아지는 경향입니다{% endif %}{% elif ct.dir < 0 %}함께 추천한 AI가 많을수록 비율이 낮아지는 경향입니다{% else %}함께 추천한 AI 수와 비율 사이에 뚜렷한 경향은 없습니다{% endif %}(추세 검정 z = {{ trendZ }}).{% if strict %} 이름이 조금씩 다른 답 여러 개를 한 자리로 합친 {{ strict.merged }}곳을 빼고 세{% if ct.dir and strict.dir == ct.dir %}어도 {{ strict.rows[0].share }}% → {{ strict.rows[-1].share }}%로 같은 경향입니다{% else %}면 {{ strict.rows[0].share }}% → {{ strict.rows[-1].share }}%입니다{% endif %}(z = {{ strict.z }}).{% endif %}{% if ct.dir > 0 %} 널리 알려진 학원은 사람과 차가 몰리는 큰길가에 있기 때문으로 보입니다. AI가 입을 모아 추천한 곳일수록 가는 길을 한 번 더 보세요.{% endif %}</p>
 
   <table class="tbl">
-    <caption>어느 AI가 불렀나 → 같은 비율 (AI {{ nModels }}곳, 한 학원을 여러 AI가 부르면 각각 셈)</caption>
-    <thead><tr><th scope="col">AI</th><th scope="col">부른 학원</th><th scope="col">문 앞 상위 3%</th></tr></thead>
+    <caption>어느 AI가 추천했나 → 같은 비율 (AI {{ nModels }}곳, 한 학원을 여러 AI가 추천하면 각각 셌습니다)</caption>
+    <thead><tr><th scope="col">AI</th><th scope="col">추천한 학원</th><th scope="col">문 앞 상위 3%</th></tr></thead>
     <tbody>{% for x in byModel %}<tr><th scope="row">{{ models[x.model] }}</th><td>{{ '{:,}'.format(x.n) }}곳</td><td>{{ x.share }}%</td></tr>{% endfor %}</tbody>
   </table>
   {{ m.src(m.u('/r', '지역 질문 ' ~ nQuestions ~ '개의 AI 답, 지역 목록') ~ ' · 비율과 등급은 이 사이트의 계산') }}
 
   <table class="tbl">
-    <caption>종목별: AI가 부른 곳 대 같은 지역 전체 학원 · {{ weekLabel }} 측정</caption>
-    <thead><tr><th scope="col">종목</th><th scope="col">AI가 부른 곳</th><th scope="col">같은 지역 전체</th></tr></thead>
+    <caption>종목별: AI가 추천한 곳 대 같은 지역 전체 학원 · {{ weekLabel }} 측정</caption>
+    <thead><tr><th scope="col">종목</th><th scope="col">AI가 추천한 곳</th><th scope="col">같은 지역 전체</th></tr></thead>
     <tbody>{% for r in leafRows %}<tr><th scope="row"><a href="{{ base }}/c/{{ r.leaf }}/">{{ r.ko }}</a></th><td><b>{{ r.top3 }}%</b> <small>{{ r.located }}곳</small></td><td>{{ r.baseTop3 }}% <small>{{ '{:,}'.format(r.base) }}곳</small></td></tr>{% endfor %}</tbody>
   </table>
   <p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · 카테고리 페이지 {% for r in leafRows %}{% if loop.first %}{{ m.u('/c/' ~ r.leaf, r.ko) }}{% else %} · <a href="{{ GR }}/c/{{ r.leaf }}" rel="noopener">{{ r.ko }}</a>{% endif %}{% endfor %}</p>
-  <p>AI가 부른 곳 전체로는 {{ head.top3 }}% 대 {{ head.baseTop3 }}%입니다(AI가 부른 학원 {{ '{:,}'.format(head.located) }}곳 대 같은 지역·종목 전체 {{ '{:,}'.format(head.base) }}곳, 두 비율 검정 z = {{ z }}).{% if gapsMore %} 지역으로 가면 더 벌어집니다: {% for g in gapsMore %}<a href="{{ base }}/r/{{ g.region }}/">{{ g.label }}</a> {{ g.ai }}% 대 {{ g.base }}%{% if not loop.last %}, {% endif %}{% endfor %}.{% endif %}{% if gapsRev %} 거꾸로인 곳도 있습니다: {% for g in gapsRev %}<a href="{{ base }}/r/{{ g.region }}/">{{ g.label }}</a> {{ g.ai }}% 대 {{ g.base }}%{% if not loop.last %}, {% endif %}{% endfor %}.{% endif %}</p>
+  <p>AI가 추천한 곳 전체로는 {{ head.top3 }}% 대 {{ head.baseTop3 }}%입니다(AI가 추천한 학원 {{ '{:,}'.format(head.located) }}곳 대 같은 지역·종목 전체 {{ '{:,}'.format(head.base) }}곳, 두 비율 검정 z = {{ z }}).{% if gapsMore %} 지역으로 가면 더 벌어집니다: {% for g in gapsMore %}<a href="{{ base }}/r/{{ g.region }}/">{{ g.label }}</a> {{ g.ai }}% 대 {{ g.base }}%{% if not loop.last %}, {% endif %}{% endfor %}.{% endif %}{% if gapsRev %} 거꾸로인 곳도 있습니다: {% for g in gapsRev %}<a href="{{ base }}/r/{{ g.region }}/">{{ g.label }}</a> {{ g.ai }}% 대 {{ g.base }}%{% if not loop.last %}, {% endif %}{% endfor %}.{% endif %}</p>
   {% if gapsMore or gapsRev %}<p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · 지역 페이지 {% for g in gapsMore + gapsRev %}{% if loop.first %}{{ m.u('/r/' ~ g.region, g.label) }}{% else %} · <a href="{{ GR }}/r/{{ g.region }}" rel="noopener">{{ g.label }}</a>{% endif %}{% endfor %}</p>{% endif %}
-  <p class="fine">AI가 부른 이름 {{ '{:,}'.format(head.named) }}개 중 상호명으로 위치를 찾은 것은 {{ '{:,}'.format(head.locatedNames) }}개({{ head.locatedPct }}%)입니다. 이름이 두 곳과 맞아 가릴 수 없거나, 질문의 지역 밖에서만 같은 이름이 나오면 넣지 않았습니다. 한 질문의 답에서 이름 여러 개로 불린 같은 곳은 한 곳으로 셉니다.</p>
-<p>AI가 부른 학원으로 가는 길이 4개 이상인 학교 {{ sp.schools4 }}곳 중 {{ sp.half }}곳({{ pct(sp.half, sp.schools4) }}%)은, 길의 절반 이상이 같은 위험 상위 3% 칸(50m)을 지납니다. 가장 많이 겹치는 곳은 {{ spTop.where }}의 한 칸으로 길 {{ spTop.walks }}개가 지납니다. 안전시설을 놓는다면 가장 많은 길에 닿는 곳입니다: <a href="{{ base }}/spots/">먼저 고칠 자리 30곳</a></p>
+  <p class="fine">AI가 추천한 이름 {{ '{:,}'.format(head.named) }}개 중 상호명으로 위치를 찾은 것은 {{ '{:,}'.format(head.locatedNames) }}개({{ head.locatedPct }}%)입니다. 이름이 두 곳과 맞아 가릴 수 없거나, 질문의 지역 밖에서만 같은 이름이 나오면 넣지 않았습니다. 한 질문의 답에서 이름이 조금씩 다르게 나온 같은 곳은 한 곳으로 셉니다.</p>
+<p>AI가 추천한 학원으로 가는 길이 4개 이상인 학교 {{ sp.schools4 }}곳 중 {{ sp.half }}곳({{ pct(sp.half, sp.schools4) }}%)은, 길의 절반 이상이 같은 위험 상위 3% 칸(50m)을 지납니다. 가장 많이 겹치는 곳은 {{ spTop.where }}의 한 칸으로 길 {{ spTop.walks }}개가 지납니다. 안전시설을 놓는다면 가장 많은 길에 도움이 되는 곳입니다: <a href="{{ base }}/spots/">먼저 고칠 자리 30곳</a></p>
 
-{% if vs %}<h2 id="weeks">지난 주와 견주면</h2>
-<p>측정 주가 바뀔 때마다 앞 주와 이번 주를 견줘 수만 남깁니다(<code>pipeline/history.py</code> → <code>work/history.json</code>). {{ vs.label }} 측정에서 AI가 부른 학원 {{ '{:,}'.format(vs.places.prev) }}곳 가운데 {{ weekLabel }}에도 불린 곳은 {{ '{:,}'.format(vs.places.kept) }}곳({{ vs.keptPct }}%)입니다. {{ '{:,}'.format(vs.places.gone) }}곳이 빠지고 {{ '{:,}'.format(vs.places.new) }}곳이 새로 들어왔습니다. 길의 위험 등급은 주마다 바뀌지 않으므로, 달라지는 것은 AI가 부르는 이름입니다.</p>
+{% if vs %}<h2 id="weeks">지난주와 비교하면</h2>
+<p>측정 주가 바뀔 때마다 앞 주와 이번 주를 비교해 수만 남깁니다(<code>pipeline/history.py</code> → <code>work/history.json</code>). {{ vs.label }} 측정에서 AI가 추천한 학원 {{ '{:,}'.format(vs.places.prev) }}곳 가운데 {{ weekLabel }}에도 나온 곳은 {{ '{:,}'.format(vs.places.kept) }}곳({{ vs.keptPct }}%)입니다. {{ '{:,}'.format(vs.places.gone) }}곳이 빠지고 {{ '{:,}'.format(vs.places.new) }}곳이 새로 들어왔습니다. 길의 위험 등급은 주마다 바뀌지 않으므로, 달라지는 것은 AI가 부르는 이름입니다.</p>
   <table class="tbl">
-    <caption>AI마다 지난 주 답에 넣은 이름을 이번 주에도 넣었나 · {{ vs.label }} → {{ weekLabel }} 측정 (같은 질문에서 같은 이름)</caption>
-    <thead><tr><th scope="col">AI</th><th scope="col">지난 주 이름</th><th scope="col">이번 주에도</th></tr></thead>
+    <caption>AI마다 지난주 답에 넣은 이름을 이번 주에도 넣었나 · {{ vs.label }} → {{ weekLabel }} 측정 (같은 질문에서 같은 이름)</caption>
+    <thead><tr><th scope="col">AI</th><th scope="col">지난주 이름</th><th scope="col">이번 주에도</th></tr></thead>
     <tbody>{% for x in vs.byModel %}<tr><th scope="row">{{ x.name }}</th><td>{{ '{:,}'.format(x.prev) }}개</td><td><b>{{ x.pct }}%</b> <small>{{ '{:,}'.format(x.kept) }}개</small></td></tr>{% endfor %}</tbody>
   </table>
-  {{ m.src(m.u('/r', '지역 질문 ' ~ nQuestions ~ '개의 AI 답, 지역 목록') ~ ' · 두 주를 견준 수는 이 사이트의 계산') }}
+  {{ m.src(m.u('/r', '지역 질문 ' ~ nQuestions ~ '개의 AI 답, 지역 목록') ~ ' · 두 주를 비교한 수는 이 사이트의 계산') }}
 {% if vs.row %}  <table class="tbl">
     <caption>두 주의 같은 숫자</caption>
     <thead><tr><th scope="col">측정 주</th><th scope="col">건너는 곳을 말한 답</th><th scope="col">위험 구간을 지나는 길</th><th scope="col">AI 1곳 → {{ byCount[-1].ais }}곳 이상</th></tr></thead>
@@ -137,20 +137,20 @@
   {{ m.src(m.u('/r', '지역 목록') ~ ' · 길, 등급, 비율은 이 사이트의 계산') }}{% endif %}
 
 {% endif %}<h2 id="zone">보호구역이 끝나는 곳에서 사고가 다시 늘고, AI가 추천한 학원은 {% if zone.beyond >= 66 %}대부분{% elif zone.beyond >= 50 %}절반 넘게{% else %}{{ zone.beyond }}%가{% endif %} 그 바깥에 있습니다</h2>
-  <p>어린이보호구역은 학교 주 출입문에서 반경 300m 안의 도로 가운데 일정 구간에 지정합니다(필요하면 500m까지). GROV 연구에서 전국 초등학교 출입구 {{ '{:,}'.format(RS.schoolCurve.entrances) }}곳 둘레의 보행사고 {{ '{:,}'.format(RS.schoolCurve.accidents) }}건({{ RS.schoolCurve.window }})을 거리별로 재 보면, 출입구 바로 앞을 빼고 160m까지는 같은 조건의 다른 곳보다 사고가 적고 250m를 넘으면 다시 많아집니다. 이번 주 AI가 이름을 부른 학원은 {{ zone.beyond }}%가 정문에서 직선 {{ zone.m }}m 밖에 있습니다.</p>
+  <p>어린이보호구역은 학교 주 출입문에서 반경 300m 안의 도로 가운데 일정 구간에 지정합니다(필요하면 500m까지). GROV 연구에서 전국 초등학교 출입구 {{ '{:,}'.format(RS.schoolCurve.entrances) }}곳 둘레의 보행사고 {{ '{:,}'.format(RS.schoolCurve.accidents) }}건({{ RS.schoolCurve.window }})을 거리별로 재 보면, 출입구 바로 앞을 빼고 160m까지는 같은 조건의 다른 곳보다 사고가 적고 250m를 넘으면 다시 많아집니다. 이번 주 AI가 추천한 학원은 {{ zone.beyond }}%가 정문에서 직선 {{ zone.m }}m 밖에 있습니다.</p>
   <table class="curve">
     <caption>초등학교 출입구에서의 거리별 보행사고 수준과 AI 추천 학원의 위치<small>사고 수준 1.0 = 인구·상가·교차로·도로 조건이 같은 칸에서 기대되는 사고 수 · 학원 위치는 {{ weekLabel }} 측정</small></caption>
-    <thead><tr><th scope="col">출입구에서의 거리</th><th scope="col" colspan="2">보행사고 수준<span class="bar ax"><em>1.0</em></span></th><th scope="col">AI가 부른 학원</th></tr></thead>
+    <thead><tr><th scope="col">출입구에서의 거리</th><th scope="col" colspan="2">보행사고 수준<span class="bar ax"><em>1.0</em></span></th><th scope="col">AI가 추천한 학원</th></tr></thead>
     <tbody>{% for b in RS.schoolCurve.bins %}{% set d = b.oe - 1 %}{% set w = [(d|abs) * 220, 56]|min %}
       <tr><th scope="row">{{ b.ko }}</th><td><span class="bar"><i{% if b.lo >= 250 and b.hi <= 600 %} class="on"{% endif %} style="{% if d >= 0 %}left:44%;width:{{ '%.1f'|format(w) }}%{% else %}right:56%;width:{{ '%.1f'|format([w, 44]|min) }}%{% endif %}"></i></span></td><td class="n">{{ '%.2f'|format(b.oe) }}</td><td class="p">{% set z = zone.bins|selectattr('lo', 'equalto', b.lo)|selectattr('hi', 'equalto', b.hi)|list %}{% if z and b.hi %}{{ z[0].places }}%{% else %}–{% endif %}</td></tr>{% endfor %}
     </tbody>
   </table>
   <div class="pair">
-    <div><b class="num">{{ zone.beyond }}%</b><span>AI가 부른 학원 가운데 정문에서 직선 {{ zone.m }}m 밖에 있는 곳. 정문에서 학원까지 직선거리의 중앙값은 {{ zone.crowMedian }}m입니다.</span></div>
-    <div><b class="num">{{ zone.inShare }}% → {{ zone.outShare }}%</b><span>학원까지 걷는 길에서 사고 위험 상위 3% 구간이 차지하는 비율. {{ zone.m }}m 안에서 걷는 동안과 그 밖에서 걷는 동안을 견준 값입니다.</span></div>
+    <div><b class="num">{{ zone.beyond }}%</b><span>AI가 추천한 학원 가운데 정문에서 직선 {{ zone.m }}m 밖에 있는 곳. 정문에서 학원까지 직선거리의 중앙값은 {{ zone.crowMedian }}m입니다.</span></div>
+    <div><b class="num">{{ zone.inShare }}% → {{ zone.outShare }}%</b><span>학원까지 걷는 길에서 사고 위험 상위 3% 구간이 차지하는 비율. {{ zone.m }}m 안에서 걷는 동안과 그 밖에서 걷는 동안을 비교한 값입니다.</span></div>
   </div>
   <p>그래서 이 사이트는 길마다 정문에서 300m를 넘는 지점을 세로선으로 표시합니다. 보호구역의 시설이 끝난 뒤에 남은 길이 얼마나 되고, 그 길의 어디가 위험한지 보기 위해서입니다.</p>
-  <p class="src">보행사고 수준: GROV 연구(이민우)의 학교 근접 위험 곡선. 사고 자료는 정답으로만 쓰고, 인구·상가·교차로·도로 조건이 같은 칸끼리 견준 값이며 원인을 뜻하지 않습니다. <a href="{{ base }}/about/#grov">연구와 검증 방법</a><br>학원 위치: 출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ m.u('/r', '지역 질문 ' ~ nQuestions ~ '개의 AI 답, 지역 목록') }} · 길 {{ '{:,}'.format(zone.walks) }}개 기준, 거리와 비율은 이 사이트의 계산</p>
+  <p class="src">보행사고 수준: GROV 연구(이민우)의 학교 근접 위험 곡선. 사고 자료는 정답으로만 쓰고, 인구·상가·교차로·도로 조건이 같은 칸끼리 비교한 값이며 원인을 뜻하지 않습니다. <a href="{{ base }}/about/#grov">연구와 검증 방법</a><br>학원 위치: 출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ m.u('/r', '지역 질문 ' ~ nQuestions ~ '개의 AI 답, 지역 목록') }} · 길 {{ '{:,}'.format(zone.walks) }}개 기준, 거리와 비율은 이 사이트의 계산</p>
 
 <h2 id="road">길바닥 그림 읽는 법</h2>
 <p>첫 화면과 학원 페이지의 그림은 학교 정문에서 학원까지를 위에서 아래로 편 것입니다(<code>site/roadpaint.py</code>). 실제 길의 굽은 모양은 약도와 3D 지도에 있고, 이 그림은 걷는 순서대로 무엇을 만나는지를 거리에 맞춰 보여 줍니다.</p>
@@ -160,7 +160,7 @@
   <li><b>보도가 끊기고 흰 줄</b>이 있는 곳이 횡단보도입니다. 신호가 있으면 옆에 신호등을, 신호가 없으면 그 앞에 <b>노란 발자국</b>을 그립니다(학교 앞 횡단보도의 노란 발자국처럼 멈춰 서는 자리). 보행망 자료에는 긴 길 전체가 횡단 구간으로 적힌 곳이 있어, 횡단보도 하나는 30m까지만 그리고 건너는 횟수는 자료 그대로 한 번으로 셉니다.</li>
   <li><b>왼쪽의 곧은 길</b>이 가장 짧은 길, <b>오른쪽으로 나갔다 오는 길</b>이 돌아가는 길입니다. 두 길이 실제로 갈라지는 지점에서 갈라지고 다시 만나는 지점에서 만납니다. 두 길이 다른 구간이 68m 이하이면 한 길로 그리고 그렇게 적습니다.</li>
   <li><b>걸음 수</b>는 한 걸음을 50cm로 셉니다. 초등 저학년의 보폭을 어림한 값이라, 아이에 따라 실제 걸음 수는 다릅니다.</li>
-  <li>화면을 내리면 화면 가운데쯤에 놓인 자리로 아이가 걷고, 아래 글판이 다음 위험 구간까지 남은 거리를 알립니다. ‘미리 걷기’는 실제 걸음의 16배 빠르기로 끝까지 걸으며 진동·소리·말로 알립니다. 진동은 화면을 한 번이라도 누른 뒤에만 됩니다(브라우저의 규칙).</li>
+  <li>화면을 내리면 화면 가운데쯤에 놓인 자리로 아이가 걷고, 아래 안내판이 다음 위험 구간까지 남은 거리를 알립니다. ‘미리 걷기’는 실제 걸음의 16배 빠르기로 끝까지 걸으며 진동·소리·말로 알립니다. 진동은 화면을 한 번이라도 누른 뒤에만 됩니다(브라우저의 규칙).</li>
 </ul>
 
 <h2 id="alert">같이 걷기: 걸으면서 알림</h2>
@@ -175,9 +175,9 @@
 
 <h2>못 잰 것</h2>
 <ul class="tips">
-<li>AI가 부른 이름의 {{ '{:.1f}'.format(100 - head.locatedPct) }}%는 위치를 찾지 못해 계산에서 빠졌습니다. 틀린 곳을 붙이느니 빼는 쪽을 골랐습니다. 각 질문 페이지에 그 이름을 그대로 적어 두었습니다.</li>
+<li>AI가 추천한 이름의 {{ '{:.1f}'.format(100 - head.locatedPct) }}%는 위치를 찾지 못해 계산에서 빠졌습니다. 틀린 곳을 붙이느니 빼는 쪽을 골랐습니다. 각 질문 페이지에 그 이름을 그대로 적어 두었습니다.</li>
 <li>“영어학원” 질문에는 성인 회화·토익 학원도 답으로 나옵니다. 답의 맥락에 토익, 회화, 성인 같은 말만 있으면 ‘성인 대상으로 보이는 곳’으로 표시하고 학교 목록에서 기본으로 뺍니다. 틀릴 수 있습니다.</li>
-{% if merged %}<li>같은 질문의 답에 나온 이름 여러 개가 상가 정보의 한 곳으로 맞으면 한 곳으로 합쳐 셉니다(이번 주 {{ merged }}곳). 대부분 같은 학원을 AI마다 조금 다르게 부른 것이지만, ‘○○점’처럼 지점 이름만 다른 경우에는 다른 지점일 수 있습니다. 그래서 함께 부른 AI 수에 따른 문 앞 위험 비율은 합친 곳을 빼고도 따로 세어 첫 화면에 같이 적습니다.</li>{% endif %}
+{% if merged %}<li>같은 질문의 답에 나온 이름 여러 개가 상가 정보의 한 곳으로 맞으면 한 곳으로 합쳐 셉니다(이번 주 {{ merged }}곳). 대부분 같은 학원을 AI마다 조금 다르게 적은 것이지만, ‘○○점’처럼 지점 이름만 다른 경우에는 다른 지점일 수 있습니다. 그래서 함께 추천한 AI 수에 따른 문 앞 위험 비율은 합친 곳을 빼고도 따로 세어 첫 화면에 같이 적습니다.</li>{% endif %}
 <li>걷는 시간은 초당 1m로 셌습니다. 신호 대기는 넣지 않았습니다.</li>
 <li>시간대, 날씨, 공사, 불법 주정차는 모릅니다.</li>
 <li>학교 정문은 2024년 12월 기준입니다.</li>
@@ -187,7 +187,7 @@
 <p>“어느 쪽이 덜 위험할까요”라는 문제로 시작해, 두 길을 차례로 걸어 보고 아이 학교를 넣는 데까지 {{ videoLen }}에 담았습니다: <a href="{{ video }}" rel="noopener">{{ video|replace('https://', '') }}</a>. 문제를 내는 첫 6초 동안만 붉은 포장과 구간 표시를 가렸고, 그 뒤는 화면에 나오는 그대로입니다. 걷는 장면으로 시작해 걸을 때의 알림까지 담은 영상({{ videoWalkLen }}): <a href="{{ videoWalk }}" rel="noopener">{{ videoWalk|replace('https://', '') }}</a>. 첫 화면을 바꾸기 전에 찍은 영상도 있습니다. 붙여 넣은 AI 답을 걷는 길로 다시 줄 세우는 것과 로드뷰({{ videoPrevLen }}): <a href="{{ videoPrev }}" rel="noopener">{{ videoPrev|replace('https://', '') }}</a>, 학교 화면과 3D 지도, 먼저 고칠 자리({{ videoFullLen }}): <a href="{{ videoFull }}" rel="noopener">{{ videoFull|replace('https://', '') }}</a>. 배포한 화면을 휴대폰 폭(390px)으로 띄워 실제로 내리고 눌러 가며 찍었습니다. 잘라 낸 것은 화면을 불러오는 시간과, 같이 걷기의 미리 보기에서 첫 알림까지 걷는 가운데 구간입니다. 화면 녹화에는 소리가 담기지 않아, 알림 소리는 앱과 같은 높이(660Hz 한 번)로 다시 넣었고 말소리는 음성 합성(Supertonic 3)으로 입혔습니다. 화면을 내릴 때의 걸음 소리와 누르는 소리는 영상에 입힌 것이고 앱에서 나는 소리가 아닙니다. 실제 휴대폰에서는 그 기기의 한국어 음성으로 읽습니다. 영상에는 한국어 자막이 있습니다.</p>
 
 <h2>GROV-3D 화면</h2>
-<p>길마다 있는 ‘GROV-3D에서 크게 보기’는 <a href="{{ base }}/3d/">GROV-3D 화면</a>을 엽니다. GROV-3D는 이 서비스를 만든 사람이 먼저 만들어 둔 전국 보행 위험 3D 지도(Three.js)이고, 이번 공모전에서 새로 한 일은 거기에 GenRank.com API로 받은 ‘AI가 이름을 부른 학원’과 그 학원까지 걷는 길을 얹은 것입니다(저장소의 <code>view3d/overlay.js</code>).</p>
+<p>길마다 있는 ‘GROV-3D에서 크게 보기’는 <a href="{{ base }}/3d/">GROV-3D 화면</a>을 엽니다. GROV-3D는 이 서비스를 만든 사람이 먼저 만들어 둔 전국 보행 위험 3D 지도(Three.js)이고, 이번 공모전에서 새로 한 일은 거기에 GenRank.com API로 받은 ‘AI가 추천한 학원’과 그 학원까지 걷는 길을 얹은 것입니다(저장소의 <code>view3d/overlay.js</code>).</p>
 <ul class="tips">
 <li>3D 화면의 길과 숫자는 요약 페이지와 같은 계산 결과입니다. 화면에서 다시 계산하지 않습니다.</li>
 <li>공개판에는 격자의 위치와 등급(1~3)만 실었습니다. 모델의 원점수와 격자별 원자료(인구, 사업체, 사고 수 등), 모델 계수는 싣지 않았습니다. 그래서 기둥 높이는 세 단계입니다.</li>

@@ -36,15 +36,15 @@
                 화면에 알리는 상태 — 불러오는 중 · 느림(3.5초 뒤 “평소보다 느립니다”) · 실패(“다시 시도” 버튼) ·
                 맞는 학교·학원 없음(빈 결과) · 걸어갈 거리에 학원 없음(→ 자료가 있는 가까운 학교) · 위치 권한 거부 · 5km 안에 학교 없음(→ 지역 목록)
    3. 이제 할 일 물어볼 것 복사 · 보내기 · 이 길만 인쇄 · 해 본 것 체크(학교 목록에 ‘확인 2/3’)
-   4. 목록 고르기 종목 · 순서 · 성인 대상 빼기 · 처음 불린 곳 → 조건에 맞는 학원이 없으면 그렇게 알림 · 학교 저장
+   4. 목록 고르기 종목 · 순서 · 성인 대상 빼기 · 처음 나온 곳 → 조건에 맞는 학원이 없으면 그렇게 알림 · 학교 저장
    5. 지도       첫 화면과 학교 화면의 실제 지도(답을 고르면 위험 격자가 솟고, 그림의 아이를 따라 점이 걷는다) · 3D 지도에서 따라 걷기 — 느림(4초) · 실패(“다시 시도” 버튼, 약도와 표는 그대로)
    6. 같이 걷기  실제로 걸을 때 위험 상위 3% 구간 30m 앞과 들어설 때, 신호 없는 횡단보도 앞에서 진동·소리·말 — 위치 권한 거부 · 위치 부정확 · 길에서 벗어남
-   7. 길바닥 그림 정문에서 학원까지를 위에서 아래로 편 그림: 화면을 내리면 아이가 그 자리로 걷고, 위험 구간에서 글판이 빨개지며 진동 · ‘미리 걷기’ · 갈림목에서 길 고르기
+   7. 길바닥 그림 정문에서 학원까지를 위에서 아래로 편 그림: 화면을 내리면 아이가 그 자리로 걷고, 위험 구간에서 안내판이 빨개지며 진동 · ‘미리 걷기’ · 갈림길에서 길 고르기
    8. 길 전부   첫 화면의 ‘길 N개를 걸어 보았습니다’: 이번 주에 계산한 길 전부를 정문 한 점에서 한꺼번에 걷는 그림 */
 
   /* ===== 1. 공통 ===== */
   /* 모든 페이지가 먼저 쓰는 작은 공통 부분.
-     브라우저에는 API 키가 없다: 여기서 읽는 JSON은 전부 GenRank.com API 응답(학원 이름 · 그 학원을 부른 AI 수 · 측정 주)을 pipeline/ 이 받아 학교 정문에서 걷는 길로 계산해 둔 것이다.
+     브라우저에는 API 키가 없다: 여기서 읽는 JSON은 전부 GenRank.com API 응답(학원 이름 · 그 학원을 추천한 AI 수 · 측정 주)을 pipeline/ 이 받아 학교 정문에서 걷는 길로 계산해 둔 것이다.
      - HG.getJSON : 15초 제한을 둔 fetch (느림·실패를 화면에 알리려고)
      - HG.NOTE    : 화면에 알리는 말(빈 결과 · 느린 응답 · 받기 실패 · 위치), HG.told : 받는 동안 · 느릴 때 · 못 받았을 때를 같은 방식으로 알림
      - HG.store   : localStorage (저장한 학교, 해 본 일). 막혀 있으면 null
@@ -59,10 +59,10 @@
   /* 알리는 말의 나머지: 위치 · 걸어갈 거리에 학원이 없는 학교 · 지도 · 새 주 측정이 늦을 때.
      GenRank.com API를 다 못 읽은 주의 알림(받은 수와 HTTP 코드)은 화면을 만들 때 넣는다: site/templates/base.html 의 p.notice */
   Object.assign(NOTE, {
-    nonePasted: '넣은 글에서 초등학교나 이번 주 AI가 부른 학원 이름을 찾지 못했습니다. 학교 이름 앞부분만 넣어 보세요.',
-    bare: '정문에서 1.2km 안에 이번 주 AI가 이름 부른 학원 가운데 위치를 찾은 곳이 없습니다. ',    /* 학원이 없는 학교: 자료가 있는 가까운 학교를 대신 보여 준다 */
+    nonePasted: '넣은 글에서 초등학교나 이번 주 AI가 추천한 학원 이름을 찾지 못했습니다. 학교 이름 앞부분만 넣어 보세요.',
+    bare: '정문에서 1.2km 안에 이번 주 AI가 추천한 학원 가운데 위치를 찾은 곳이 없습니다. ',    /* 학원이 없는 학교: 자료가 있는 가까운 학교를 대신 보여 준다 */
     where: '위치를 받지 못했습니다. 권한을 허용하거나 학교 이름으로 찾아 주세요.',
-    far: '5km 안에 자료가 있는 초등학교가 없습니다. GenRank.com이 이번 주에 잰 ',
+    far: '5km 안에 자료가 있는 초등학교가 없습니다. GenRank.com이 이번 주에 측정한 ',
     filter: '고른 조건에 맞는 학원이 없습니다. 종목과 AI를 ‘전체’로 바꾸거나 ‘성인 대상’ 빼기를 풀어 보세요.',
     mapWait: '지도를 불러오는 중입니다…',
     mapSlow: '지도가 평소보다 느립니다. 위 약도와 표는 이미 다 나와 있습니다…',                  /* 4초 뒤 */
@@ -81,7 +81,7 @@
   });
   /* 없는 주소(404.html). AI 답은 주마다 바뀌어서, 지난주에 있던 주소가 이번 주에는 없을 수 있다.
      학원(/e/이름-지역/): 주소에서 이름과 지역을 읽어 왜 없는지 알리고, 그 지역의 이번 주 목록으로 잇는다.
-     학교(/s/번호/): 걸어갈 거리에서 이름 불린 학원이 없어진 주. 학교 이름을 찾아 알리고, 자료가 있는 가까운 학교로 잇는다.
+     학교(/s/번호/): 걸어갈 거리에 있던 추천 학원이 없어진 주. 학교 이름을 찾아 알리고, 자료가 있는 가까운 학교로 잇는다.
      질문(/q/종목--지역/): 이번 주에 재지 않은 질문. 물은 말 전부와 그 지역으로 잇는다 */
   var lost = HG.$('#lost');
   if (lost) {
@@ -99,7 +99,7 @@
       } else if (sid) {
         HG.getJSON(HG.B + '/data/schools.json').then(function (d) {
           var me = d.schools.filter(function (s) { return s[0] === sid; })[0]; if (!me) return;      /* [번호, 이름, 시군구, 위도, 경도, 학원 수] */
-          lost.textContent = '‘' + me[1] + '’: 이번 주(' + HG.WEEK + ' 주 측정) AI가 이름 부른 학원 가운데 이 학교 정문에서 걸어갈 거리(1.2km)에 위치를 찾은 곳이 없습니다. AI 답은 주마다 바뀌어서, 지난주에 있던 학교 화면이 이번 주에는 빠질 수 있습니다.';
+          lost.textContent = '‘' + me[1] + '’: 이번 주(' + HG.WEEK + ' 주 측정) AI가 추천한 학원 가운데 이 학교 정문에서 걸어갈 거리(1.2km)에 위치를 찾은 곳이 없습니다. AI 답은 주마다 바뀌어서, 지난주에 있던 학교 화면이 이번 주에는 빠질 수 있습니다.';
           var kx = 111320 * Math.cos(me[3] * Math.PI / 180);
           var near = d.schools.filter(function (s) { return s[5]; }).map(function (s) { return { s: s, d: Math.hypot((s[4] - me[4]) * kx, (s[3] - me[3]) * 110540) }; })
             .filter(function (x) { return x.d <= 10000; }).sort(function (a, b) { return a.d - b.d; }).slice(0, 3);
@@ -109,8 +109,8 @@
         }).catch(function () {});
       } else if (asked) {
         var rg = asked.split('--')[1];
-        lost.textContent = '이번 주(' + HG.WEEK + ' 주 측정)에는 GenRank.com이 이 질문을 재지 않았거나 주소가 바뀌었습니다.';
-        lead('<a class="btn pri" href="' + HG.B + '/q/">AI에게 물은 말 전부 보기</a>' + (regs[rg] ? ' <a class="btn" href="' + HG.B + '/r/' + rg + '/">' + HG.esc(regs[rg]) + '의 이번 주 학원 보기</a>' : ''));
+        lost.textContent = '이번 주(' + HG.WEEK + ' 주 측정)에는 GenRank.com이 이 질문을 측정하지 않았거나 주소가 바뀌었습니다.';
+        lead('<a class="btn pri" href="' + HG.B + '/q/">AI에게 한 질문 전부 보기</a>' + (regs[rg] ? ' <a class="btn" href="' + HG.B + '/r/' + rg + '/">' + HG.esc(regs[rg]) + '의 이번 주 학원 보기</a>' : ''));
       }
     } catch (e) {}
   }
@@ -137,7 +137,7 @@
   var fit = function () { if (q.clientWidth) q.placeholder = q.clientWidth < 250 ? '예: 둔산초' : '예: 둔산초, 일산 미술학원'; };
   fit(); window.addEventListener('resize', fit);
   var norm = function (s) { return s.replace(/\s+/g, '').replace(/초등학교$/, '초').toLowerCase(); };
-  /* 학원 이름과 붙여 넣은 글을 견줄 때: 띄어쓰기와 괄호·점을 빼고 견준다 */
+  /* 학원 이름과 붙여 넣은 글을 비교할 때: 띄어쓰기와 괄호·점을 빼고 비교한다 */
   var flat = function (s) { return s.replace(/[\s·\-()（）\[\]'’‘“”".,:*#]/g, '').toLowerCase(); };
   var COMMON = /^(미술|수학|영어|음악|피아노|태권도|어)?(학원|교습소|도장|체육관)?$/;      /* 이름이 종목 낱말뿐이면 글 속 낱말과 헷갈리므로 붙여 넣은 글에서는 찾지 않는다 */
   var wa = function (w) { var c = w.trim().slice(-1); return c >= '가' && c <= '힣' ? ((c.charCodeAt(0) - 0xAC00) % 28 ? '과' : '와') : '와(과)'; };      /* 받침에 맞춘 조사 */
@@ -157,7 +157,7 @@
     }, function (e) { loading = null; throw e; });
     return loading;
   }
-  /* 학교 이름 말고도 알아듣는 것의 목록: 이번 주 AI가 부른 학원 이름, AI에게 물은 말(“일산 미술학원”), 지역, 종목.
+  /* 학교 이름 말고도 알아듣는 것의 목록: 이번 주 AI가 추천한 학원 이름, AI에게 물은 말(“일산 미술학원”), 지역, 종목.
      학교 목록과 따로 읽는다: 못 읽어도 학교 찾기는 그대로 되고, 다음에 칠 때 다시 읽는다 */
   function loadPlaces() {
     if (!placesP) placesP = HG.getJSON(B + '/data/places.json').then(function (d) {
@@ -171,10 +171,10 @@
         /* GenRank.com 이 AI에게 물은 말 그대로: “일산 미술학원 추천해 줘” → 지역 낱말 ‘일산’ + 종목 낱말 ‘미술’(음악은 ‘피아노’로 물었다) */
         qs: (d.qs || []).map(function (q) {
           var w = q[1].split(' '), kind = w.pop();
-          return { url: B + '/q/' + q[0] + '/', name: '“' + q[1] + ' 추천해 줘”', tag: 'AI에게 물은 말', right: '학원 ' + q[2] + '곳', label: q[3], kind: kind, rk: key(w.join('')), stems: [stem(kind)].concat(kind === '피아노학원' ? ['음악'] : []) };
+          return { url: B + '/q/' + q[0] + '/', name: '“' + q[1] + ' 추천해 줘”', tag: 'AI에게 한 질문', right: '학원 ' + q[2] + '곳', label: q[3], kind: kind, rk: key(w.join('')), stems: [stem(kind)].concat(kind === '피아노학원' ? ['음악'] : []) };
         }),
         regions: (d.regions || []).map(function (g) { return { url: B + '/r/' + g[0] + '/', name: g[1], tag: '지역', right: '학교 ' + g[2] + '곳', k: flat(g[1]) }; }),
-        leaves: (d.leaves || []).map(function (l) { return { url: B + '/c/' + l[0] + '/', name: l[1], tag: '종목', right: 'AI가 부른 ' + l[2] + '곳', keys: [l[1]].concat(l[3] || []).map(flat) }; })
+        leaves: (d.leaves || []).map(function (l) { return { url: B + '/c/' + l[0] + '/', name: l[1], tag: '종목', right: 'AI가 추천한 ' + l[2] + '곳', keys: [l[1]].concat(l[3] || []).map(flat) }; })
       };
     }).catch(function () { placesP = null; return { places: [], qs: [], regions: [], leaves: [] }; });
     return placesP;
@@ -186,7 +186,7 @@
   }
   function row(s) {
     if (s.tag) return '<li><a href="' + s.url + '"><span><b>' + esc(s.name) + '</b> <small>' + s.tag + '</small></span><small>' + s.right + '</small></a></li>';      /* 물은 말 · 지역 · 종목 */
-    if (s.url) return '<li><a href="' + s.url + '"><span><b>' + esc(s.name) + '</b> <small>학원 · ' + esc(s.where) + ' · ' + esc(s.leaf) + '</small></span><small>AI ' + s.ai + '곳이 부름</small></a></li>';
+    if (s.url) return '<li><a href="' + s.url + '"><span><b>' + esc(s.name) + '</b> <small>학원 · ' + esc(s.where) + ' · ' + esc(s.leaf) + '</small></span><small>AI ' + s.ai + '곳이 추천</small></a></li>';
     var href = s.n ? B + '/s/' + s.id + '/' : '#';
     return '<li><a href="' + href + '"' + (s.n ? '' : ' data-empty="' + esc(s.id) + '"') + '><span><b>' + esc(s.name) + '</b> <small>' + esc(s.where) + (s.d ? ' · ' + far(s.d) : '') + '</small></span><small>' + (s.n ? 'AI 추천 학원 ' + s.n + '곳' : '걸어갈 거리에 없음') + '</small></a></li>';
   }
@@ -294,13 +294,13 @@
         var asked = X.qs.filter(function (x) { return f.indexOf(x.rk) >= 0 && x.stems.some(function (t) { return f.indexOf(t) >= 0; }); });
         top = asked.filter(function (x) { return !asked.some(function (y) { return y !== x && y.kind === x.kind && y.label !== x.label && (' ' + y.label + ' ').indexOf(' ' + x.label + ' ') >= 0; }); }).slice(0, 2);
         var each = raw.trim().split(/\s+/).map(flat).filter(function (t) { return t.length >= 2; });
-        if (!pasted && !top.length && !(a.length && each.length > 1)) {     /* 물은 말이 아니면 낱말마다 지역 이름, 종목 이름과 견준다 (“제주 태권도”, “강남”). 여러 낱말이 학원 이름 하나로 맞았으면(“아임파인아트 미술”) 견주지 않는다 */
+        if (!pasted && !top.length && !(a.length && each.length > 1)) {     /* 물은 말이 아니면 낱말마다 지역 이름, 종목 이름과 비교한다 (“제주 태권도”, “강남”). 여러 낱말이 학원 이름 하나로 맞았으면(“아임파인아트 미술”) 비교하지 않는다 */
           var regs = X.regions.filter(function (g) { return each.some(function (t) { return g.k.indexOf(t) >= 0; }); });
           top = (regs.length > 2 ? [{ url: B + '/r/', name: raw.trim() + ' 지역 ' + regs.length + '곳', tag: '지역 목록', right: '목록에서 고르기' }] : regs)
             .concat(X.leaves.filter(function (l) { return each.some(function (t) { return l.keys.some(function (k) { return k.indexOf(t) === 0; }); }); }));
         }
       }
-      if (!m.length && !a.length) {      /* “둔산초 미술학원”처럼 여러 낱말을 넣었으면 낱말 하나씩 학교 이름과 견준다 (긴 글이나 지역·질문으로 알아들은 글에서는 ‘○○초’로 끝나는 낱말만) */
+      if (!m.length && !a.length) {      /* “둔산초 미술학원”처럼 여러 낱말을 넣었으면 낱말 하나씩 학교 이름과 비교한다 (긴 글이나 지역·질문으로 알아들은 글에서는 ‘○○초’로 끝나는 낱말만) */
         var toks = raw.trim().split(/\s+/), words = toks.map(norm).filter(function (t) { return t.length >= 2 && (!(pasted || top.length) || /초$/.test(t)); });
         if (words.length && (pasted || toks.length > 1)) { m = r[0].filter(function (s) { return words.some(function (t) { return s.k.indexOf(t) >= 0; }); }).sort(byName); byWord = m.length > 0; }
       }
@@ -311,7 +311,7 @@
       }
       var room = 8 - top.length, ms = m.slice(0, room - Math.min(a.length, inText ? 6 : 3)), ps = a.slice(0, room - ms.length), cut = ms.length < m.length || ps.length < a.length;
       var parts = [], nq = top.filter(function (t) { return t.stems; }).length;
-      if (nq) parts.push('AI에게 물은 말 ' + nq + '개');
+      if (nq) parts.push('AI에게 한 질문 ' + nq + '개');
       var nl = top.filter(function (t) { return t.tag === '종목'; }).length, ng = top.length - nq - nl;
       if (ng) parts.push('지역 ' + ng + '곳');
       if (nl) parts.push('종목 ' + nl + '개');
@@ -327,14 +327,14 @@
     }).catch(function () {});
   }
   q.addEventListener('input', function () { orderSchool = ''; run(); });
-  /* ‘AI에게 받은 답 예시 넣어 보기’: 이번 주 AI가 부른 학원 이름으로 지은 한 문장을 입력 칸에 넣어, 붙여 넣은 글에서 학원을 찾는 것을 바로 보여 준다 */
+  /* ‘AI에게 받은 답 예시 넣어 보기’: 이번 주 AI가 추천한 학원 이름으로 지은 한 문장을 입력 칸에 넣어, 붙여 넣은 글에서 학원을 찾는 것을 바로 보여 준다 */
   var sample = $('#sample');
   if (sample) sample.addEventListener('click', function () {
     orderSchool = sample.dataset.school || ''; orderFor = '';
     q.value = sample.dataset.text; run();
     $('#find').scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   });
-  /* ‘복사한 AI 답 붙여 넣기’: AI 앱에서 답을 복사해 온 사람이 입력 칸을 길게 누르지 않고 한 번에 넣는다. 읽은 글은 이 기기 안에서만 견준다.
+  /* ‘복사한 AI 답 붙여 넣기’: AI 앱에서 답을 복사해 온 사람이 입력 칸을 길게 누르지 않고 한 번에 넣는다. 읽은 글은 이 기기 안에서만 비교한다.
      클립보드 읽기를 지원하지 않는 브라우저에서는 버튼을 숨기고, 허용하지 않았거나 복사해 둔 글이 없으면 그렇게 알린다 */
   var pasteBtn = $('#paste');
   if (pasteBtn) {
@@ -360,7 +360,7 @@
     var why = me.name + ': ' + NOTE.bare;
     if (near.length) { show(near, why + '자료가 있는 가까운 학교 ' + near.length + '곳입니다.'); return; }
     hits.innerHTML = ''; state.className = 'state';
-    state.innerHTML = esc(why) + '10km 안에도 자료가 있는 학교가 없습니다. GenRank.com이 이번 주에 잰 <a href="' + B + '/r/">지역 목록</a>에서 골라 보세요.';
+    state.innerHTML = esc(why) + '10km 안에도 자료가 있는 학교가 없습니다. GenRank.com이 이번 주에 측정한 <a href="' + B + '/r/">지역 목록</a>에서 골라 보세요.';
   });
 
   /* 내 위치에서 가까운 학교 (좌표는 기기 밖으로 나가지 않는다) */
@@ -387,7 +387,7 @@
   var sv = HG.store('hg.school'), lastWalk = HG.store('hg.last'), box = $('#saved');
   if (box && (sv || lastWalk)) {
     var html = '';
-    if (sv) html += '<b>저장한 학교: <a href="' + B + '/s/' + sv.id + '/">' + esc(sv.name) + '</a></b><p class="state" id="svState">이번 주 목록과 견주는 중입니다…</p>' +
+    if (sv) html += '<b>저장한 학교: <a href="' + B + '/s/' + sv.id + '/">' + esc(sv.name) + '</a></b><p class="state" id="svState">이번 주 목록과 비교하는 중입니다…</p>' +
       '<p class="act"><a class="btn pri" href="' + B + '/s/' + sv.id + '/">이번 주 학원 보기</a><a class="btn" href="' + B + '/s/' + sv.id + '/next.ics">측정일 달력에 넣기</a></p>';
     if (lastWalk && lastWalk.p) html += '<p class="last">지난번 같이 걷던 길: <a href="' + B + '/go/?p=' + encodeURIComponent(lastWalk.p) + '&amp;s=' + encodeURIComponent(lastWalk.s) + '">' +
       esc(lastWalk.from) + ' 정문에서 ' + esc(lastWalk.to) + '까지 다시 걷기</a></p>';
@@ -395,15 +395,15 @@
     if (sv) HG.getJSON(B + '/data/s/' + sv.id + '.json').then(function (d) {
       var old = {}; (sv.pids || []).forEach(function (p) { old[p] = 1; });
       var fresh = d.places.filter(function (p) { return !old[p[0]]; });
-      $('#svState').textContent = d.week === sv.week ? '저장한 주(' + sv.week + ')와 같은 측정분입니다. 새 주 측정이 나오면 이 자리에 새로 불린 학원이 뜹니다. 지금 걸어갈 수 있는 학원 ' + d.places.length + '곳.'
-        : (fresh.length ? '저장한 뒤 새로 불린 학원 ' + fresh.length + '곳: ' + fresh.slice(0, 4).map(function (p) { return p[1]; }).join(', ') + (fresh.length > 4 ? ' 외' : '') : '저장한 뒤 새로 불린 학원은 없습니다. 지금 ' + d.places.length + '곳.');
+      $('#svState').textContent = d.week === sv.week ? '저장한 주(' + sv.week + ')와 같은 측정분입니다. 새 주 측정이 나오면 이 자리에 새로 나온 학원이 뜹니다. 지금 걸어갈 수 있는 학원 ' + d.places.length + '곳.'
+        : (fresh.length ? '저장한 뒤 새로 나온 학원 ' + fresh.length + '곳: ' + fresh.slice(0, 4).map(function (p) { return p[1]; }).join(', ') + (fresh.length > 4 ? ' 외' : '') : '저장한 뒤 새로 나온 학원은 없습니다. 지금 ' + d.places.length + '곳.');
     }).catch(function (e) {
       var st = $('#svState');
       if (!/HTTP 404/.test(String(e && e.message))) { st.className = 'state err'; st.textContent = '이번 주 목록을 불러오지 못했습니다. 학교 이름을 눌러 직접 확인해 주세요.'; return; }
-      /* 저장한 학교의 화면이 이번 주에는 없다: AI 답이 바뀌어, 걸어갈 거리에서 이름 불린 학원이 없어진 주. 죽은 링크를 두지 않고 자료가 있는 가까운 학교로 잇는다 */
+      /* 저장한 학교의 화면이 이번 주에는 없다: AI 답이 바뀌어, 걸어갈 거리에 있던 추천 학원이 없어진 주. 죽은 링크를 두지 않고 자료가 있는 가까운 학교로 잇는다 */
       var had = (sv.pids || []).length, act = $('.act', box);
       $('b', box).textContent = '저장한 학교: ' + sv.name;
-      st.textContent = '이번 주(' + HG.WEEK + ' 주 측정) AI가 이름 부른 학원 가운데 ' + sv.name + ' 정문에서 걸어갈 거리에 있는 곳이 없습니다.' +
+      st.textContent = '이번 주(' + HG.WEEK + ' 주 측정) AI가 추천한 학원 가운데 ' + sv.name + ' 정문에서 걸어갈 거리에 있는 곳이 없습니다.' +
         (had ? ' 저장한 주(' + sv.week + ')에는 ' + had + '곳이었습니다.' : '') + ' AI 답은 주마다 바뀌어 다음 측정에 다시 나올 수 있습니다.';
       act.innerHTML = '';
       load().then(function (all) {
@@ -504,8 +504,8 @@
 
 /* ===== 4. 목록 고르기 (학교 페이지) ===== */
 /* 학교 페이지: 고른 조건에 따라 학원 목록이 바뀐다.
-   종목(칩) · AI(그 AI의 답에 이번 주 나온 곳만. 고른 AI는 기기에 기억해 다른 학교에서도 그대로) · 순서(가까운 순 / 위험 구간 짧은 순 / AI가 많이 부른 순)
-   · 성인 대상 빼기 · 4주 만에 처음 불린 곳만 · 4주 내내 불린 곳만.
+   종목(칩) · AI(그 AI의 답에 이번 주 나온 곳만. 고른 AI는 기기에 기억해 다른 학교에서도 그대로) · 순서(가까운 순 / 위험 구간 짧은 순 / AI가 많이 추천한 순)
+   · 성인 대상 빼기 · 4주 만에 처음 나온 곳만 · 4주 내내 나온 곳만.
    조건에 맞는 곳이 없으면 그렇게 알린다. ‘이 학교 저장’은 이번 주 목록을 기기에 기억해 다음 주에 새 학원만 알려 준다. */
 (function () {
   'use strict';
@@ -513,7 +513,7 @@
   var rows = $('#rows'), filters = $('#filters'); if (!rows || !filters) return;
   filters.hidden = false;
   var items = $$('li', rows), leaf = '', count = $('#count'), ai = $('#ai');
-  var mine = HG.store('hg.ai');                              /* 지난번에 고른 AI: 이 학교 근처에서도 부른 AI일 때만 되살린다 */
+  var mine = HG.store('hg.ai');                              /* 지난번에 고른 AI: 이 학교 근처에서도 추천한 AI일 때만 되살린다 */
   if (mine && $$('option', ai).some(function (o) { return o.value === mine; })) ai.value = mine;
   function apply() {
     var key = $('#sort').value, hide = $('#adult').checked, who = ai.value, n = 0;
@@ -543,19 +543,19 @@
   if (cur && cur.id === save.dataset.sid) {
     save.textContent = '저장한 학교 (누르면 이번 주로 갱신)';
     var since = $('#since');
-    if (since && cur.week && cur.week !== HG.WEEK) {          /* 다시 온 사람: 저장한 주와 이번 주를 견준다 */
+    if (since && cur.week && cur.week !== HG.WEEK) {          /* 다시 온 사람: 저장한 주와 이번 주를 비교한다 */
       var had = {}; (cur.pids || []).forEach(function (p) { had[p] = 1; });
       var now = names(), fresh = [], gone = [];
       items.forEach(function (li) {
         if (had[li.dataset.pid]) return;
         fresh.push(now[li.dataset.pid]);
-        var t = document.createElement('b'); t.className = 'fresh'; t.textContent = '저장한 뒤 새로 불림'; $('.meta', li).prepend(t, ' · ');
+        var t = document.createElement('b'); t.className = 'fresh'; t.textContent = '저장한 뒤 새로 나옴'; $('.meta', li).prepend(t, ' · ');
       });
       (cur.pids || []).forEach(function (p) { if (!now[p]) gone.push(cur.names && cur.names[p] ? cur.names[p] : ''); });
       var list = function (a) { var n = a.filter(Boolean); return n.length ? ' (' + n.slice(0, 4).join(', ') + (a.length > 4 ? ' 외' : '') + ')' : ''; };
       since.hidden = false;
-      since.textContent = '저장한 ' + cur.week + ' 주와 견주면: 새로 불린 학원 ' + fresh.length + '곳' + list(fresh) +
-        ', 이번 주에는 불리지 않은 학원 ' + gone.length + '곳' + list(gone) + '.';
+      since.textContent = '저장한 ' + cur.week + ' 주와 비교하면: 새로 나온 학원 ' + fresh.length + '곳' + list(fresh) +
+        ', 이번 주에는 나오지 않은 학원 ' + gone.length + '곳' + list(gone) + '.';
     }
   }
   save.addEventListener('click', function () {
@@ -566,7 +566,7 @@
 
 /* ===== 5. 지도: 실제 길 모양 위의 위험 격자 ===== */
 /* 지도는 세 군데에 있다. 모두 같은 바탕(아스팔트 색 지도: OpenStreetMap 자료를 OpenFreeMap 이 나눠 주는 벡터 타일에 이 사이트의 색을 입힌 것)을 쓴다.
-   가. 첫 화면의 지도(#loc): 이번 주 길의 실제 모양. 정문 · 학원(이번 주에 이름을 부른 AI 수) · 두 길(1번, 2번) · 그 학교에서 걸어갈 수 있는 다른 AI 추천 학원(노란 점).
+   가. 첫 화면의 지도(#loc): 이번 주 길의 실제 모양. 정문 · 학원(이번 주에 추천한 AI 수) · 두 길(1번, 2번) · 그 학교에서 걸어갈 수 있는 다른 AI 추천 학원(노란 점).
        지도가 읽는 값은 HTML 에 함께 들어 있다(data-loc): 따로 받는 자료가 없고, 받는 것은 지도 라이브러리와 바탕 지도 타일뿐이다.
        묻는 중에는 위험 격자를 감춰 둔다. 답을 고르면 격자가 땅에서 솟고(상위 3% 빨강 · 7% 주황), 길바닥 그림에서 아이가 걷는 만큼 지도의 노란 점이 같이 걷는다(길바닥 그림이 보내는 hg:walk · hg:told).
        넓은 화면에서는 학교 입력 칸 아래에 붙어 있고, 좁은 화면에서는 길바닥 그림 아래에 온다. 지도 라이브러리는 화면이 다 뜬 뒤에(좁은 화면은 지도 자리가 가까워지면) 받는다.
@@ -994,7 +994,7 @@
 
   /* --- 다. 학교 화면의 지도 --- */
   /* 그 학교 정문에서 AI 추천 학원까지 가는 길 전부(data/s/{학교}.json 의 lines)를 실제 지도에 올린다. 길은 보도 색, 위험 상위 3% 구간은 빨강, 학원은 노란 점과 이름.
-     학원을 누르면 그 길이 굵어지고 표지(이름 · 부른 AI 수 · 위험 구간)가 서며, 아래 목록의 그 줄이 보이게 온다. 목록에서 종목 · AI 를 고르면 지도의 학원도 같이 걸러진다.
+     학원을 누르면 그 길이 굵어지고 표지(이름 · 추천한 AI 수 · 위험 구간)가 서며, 아래 목록의 그 줄이 보이게 온다. 목록에서 종목 · AI 를 고르면 지도의 학원도 같이 걸러진다.
      약도(그려 둔 SVG)는 처음부터 보이고, 지도가 다 뜨면 같은 크기의 그 자리를 넘겨받는다. 지도를 받지 못하면 약도가 그대로 남는다. */
   (function () {
     var fig = $('.fanbox[data-s]'), el = fig && $('#smap', fig); if (!fig || !el) return;
@@ -1093,7 +1093,7 @@
           m.addLayer({ id: 'way-on', type: 'line', source: 'ways', filter: none, paint: { 'line-color': '#ffffff', 'line-width': 7 }, layout: round });
           m.addLayer({ id: 'hot-on', type: 'line', source: 'hots', filter: none, paint: { 'line-color': HOT, 'line-width': 7 } });
         }
-        m.addLayer({ id: 'doors', type: 'circle', source: 'doors', paint: { 'circle-radius': ['+', 4.5, ['*', 1.1, ['get', 'ai']]], 'circle-color': SIGN, 'circle-stroke-color': '#000000', 'circle-stroke-width': 2.5 } });   /* 점이 클수록 이번 주에 이름을 부른 AI가 많다 */
+        m.addLayer({ id: 'doors', type: 'circle', source: 'doors', paint: { 'circle-radius': ['+', 4.5, ['*', 1.1, ['get', 'ai']]], 'circle-color': SIGN, 'circle-stroke-color': '#000000', 'circle-stroke-width': 2.5 } });   /* 점이 클수록 이번 주에 추천한 AI가 많다 */
         m.addLayer({ id: 'names', type: 'symbol', source: 'doors', layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-variable-anchor': ['top', 'bottom', 'left', 'right', 'top-left', 'top-right'], 'text-radial-offset': 0.9, 'text-max-width': 9, 'text-optional': true, 'symbol-sort-key': ['-', 0, ['get', 'ai']] },
           paint: { 'text-color': '#ffffff', 'text-halo-color': '#000000', 'text-halo-width': 2 } });
         /* 길이 가장 많이 겹치는 위험 칸(먼저 고칠 자리): 흰 테 네모 */
@@ -1107,7 +1107,7 @@
         filter();
         fig.classList.add('live');
         var cap = $('figcaption', fig);
-        if (cap && !$('.osm', cap)) { var sp = document.createElement('span'); sp.className = 'osm'; sp.textContent = '점이 클수록 이번 주에 이름을 부른 AI가 많습니다 · 지도 © OpenStreetMap contributors · OpenFreeMap'; cap.appendChild(sp); }
+        if (cap && !$('.osm', cap)) { var sp = document.createElement('span'); sp.className = 'osm'; sp.textContent = '점이 클수록 이번 주에 추천한 AI가 많습니다 · 지도 © OpenStreetMap contributors · OpenFreeMap'; cap.appendChild(sp); }
         m.resize(); m.fitBounds(b, { padding: padS, pitch: view.pitch, bearing: view.bearing, maxZoom: 17, animate: false });
       });
     }
@@ -1682,15 +1682,15 @@
 /* ===== 7. 길바닥 그림 (.scene) — 화면을 내리면 아이가 그 길을 걷는다 ===== */
 /* 정문에서 학원까지를 위에서 아래로 편 그림(site/roadpaint.py 가 그리고 templates/_walk.html 의 scene 이 놓는다). 첫 화면의 이번 주 길, 학원 페이지의 학교마다 하나씩 있다.
    그림을 움직이는 값은 그림과 함께 HTML 에 들어 있다(data-road): 길마다 아이를 세울 자리, 붉은 구간(위험 상위 3%), 신호 없는 횡단보도의 자리. 따로 받는 것이 없다.
-   - 화면을 내리면: 화면 가운데쯤(46%)에 놓인 길의 자리로 아이가 걷는다. 아이 옆에는 걸음 수, 아래 글판에는 다음 위험 구간까지 남은 거리.
-     위험 구간 30m 앞에서 글판이 노랗게, 들어서면 빨갛게 바뀌고, 신호 없는 횡단보도 앞(노란 발자국)에서는 ‘멈춤’. 화면을 한 번이라도 누른 뒤에는 그때마다 휴대폰이 진동한다
+   - 화면을 내리면: 화면 가운데쯤(46%)에 놓인 길의 자리로 아이가 걷는다. 아이 옆에는 걸음 수, 아래 안내판에는 다음 위험 구간까지 남은 거리.
+     위험 구간 30m 앞에서 안내판이 노랗게, 들어서면 빨갛게 바뀌고, 신호 없는 횡단보도 앞(노란 발자국)에서는 ‘멈춤’. 화면을 한 번이라도 누른 뒤에는 그때마다 휴대폰이 진동한다
      (브라우저는 누른 적 없는 화면의 진동을 막는다).
    - ‘미리 걷기’: 정문에서 학원까지 실제 걸음의 16배 빠르기로 걸으며 화면이 아이를 따라 내려간다. 진동과 소리가 나고 무슨 알림인지 말로도 읽는다(말하는 동안은 멈춘다).
      손으로 화면을 움직이면 멈추고 그 자리부터 손으로 걷는다. 움직임을 줄여 달라는 기기에서는 화면을 가끔만 옮긴다.
-   - 갈림목의 이름표(가장 짧은 길 · 돌아가는 길)를 누르면 아이가 그 길로 옮겨 간다.
-   - 먼저 묻기(.ask): 첫 화면의 길과, ‘문제로 보내기’로 받은 주소(?ask=1#s-학교)가 가리키는 학원 화면의 길은 ‘어느 길이 덜 위험할까’부터 묻는다. 붉은 포장과 발자국은 가려 두고(style.css 의 .ask), 화면을 내리면 아이가 갈림목까지 걸어가 기다린다.
-     이름표를 누르거나, 이름표가 화면 위쪽으로 지나가도록 더 내리거나, 미리 걷기로 갈림목에 닿으면 칠이 나타나며 답을 적는다. 한 번 답하면 그 세션에서는 다시 묻지 않는다.
-     눌러 고른 때 깔리는 첫 붉은 구간이 글판 아래에 가려 있으면 보일 만큼만 화면을 내려 준다(lift). 번호 표지가 아직 화면에 없으면 글판은 내리라는 말부터 한다.
+   - 갈림길의 이름표(가장 짧은 길 · 돌아가는 길)를 누르면 아이가 그 길로 옮겨 간다.
+   - 먼저 묻기(.ask): 첫 화면의 길과, ‘문제로 보내기’로 받은 주소(?ask=1#s-학교)가 가리키는 학원 화면의 길은 ‘어느 길이 덜 위험할까’부터 묻는다. 붉은 포장과 발자국은 가려 두고(style.css 의 .ask), 화면을 내리면 아이가 갈림길까지 걸어가 기다린다.
+     이름표를 누르거나, 이름표가 화면 위쪽으로 지나가도록 더 내리거나, 미리 걷기로 갈림길에 닿으면 칠이 나타나며 답을 적는다. 한 번 답하면 그 세션에서는 다시 묻지 않는다.
+     눌러 고른 때 깔리는 첫 붉은 구간이 안내판 아래에 가려 있으면 보일 만큼만 화면을 내려 준다(lift). 번호 표지가 아직 화면에 없으면 안내판은 내리라는 말부터 한다.
    거리는 두 가지 자로 센다: 그림의 자(그려 둔 선의 길이, len)와 화면에 적는 걷는 거리(m). 선은 모퉁이를 줄여 조금 짧아서, 적을 때는 m / len 을 곱한다. */
 (function () {
   'use strict';
@@ -1726,24 +1726,24 @@
     var sheet = $('.sheet', el), kid = $('.kid', el), tag = $('b', kid), board = $('.board', el), now = $('b', board), sub = $('span', board), btn = $('[data-walk]', el);
     var state = el.nextElementSibling && el.nextElementSibling.classList.contains('state') ? el.nextElementSibling : null;
     var which = 'short', L = SC.short, last = '', auto = false, frame = 0, tick = 0, btnText = btn.textContent, me = { sync: sync, stop: stop };
-    var body = $('svg', kid), plates = $$('.plate', el), painted = $$('.rp-zl', el);   /* 아이 그림 · 갈림목의 표지 · 길바닥에 적은 구간 길이 */
+    var body = $('svg', kid), plates = $$('.plate', el), painted = $$('.rp-zl', el);   /* 아이 그림 · 갈림길의 표지 · 길바닥에 적은 구간 길이 */
     var root = document.documentElement, card = el.closest('.walk');
-    var linked = root.classList.contains('asking') && el.dataset.ask != null && !!card && card.id === decodeURIComponent(location.hash.slice(1));   /* ‘문제로 보내기’로 받은 주소가 가리키는 길 (스크립트가 도는 때에는 :target 이 아직 정해지지 않았을 수 있어 주소로 견준다) */
+    var linked = root.classList.contains('asking') && el.dataset.ask != null && !!card && card.id === decodeURIComponent(location.hash.slice(1));   /* ‘문제로 보내기’로 받은 주소가 가리키는 길 (스크립트가 도는 때에는 :target 이 아직 정해지지 않았을 수 있어 주소로 비교한다) */
     if (linked) el.classList.add('ask');
-    var ask = el.classList.contains('ask') && !!SC.safe && el.dataset.ask != null, fork = ask ? +el.dataset.ask : 0;   /* 먼저 묻는 중 · 갈림목까지 그림의 자로 몇 m */
+    var ask = el.classList.contains('ask') && !!SC.safe && el.dataset.ask != null, fork = ask ? +el.dataset.ask : 0;   /* 먼저 묻는 중 · 갈림길까지 그림의 자로 몇 m */
     if (!ask && plates.length && !$('.plate.on', el)) { plates[0].classList.add('on'); plates[0].setAttribute('aria-pressed', 'true'); }   /* 묻지 않는 그림(이미 답한 세션): 가장 짧은 길부터 */
 
     function emit(n, d) { try { el.dispatchEvent(new CustomEvent(n, { bubbles: true, detail: d })); } catch (e) {} }   /* 첫 화면의 지도(5 가)에게: 아이가 선 자리 · 답이 나온 때 */
     function tell(html) { if (state) { state.className = 'state'; state.innerHTML = html; } }
-    var hold = 0;                                     /* 답을 적은 글판은 이때까지 그대로 둔다(화면을 내리던 중에 답이 나와도 읽을 틈이 있게) */
+    var hold = 0;                                     /* 답을 적은 안내판은 이때까지 그대로 둔다(화면을 내리던 중에 답이 나와도 읽을 틈이 있게) */
     function show(kind, head, tail, keep) { if (!keep && Date.now() < hold) return; board.className = 'board ' + kind; now.textContent = head; sub.textContent = tail || ''; }
-    function quiz(wait) {                              /* 묻는 중의 글판. wait: 아이가 갈림목에 서서 기다리는 중 */
+    function quiz(wait) {                              /* 묻는 중의 안내판. wait: 아이가 갈림길에 서서 기다리는 중 */
       var pr = plates[0].getBoundingClientRect();
       if (wait) show('idle', '어느 길로 갈까요', '표지를 누르거나, 화면을 더 내리면 답이 나옵니다.');
-      else if (pr.bottom > window.innerHeight - board.offsetHeight) show('idle', '화면을 내리면 아이가 걷습니다', '갈림목에 1번과 2번이 있습니다. 거기서 골라 보세요.');   /* 번호 표지가 아직 글판 아래에 있다(휴대폰 브라우저의 낮은 화면) */
-      else show('idle', '1번과 2번 가운데 골라 보세요', '화면을 내려 걸어가도 됩니다. 아이가 갈림목에서 기다립니다.');
+      else if (pr.bottom > window.innerHeight - board.offsetHeight) show('idle', '화면을 내리면 아이가 걷습니다', '갈림길에 1번과 2번이 있습니다. 거기서 골라 보세요.');   /* 번호 표지가 아직 안내판 아래에 있다(휴대폰 브라우저의 낮은 화면) */
+      else show('idle', '1번과 2번 중 하나를 골라 보세요', '화면을 내려 걸어가도 됩니다. 아이가 갈림길에서 기다립니다.');
     }
-    /* 눌러 고른 뒤: 깔리는 첫 붉은 구간이 글판 아래에 가려 있으면 보일 만큼만 화면을 내린다. 답을 적은 큰 글자가 화면 위로 나가지 않는 데까지. 움직임을 줄여 달라는 기기에서는 내리지 않는다 */
+    /* 눌러 고른 뒤: 깔리는 첫 붉은 구간이 안내판 아래에 가려 있으면 보일 만큼만 화면을 내린다. 답을 적은 큰 글자가 화면 위로 나가지 않는 데까지. 움직임을 줄여 달라는 기기에서는 내리지 않는다 */
     function lift() {
       if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       var hots = $$('.rp-hot', el), say = $('.say', el), r = null, i, b;
@@ -1752,7 +1752,7 @@
       var d = Math.min(Math.min(r.bottom, r.top + 150) - (window.innerHeight - board.offsetHeight - 12), say ? say.getBoundingClientRect().top - 12 : 1e9);
       if (d > 24) try { window.scrollBy({ top: Math.round(d), behavior: 'smooth' }); } catch (e) { window.scrollBy(0, Math.round(d)); }
     }
-    /* 물음을 끝낸다. pick: 누른 길(short · safe), 없으면 아이가 갈림목에 닿아 저절로. 돌려주는 것: 그림 아래에 적을 한 줄 */
+    /* 물음을 끝낸다. pick: 누른 길(short · safe), 없으면 아이가 갈림길에 닿아 저절로. 돌려주는 것: 그림 아래에 적을 한 줄 */
     function reveal(pick) {
       if (!ask) return '';
       ask = false; el.classList.remove('ask'); el.classList.add('told'); emit('hg:told', { pick: pick || '' });
@@ -1763,7 +1763,7 @@
       return (pick === 'safe' ? el.dataset.right : pick === 'short' ? el.dataset.wrong : el.dataset.auto) +
         (linked ? ' <a href="' + (document.body.dataset.base || '') + '/#find">우리 아이 학교의 길도 찾아보기</a>' : '');
     }
-    function rest() {                                 /* 정문에 서 있을 때의 글판 */
+    function rest() {                                 /* 정문에 서 있을 때의 안내판 */
       last = ''; place(0, 'idle');
       if (ask) { quiz(); return; }
       show('idle', '화면을 내리면 아이가 걷습니다', (which === 'short' ? '가장 짧은 길 ' : '돌아가는 길 ') + L.m + 'm · 위험 구간 ' + (L.hot.length ? L.hot.length + '곳 ' + L.l3 + 'm' : '없음'));
@@ -1785,7 +1785,7 @@
       return a[2] + (b[2] - a[2]) * t;
     }
     function seen() { var r = sheet.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < window.innerHeight; }   /* 접혀 있거나 화면 밖이면 움직이지 않는다 */
-    /* 그 자리에서 글판에 쓸 말: [상태, 큰 글자, 작은 글자, 읽어 줄 문장] */
+    /* 그 자리에서 안내판에 쓸 말: [상태, 큰 글자, 작은 글자, 읽어 줄 문장] */
     function at(g) {
       var k = L.m / L.len, left = Math.round((L.len - g) * k), h = null, nx = null, x = null, i;
       if ((L.len - g) * k < 12) return ['done', '도착했습니다', '걸은 길 ' + L.m + 'm 가운데 위험 상위 3% 구간은 ' + L.l3 + 'm였습니다.', '도착했습니다.'];
@@ -1808,7 +1808,7 @@
       tag.textContent = kind === 'hot' ? '위험 구간' : kind === 'near' ? '곧 위험 구간' : kind === 'cross' ? '멈춤' : kind === 'done' ? '도착' : s < 2 ? '' : Math.round(s / SC.step).toLocaleString('ko-KR') + '걸음';
       clear();
     }
-    /* 겹치는 글자 비켜 주기: 아이나 아이 뒤의 이름표가 덮은 길바닥 글자, 아이가 밟고 선 갈림목 표지는 흐리게 하고, 아이를 지나보낸 표지에 이름표가 걸치는 동안은 이름표를 감춘다 */
+    /* 겹치는 글자 비켜 주기: 아이나 아이 뒤의 이름표가 덮은 길바닥 글자, 아이가 밟고 선 갈림길 표지는 흐리게 하고, 아이를 지나보낸 표지에 이름표가 걸치는 동안은 이름표를 감춘다 */
     function clear() {
       var hit = function (a, b) { return a.width > 0 && b.width > 0 && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; };
       var kb = body.getBoundingClientRect(), tb = tag.getBoundingClientRect(), over = false, i, r, on;
@@ -1818,7 +1818,7 @@
         if (!on && hit(tb, r)) over = true;
       }
       tag.style.visibility = over ? 'hidden' : '';
-      for (i = 0; i < painted.length; i++) {           /* 갈림목 표지가 덮은 구간 글자는 감춘다(반만 보여 읽히지 않는다). 묻는 중에는 글자가 가려져 있다 */
+      for (i = 0; i < painted.length; i++) {           /* 갈림길 표지가 덮은 구간 글자는 감춘다(반만 보여 읽히지 않는다). 묻는 중에는 글자가 가려져 있다 */
         r = painted[i].getBoundingClientRect(); on = false;
         for (var j = 0; j < plates.length; j++) if (hit(plates[j].getBoundingClientRect(), r)) on = true;
         painted[i].style.opacity = on ? 0 : !ask && (hit(kb, r) || (!over && hit(tb, r))) ? 0.14 : '';
@@ -1840,7 +1840,7 @@
     function sync() {                                 /* 화면을 내리거나 길을 바꾼 뒤: 지금 화면의 자리로 */
       if (auto || !seen()) return;
       var g = here();
-      if (ask) {                                       /* 묻는 중: 갈림목까지는 알림 없이 걷고, 아이는 갈림목에서 기다린다. 표지가 화면 위쪽(26%)으로 지나가면 답이 나온다 */
+      if (ask) {                                       /* 묻는 중: 갈림길까지는 알림 없이 걷고, 아이는 갈림길에서 기다린다. 표지가 화면 위쪽(26%)으로 지나가면 답이 나온다 */
         var pr = plates[0].getBoundingClientRect(), w = Math.min(g, fork);
         if (g < fork || pr.top + pr.height / 2 >= window.innerHeight * 0.26) { if (w * L.m / L.len < 2) rest(); else { last = ''; place(w, 'idle'); quiz(g >= fork); } return; }
         tell(reveal());
@@ -1880,7 +1880,7 @@
         if (kind !== 'done') { frame = requestAnimationFrame(go); return; }
         frame = 0; stop(true);
         tell((which === 'short' && SC.safe ? '<button type="button" class="btn" data-again>돌아가는 길로 다시 걷기</button>' : '') + '도착했습니다.' +
-          (el.dataset.then === 'find' ? ' 이제 <a href="#find">아이 학교의 길</a>을 찾아보세요.' : ' 아이와 실제로 걸을 때는 아래 ‘걸으면서 위험 구간 알림 받기’를 정문에서 누릅니다.'));
+          (el.dataset.then === 'find' ? ' 이제 <a href="#find">아이 학교의 길</a>을 찾아보세요.' : ' 아이와 실제로 걸을 때는 정문에서 아래의 ‘걸으면서 위험 구간 알림 받기’를 누르세요.'));
         var again = state && $('[data-again]', state);
         if (again) again.addEventListener('click', function () { choose('safe'); btn.click(); });
       });

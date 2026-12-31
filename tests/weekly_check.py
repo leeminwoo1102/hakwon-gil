@@ -161,7 +161,7 @@ def main():
           and t["all"].get("walk") == 1 and len(t["quotes"]) == 1 and "**" not in json.dumps(t, ensure_ascii=False) and "수업은 주 2회" not in json.dumps(t, ensure_ascii=False),
           f"work/said.json 의 주 {t.get('week')} · 옮겨 적을 문장 {len(t['quotes'])}개만 남기고 답 글은 저장하지 않음 · ‘진도보다’의 ‘도보’는 세지 않음")
     seen = json.loads((work / "history_seen.json").read_text()) if (work / "history_seen.json").exists() else {}
-    check("3-2. 앞 주와 견줄 것을 넘김", "`pipeline/history.py` 에 앞 주의 snapshot · routes 가 든 폴더를 넘김", seen == {"prev": OLD, "now": NEW} and not (work / "_prev").exists() and said == f"week {NEW} stored in work/",
+    check("3-2. 앞 주와 비교할 것을 넘김", "`pipeline/history.py` 에 앞 주의 snapshot · routes 가 든 폴더를 넘김", seen == {"prev": OLD, "now": NEW} and not (work / "_prev").exists() and said == f"week {NEW} stored in work/",
           f"넘겨받은 앞 주 {seen.get('prev')} → 이번 주 {seen.get('now')} · 떼어 둔 work/_prev/ 는 지움")
     shutil.rmtree(top / "raw", ignore_errors=True); reset()
     (top / "pipeline/history.py").write_text("import sys; sys.exit(1)")
@@ -211,7 +211,7 @@ def main():
            "진짜 API와 진짜 키는 쓰지 않습니다. 배포 전에 GitHub Actions 에서도 같은 점검이 돕니다(어기면 배포하지 않음).", "",
            f"- 예약: `.github/workflows/site.yml` 의 `cron: \"10 1 * * *\"` → 매일 10:10(한국 시간)에 `pipeline/weekly.py`",
            f"- 저장해 둔 주 `{OLD}`, 가짜 API가 새로 알려 주는 주 `{NEW}`, 질문 {n}개(저장해 둔 이번 주 목록 그대로)",
-           "- 종료 코드: 0 새 주로 바꿈 · 2 다 못 읽음(지난 주 유지, 화면에 알림) · 3 같은 주 · 4 일요일이라 미룸 · 5 알림 지움", "",
+           "- 종료 코드: 0 새 주로 바꿈 · 2 다 못 읽음(지난주 유지, 화면에 알림) · 3 같은 주 · 4 일요일이라 미룸 · 5 알림 지움", "",
            "| 상황 | weekly.py 가 한 일 | 저장된 것 | 결과 |", "|---|---|---|---|"] + rows
     real = json.loads((ROOT / "work/weeks.json").read_text()) if (ROOT / "work/weeks.json").exists() else []
     if real:

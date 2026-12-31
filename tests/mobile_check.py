@@ -9,7 +9,7 @@
   - 본문 글자 16px 이상, 가장 작은 글자 13px 이상
   - 한 열로 쌓인다                               길 카드(.walk)가 두 열로 갈라지지 않는다
   - 첫 화면: 한 줄 설명 바로 아래가 학교 입력 칸이다   입력 칸이 길 그림보다 위에 있고, 화면 높이의 60% 안에 다 들어온다.
-                                               그 아래가 이번 주 길의 그림이고(맨 위 48px: 정문 표지와 큰 글자 첫 줄이 글판 위로 보인다), ‘미리 걷기’ 버튼은 화면 아래에 붙은 글판에 있어 스크롤하지 않고 보인다
+                                               그 아래가 이번 주 길의 그림이고(맨 위 48px: 정문 표지와 큰 글자 첫 줄이 안내판 위로 보인다), ‘미리 걷기’ 버튼은 화면 아래에 붙은 안내판에 있어 스크롤하지 않고 보인다
   - ‘이제 할 일’ 버튼은 카드 폭을 다 쓴다
   - 화면의 글자가 모두 화면 글꼴(assets/type.css)에 있고, 글꼴 파일을 따로 받지 않는다   site/typecut.py 가 빠뜨린 글자가 없는지
     (검색 칸에 화면에 없는 글자를 치면 그때 그 글자의 조각을 받는지도 첫 화면에서 한 번 본다)
@@ -17,7 +17,7 @@
                                                한쪽에만 색 띠를 두른 상자, 이모지 → 모두 0 이어야 한다. 화면에 실제로 쓰인 색도 적는다
 그리고 첫 화면을 390px 와 1280px 에서 재어, 같은 요소가 폭에 따라 어디로 가는지(한 열 ↔ 두 열: 왼쪽에 설명과 학교 찾기, 오른쪽에 길 그림) 적는다.
 또 첫 화면(/)과 같이 걷기 화면(/go/)은 꾸밈 규칙을 HTML 안에 넣는데, 머리(head)에는 첫 화면에 쓰는 규칙만 있고 전체 규칙은 HTML 끝에 있다(site/critical.py).
-머리의 규칙만으로도 처음 보이는 화면이 한 픽셀도 다르지 않은지, HTML 끝의 규칙을 뺀 화면과 찍어서 견준다.
+머리의 규칙만으로도 처음 보이는 화면이 한 픽셀도 다르지 않은지, HTML 끝의 규칙을 뺀 화면과 찍어서 비교한다.
 """
 import argparse, collections, datetime, functools, hashlib, http.server, io, json, os, pathlib, re, shutil, sys, tempfile, threading
 
@@ -98,8 +98,8 @@ HEAD_ONLY = [("/go/", 390, 844), ("/go/", 320, 640), ("/go/", 768, 1024), ("/go/
 FRONT = {"body": 3500, "link": 6500, "window": 20000}      # 첫 화면 HTML 의 앞쪽에 와야 하는 것(바이트): 본문 시작 · 첫 GenRank.com 세부 링크(질문 · 브랜드 · 카테고리) · ‘이 길이라면’ 구획
 
 
-LATE = ".lead .film, .lead .why, #locmap > *, .lgd"    # (.why: 넓고 높은 화면에서만 지도 아래에 보이는 문단. 맨 끝이라 아무것도 밀지 않는다 · #locmap > *: 지도 자리(크기 · 테)는 견주고, 뒤에 그려지는 지도의 그림은 견주지 않는다)
-# 전체 규칙이 온 뒤에야 나타나는 것(시연 영상 칸. 머리에는 감추는 규칙 하나만 둔다): 견줄 때는 두 화면에서 모두 감추고, 나타나도 학교 입력 칸을 밀지 않는지 따로 잰다
+LATE = ".lead .film, .lead .why, #locmap > *, .lgd"    # (.why: 넓고 높은 화면에서만 지도 아래에 보이는 문단. 맨 끝이라 아무것도 밀지 않는다 · #locmap > *: 지도 자리(크기 · 테)는 비교하고, 뒤에 그려지는 지도의 그림은 비교하지 않는다)
+# 전체 규칙이 온 뒤에야 나타나는 것(시연 영상 칸. 머리에는 감추는 규칙 하나만 둔다): 비교할 때는 두 화면에서 모두 감추고, 나타나도 학교 입력 칸을 밀지 않는지 따로 잰다
 FIND_BOX = "(() => { const e = document.getElementById('find'); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; })()"
 
 
@@ -134,8 +134,8 @@ def head_only(b, url):
             pg.evaluate("s => document.querySelectorAll(s).forEach(e => e.style.setProperty('display', 'none', 'important'))", LATE)
             if not cut and pg.evaluate(FIND_BOX) != box0: info["moved"] = True
             shots.append(pg.screenshot()); ctx.close()
-        if info.get("rest0") is not True or info.get("rest1") is not False:      # 견주는 두 화면이 정말 ‘전체 규칙 있음’과 ‘없음’인지
-            out.append((path, w, h, info.get("head", 0), info.get("body", 0), "견줄 두 화면을 만들지 못함(전체 규칙을 뺀 화면과 둔 화면이 같음)")); continue
+        if info.get("rest0") is not True or info.get("rest1") is not False:      # 비교하는 두 화면이 정말 ‘전체 규칙 있음’과 ‘없음’인지
+            out.append((path, w, h, info.get("head", 0), info.get("body", 0), "비교할 두 화면을 만들지 못함(전체 규칙을 뺀 화면과 둔 화면이 같음)")); continue
         diff = None
         if hashlib.sha256(shots[0]).digest() != hashlib.sha256(shots[1]).digest():
             from PIL import Image, ImageChops
@@ -185,7 +185,7 @@ def main():
             school = pg.locator(".quick a").first.get_attribute("href")
             pg.evaluate("document.querySelector('.fold').open = true")
             place = pg.locator("#example .walk").first.get_attribute("data-url")
-            region = pg.locator("main section:last-of-type .regs a").first.get_attribute("href")
+            region = pg.locator("#regions .ridx a").first.get_attribute("href")
             pages = [("첫 화면", "/"), ("학교", school[len(a.base):]), ("학원(길)", place[len(a.base):].split("#")[0]), ("지역", region[len(a.base):])]
             place_path = pages[2][1]
             pg.goto(url + pages[3][1], wait_until="load")
@@ -211,10 +211,10 @@ def main():
                     if L["q"]["y"] + L["q"]["h"] > 0.6 * h or L["q"]["y"] > L["scene"]["y"] or L["q"]["y"] < L["h1"]["y"]:
                         bad.append(f"학교 입력 칸이 한 줄 설명 바로 아래, 화면 높이의 60% 안에 있지 않음 (입력 칸 y {L['q']['y']}, 길 그림 y {L['scene']['y']}, 화면 높이 {h})")
                     m["qEnd"] = round(100 * (L["q"]["y"] + L["q"]["h"]) / h)
-                    # 글자를 치지 않고 한 번 누르는 ‘미리 걷기’: 화면 아래에 붙은 글판에 있어, 어느 크기에서도 스크롤하지 않고 보여야 한다.
-                    # 그림은 입력 칸 아래에서 시작하고, 맨 위 48px(정문 표지와 큰 글자 첫 줄)이 아래에 붙은 글판 위로 보여야 한다
+                    # 글자를 치지 않고 한 번 누르는 ‘미리 걷기’: 화면 아래에 붙은 안내판에 있어, 어느 크기에서도 스크롤하지 않고 보여야 한다.
+                    # 그림은 입력 칸 아래에서 시작하고, 맨 위 48px(정문 표지와 큰 글자 첫 줄)이 아래에 붙은 안내판 위로 보여야 한다
                     if not L["demo"] or L["demo"]["y"] < L["q"]["y"] or L["demo"]["y"] + L["demo"]["h"] > h or not L["board"] or L["scene"]["y"] + 48 > L["board"]["y"]:
-                        bad.append(f"‘미리 걷기’와 길 그림이 입력 칸 아래 첫 화면 안에 있지 않음 (버튼 y {L['demo'] and L['demo']['y']}, 그림 y {L['scene']['y']}, 글판 y {L['board'] and L['board']['y']}, 화면 높이 {h})")
+                        bad.append(f"‘미리 걷기’와 길 그림이 입력 칸 아래 첫 화면 안에 있지 않음 (버튼 y {L['demo'] and L['demo']['y']}, 그림 y {L['scene']['y']}, 안내판 y {L['board'] and L['board']['y']}, 화면 높이 {h})")
                     m["demoEnd"] = round(100 * (L["demo"]["y"] + L["demo"]["h"]) / h) if L["demo"] else None
                     if w == 390: lay[390] = L
                 if w == 390:                                          # 그려진 화면의 꾸밈: 화면 종류마다 한 번
@@ -310,7 +310,7 @@ def main():
     P, D = lay[390], lay[1280]
     side = lambda L: "입력 칸 아래 한 줄 전체" if L["near"]["y"] > L["q"]["y"] + 4 else f"입력 칸 오른쪽 같은 줄(x {L['near']['x']})"
     scene = lambda L: f"오른쪽 열 x {L['scene']['x']}, 폭 {L['scene']['w']} × 높이 {L['scene']['h']}" if L["scene"]["x"] > L["find"]["x"] + L["find"]["w"] else f"학교 찾기 아래 y {L['scene']['y']}, 폭 {L['scene']['w']} × 높이 {L['scene']['h']}"
-    demo = lambda L: ("오른쪽 열의 글판" if L["demo"]["x"] > L["find"]["x"] + L["find"]["w"] else "화면 아래에 붙은 글판") + f" y {L['demo']['y']} (화면 높이의 {round(100 * (L['demo']['y'] + L['demo']['h']) / L['vh'])}% 안)"
+    demo = lambda L: ("오른쪽 열의 안내판" if L["demo"]["x"] > L["find"]["x"] + L["find"]["w"] else "화면 아래에 붙은 안내판") + f" y {L['demo']['y']} (화면 높이의 {round(100 * (L['demo']['y'] + L['demo']['h']) / L['vh'])}% 안)"
     out += ["", "## 같은 첫 화면이 폭에 따라 놓이는 자리 (390px ↔ 1280px)", "",
             "브라우저에 그려진 요소의 자리(px)를 잰 값입니다. 휴대폰에서는 한 열로 쌓이고, 넓은 화면에서는 왼쪽에 한 줄 설명과 학교 찾기가 붙어 있고 오른쪽에서 길 그림이 내려갑니다. 학원 페이지의 펼친 길도 넓은 화면에서는 그림 옆에 숫자와 할 일이 옵니다.", "",
             "| 무엇 | 390×844 (휴대폰) | 1280×800 (책상) |", "|---|---|---|",
@@ -320,12 +320,12 @@ def main():
             f"| ‘내 위치에서 가까운 학교’ | {side(P)}, 폭 {P['near']['w']} × 높이 {P['near']['h']} | {side(D)}, 폭 {D['near']['w']} |",
             f"| 길 그림 `#scene .sheet` | {scene(P)} | {scene(D)} |",
             f"| 그림의 첫 붉은 구간 | y {P['hot']} (화면 높이 {P['vh']} 안) | y {D['hot']} |",
-            f"| 길바닥의 큰 글자 `.say` | x {P['say']['x']} y {P['say']['y']}, 폭 {P['say']['w']} × 높이 {P['say']['h']} | x {D['say']['x']} y {D['say']['y']}, 폭 {D['say']['w']} × 높이 {D['say']['h']} |" if P["say"] and D["say"] else "| 길바닥의 큰 글자 | 이번 주 길은 갈림목이 정문 가까이에 있어 그림 위에 적음 | 같음 |",
-            f"| ‘미리 걷기’ 버튼 `[data-walk]` | {demo(P)}, 폭 {P['demo']['w']} × 높이 {P['demo']['h']}, 글판 폭 {P['board']['w']} | {demo(D)}, 폭 {D['demo']['w']}, 글판 폭 {D['board']['w']} |",
+            f"| 길바닥의 큰 글자 `.say` | x {P['say']['x']} y {P['say']['y']}, 폭 {P['say']['w']} × 높이 {P['say']['h']} | x {D['say']['x']} y {D['say']['y']}, 폭 {D['say']['w']} × 높이 {D['say']['h']} |" if P["say"] and D["say"] else "| 길바닥의 큰 글자 | 이번 주 길은 갈림길이 정문 가까이에 있어 그림 위에 적음 | 같음 |",
+            f"| ‘미리 걷기’ 버튼 `[data-walk]` | {demo(P)}, 폭 {P['demo']['w']} × 높이 {P['demo']['h']}, 안내판 폭 {P['board']['w']} | {demo(D)}, 폭 {D['demo']['w']}, 안내판 폭 {D['board']['w']} |",
             f"| 이 길에서 할 일 `.walk` | {P['walkCols']}열: 로드뷰(폭 {P['hots']['w']}) → 물어볼 것 → 이제 할 일(폭 {P['next']['w']}) | {D['walkCols']}열 틀, 할 일 폭 {D['next']['w']} |" if P["hots"] and P["next"] else f"| 이 길에서 할 일 `.walk` | {P['walkCols']}열 | {D['walkCols']}열 |",
             f"| 학원 페이지의 펼친 길 `details.walk` | 한 열: 그림 → 숫자 → 할 일 | 왼쪽에 붙어 있는 무대(모형 지도) 폭 {lay['place']['sw']} × 높이 {lay['place']['sh']}, 오른쪽 한 열 x {lay['place']['gx']} 폭 {lay['place']['gw']}에 그림 → 숫자와 할 일 (1000px 에서는 두 열: 그림 폭 {lay['place1000']['gw']}, 그 옆 x {lay['place1000']['ix']} 폭 {lay['place1000']['iw']}) |"]
     out += ["", "## 첫 화면이 390px 에서 놓이는 순서", "",
-            f"위에서부터의 위치(y), 높이, 폭, 글자 크기·굵기입니다. 한 줄 설명 바로 아래가 학교 입력 칸이고(y {P['q']['y']}), 그 아래가 이번 주 길의 그림입니다(y {P['scene']['y']}). 화면 높이 {P['vh']}px 안에 입력 칸, ‘내 위치’ 버튼, 정문과 갈림목, 첫 붉은 구간(y {P['hot']}), 화면 아래에 붙은 글판의 ‘미리 걷기’ 버튼(y {P['demo']['y']})이 들어옵니다. "
+            f"위에서부터의 위치(y), 높이, 폭, 글자 크기·굵기입니다. 한 줄 설명 바로 아래가 학교 입력 칸이고(y {P['q']['y']}), 그 아래가 이번 주 길의 그림입니다(y {P['scene']['y']}). 화면 높이 {P['vh']}px 안에 입력 칸, ‘내 위치’ 버튼, 정문과 갈림길, 첫 붉은 구간(y {P['hot']}), 화면 아래에 붙은 안내판의 ‘미리 걷기’ 버튼(y {P['demo']['y']})이 들어옵니다. "
             + "입력 칸의 아래 끝은 " + ", ".join(f"{m['w']}×{m['h']} 화면에서 높이의 {m['qEnd']}%" for m in rows if m["page"] == "첫 화면" and "qEnd" in m) + " 자리이고, "
             + "‘미리 걷기’ 버튼의 아래 끝은 " + ", ".join(f"{m['w']}×{m['h']}에서 {m['demoEnd']}%" for m in rows if m["page"] == "첫 화면" and m.get("demoEnd")) + " 자리입니다.", "",
             "| y | 높이 | 폭 | 글자 | 무엇 | 내용 |", "|---|---|---|---|---|---|"]
@@ -348,7 +348,7 @@ def main():
             "", "## 머리의 꾸밈 규칙만으로 그린 같이 걷기 화면", "",
             f"같이 걷기 화면(`/go/`)은 길 위에서 쓰는 화면이라 꾸밈 규칙을 HTML 안에 넣어 요청 한 번으로 그립니다. 머리(`<head>`)에는 첫 화면에 보이는 것의 규칙만 두고(`site/critical.py` 가 고름), "
             f"전체 규칙 {full:,}자는 같은 HTML 의 맨 끝에 둡니다. "
-            "아래는 HTML 끝의 규칙을 뺀 화면과 그대로 둔 화면을 같은 크기로 찍어 픽셀을 견준 결과입니다. 한 픽셀이라도 다르면 배포하지 않습니다.", "",
+            "아래는 HTML 끝의 규칙을 뺀 화면과 그대로 둔 화면을 같은 크기로 찍어 픽셀을 비교한 결과입니다. 한 픽셀이라도 다르면 배포하지 않습니다.", "",
             "| 화면 | 크기 | 머리의 규칙 | 본문이 시작하는 자리 | 처음 보이는 화면 |", "|---|---|---|---|---|"]
     for path, w, h, n, at, diff in heads:
         out.append(f"| `{path}` | {w}×{h} | {n:,}자 | HTML 의 {at:,}바이트째 | {'다름: ' + diff if diff else '전체 규칙으로 그린 것과 같음'} |")

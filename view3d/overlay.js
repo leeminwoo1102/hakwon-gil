@@ -1,13 +1,13 @@
-/* 학원 가는 길 × GROV-3D — GenRank.com API로 받은 ‘AI가 이름을 부른 학원’을 GROV-3D 화면에 얹는 코드.
+/* 학원 가는 길 × GROV-3D — GenRank.com API로 받은 ‘AI가 추천한 학원’을 GROV-3D 화면에 얹는 코드.
 
    GROV-3D(이민우가 만든 전국 보행 위험 3D 지도)는 빌드된 묶음으로 실리고, 이 파일은 그 엔진을
    window.__GROV__ 로만 다룬다. 여기서 하는 일:
      1. 주소의 ?p=학원&s=학교 를 읽는다.
      2. 사이트가 만든 data/p/{학원}.json 을 읽는다. 안에 든 것: GenRank.com 주간 측정
-        (AI마다 최근 4주 중 부른 주, 원본 질문·브랜드 주소, 측정 주)과 학교 정문에서 걷는 길 두 개.
+        (AI마다 최근 4주 중 추천한 주, 원본 질문·브랜드 주소, 측정 주)과 학교 정문에서 걷는 길 두 개.
      3. 길 두 개(가장 짧은 길, 돌아가는 길)를 엔진의 경로 리본으로 그리고 카메라를 그 길로 옮긴다.
      4. 옆 판에 AI별 숫자와 GenRank.com 원본 링크, 측정 주를 적는다.
-     5. 전국 화면에는 이번 주 AI가 부른 학원 위치를 점으로 찍는다(점 크기 = 부른 AI 수).
+     5. 전국 화면에는 이번 주 AI가 추천한 학원 위치를 점으로 찍는다(점 크기 = 추천한 AI 수).
      6. ?s=학교 만 있으면 ‘먼저 고칠 자리’: 그 학교에서 가는 길 전부(data/s/{학교}.json)를 선으로 긋고,
         길이 가장 많이 겹치는 위험 상위 3% 칸(pipeline/spots.py 가 고른 것)에 테두리와 번호를 단다.
 
@@ -32,7 +32,7 @@
   var body = $('hg-body'), stateBox = $('hg-state'), titleBox = $('hg-title');
   var chips = $('hg-chips'), dots = $('hg-dots');
   var G = null, rig = null, ribbon = null;
-  var index = null;            // data/3d.json: 이번 주 AI가 부른 학원 전부
+  var index = null;            // data/3d.json: 이번 주 AI가 추천한 학원 전부
   var cur = null;              // 지금 보여 주는 길 { place, route, pts }
   var sch = null;              // 지금 보여 주는 학교 { lines: [{xy, lv}], spots: [{x, y, n}] } (먼저 고칠 자리)
   var flying = 0;
@@ -197,7 +197,7 @@
     [['g1', '상위 3%'], ['g2', '상위 7%'], ['g3', '상위 20%']].forEach(function (g) {
       p.appendChild(el('i', 'c ' + g[0])); p.appendChild(document.createTextNode(g[1] + ' '));
     });
-    p.appendChild(document.createTextNode('· 기둥 색은 GROV 보행 위험 등급, 노란 네모는 AI가 부른 다른 학원'));
+    p.appendChild(document.createTextNode('· 기둥 색은 GROV 보행 위험 등급, 노란 네모는 AI가 추천한 다른 학원'));
     return p;
   }
   function key(cls, text) {
@@ -210,7 +210,7 @@
     var nowAI = {};
     place.qs.forEach(function (q) { q.w4.forEach(function (w) { if (w[3]) nowAI[w[0]] = 1; }); });
     var n = Object.keys(nowAI).length;
-    var sub = el('p', 'hg-sub', place.leaf + ' · ' + place.region + ' · 이번 주 AI ' + n + '곳이 이름을 불렀습니다 ');
+    var sub = el('p', 'hg-sub', place.leaf + ' · ' + place.region + ' · 이번 주 AI ' + n + '곳이 추천했습니다 ');
     sub.appendChild(el('small', '', '(측정 주: ' + weekLabel(place.week) + ')'));
     body.appendChild(sub);
 
@@ -236,7 +236,7 @@
       body.appendChild(el('p', 'hg-note', '걸어서 20분(1.2km) 안에 초등학교 정문이 없어 길은 그리지 않았습니다.'));
     }
 
-    body.appendChild(el('h2', '', 'AI마다 최근 4주 중 이 학원을 부른 주'));
+    body.appendChild(el('h2', '', 'AI마다 최근 4주 중 이 학원을 추천한 주'));
     place.qs.forEach(function (q) {
       var p = el('p', 'hg-q');
       p.appendChild(document.createTextNode('질문: '));
@@ -247,7 +247,7 @@
         var li = el('li');
         li.appendChild(el('span', '', w[0]));
         li.appendChild(el('b', '', w[1] + '/' + w[2] + '주'));
-        li.appendChild(el('small', '', w[3] ? '이번 주 부름' : '이번 주는 안 부름'));
+        li.appendChild(el('small', '', w[3] ? '이번 주 추천' : '이번 주는 빠짐'));
         ul.appendChild(li);
       });
       body.appendChild(ul);
@@ -256,7 +256,7 @@
       src.appendChild(link(GR + '/e/' + q.brand, 'genrank.com/ko-kr/e/' + q.brand));
       body.appendChild(src);
     });
-    body.appendChild(el('p', 'hg-note', 'AI가 이름을 부른 횟수는 품질 순위가 아닙니다. GenRank.com은 이 학원을 추천하거나 보증하지 않습니다.'));
+    body.appendChild(el('p', 'hg-note', 'AI가 추천한 횟수는 품질 순위가 아닙니다. GenRank.com은 이 학원을 추천하거나 보증하지 않습니다.'));
 
     if (school && school.places.length > 1) {
       body.appendChild(el('h2', '', school.name + '에서 걸어갈 수 있는 다른 곳 ' + (school.places.length - 1) + '곳'));
@@ -283,14 +283,14 @@
 
   function panelHome() {
     body.textContent = ''; body.parentNode.scrollTop = 0;
-    titleBox.textContent = 'AI가 이름을 부른 학원까지, 걷는 길을 입체로';
+    titleBox.textContent = 'AI가 추천한 학원까지, 걷는 길을 입체로';
     var n = index ? index.places.length : 0;
     body.appendChild(el('p', 'hg-sub', '노란 점 ' + n.toLocaleString('ko-KR') + '개는 이번 주(' + weekLabel(index && index.week) +
-      ') AI가 동네 학원을 물었을 때 이름을 부른 곳입니다. 점이 클수록 부른 AI가 많습니다. 기둥은 보행 위험 등급입니다.'));
+      ') AI가 추천한 동네 학원입니다. 점이 클수록 추천한 AI가 많습니다. 기둥은 보행 위험 등급입니다.'));
     body.appendChild(legend());
     if (index) {
       var top = index.places.filter(function (p) { return p[6]; }).sort(function (a, b) { return b[4] - a[4]; }).slice(0, 6);
-      body.appendChild(el('h2', '', '이번 주 AI가 가장 많이 부른 곳'));
+      body.appendChild(el('h2', '', '이번 주 AI가 가장 많이 추천한 곳'));
       var ul = el('ul', 'hg-list');
       top.forEach(function (p) {
         var li = el('li'), a = link('?p=' + p[0] + '&s=' + p[6], p[1]);
@@ -426,7 +426,7 @@
         });
       });
     }).catch(function () {
-      say('이번 주 측정에 없는 학원입니다. 주소가 바뀌었거나 이번 주에는 AI가 부르지 않았습니다.', 'none', ['처음 화면으로', SITE + '/']);
+      say('이번 주 측정에 없는 학원입니다. 주소가 바뀌었거나 이번 주에는 AI가 추천하지 않았습니다.', 'none', ['처음 화면으로', SITE + '/']);
     });
   }
   function goSchool(sid, push) {        // 먼저 고칠 자리: 학교 한 곳에서 가는 길 전부
@@ -450,7 +450,7 @@
       return Promise.resolve(rig.flyToExtent(extentOf(sch.lines.map(function (l) { return l.xy; }), 80),
         { tiltDeg: 38, paddingFrac: 0.12, safeInsetPx: inset(), maxDistanceM: 4200 })).then(done);
     }).catch(function () {
-      say('이번 주 이 학교 주변에서 AI가 부른 학원이 없습니다.', 'none', ['처음 화면으로', SITE + '/']);
+      say('이번 주 이 학교 주변에서 AI가 추천한 학원이 없습니다.', 'none', ['처음 화면으로', SITE + '/']);
     });
   }
   function flySpot(t) {
@@ -460,7 +460,7 @@
   function panelSchool(sid, s) {
     body.textContent = ''; body.parentNode.scrollTop = 0;
     titleBox.textContent = s.name + ' — 먼저 고칠 자리';
-    var sub = el('p', 'hg-sub', '이 학교 정문에서 이번 주 AI가 부른 학원으로 가는 가장 짧은 길 ' + s.lines.length + '개를 흰 선으로 그었습니다. 붉은 부분이 위험 상위 3% 구간, 노란 테두리가 길이 가장 많이 겹치는 칸입니다 ');
+    var sub = el('p', 'hg-sub', '이 학교 정문에서 이번 주 AI가 추천한 학원으로 가는 가장 짧은 길 ' + s.lines.length + '개를 흰 선으로 그었습니다. 붉은 부분이 위험 상위 3% 구간, 노란 테두리가 길이 가장 많이 겹치는 칸입니다 ');
     sub.appendChild(el('small', '', '(측정 주: ' + weekLabel(s.week) + ')'));
     body.appendChild(sub);
     if (sch.spots.length) {
@@ -493,7 +493,7 @@
     });
     body.appendChild(ul);
     var src = el('p', 'hg-src');
-    src.appendChild(document.createTextNode('AI가 부른 학원: 출처 GenRank.com API v2 · '));
+    src.appendChild(document.createTextNode('AI가 추천한 학원: 출처 GenRank.com API v2 · '));
     src.appendChild(link(GR + '/', 'genrank.com/ko-kr'));
     body.appendChild(src);
   }

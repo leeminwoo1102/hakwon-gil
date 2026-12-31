@@ -3,14 +3,14 @@
 왜: 첫 화면(/)과 같이 걷기 화면(/go/)은 꾸밈 규칙을 HTML 안에 넣어 요청 한 번으로 그린다. 그런데 규칙 전부를 머리에 두면
 본문(한 줄 설명, 학교 찾기)이 HTML 의 3만 번째 글자 뒤로 밀린다. 그래서 머리에는 첫 화면에 보이는 것의 규칙만 두고,
 전체 규칙은 같은 HTML 의 맨 끝에 한 번 더 둔다. 전체를 다시 두는 까닭은 규칙의 순서(같은 무게면 뒤에 온 것이 이긴다)를
-원본 그대로 지키려는 것이다. 첫 화면이 머리의 규칙만으로도 같은 모양인지는 tests/mobile_check.py 가 화면을 찍어 견준다.
+원본 그대로 지키려는 것이다. 첫 화면이 머리의 규칙만으로도 같은 모양인지는 tests/mobile_check.py 가 화면을 찍어 비교한다.
 """
 import re
 
 # 첫 화면에 나오는 것. 화면마다 따로 고른다: 머리의 규칙이 짧을수록 본문(한 줄 설명, 학교 찾기)이 HTML 앞쪽에 온다
 #   두 화면 모두: 머리띠, 글과 버튼의 기본 모양
-#   첫 화면(/): 한 줄 설명, 학교 찾기, 저장한 학교가 들어갈 자리, 이번 주 길(길바닥 그림 · 아이 · 이름표 · 아래에 붙은 글판)
-#   같이 걷기 화면(/go/): 길 띠와 내 자리, 글판, 버튼 세 개
+#   첫 화면(/): 한 줄 설명, 학교 찾기, 저장한 학교가 들어갈 자리, 이번 주 길(길바닥 그림 · 아이 · 이름표 · 아래에 붙은 안내판)
+#   같이 걷기 화면(/go/): 길 띠와 내 자리, 안내판, 버튼 세 개
 BOTH = r"nb|vh|lede|src|state|skip|crumbs|fine|band|logo|btn|chip|act|board"
 ONLY = {
     "/": r"home|hero|lead|find|saved|back|back-s|trip|cap|scene|sheet|rp(?:-\w+)?|say|verdict|gain|plates|plate|kid|loc|frame",
@@ -25,7 +25,7 @@ BELOW = r"spotlist|filters|next|hots|order|type-wait|walk|todo|quick|regs|hits|k
 BELOW_ONLY = {"/": r"tips", "/go/": r""}
 BELOW_IDS = r"example|facts|again|regions"      # 첫 화면 아래 구역의 이름: #facts .lede 처럼 첫 화면의 이름과 함께 쓰여도 머리에 넣지 않는다
 BARE = {page: re.compile(rf"^(:root|\*|html|body|main|a|b|strong|small|p|h1|{more}\[hidden\]|:focus-visible)(?![\w-])") for page, more in (("/", ""), ("/go/", "h2|"))}   # 같이 걷기 화면은 큰 화면에서 ‘걷기 전에’ 소제목까지 보인다
-# 처음 그릴 때는 쓰이지 않는 것: 손을 대야 나오는 모양(가리킴·누름·알림이 온 글판·걷는 아이의 말풍선). 이 규칙들은 HTML 끝의 전체 규칙에 있다
+# 처음 그릴 때는 쓰이지 않는 것: 손을 대야 나오는 모양(가리킴·누름·알림이 온 안내판·걷는 아이의 말풍선). 이 규칙들은 HTML 끝의 전체 규칙에 있다
 LATER = re.compile(r":hover|:focus(?!-visible)|::-webkit-search-cancel-button|\.board\.(near|hot|off|cross)|\.kid\[data-k|\.kid b|\.told(?![\w-])|\.loc\.(put|off)")   # .told: 물음에 답한 뒤의 그림 · .kid b: 걷기 시작해야 나오는 걸음 수(처음에는 비어 있다) · .loc.put/.off: 지도를 옮기거나 감춘 뒤
 LATER_AT = ("@keyframes lay",)      # 답한 뒤에야 쓰는 움직임
 

@@ -22,7 +22,7 @@ def place(p, best):
     if best:
         s = best["short"]
         v = (best.get("road") or {}).get("v")      # 이 길의 한 줄(site/roadpaint.py 의 verdict): 몇 걸음 돌아가면 무엇이 얼마나 줄어드는가
-        desc = (f"{p['name']}: 이번 주 AI {len(p['models'])}곳이 이름 부른 {where} {kind}. {best['schoolName']} 정문에서 {s['min']}분({s['len']}m), "
+        desc = (f"{p['name']}: 이번 주 AI {len(p['models'])}곳이 추천한 {where} {kind}. {best['schoolName']} 정문에서 {s['min']}분({s['len']}m), "
                 f"사고 위험 상위 3% 구간 {s['l3']}m, 신호 없는 횡단보도 {s['unsig']}번." + (f" {v['line']}." if v and v["kind"] == "detour" else ""))
         # 공유 그림: 둘째 줄에 어느 학교에서 몇 분인지, 셋째 줄에 그 길의 한 줄(돌아가는 길이 있으면 가장 크게 줄어드는 것 하나만: 두 줄 안에 들어가게)
         line2 = f"{best['schoolName']} 정문에서 {s['min']}분 · {where} {kind}"
@@ -34,7 +34,7 @@ def place(p, best):
             line3 = f"위험 상위 3% 구간 {s['l3']}m"
         return title, desc, [p["name"], line2, line3]
     else:
-        desc = (f"{p['name']}: 이번 주 AI {len(p['models'])}곳이 이름 부른 {where} {kind}. 문 앞 75m는 사고 위험 {LEVEL[p['door']]}. "
+        desc = (f"{p['name']}: 이번 주 AI {len(p['models'])}곳이 추천한 {where} {kind}. 문 앞 75m는 사고 위험 {LEVEL[p['door']]}. "
                 f"걸어갈 거리의 초등학교 정문은 찾지 못했습니다. ({p['addr']})")
         line3 = "문 앞 " + LEVEL[p["door"]]
     return title, desc, [p["name"], f"{where} · {kind}", line3]
@@ -98,14 +98,14 @@ def school_words(n, hot, beyond, zone=300, cut=0):
 
 
 def churn_words(n, new, steady):
-    """학교 화면: 이 학교의 학원 가운데 4주 만에 처음 불린 곳과 같은 AI가 4주 내내 부른 곳."""
+    """학교 화면: 이 학교의 학원 가운데 4주 만에 처음 나온 곳과 같은 AI가 4주 내내 추천한 곳."""
     if n == 1:
-        return "이 1곳은 " + ("최근 4주 만에 처음 불렸습니다." if new else "같은 AI가 4주 내내 불렀습니다." if steady
-                           else "최근 4주 동안 불린 주도 있고 불리지 않은 주도 있습니다.")
+        return "이 1곳은 " + ("최근 4주 만에 처음 나왔습니다." if new else "같은 AI가 4주 내내 추천했습니다." if steady
+                           else "최근 4주 동안 나온 주도 있고 나오지 않은 주도 있습니다.")
     if not new and not steady:
-        return f"이 {n}곳은 최근 4주 동안 불린 주도 있고 불리지 않은 주도 있습니다."
-    a = f"{new}곳은 최근 4주 만에 처음 불렸고" if new else "최근 4주 만에 처음 불린 곳은 없고"
-    b = f"{steady}곳은 같은 AI가 4주 내내 불렀습니다." if steady else "같은 AI가 4주 내내 부른 곳은 없습니다."
+        return f"이 {n}곳은 최근 4주 동안 나온 주도 있고 나오지 않은 주도 있습니다."
+    a = f"{new}곳은 최근 4주 만에 처음 나왔고" if new else "최근 4주 만에 처음 나온 곳은 없고"
+    b = f"{steady}곳은 같은 AI가 4주 내내 추천했습니다." if steady else "같은 AI가 4주 내내 추천한 곳은 없습니다."
     return f"이 {n}곳 중 {a}, {b}"
 
 
@@ -113,7 +113,7 @@ def school(name, where, n, hot, nearest, beyond, cut=0):
     """/s/{학교}/ — 학교 한 곳에서 걸어갈 수 있는 학원 목록."""
     w = school_words(n, hot, beyond, cut=cut)
     title = _t(f"{name}({where})에서 걸어가는 AI 추천 학원 {n}곳" if where else f"{name}에서 걸어가는 AI 추천 학원 {n}곳")      # 주소가 비어 있는 학교도 있다
-    desc = (f"{where} {name} 정문에서 1.2km 안, 이번 주 AI가 이름 부른 {w['zoneSay'].replace('AI 추천 ', '')} "
+    desc = (f"{where} {name} 정문에서 1.2km 안, 이번 주 AI가 추천한 {w['zoneSay'].replace('AI 추천 ', '')} "
             f"{w['hotSay']}{' ' + w['cutSay'] if w['cutSay'] else ''} 가장 가까운 곳은 {nearest}.").lstrip()
     return title, desc, [name, w["zoneCard"], w["hotCard"]]
 
@@ -128,27 +128,27 @@ def go():
 
 def question(q, label, named, f):
     """/q/{질문}/ — AI에게 물은 말 하나."""
-    title = _t(f"“{q['text']}” AI가 부른 {q['leafKo']} {f['located']}곳의 가는 길" if f["located"] else f"“{q['text']}” AI가 부른 {q['leafKo']} 이름 {named}개")
+    title = _t(f"“{q['text']}” AI가 추천한 {q['leafKo']} {f['located']}곳의 가는 길" if f["located"] else f"“{q['text']}” AI가 추천한 {q['leafKo']} 이름 {named}개")
     desc = (f"{label} {q['leafKo']}: AI {q['answers']}곳의 답에 나온 이름 {named}개 중 위치를 찾은 {f['located']}곳. "
             f"문 앞 75m 안에 사고 위험 상위 3% 격자가 있는 곳은 {f['top3']}곳입니다.")
-    return title, desc, [f"“{q['text']}”", f"AI가 부른 {q['leafKo']} 이름 {named}개",
+    return title, desc, [f"“{q['text']}”", f"AI가 추천한 {q['leafKo']} 이름 {named}개",
                          f"문 앞이 위험 상위 3%인 곳 {f['top3']}곳 / 위치 찾은 {f['located']}곳"]
 
 
 def region(label, g, n_schools, top3, base_top3):
     """/r/{지역}/ — 측정 지역 하나."""
     title = _t(f"{label} AI 추천 학원 가는 길 - 초등학교 {n_schools}곳 기준")
-    desc = (f"{label}에서 이번 주 AI가 부른 학원 이름 {g.get('named', 0)}개 중 위치를 찾은 {g.get('located', 0)}곳의 문 앞 보행 위험과, "
+    desc = (f"{label}에서 이번 주 AI가 추천한 학원 이름 {g.get('named', 0)}개 중 위치를 찾은 {g.get('located', 0)}곳의 문 앞 보행 위험과, "
             f"초등학교 {n_schools}곳 정문에서 걷는 길.")
-    return title, desc, [label, f"AI가 부른 학원 {g.get('located', 0)}곳의 가는 길", f"문 앞 위험 상위 3%: {top3}% (전체 학원 {base_top3}%)"]
+    return title, desc, [label, f"AI가 추천한 학원 {g.get('located', 0)}곳의 가는 길", f"문 앞 위험 상위 3%: {top3}% (전체 학원 {base_top3}%)"]
 
 
 def category(lr):
     """/c/{종목}/ — 종목(카테고리) 하나."""
-    title = _t(f"AI가 부른 {lr['ko']} {lr['located']}곳의 문 앞 보행 위험")
-    desc = (f"AI가 이름 부른 {lr['ko']} 중 위치를 찾은 {lr['located']}곳. 문 앞 75m 안에 사고 위험 상위 3% 격자가 있는 비율은 {lr['top3']}%, "
+    title = _t(f"AI가 추천한 {lr['ko']} {lr['located']}곳의 문 앞 보행 위험")
+    desc = (f"AI가 추천한 {lr['ko']} 중 위치를 찾은 {lr['located']}곳. 문 앞 75m 안에 사고 위험 상위 3% 격자가 있는 비율은 {lr['top3']}%, "
             f"같은 지역 전체 {lr['ko']} {lr['base']}곳은 {lr['baseTop3']}%입니다.")
-    return title, desc, [lr["ko"], f"AI가 부른 곳 {lr['top3']}% · 전체 {lr['baseTop3']}%", "문 앞 75m 안 사고 위험 상위 3% 격자"]
+    return title, desc, [lr["ko"], f"AI가 추천한 곳 {lr['top3']}% · 전체 {lr['baseTop3']}%", "문 앞 75m 안 사고 위험 상위 3% 격자"]
 
 
 def home(head, n_models, said=None):
@@ -158,38 +158,38 @@ def home(head, n_models, said=None):
     if said:
         n, spot = said["answers"], said["all"]["spot"]
         told = f"이번 주 AI 답 {n:,}편 가운데 횡단보도나 신호등을 말한 답은 " + ("한 편도 없습니다" if not spot else f"{spot}편입니다")
-        desc = (f"아이 학교를 고르면 이번 주 AI {n_models}곳이 이름 부른 학원까지, 정문에서 걷는 길을 그림으로 보여 주고 몇 걸음 돌아가면 위험 구간이 얼마나 줄어드는지 알려 줍니다. "
+        desc = (f"아이 학교를 고르면 이번 주 AI {n_models}곳이 추천한 학원까지, 정문에서 걷는 길을 그림으로 보여 주고 몇 걸음 돌아가면 위험 구간이 얼마나 줄어드는지 알려 줍니다. "
                 f"{told}. {walks}.")
         line3 = f"AI 답 {n:,}편에 ‘횡단보도’는 " + ("한 번도 없습니다" if not spot else f"{spot}편에만 나옵니다")
     else:
-        desc = (f"아이 학교를 고르면 이번 주 AI {n_models}곳이 이름 부른 학원까지, 정문에서 걷는 길을 그림으로 보여 주고 몇 걸음 돌아가면 위험 구간이 얼마나 줄어드는지 알려 줍니다. {walks}.")
+        desc = (f"아이 학교를 고르면 이번 주 AI {n_models}곳이 추천한 학원까지, 정문에서 걷는 길을 그림으로 보여 주고 몇 걸음 돌아가면 위험 구간이 얼마나 줄어드는지 알려 줍니다. {walks}.")
         line3 = walks.replace("사고 위험", "위험")
     return title, desc, [SITE_NAME, "AI가 추천한 학원까지, 아이가 몇 걸음 돌아가면 덜 위험한지 찾아 줍니다", line3]
 
 
 def regions_index(n):
     return (_t("지역별 AI 추천 학원 가는 길"),
-            f"측정 지역 {n}곳에서 AI가 이름 부른 학원의 문 앞 보행 위험을 같은 지역 전체 학원과 나란히 봅니다.",
-            ["지역별 보기", f"측정 지역 {n}곳", "AI가 부른 학원 대 전체 학원"])
+            f"측정 지역 {n}곳에서 AI가 추천한 학원의 문 앞 보행 위험을 같은 지역의 학원 전체와 나란히 보여 줍니다.",
+            ["지역별 보기", f"측정 지역 {n}곳", "AI가 추천한 학원 대 전체 학원"])
 
 
 def questions_index(n, n_models):
     return (_t(f"AI에게 물은 학원 추천 질문 {n}개"),
-            f"“○○ 학원 추천해 줘” 질문 {n}개마다 이번 주 AI {n_models}곳이 이름 부른 학원 수와, 그 답이 가는 길을 어떻게 말했는지(셔틀·차량, ‘동선’, 길의 안전)를 한 표로 봅니다.",
-            ["AI에게 물은 말", f"학원 추천 질문 {n}개", "질문마다 AI가 부른 학원과 가는 길"])
+            f"“○○ 학원 추천해 줘” 질문 {n}개마다 이번 주 AI {n_models}곳이 추천한 학원 수와, 그 답이 가는 길을 어떻게 말했는지(셔틀·차량, ‘동선’, 길의 안전)를 표 하나로 보여 줍니다.",
+            ["AI에게 한 질문", f"학원 추천 질문 {n}개", "질문마다 AI가 추천한 학원과 가는 길"])
 
 
 def categories_index():
     return (_t("종목별 AI 추천 학원 문 앞 보행 위험"),
-            "영어·수학·미술·음악학원과 태권도장: AI가 이름 부른 곳과 같은 지역 전체 학원의 문 앞 보행 위험을 견줍니다.",
-            ["종목별 보기", "영어 · 수학 · 미술 · 음악 · 태권도", "AI가 부른 학원 대 전체 학원"])
+            "영어·수학·미술·음악학원과 태권도장: AI가 추천한 곳과 같은 지역 전체 학원의 문 앞 보행 위험을 비교합니다.",
+            ["종목별 보기", "영어 · 수학 · 미술 · 음악 · 태권도", "AI가 추천한 학원 대 전체 학원"])
 
 
 def spots(st, top):
     """/spots/ — 전국에서 길이 가장 많이 겹치는 위험 칸."""
     t = top[0]
     return (_t(f"먼저 고칠 자리: AI 추천 학원 가는 길이 겹치는 위험 구간 {len(top)}곳"),
-            f"학교 정문에서 AI가 부른 학원까지 가는 길 {st['walks']:,}개가 위험 상위 3% 칸 가운데 어디에서 겹치는지 셌습니다. "
+            f"학교 정문에서 AI가 추천한 학원까지 가는 길 {st['walks']:,}개가 위험 상위 3% 칸 가운데 어디에서 겹치는지 셌습니다. "
             f"가장 많이 겹치는 곳은 {t['where']}, 길 {t['walks']}개가 50m 한 칸을 지납니다.",
             ["먼저 고칠 자리", f"길 {st['walks']:,}개가 겹치는 위험 구간 {len(top)}곳", f"가장 많이 겹치는 곳: {t['where']} · 길 {t['walks']}개"])
 

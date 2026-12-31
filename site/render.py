@@ -63,6 +63,20 @@ LEAVES = ["services-education-english", "services-education-math", "services-edu
 T4326 = Transformer.from_crs(5179, 4326, always_xy=True)
 
 
+def region_groups(rows):
+    """첫 화면의 ‘지역으로 찾기’: 지역 이름(‘경기 일산’)을 시·도로 묶는다. 광역시처럼 시 하나가 곧 지역인 곳은 한 묶음으로."""
+    many = {}
+    for r in rows:
+        many.setdefault(r["label"].split(" ")[0], []).append(r)
+    city = [g for g, v in many.items() if any(" " not in r["label"] for r in v)]                  # ‘대전’, ‘부산 해운대’의 부산 …
+    out = [(g, [dict(slug=r["slug"], pre=g, short=r["label"].split(" ", 1)[1]) for r in v]) for g, v in many.items() if g not in city]
+    out.sort(key=lambda t: (t[0] != "서울", -len(t[1]), t[0]))
+    cities = [dict(slug=r["slug"], pre="", short=r["label"]) for g in sorted(city) for r in many[g]]
+    if cities:
+        out.insert(min(2, len(out)), ("광역시·세종·제주", cities))
+    return out
+
+
 def pct(a, n):
     return None if not n else round(100.0 * a / n, 1)
 
@@ -99,7 +113,7 @@ def next_ics(sid, name, day, week):
              f"UID:{sid}@hakwon-gil", f"DTSTAMP:{week.replace('-', '')}T000000Z", f"SEQUENCE:{datetime.date.fromisoformat(week).toordinal() // 7}",
              f"DTSTART;VALUE=DATE:{day:%Y%m%d}", f"DTEND;VALUE=DATE:{day + datetime.timedelta(days=1):%Y%m%d}", "RRULE:FREQ=WEEKLY;COUNT=8",
              f"SUMMARY:학원 가는 길 · {name} 새 측정 보기",
-             f"DESCRIPTION:AI가 추천하는 학원은 매주 바뀝니다. {name}에서 걸어갈 수 있는 학원 가운데 새로 불린 곳과 가는 길을 확인하세요. {url}",
+             f"DESCRIPTION:AI가 추천하는 학원은 매주 바뀝니다. {name}에서 걸어갈 수 있는 학원 가운데 새로 나온 곳과 가는 길을 확인하세요. {url}",
              f"URL:{url}", "BEGIN:VALARM", "ACTION:DISPLAY", f"DESCRIPTION:학원 가는 길 · {name} 새 측정 보기", "TRIGGER:PT9H", "END:VALARM",
              "END:VEVENT", "END:VCALENDAR"]
     out = []
@@ -212,7 +226,7 @@ def main():
         p["dong"] = next((t for t in toks[2:5] if t[-1:] in "동읍면가리"), "")
         p["qs"] = [{"slug": v["question"], "text": q_text[v["question"]], "leafKo": v["leafKo"], "models": v["models"],
                     "m4": v["m4"], "t4": v["t4"], "eslug": v["slug"], "ename": v["name"],
-                    # 최근 4주 동안 AI마다 이 학원을 부른 주 수 (GenRank.com API 의 cells_4w): [AI 이름, 부른 주, 잰 주, 이번 주에 불렀나]
+                    # 최근 4주 동안 AI마다 이 학원을 추천한 주 수 (GenRank.com API 의 cells_4w): [AI 이름, 추천한 주, 잰 주, 이번 주에도 추천했나]
                     "w4": sorted(([models[m], k[0], k[1], m in v["models"]] for m, k in v.get("w4", {}).items() if m in models),
                                  key=lambda t: (-t[1], t[0]))} for v in p["venues"]]
         p["steady"] = len({m for v in p["venues"] for m, k in v.get("w4", {}).items() if k[1] == 4 and k[0] == 4 and m in v["models"]})
@@ -247,7 +261,7 @@ def main():
     env.globals.update(nextUpdate=f"{nxt.month}월 {nxt.day}일")
     env.globals.update(repo=REPO, video=VIDEO, videoLen=VIDEO_LEN, videoWalk=VIDEO_WALK, videoWalkLen=VIDEO_WALK_LEN, videoPrev=VIDEO_PREV, videoPrevLen=VIDEO_PREV_LEN, videoFull=VIDEO_FULL, videoFullLen=VIDEO_FULL_LEN, base=BASE, site=SITE, GR=GR, week=week, weekLabel=week_label(week), LEVEL=LEVEL, uq=uq, pct=pct,
                        models=models, nModels=len(models), built=datetime.date.today().isoformat())
-    # 주마다 달라진 것(work/history.json, pipeline/history.py 가 새 주를 읽을 때마다 한 줄 더한다): 이번 주 줄에 앞 주와 견준 값이 있을 때만 화면에 낸다
+    # 주마다 달라진 것(work/history.json, pipeline/history.py 가 새 주를 읽을 때마다 한 줄 더한다): 이번 주 줄에 앞 주와 비교한 값이 있을 때만 화면에 낸다
     hp = ROOT / "work/history.json"
     hist = json.load(open(hp, encoding="utf-8")) if hp.exists() else []
     row = next((x for x in hist if x["week"] == week), None)
@@ -321,7 +335,7 @@ def main():
             # 위험 구간을 지나는 길 가운데, 돌아가면 그 구간이 줄어드는 길(pipeline/routes.py 의 gain 1): 몇 개, 더 걷는 거리와 줄어드는 구간의 중앙값, 아예 없어지는 길
             "throughN": W["through3"], "cutN": W.get("cutHot", 0), "cutShare": pct(W.get("cutHot", 0), W["through3"]),
             "cutExtra": W.get("cutHotExtraMedian", 0), "cutM": W.get("cutHotMedian", 0), "cutZero": W.get("cutHotZero", 0),
-            # named·locatedNames 는 이름 수(부른 이름의 몇 %에 위치를 붙였나), located 는 곳 수(한 질문에서 여러 이름으로 불린 같은 곳은 한 번)
+            # named·locatedNames 는 이름 수(추천한 이름의 몇 %에 위치를 붙였나), located 는 곳 수(한 질문에서 여러 이름으로 나온 같은 곳은 한 번)
             "named": A["named"], "located": A["located"], "locatedNames": A.get("locatedNames", A["located"]), "locatedPct": pct(A.get("locatedNames", A["located"]), A["named"]),
             "top3": pct(A["top3"], A["located"]), "baseTop3": pct(A["baseTop3"], A["base"]), "base": A["base"],
             "schools": len(schools), "places": len(places)}
@@ -333,7 +347,7 @@ def main():
             leaf_rows.append({"leaf": lf, "ko": ko, "located": g["located"], "named": g["named"], "top3": pct(g["top3"], g["located"]),
                               "base": g["base"], "baseTop3": pct(g["baseTop3"], g["base"])})
     wl = ROOT / "work/weeks.json"                                          # 읽은 주의 기록 (pipeline/weekly.py 의 remember)
-    # 문장이 데이터를 앞질러 가지 않게: ‘AI 여러 곳이 함께 부를수록 위험하다’ 같은 말은 그 주의 숫자가 그럴 때만 쓴다 (templates 의 ct.dir, gapsMore, leafLow …)
+    # 문장이 데이터를 앞질러 가지 않게: ‘AI 여러 곳이 함께 추천할수록 위험하다’ 같은 말은 그 주의 숫자가 그럴 때만 쓴다 (templates 의 ct.dir, gapsMore, leafLow …)
     def leaning(rows, z):
         up = z >= 2 and rows[-1]["share"] > rows[0]["share"]; down = z <= -2 and rows[-1]["share"] < rows[0]["share"]
         steps = list(zip(rows, rows[1:]))
@@ -366,7 +380,7 @@ def main():
              [("학원 가는 길", "/"), (p["regionLabel"], f"/r/{p['region']}/"), (p["name"], f"/e/{uq(p['slug'])}/")],
              art=dict(og_walks([(p, best)]), calm=not best["short"]["l3"]) if best else None, p=p, qs=p["qs"], region=regions[p["region"]])      # calm: 위험 구간을 지나지 않는 길의 한 줄은 빨강으로 적지 않는다
 
-    # GROV-3D 전국 화면의 점: [학원 id, 이름, 위도, 경도, 이번 주에 부른 AI 수, 종목, 가장 가까운 학교 id]
+    # GROV-3D 전국 화면의 점: [학원 id, 이름, 위도, 경도, 이번 주에 추천한 AI 수, 종목, 가장 가까운 학교 id]
     json.dump({"week": week, "places": [[p["pid"], p["name"], p["lat"], p["lon"], len(p["models"]), "·".join(p["leaves"]),
                                          min(p["routes"], key=lambda r: r["short"]["len"])["school"] if p["routes"] else ""]
                                         for p in places]},
@@ -416,7 +430,7 @@ def main():
              art=og_walks([t for t in lst if not t[1].get("round")] or lst), s=meta, rows=lst, hot=hot, beyond=beyond, zs=zs, w=M.school_words(len(lst), hot, beyond, F["zone"]["m"], len(cuts)), best=best,
              churnLine=M.churn_words(len(lst), sum(1 for p, _ in lst if p["new"]), sum(1 for p, _ in lst if p["steady"])), spots=sp, region=regions[reg], mini=mini, fan=fan([t for t in lst if not t[1].get("round")] or lst, sp["spots"][0] if sp and sp["spots"] else None), longest=max(r["short"]["len"] for _, r in lst), nNew=sum(1 for p, _ in lst if p["new"]), nSteady=sum(1 for p, _ in lst if p["steady"]),
              leafs=sorted({l for p, _ in lst for l in p["leaves"]}),
-             askedOf=[m for m in models if any(m in p["models"] for p, _ in lst)])      # 이 학교 근처 학원을 이번 주 부른 AI
+             askedOf=[m for m in models if any(m in p["models"] for p, _ in lst)])      # 이 학교 근처 학원을 이번 주 추천한 AI
     json.dump({"week": week, "schools": index}, open(DIST / "data/schools.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     env.globals.update(nSchoolsAll=len(index))      # 찾을 수 있는 학교 수 (계산 방법 화면)
 
@@ -461,7 +475,7 @@ def main():
              sq=SAID["q"].get(q["slug"]) if SAID else None)
 
     # 물은 말 전부를 한 표로: 질문마다 따로 열리는 주소로 가는 길목
-    emit("/q/", "questions.html", M.questions_index(len(q_rows), len(models)), [("학원 가는 길", "/"), ("AI에게 물은 말", "/q/")],
+    emit("/q/", "questions.html", M.questions_index(len(q_rows), len(models)), [("학원 가는 길", "/"), ("AI에게 한 질문", "/q/")],
          rows=sorted(q_rows, key=lambda x: (x["label"], x["q"]["leafKo"])), sqs=SAID["q"] if SAID else {})
 
     # ---- region pages
@@ -485,9 +499,9 @@ def main():
     emit("/c/", "categories.html", M.categories_index(), [("학원 가는 길", "/"), ("종목", "/c/")])
 
     # 첫 화면 입력 칸(app.js 2)이 학교 이름 말고도 알아듣는 것: 학원 이름, AI에게 물은 말(“일산 미술학원”), 지역, 종목.
-    #   places  [이름, 주소의 slug, 지역, 종목, 이번 주에 부른 AI 수, 길 자료(data/p/…json)의 번호]
+    #   places  [이름, 주소의 slug, 지역, 종목, 이번 주에 추천한 AI 수, 길 자료(data/p/…json)의 번호]
     #   qs      [질문 slug, GenRank.com 이 AI에게 물은 말에서 ‘추천해 줘’를 뺀 것, 위치를 찾은 학원 수, 지역 이름]
-    #   regions [지역 slug, 이름, 학교 수] · leaves [종목 slug, 이름, AI가 부른 곳 수, 같은 뜻으로 치는 말]
+    #   regions [지역 slug, 이름, 학교 수] · leaves [종목 slug, 이름, AI가 추천한 곳 수, 같은 뜻으로 치는 말]
     json.dump({"week": week,
                "places": [[p["name"], p["slug"], p["regionLabel"], "·".join(p["leaves"]), len(p["models"]), p["pid"]] for p in places],
                "qs": [[x["q"]["slug"], re.sub(r"\s*추천해 줘$", "", x["q"]["text"]), x["f"]["located"], x["label"]] for x in q_rows],
@@ -531,12 +545,12 @@ def main():
     # 첫 화면의 길 소개 줄(.try .cap)은 360px 화면에서 네 줄을 넘지 않아야 ‘이 길 미리 걸어 보기’ 버튼이 첫 화면 안에 남는다:
     # 물은 말 + 학원 이름 + 학교 이름이 38자 안인 길을 먼저 고른다 (그런 길이 없는 주에는 그대로 고르고, 줄 수는 style.css 가 넷으로 묶는다)
     brief = [c for c in cands if c[4] and len(c[3]["qs"][0]["text"]) + len(c[3]["name"]) + len(sch_meta[c[4]["school"]]["name"]) <= 38]
-    # 같은 질문의 학원 가운데 그 학교에서 걸어갈 수 있는 곳이 셋은 되는 길을 먼저: 첫 화면의 ‘AI에게 받은 답 예시 넣어 보기’가 한 학교에서 걷는 길로 줄 세운 것을 보여 주려면 견줄 학원이 있어야 한다
+    # 같은 질문의 학원 가운데 그 학교에서 걸어갈 수 있는 곳이 셋은 되는 길을 먼저: 첫 화면의 ‘AI에게 받은 답 예시 넣어 보기’가 한 학교에서 걷는 길로 줄 세운 것을 보여 주려면 비교할 학원이 있어야 한다
     def peers(c):
         p, r = c[3], c[4]
         return min(3, sum(1 for o in q_places.get(p["qs"][0]["slug"], []) if not o["adult"] and any(x["school"] == r["school"] and not x.get("round") for x in o["routes"]))) if r else 0
     ranked = sorted(brief or cands, key=lambda t: (peers(t),) + t[:3], reverse=True)
-    # 첫 화면의 길바닥 그림(site/roadpaint.py)은 갈림목 위쪽 빈 자리에 ‘몇 걸음 돌아가면’을 적는다. 순서가 앞선 길 열두 개 가운데, 그 자리가 있고
+    # 첫 화면의 길바닥 그림(site/roadpaint.py)은 갈림길 위쪽 빈 자리에 ‘몇 걸음 돌아가면’을 적는다. 순서가 앞선 길 열두 개 가운데, 그 자리가 있고
     # 돌아가는 길에 위험 구간이 남지 않는 길을 먼저 고른다(없으면 맨 앞의 길 그대로)
     def roomy(c):
         return bool(c[4]) and "safe" in c[4] and roadpaint.paint(c[3], c[4])["room"]
@@ -558,7 +572,7 @@ def main():
             best_by_sido[k] = {"id": sid, "name": sch_meta[sid]["name"], "where": lab, "n": len(lst)}
     quick = sorted(best_by_sido.values(), key=lambda q: -q["n"])[:6]
     gaps = [dict(g, label=regions[g["region"]]["label"]) for g in F.get("gaps", []) if g["region"] in regions]
-    # 첫 화면의 ‘AI에게 받은 답 예시 넣어 보기’: 이번 주 그 질문에 AI가 부른 학원 이름 셋으로 이 사이트가 지은 한 문장(실제 AI 답 글이 아니다).
+    # 첫 화면의 ‘AI에게 받은 답 예시 넣어 보기’: 이번 주 그 질문에 AI가 추천한 학원 이름 셋으로 이 사이트가 지은 한 문장(실제 AI 답 글이 아니다).
     # 누르면 입력 칸에 들어가, 붙여 넣은 글에서 학원을 찾아 그 학교에서 걷는 길로 다시 줄 세우는 것을 글자를 치지 않고 볼 수 있다
     sample = ""
     if exr:
@@ -597,7 +611,7 @@ def main():
               "ask": bool(exr and road and road["has"] and road["room"] and road["v"]["kind"] == "detour")},      # 먼저 묻는 길이면 공유 그림도 물음으로(_walk.html 의 scene 과 같은 조건)
          ex=ex, exr=exr, exq=ex["qs"][0], exn=len(schools.get(exr["school"], [])) if exr else 0, sample=sample,
          road=road, exloc=exloc, cutSteps=roadpaint.steps_ko(head["cutExtra"]), nQuestions=len(snap["questions"]),
-         regs=reg_rows, quick=quick, newCount=sum(1 for p in places if p["new"]), churn=F["churn"], **facts_ctx)
+         regs=reg_rows, regGroups=region_groups(reg_rows), quick=quick, newCount=sum(1 for p in places if p["new"]), churn=F["churn"], **facts_ctx)
     emit("/go/", "go.html", M.go(), [("학원 가는 길", "/"), ("같이 걷기", "/go/")], ex=ex, exr=exr)
     emit("/about/", "about.html", M.about(),
          [("학원 가는 길", "/"), ("계산 방법", "/about/")], stats=json.load(open(ROOT / "work/venues.json", encoding="utf-8"))["stats"], merged=F.get("merged"),

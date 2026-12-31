@@ -19,7 +19,7 @@
   - 다시 온 사람의 첫 화면                    저장한 학교의 이번 주 변화와 걷던 길(‘다시 걷기’)이 학교 찾기보다 위에 나온다
   - 이번 주 자료에서 빠진 학원                걷기 시작할 때 그 길을 기기에 기억한다 → 그 학원이 AI 답에서 빠져 자료가 없어도 기억해 둔 길로 안내한다
   - 첫 화면의 길바닥 그림                     길의 좌표가 HTML 안에 있어 따로 받지 않는다 · 화면을 내리면 아이가 그 자리로 걷고 붉은 구간에서 판이 빨개지며 진동한다
-                                             · 390×844 첫 화면에 첫 붉은 구간이 보인다 · 갈림목의 이름표를 누르면 돌아가는 길로 옮겨 간다
+                                             · 390×844 첫 화면에 첫 붉은 구간이 보인다 · 갈림길의 이름표를 누르면 돌아가는 길로 옮겨 간다
   - 첫 화면의 ‘미리 걷기’                     누르면 정문에서 학원까지 화면이 따라 내려가며 같은 알림과 말이 나온다 · 말하는 동안에는 걸음을 멈춘다
   - 학원 화면의 길바닥 그림                   학교마다 그림이 있고 가장 가까운 학교의 길만 펼쳐져 있다 · 주소의 #s-학교 로 들어오면 그 길이 펼쳐진다 · 펼친 그림에서 화면을 내리면 아이가 걷는다
   - 신호 없는 횡단보도 앞 알림                붉은 구간 밖에 신호 없는 횡단보도가 있는 길을 골라 미리 보기로 따라가면, 그 앞에서 노란 판 ‘신호 없는 횡단보도’와 읽는 문장이 나온다
@@ -219,33 +219,33 @@ def main():
         if asks:
             a0 = pg.evaluate(ASK); b0 = pg.evaluate(SCENE, "#scene")
             check("첫 화면: 먼저 묻는다", a0["ask"] and a0["q"] and not a0["answer"] and a0["paint"] == 0 and not a0["pressed"] and "덜 위험할까" in a0["qText"] and bool(a0["answerText"].strip())
-                  and ("골라 보세요" in b0["now"] or ("내리면 아이가 걷습니다" in b0["now"] and "갈림목" in b0["sub"])) and "위험 구간" not in b0["sub"] and not got,      # 갈림목이 먼 주에는 번호 표지가 첫 화면 아래에 있어, 글판이 내리라는 말부터 한다
-                  f"큰 글자 ‘{a0['qText']}’ · 붉은 포장 가림(불투명도 {a0['paint']}) · 글판 ‘{b0['now']}’ · 답의 글 ‘{a0['answerText'].strip()}’은 HTML 에 그대로 · 자료 요청 {len(got)}건")
+                  and ("골라 보세요" in b0["now"] or ("내리면 아이가 걷습니다" in b0["now"] and "갈림길" in b0["sub"])) and "위험 구간" not in b0["sub"] and not got,      # 갈림길이 먼 주에는 번호 표지가 첫 화면 아래에 있어, 안내판이 내리라는 말부터 한다
+                  f"큰 글자 ‘{a0['qText']}’ · 붉은 포장 가림(불투명도 {a0['paint']}) · 안내판 ‘{b0['now']}’ · 답의 글 ‘{a0['answerText'].strip()}’은 HTML 에 그대로 · 자료 요청 {len(got)}건")
             fork = float(a0["fork"])
             pg.evaluate(TO, ["#scene", max(0, fork - 25)]); pg.wait_for_timeout(300); a1 = pg.evaluate(ASK); b1 = pg.evaluate(SCENE, "#scene")
-            pg.evaluate(TO, ["#scene", fork + 30]); pg.wait_for_timeout(300); aw = pg.evaluate(ASK); bw = pg.evaluate(SCENE, "#scene")      # 갈림목을 조금 지나게 내려도 아이는 갈림목에서 기다린다
+            pg.evaluate(TO, ["#scene", fork + 30]); pg.wait_for_timeout(300); aw = pg.evaluate(ASK); bw = pg.evaluate(SCENE, "#scene")      # 갈림길을 조금 지나게 내려도 아이는 갈림길에서 기다린다
             pg.evaluate("document.querySelector('#scene .plate').scrollIntoView({block: 'start'}); window.scrollBy(0, -80)"); pg.wait_for_timeout(900); a2 = pg.evaluate(ASK); b2 = pg.evaluate(SCENE, "#scene")   # 표지가 화면 맨 위쪽으로 지나가면
-            check("첫 화면: 내려가면 갈림목에서 기다리고, 더 내리면 답이 나온다", a1["ask"] and "위험" not in b1["now"] and b1["tag"].endswith("걸음") and aw["ask"] and "갈까요" in bw["now"] and bw["top"] > b1["top"]
+            check("첫 화면: 내려가면 갈림길에서 기다리고, 더 내리면 답이 나온다", a1["ask"] and "위험" not in b1["now"] and b1["tag"].endswith("걸음") and aw["ask"] and "갈까요" in bw["now"] and bw["top"] > b1["top"]
                   and a2["told"] and not a2["ask"] and a2["answer"] and not a2["q"] and a2["paint"] == 1
                   and "돌아가는 길이 덜 위험합니다" in b2["now"] and "돌아가는 길이 덜 위험합니다" in b2["state"] and a2["kept"] == "1",
-                  f"갈림목 앞: 아이 뒤 ‘{b1['tag']}’, 글판 ‘{b1['now']}’ → 갈림목: ‘{bw['now']}’(아이 뒤 ‘{bw['tag']}’) → 표지가 위로 지나가면: ‘{b2['now']}’ / ‘{b2['sub']}’, 붉은 포장 불투명도 {a2['paint']}")
-            pg.wait_for_timeout(2700)      # 답을 적은 글판은 2.6초 동안 그대로 둔다
+                  f"갈림길 앞: 아이 뒤 ‘{b1['tag']}’, 안내판 ‘{b1['now']}’ → 갈림길: ‘{bw['now']}’(아이 뒤 ‘{bw['tag']}’) → 표지가 위로 지나가면: ‘{b2['now']}’ / ‘{b2['sub']}’, 붉은 포장 불투명도 {a2['paint']}")
+            pg.wait_for_timeout(2700)      # 답을 적은 안내판은 2.6초 동안 그대로 둔다
             pg.evaluate("window.scrollTo(0, 0)"); pg.wait_for_timeout(300)
         before = pg.evaluate(SCENE, "#scene")
-        # 화면을 내려 첫 붉은 구간 한가운데를 화면 가운데쯤에 놓는다 → 아이가 그 자리에 서고 글판이 빨갛게, 진동 한 번
+        # 화면을 내려 첫 붉은 구간 한가운데를 화면 가운데쯤에 놓는다 → 아이가 그 자리에 서고 안내판이 빨갛게, 진동 한 번
         pg.evaluate(TO, ["#scene", sum(hots[0]) / 2 if hots else 0]); pg.wait_for_timeout(400)
         hot = pg.evaluate(SCENE, "#scene"); buzz = pg.evaluate("window.__buzz.length")
         check("첫 화면: 화면을 내리면 아이가 걷는다", len(hots) == len(W["runs"]) and first["hot"] >= len(hots) and W["school"] in first["desc"] and W["name"] in first["desc"]
               and "아이가 걷습니다" in before["now"] and before["tag"] == "" and bool(first["verdict"])
               and (not hots or (hot["kind"] == "hot" and hot["tag"] == "위험 구간" and hot["top"] > before["top"] + 5 and buzz >= 1)) and not got,
               f"자료 요청 {len(got)}건(그림과 값이 HTML 안에 있음) · 큰 글자 ‘{first['verdict']}’ · 그림의 붉은 구간 {first['hot']}곳 · 처음 ‘{before['now']}’ → 첫 붉은 구간에 서면 ‘{hot['now']}’, 아이 뒤 ‘{hot['tag']}’, 진동 {buzz}번")
-        check("첫 화면: 390×844 에서 첫 붉은 구간이 보인다", (not hots) or first["firstHot"] < first["boardTop"] - 20, f"첫 붉은 구간 위 {first['firstHot']}px · 아래 글판 위 {first['boardTop']}px")
-        if road.get("safe"):      # 갈림목의 이름표를 누르면 아이가 그 길로 옮겨 간다
+        check("첫 화면: 390×844 에서 첫 붉은 구간이 보인다", (not hots) or first["firstHot"] < first["boardTop"] - 20, f"첫 붉은 구간 위 {first['firstHot']}px · 아래 안내판 위 {first['boardTop']}px")
+        if road.get("safe"):      # 갈림길의 이름표를 누르면 아이가 그 길로 옮겨 간다
             pg.click("#scene .plate[data-r=safe]"); pg.wait_for_timeout(300); k2 = pg.evaluate(SCENE, "#scene")
             pg.evaluate("window.scrollTo(0, 0)"); pg.wait_for_timeout(300); idle2 = pg.evaluate(SCENE, "#scene")["sub"]
             pg.click("#scene .plate[data-r=short]"); pg.wait_for_timeout(300)
             check("첫 화면: 돌아가는 길 고르기", k2["left"] > hot["left"] + 10 and "돌아가는 길" in idle2 and pg.get_attribute("#scene .plate[data-r=short]", "aria-pressed") == "true",
-                  f"아이의 자리(왼쪽에서) {hot['left']}% → {k2['left']}% · 글판 ‘{idle2}’")
+                  f"아이의 자리(왼쪽에서) {hot['left']}% → {k2['left']}% · 안내판 ‘{idle2}’")
         pg.evaluate("window.scrollTo(0, 0); window.__said.length = 0"); pg.wait_for_timeout(300)
         pg.click("#scene [data-walk]"); seen = []; y0 = pg.evaluate("scrollY")
         limit = time.time() + max(120, 4 * W["total"] / 9.6)
@@ -262,7 +262,7 @@ def main():
               and (not road.get("safe") or "돌아가는 길로 다시 걷기" in state),
               f"자료 요청 {len(got)}건 · {' → '.join(seen)} · 화면이 따라 내려감 {y0}px → {y1}px · 읽은 문장 {len(said)}개, 첫 알림 ‘{next((t for t in said if '앞부터' in t), '')}’ · {state}")
         ctx.close()
-        if asks:      # ---- 3-2b. 물음에 답하는 다른 길: 표지를 누른다 · 미리 걷기로 갈림목에 닿는다 · 스크립트가 없으면 처음부터 답이 보인다
+        if asks:      # ---- 3-2b. 물음에 답하는 다른 길: 표지를 누른다 · 미리 걷기로 갈림길에 닿는다 · 스크립트가 없으면 처음부터 답이 보인다
             picks = {}
             for r in ("short", "safe"):
                 ctx = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True); pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
@@ -273,17 +273,17 @@ def main():
             ps, pf = picks["short"], picks["safe"]
             check("첫 화면: 표지를 눌러 고른다", ps["still"] and pf["still"] and ps["told"] and pf["told"] and ps["paint"] == 1 and pf["paint"] == 1 and ps["pressed"] == ["short"] and pf["pressed"] == ["safe"]
                   and "가장 짧은 길에는 사고 위험 상위 3% 구간이" in ps["state"] and ps["state"].startswith("가장 짧은 길") and pf["state"].startswith("맞습니다") and pf["now"].startswith("맞습니다"),
-                  f"가장 짧은 길을 누름: ‘{ps['state'][:60]}…’ · 돌아가는 길을 누름: 글판 ‘{pf['now']}’, ‘{pf['state'][:40]}…’")
-            # 낮은 화면(주소 줄이 보이는 휴대폰 브라우저, 390×664): 번호 표지가 아직 글판 아래에 있으면 글판은 내리라는 말부터 하고, 표지가 보이면 고르라는 말로 바뀐다
+                  f"가장 짧은 길을 누름: ‘{ps['state'][:60]}…’ · 돌아가는 길을 누름: 안내판 ‘{pf['now']}’, ‘{pf['state'][:40]}…’")
+            # 낮은 화면(주소 줄이 보이는 휴대폰 브라우저, 390×664): 번호 표지가 아직 안내판 아래에 있으면 안내판은 내리라는 말부터 하고, 표지가 보이면 고르라는 말로 바뀐다
             ctx = b.new_context(viewport={"width": 390, "height": 664}, has_touch=True, is_mobile=True); pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
             pg.goto(f"{base}/", wait_until="load"); pg.wait_for_timeout(500)
             VIS = "() => { const p = document.querySelector('#scene .plate').getBoundingClientRect(), bd = document.querySelector('#scene .board').getBoundingClientRect(); return p.top >= 0 && p.bottom <= bd.top; }"
             v0 = pg.evaluate(VIS); l0 = pg.evaluate(SCENE, "#scene"); hint = pg.locator("#scene .say .gain.q").inner_text().replace("\n", " ")
-            pg.evaluate("(() => { const p = document.querySelector('#scene .plate').getBoundingClientRect(), bd = document.querySelector('#scene .board').getBoundingClientRect(); scrollBy(0, Math.max(0, p.bottom - bd.top + 24)); })()"); pg.wait_for_timeout(300)   # 표지가 글판 바로 위에 다 보일 만큼만
+            pg.evaluate("(() => { const p = document.querySelector('#scene .plate').getBoundingClientRect(), bd = document.querySelector('#scene .board').getBoundingClientRect(); scrollBy(0, Math.max(0, p.bottom - bd.top + 24)); })()"); pg.wait_for_timeout(300)   # 표지가 안내판 바로 위에 다 보일 만큼만
             v1 = pg.evaluate(VIS); l1 = pg.evaluate(SCENE, "#scene"); al = pg.evaluate(ASK); ctx.close()
-            check("첫 화면: 번호 표지가 아직 안 보이는 낮은 화면에서는 내리라는 말부터", (v0 or ("내리면 아이가 걷습니다" in l0["now"] and "갈림목" in l0["sub"])) and "갈림목" in hint and v1 and al["ask"] and ("골라 보세요" in l1["now"] or "갈까요" in l1["now"]),
-                  f"390×664 맨 위: 표지 {'보임' if v0 else '글판 아래'}, 글판 ‘{l0['now']}’ / ‘{l0['sub']}’, 그림의 말 ‘{hint}’ → 표지가 보이게 내리면 ‘{l1['now']}’")
-            # 눌러 고른 때: 깔리는 첫 붉은 구간이 글판 아래에 가려 있으면 보일 만큼만 화면이 내려간다(답을 적은 큰 글자는 화면에 남는다). 움직임을 줄여 달라는 기기에서는 내려가지 않는다
+            check("첫 화면: 번호 표지가 아직 안 보이는 낮은 화면에서는 내리라는 말부터", (v0 or ("내리면 아이가 걷습니다" in l0["now"] and "갈림길" in l0["sub"])) and "갈림길" in hint and v1 and al["ask"] and ("골라 보세요" in l1["now"] or "갈까요" in l1["now"]),
+                  f"390×664 맨 위: 표지 {'보임' if v0 else '안내판 아래'}, 안내판 ‘{l0['now']}’ / ‘{l0['sub']}’, 그림의 말 ‘{hint}’ → 표지가 보이게 내리면 ‘{l1['now']}’")
+            # 눌러 고른 때: 깔리는 첫 붉은 구간이 안내판 아래에 가려 있으면 보일 만큼만 화면이 내려간다(답을 적은 큰 글자는 화면에 남는다). 움직임을 줄여 달라는 기기에서는 내려가지 않는다
             HOT = """() => { const s = document.getElementById('scene'), tops = [...s.querySelectorAll('.rp-hot')].map(e => e.getBoundingClientRect()).filter(r => r.height > 0).sort((a, b) => a.top - b.top), r = tops[0],
               floor = innerHeight - s.querySelector('.board').offsetHeight - 12; return {y: Math.round(scrollY), need: r ? Math.round(Math.min(r.bottom, r.top + 150) - floor) : 0, say: Math.round(s.querySelector('.say').getBoundingClientRect().top)}; }"""
             lifts = {}
@@ -296,19 +296,19 @@ def main():
             check("첫 화면: 맨 위에서 눌러 고르면 깔린 붉은 포장이 보이게 화면이 조금 내려간다",
                   ln["told"] and lr["told"] and lr["after"]["y"] == lr["before"]["y"]
                   and ((ln["before"]["need"] <= 24 and ln["after"]["y"] == ln["before"]["y"]) or (ln["after"]["y"] > ln["before"]["y"] and (ln["after"]["need"] <= 2 or ln["after"]["say"] <= 14) and ln["after"]["say"] >= 0)),
-                  f"390×844 맨 위에서 1번을 누름: 첫 붉은 구간이 글판 아래로 {ln['before']['need']}px 가려 있다가 화면이 {ln['after']['y'] - ln['before']['y']}px 내려가 {('다 보임' if ln['after']['need'] <= 2 else str(ln['after']['need']) + 'px 남음')} · 답의 큰 글자는 화면 위에서 {ln['after']['say']}px 자리 · 움직임 줄이기 설정이면 {lr['after']['y'] - lr['before']['y']}px")
+                  f"390×844 맨 위에서 1번을 누름: 첫 붉은 구간이 안내판 아래로 {ln['before']['need']}px 가려 있다가 화면이 {ln['after']['y'] - ln['before']['y']}px 내려가 {('다 보임' if ln['after']['need'] <= 2 else str(ln['after']['need']) + 'px 남음')} · 답의 큰 글자는 화면 위에서 {ln['after']['say']}px 자리 · 움직임 줄이기 설정이면 {lr['after']['y'] - lr['before']['y']}px")
             ctx = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True); ctx.add_init_script(SPEECH); pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
             pg.goto(f"{base}/", wait_until="load"); pg.wait_for_timeout(500); pg.click("#scene [data-walk]"); t0 = time.time(); w = {"ask": True}
             while time.time() - t0 < 20 and w["ask"]:
                 pg.wait_for_timeout(150); w = pg.evaluate(ASK)
             pg.wait_for_timeout(700); w = dict(pg.evaluate(ASK), said=pg.evaluate("window.__said"), **pg.evaluate(SCENE, "#scene")); pg.click("#scene [data-walk]"); ctx.close()
-            check("첫 화면: 미리 걷기로도 갈림목에서 답이 나온다", w["told"] and w["paint"] == 1 and any("돌아가는 길이 덜 위험합니다" in t for t in w["said"]) and "돌아가는 길이 덜 위험합니다" in w["state"],
-                  f"갈림목까지 {time.time() - t0:.1f}초 · 읽은 문장 ‘{next((t for t in w['said'] if '덜 위험' in t), '')}’ · 그림 아래 ‘{w['state'][:50]}…’")
+            check("첫 화면: 미리 걷기로도 갈림길에서 답이 나온다", w["told"] and w["paint"] == 1 and any("돌아가는 길이 덜 위험합니다" in t for t in w["said"]) and "돌아가는 길이 덜 위험합니다" in w["state"],
+                  f"갈림길까지 {time.time() - t0:.1f}초 · 읽은 문장 ‘{next((t for t in w['said'] if '덜 위험' in t), '')}’ · 그림 아래 ‘{w['state'][:50]}…’")
             ctx = b.new_context(viewport={"width": 390, "height": 844}, java_script_enabled=False); pg = ctx.new_page(); pg.goto(f"{base}/", wait_until="load"); pg.wait_for_timeout(300)
             n = {"cls": pg.get_attribute("#scene", "class"), "q": pg.locator("#scene .say .q").first.is_visible(), "answer": pg.locator("#scene .say .verdict:not(.q)").first.is_visible(),
                  "text": pg.locator("#scene .say .verdict:not(.q)").first.inner_text().replace("\n", " "), "board": pg.locator("#scene .board span").inner_text()}; ctx.close()
             check("첫 화면: 스크립트가 없으면 처음부터 답이 보인다", n["cls"] == "scene" and not n["q"] and n["answer"] and "위험 구간" in n["board"],
-                  f"큰 글자 ‘{n['text']}’ · 글판 ‘{n['board']}’ · 물음은 스크립트가 켠다")
+                  f"큰 글자 ‘{n['text']}’ · 안내판 ‘{n['board']}’ · 물음은 스크립트가 켠다")
         if asks:      # ---- 3-2c. 문제로 보내기: 보내는 글에는 답이 없고, 그 주소(?ask=1#s-학교)로 온 사람에게는 그 길이 물음으로 열린다
             ctx = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
             ctx.add_init_script("window.__sent = []; navigator.share = function (d) { window.__sent.push(d); return Promise.resolve(); };")
@@ -358,7 +358,7 @@ def main():
             pg.evaluate(TO, [sel, R2["short"]["len"] * 0.6]); pg.wait_for_timeout(400); k1 = pg.evaluate(SCENE, sel)
             line = pg.inner_text(f"#s-{far} summary .vl")
             check("학원 화면의 길바닥 그림", len(opened) == n and opened[0] and not any(opened[1:]) and unfolded and k1["top"] > k0["top"] + 5 and k1["kind"] != "idle" and ("돌아가면" in line or "길만 바꾸면" in line),
-                  f"학교 {n}곳의 길 가운데 처음에는 첫 길만 펼침 → 주소 #s-{far} 로 열면 그 길이 펼쳐짐: ‘{line}’ · 화면을 내리면 아이 자리 {k0['top']}% → {k1['top']}%, 글판 ‘{k1['now']}’")
+                  f"학교 {n}곳의 길 가운데 처음에는 첫 길만 펼침 → 주소 #s-{far} 로 열면 그 길이 펼쳐짐: ‘{line}’ · 화면을 내리면 아이 자리 {k0['top']}% → {k1['top']}%, 안내판 ‘{k1['now']}’")
             ctx.close()
         # ---- 3-5. 신호 없는 횡단보도 앞 알림: 붉은 구간 밖에 신호 없는 횡단보도가 있는 길을 골라, 같이 걷기 화면의 미리 보기로 끝까지 따라간다
         xr = next(((q, r) for q in routes_all for r in q["routes"] if 150 <= r["short"]["len"] <= 450 and not r.get("round")
@@ -379,7 +379,7 @@ def main():
                 pg.wait_for_timeout(100)
             said = pg.evaluate("window.__said")
             check("신호 없는 횡단보도 앞 알림", any(k == "cross" for k, _ in seen) and any("신호 없는 횡단보도입니다" in t for t in said) and seen[-1][0] == "done",
-                  f"{r['schoolName']} → {q['name']}({r['short']['len']}m, 신호 없는 횡단보도 {r['short']['unsig']}번): {' → '.join(k for k, _ in seen)} · 글판 ‘{next((t for k, t in seen if k == 'cross'), '')}’ · 읽은 문장 ‘{next((t for t in said if '횡단보도' in t), '')}’")
+                  f"{r['schoolName']} → {q['name']}({r['short']['len']}m, 신호 없는 횡단보도 {r['short']['unsig']}번): {' → '.join(k for k, _ in seen)} · 안내판 ‘{next((t for k, t in seen if k == 'cross'), '')}’ · 읽은 문장 ‘{next((t for t in said if '횡단보도' in t), '')}’")
             ctx.close()
         # ---- 4. 없는 학원
         ctx = b.new_context(viewport={"width": 390, "height": 844}); pg = ctx.new_page()
@@ -407,7 +407,7 @@ def main():
             pg.goto(base + u, wait_until="load"); pg.wait_for_timeout(500)
         ctx.close()
         check("스크립트 오류", not errs, f"{len(errs)}건 (같이 걷기와 다른 화면 {len(others)}곳)")
-        if a.shot:      # 첫 화면의 길바닥 그림 윗부분(정문, 길바닥 글자, 갈림목, 첫 붉은 구간): 화면에 그려진 그대로 두 배 크기로
+        if a.shot:      # 첫 화면의 길바닥 그림 윗부분(정문, 길바닥 글자, 갈림길, 첫 붉은 구간): 화면에 그려진 그대로 두 배 크기로
             ctx = b.new_context(viewport={"width": 390, "height": 1500}, device_scale_factor=2, locale="ko-KR"); pg = ctx.new_page()
             pg.goto(f"{base}/", wait_until="load"); pg.evaluate("document.fonts.ready"); pg.wait_for_timeout(600)
             if pg.evaluate("document.getElementById('scene').classList.contains('ask')"):      # 먼저 묻는 주: 물음은 공유 그림에 크게 따로 적으므로(site/share_image.py) 길바닥 글자는 빼고 찍는다

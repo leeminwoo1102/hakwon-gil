@@ -15,8 +15,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "view3d"
 OUT = ROOT / "dist" / "3d"
 SITE = "https://leeminwoo1102.github.io/hakwon-gil"
-TITLE = "GROV-3D로 보는 학원 가는 길 — AI가 부른 학원까지 걷는 길과 위험 구간 | 학원 가는 길"
-DESC = ("AI가 이름을 부른 동네 학원까지 초등학교 정문에서 걷는 길을 3D 보행 위험 지도 위에 그립니다. "
+TITLE = "GROV-3D로 보는 학원 가는 길 — AI가 추천한 학원까지 걷는 길과 위험 구간 | 학원 가는 길"
+DESC = ("AI가 추천한 동네 학원까지 초등학교 정문에서 걷는 길을 3D 보행 위험 지도 위에 그립니다. "
         "가장 짧은 길과 돌아가는 길, AI별 최근 4주 기록, GenRank.com 원본 링크.")
 
 HEAD = f"""    <meta name="description" content="{DESC}" />
@@ -33,10 +33,10 @@ BODY = """    <canvas id="hg-dots" aria-hidden="true"></canvas>
     <div id="hg-chips" aria-hidden="true"></div>
     <aside id="hg-panel" aria-label="학원 가는 길">
       <p class="hg-back"><a href="../">← 학원 가는 길</a></p>
-      <h1 id="hg-title">AI가 이름을 부른 학원까지, 걷는 길을 입체로</h1>
+      <h1 id="hg-title">AI가 추천한 학원까지, 걷는 길을 입체로</h1>
       <p id="hg-state" role="status">3D 화면을 불러오는 중입니다. 처음에는 10~20초 걸립니다.</p>
       <div id="hg-body">
-        <p class="hg-sub">초등학교 정문에서 AI가 이름을 부른 학원까지 걷는 길 두 개(가장 짧은 길, 돌아가는 길)를 보행 위험 격자 위에 그립니다.
+        <p class="hg-sub">초등학교 정문에서 AI가 추천한 학원까지 걷는 길 두 개(가장 짧은 길, 돌아가는 길)를 보행 위험 격자 위에 그립니다.
         기둥이 높고 붉을수록 위험 등급이 높은 곳입니다.</p>
         <p class="hg-act"><a class="hg-btn pri" href="../">우리 학교 이름으로 찾기</a></p>
       </div>

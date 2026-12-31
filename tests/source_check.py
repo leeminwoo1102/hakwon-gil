@@ -183,8 +183,8 @@ def main():
     again = one(lambda n: n.a.get("id") == "again")
     p1 = next((n for n in again.walk() if n.tag == "p"), None)      # 넓은 화면에서 글 묶음(.a-text)으로 감싸여 있다: 절 안의 첫 문단
     check("7. ‘다음 측정’ 절: 숫자 문단 다음이 출처 줄", is_src(p1.next()) and label in p1.next().text(), p1.next().text()[:90] if p1 and p1.next() else "없음")
-    regs = one(lambda n: n.tag == "section" and any("지역에서 고르기" in h.text() for h in n.els() if h.tag == "h2"))
-    rs = [n for n in (regs.els() if regs else []) if is_src(n)]
+    regs = one(lambda n: n.tag == "section" and any("지역으로 찾기" in h.text() for h in n.walk() if h.tag == "h2"))
+    rs = [n for n in (regs.walk() if regs else []) if n.tag == "p" and is_src(n)]      # 넓은 화면에서 글 묶음(.r-text)으로 감싸여 있다
     check("8. 지역 절의 출처 줄", bool(rs) and "/r" in gr_paths(rs[0]), rs[0].text()[:90] if rs else "없음")
     n_src = len(home.find(lambda n: is_src(n) and not any(is_src(k) for k in n.walk())))
     check(f"9. 첫 화면의 출처 줄 {expect}개 이상", n_src >= expect, f"{n_src}개")

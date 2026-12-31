@@ -13,7 +13,7 @@
   오른쪽으로 나갔다 오는 길  돌아가는 길: 두 길이 실제로 갈라지는 지점에서 갈라지고, 다시 만나는 지점에서 만난다
 
 숫자는 모두 work/routes.json 의 길(pipeline/routes.py)에서 온다: 길의 점과 등급, 횡단보도 위치(shortX·safeX).
-거리의 자는 가장 짧은 길이다. 돌아가는 길은 갈림목과 만나는 곳 사이를 같은 높이에 맞춰 그린다(조금 더 긴 만큼 촘촘해진다).
+거리의 자는 가장 짧은 길이다. 돌아가는 길은 갈림길과 만나는 곳 사이를 같은 높이에 맞춰 그린다(조금 더 긴 만큼 촘촘해진다).
 """
 import math
 
@@ -151,7 +151,7 @@ def _smooth(t):
 class _Lane:
     """길 하나: 정문에서 m 걸어간 자리의 화면 좌표.
     가장 짧은 길은 곧게 내려간다(y = 정문 + m × 축척). 돌아가는 길은 함께 걷는 앞·뒤 구간에서는 가장 짧은 길과 같은 자리에 있고,
-    그 사이는 갈림목과 만나는 곳의 높이에 맞춰 고르게 편다. 옆으로는 갈림목에서 TRANS m 에 걸쳐 나가고, 만나기 TRANS m 앞에서 들어온다."""
+    그 사이는 갈림길과 만나는 곳의 높이에 맞춰 고르게 편다. 옆으로는 갈림길에서 TRANS m 에 걸쳐 나가고, 만나기 TRANS m 앞에서 들어온다."""
     def __init__(self, key, total, side, pre, suf, y0, s, ref):
         # ref: 가장 짧은 길의 길이(거리의 자). pre·suf: 정문과 학원 앞에서 함께 걷는 길이
         self.key = key; self.total = total; self.side = side; self.pre = pre; self.suf = suf; self.y0 = y0; self.s = s
@@ -210,7 +210,7 @@ class _Lane:
 def paint(place, route, school_url="", place_url="", ai=0, uid="rp"):
     """길 하나의 그림과 그 그림을 움직이는 데 쓰는 값.
     돌려주는 것: svg(문자열) · h(그림 높이) · meta(app.js 가 읽는 값: 길마다 아이 자리와 붉은 구간) · say(그림을 글로 옮긴 문장)
-                · fork(갈림목까지 걷는 거리 m 또는 None) · room(갈림목 위쪽에 글을 적을 자리가 있는가)"""
+                · fork(갈림길까지 걷는 거리 m 또는 None) · room(갈림길 위쪽에 글을 적을 자리가 있는가)"""
     lat = place["lat"]
     a_line = route["shortLine"]; ca = _metres(a_line, lat); la = ca[-1] or 1.0
     has = "safeLine" in route
@@ -280,7 +280,7 @@ def paint(place, route, school_url="", place_url="", ai=0, uid="rp"):
             a, b = max(a0, lo), min(b0, hi)
             if lv != 3 or b - a < 20:
                 continue
-            # 적을 길이: 갈림목에 걸려 일부만 이 길에 그려진 구간은 그려진 만큼만
+            # 적을 길이: 갈림길에 걸려 일부만 이 길에 그려진 구간은 그려진 만큼만
             metres = fitted[key][a0] if (a, b) == (a0, b0) else int(round(fitted[key][a0] * (b - a) / (b0 - a0)))
             cuts = sorted((max(a, at - 14), min(b, at + ln + 2)) for at, ln, sig in xs if at + ln > a and at < b)
             free, cur = [], a
@@ -308,7 +308,7 @@ def paint(place, route, school_url="", place_url="", ai=0, uid="rp"):
     sign = f'<rect class="rp-sgn" x="{gx + 12:.0f}" y="{y1 + 28:.0f}" width="{bw - 24:.0f}" height="34"/><text class="rp-dn" x="{gx + bw / 2:.0f}" y="{y1 + 51:.0f}" font-size="{fs}">{name}</text>'
     o.append(f'<g class="rp-door"><rect class="rp-roof" x="{gx:.0f}" y="{y1:.0f}" width="{bw:.0f}" height="{FOOT - 36:.0f}"/><rect class="rp-mat" x="{CA - 22:.0f}" y="{y1 - 3:.0f}" width="44" height="8"/>'
              f'{f"<a href={chr(34)}{place_url}{chr(34)}>{sign}</a>" if place_url else sign}'
-             + (f'<text class="rp-da" x="{gx + bw / 2:.0f}" y="{y1 + 83:.0f}">이번 주 AI {ai}곳이 이름을 불렀습니다</text>' if ai else "") + "</g>")
+             + (f'<text class="rp-da" x="{gx + bw / 2:.0f}" y="{y1 + 83:.0f}">이번 주 AI {ai}곳이 추천했습니다</text>' if ai else "") + "</g>")
     o.append("</svg>")
     # 그림을 글로: 화면을 읽어 주는 기기와, 그림을 보지 않고 HTML 을 읽는 쪽이 같은 내용을 얻게
     m1 = route["short"]
@@ -333,7 +333,7 @@ def paint(place, route, school_url="", place_url="", ai=0, uid="rp"):
     meta = {"w": W, "h": round(h, 1), "y0": y0, "y1": round(y1, 1), "step": STEP_M, "short": lane_meta(*lanes[0][:4], 0.0, la, m1)}
     if has:
         meta["safe"] = lane_meta(*lanes[1][:4], 0.0, lb, route["safe"])      # 돌아가는 길은 정문부터 학원까지 전부(함께 걷는 구간의 횡단보도와 붉은 구간도)
-    # 갈림목 위 오른쪽의 빈 길바닥에 이 길의 한 줄(몇 걸음 돌아가면)을 적는다. 문패가 넓으면 그 아래부터, 갈림목이 너무 가까우면 그림 위에 따로 적는다.
+    # 갈림길 위 오른쪽의 빈 길바닥에 이 길의 한 줄(몇 걸음 돌아가면)을 적는다. 문패가 넓으면 그 아래부터, 갈림길이 너무 가까우면 그림 위에 따로 적는다.
     # 한 갈래뿐인 길은 오른쪽이 끝까지 비어 있어 늘 그 자리에 적는다
     v = verdict(route)
     if v["kind"] == "detour" and not has:                   # 돌아가는 길이 있지만 가장 짧은 길과 다른 구간이 짧아 한 길로 그린 경우

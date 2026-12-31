@@ -274,7 +274,7 @@ footer a{color:#fff}
 .pv b{padding:0 var(--s2);font-weight:900;font-variant-numeric:tabular-nums}
 .pvs{list-style:none;margin:0 0 10px;padding:0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 10px;align-items:center;font-size:14.5px}
 .pvs li{display:contents}.pvs span{white-space:nowrap}.pvs small{color:var(--mute)}.pvs .pv{height:26px;margin:0}
-.pvs .ref>*{margin-top:6px}.pvs .ref span{color:var(--mute)}   /* 견줄 곳: 같은 지역·종목의 학원 전체. 한 칸 띄우고 이름을 흐리게 */
+.pvs .ref>*{margin-top:6px}.pvs .ref span{color:var(--mute)}   /* 비교 기준: 같은 지역·종목의 학원 전체. 한 칸 띄우고 이름을 흐리게 */
 /* two lengths drawn to one scale: what you walk more (pavement with footprints' yellow) against the red stretch you no longer walk */
 .duo{display:grid;gap:3px;margin:0 0 var(--s2);font-size:14.5px}
 .duo i{display:block;height:26px;min-width:6px}.duo i.walk{background:var(--sign);outline:2px solid var(--ink);outline-offset:-2px;margin-bottom:8px;padding:0;border:0}   /* padding·border: the name ‘walk’ is also the walk block's (section 7); its line and padding do not belong on this bar */.duo i.hot{background:var(--hot)}
@@ -368,6 +368,9 @@ select{font:inherit;padding:6px;border:2px solid var(--ink);border-radius:0;back
 .tbl.spots td:nth-child(2),.tbl.spots th:nth-child(2){text-align:right;white-space:nowrap}
 .done{font-size:13px;font-weight:700;border:2px solid var(--ink);padding:0 6px;margin-left:6px;background:var(--sign)}
 .names{font-size:14.5px;line-height:1.9}
+.ridx{margin:var(--s2) 0 var(--s4);border-bottom:1px solid var(--rule)}   /* every region by province, set as an index: the province in bold, its towns after it */
+.ridx dt{padding-top:var(--s3);border-top:1px solid var(--rule);font-weight:900}.ridx dd{display:flex;flex-wrap:wrap;gap:0 18px;margin:0;padding-bottom:var(--s1)}
+.ridx a{display:inline-flex;align-items:center;min-height:var(--tap)}
 
 /* 7. A walk: its one line, the road picture on a slab of asphalt, the numbers, what to do next. On an academy page each school's walk folds */
 .walk{border-top:4px solid var(--ink);padding:var(--s4) 0 var(--s2);margin:0 0 var(--s5)}
@@ -557,7 +560,7 @@ details.walk[open]>summary .vl{color:var(--mute)}
   #facts .w-pic{--cx:73%;grid-column:1/-1;grid-row:1/span 2;height:auto;min-height:640px;margin:0 calc(-1*var(--inset))}
   #facts .walks h2,#facts .w-text{position:relative;z-index:1}
   #facts .w-text{grid-column:1;grid-row:2;align-self:end;max-width:480px;padding-bottom:48px}
-  #facts .w-n{font-size:40px;line-height:1.2;margin-bottom:var(--s4)}
+  #facts .w-n{font-size:38px;line-height:1.2;margin-bottom:var(--s4);white-space:nowrap}
   #facts .w-text p{font-size:16.5px}#facts .w-how{font-size:15px!important}
   #facts .said-b{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0 64px;align-items:start;padding:36px 0 var(--s4)}
   #facts .said-b h3{font-size:32px;line-height:1.28;letter-spacing:-.04em;margin:0 0 var(--s4)}
@@ -575,7 +578,14 @@ details.walk[open]>summary .vl{color:var(--mute)}
   #again .a-text h2{margin-top:0;border-top:0}
   #again>.quick{margin-top:var(--s5)}
   body:has(#facts) footer{padding-left:max(48px,calc(50vw - 600px));padding-right:max(48px,calc(50vw - 600px))}
-  #regions{padding-bottom:var(--s6)}
+  #regions{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0 64px;align-items:start;padding-bottom:72px}
+  #regions::before{content:"";grid-column:1/-1;height:8px;margin-top:var(--s6);background:var(--ink)}
+  #regions .r-text h2{margin-top:0;border-top:0}
+  #regions summary{display:none}#regions .fold{margin-top:var(--s3)}
+  #regions .ridx{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:0;margin:0}
+  #regions .ridx dt{padding-right:28px!important}
+  #regions .ridx dt,#regions .ridx dd{border-top:1px solid var(--rule);padding:10px 0}#regions .ridx dt:first-of-type,#regions .ridx dd:first-of-type{border-top:0}
+  #regions .ridx dt{font-size:19px;line-height:44px}#regions .ridx a{font-size:19px}
 }
 
 /* 10b. School page on a desk screen (>= 1100px): the same stage as the first screen. The model of the neighbourhood with every way

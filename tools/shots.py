@@ -8,7 +8,7 @@
   docs/mobile-1-first.jpg … mobile-9-go.jpg   390×844(배율 2) 휴대폰 화면 아홉
   docs/phone.jpg    그 가운데 다섯을 나란히: 첫 화면, 화면을 내려 위험 구간에 들어선 때(먼저 묻는 주에는 1번을 고른 때), 돌아가는 길을 누른 때, AI 답 표와 그 아래 출처 줄, 학교 화면
   docs/widths.jpg   폭 320·768·1280 에서 연 첫 화면 (320은 한 열, 720부터 두 열)
-  docs/demo.gif     첫 화면을 실제로 쓰는 모습(390×760 을 한 장씩 찍어 이음): 화면을 내려 갈림목까지 걷고(먼저 묻는 주에는 거기서 1번을 골라 붉은 포장이 깔리고), 가장 짧은 길을 끝까지 걷고, 갈림목에서 돌아가는 길을 눌러 다시 걷는다
+  docs/demo.gif     첫 화면을 실제로 쓰는 모습(390×760 을 한 장씩 찍어 이음): 화면을 내려 갈림길까지 걷고(먼저 묻는 주에는 거기서 1번을 골라 붉은 포장이 깔리고), 가장 짧은 길을 끝까지 걷고, 갈림길에서 돌아가는 길을 눌러 다시 걷는다
 
 잰 값(가로 넘침, 누르는 곳 높이, 첫 화면 자리)은 tests/mobile_check.py 가 따로 재서 docs/mobile-report.md 에 적는다.
 """
@@ -42,7 +42,7 @@ def phones(b, url):
     place = pg.locator("#example .walk").get_attribute("data-url"); school = pg.locator("#example .fine a").first.get_attribute("href")
     asks = "ask" in (pg.get_attribute("#scene", "class") or "")
     (DOCS / ".asks").write_text("1" if asks else "")      # 묶음 그림의 글을 맞춘다(--sheets 로 따로 묶을 때도)
-    if asks:      # 먼저 묻는 주: ② 는 1번(가장 짧은 길)을 고른 때. 붉은 포장이 깔리고 답이 나온다. ③ 은 돌아가는 길을 누른 때(글판이 답을 2.6초 들고 있다가 걷는 말로 돌아온 뒤)
+    if asks:      # 먼저 묻는 주: ② 는 1번(가장 짧은 길)을 고른 때. 붉은 포장이 깔리고 답이 나온다. ③ 은 돌아가는 길을 누른 때(안내판이 답을 2.6초 들고 있다가 걷는 말로 돌아온 뒤)
         pg.evaluate("(() => { const p = document.querySelector('#scene .plate'); scrollTo(0, p.getBoundingClientRect().top + scrollY - innerHeight * 0.34); })()"); pg.wait_for_timeout(400)
         pg.click("#scene .plate[data-r=short]"); pg.wait_for_timeout(1600); save(pg, "mobile-2-walk.jpg")
         pg.wait_for_timeout(1400); pg.click("#scene .plate[data-r=safe]"); pg.wait_for_timeout(700); save(pg, "mobile-3-detour.jpg")
@@ -101,7 +101,7 @@ def walk_gif(b, url):
     asks = "ask" in (pg.get_attribute("#scene", "class") or "")
     snap(12 if asks else 8)                                   # 첫 화면(먼저 묻는 주에는 물음이 서 있는 화면)
     if asks:
-        # 화면을 내려 갈림목까지 걷는다(번호 표지가 화면의 40% 높이에 오게). 아이가 갈림목에서 기다린다
+        # 화면을 내려 갈림길까지 걷는다(번호 표지가 화면의 40% 높이에 오게). 아이가 갈림길에서 기다린다
         py = pg.evaluate("(() => { const p = document.querySelector('#scene .plate').getBoundingClientRect(); return Math.round(p.top + scrollY - innerHeight * 0.40); })()")
         for i in range(1, 11):
             pg.evaluate(f"window.scrollTo(0, {py * i / 10})"); pg.wait_for_timeout(70); snap()
@@ -115,7 +115,7 @@ def walk_gif(b, url):
     for i in range(1, steps + 1):
         pg.evaluate(f"window.scrollTo(0, {y0 + (end_y - y0) * i / steps})"); pg.wait_for_timeout(70); snap()
     snap(7)
-    fork = R["safe"]["at"][1][2] if "safe" in R else 0        # 갈림목(두 길이 갈라지는 자리)
+    fork = R["safe"]["at"][1][2] if "safe" in R else 0        # 갈림길(두 길이 갈라지는 자리)
     pg.evaluate(TO, ["#scene", fork + 60, "short"]); pg.wait_for_timeout(250); snap(4)
     if "safe" in R:
         pg.click("#scene .plate[data-r=safe]"); pg.wait_for_timeout(250); snap(8)
@@ -123,7 +123,7 @@ def walk_gif(b, url):
     for i in range(1, 25):
         pg.evaluate(f"window.scrollTo(0, {y0 + (end_y - y0) * i / 24})"); pg.wait_for_timeout(70); snap()
     snap(12)
-    # 색 판은 여러 장면을 이어 붙인 그림에서 뽑는다: 첫 장면만 보면 붉은 포장과 빨간 글판의 색이 빠진다
+    # 색 판은 여러 장면을 이어 붙인 그림에서 뽑는다: 첫 장면만 보면 붉은 포장과 빨간 안내판의 색이 빠진다
     seen = []
     for f in frames[::6]:
         if all(f is not g for g in seen):

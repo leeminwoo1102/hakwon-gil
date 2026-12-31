@@ -12,12 +12,12 @@
 {% endfor %}{% if v.note %}<p class="gain note">{{ v.note }}</p>{% endif %}
 {%- endmacro %}
 
-{# 길바닥 그림과 그 아래에 붙는 글판. road = roadpaint.paint() 가 돌려준 값. then='find' 이면 다 걸은 뒤 학교 찾기로 잇는다(첫 화면)
-   갈림목 위쪽 빈 길바닥에 한 줄을 적을 자리가 없는 길은 그림 위에 따로 적는다 #}
+{# 길바닥 그림과 그 아래에 붙는 안내판. road = roadpaint.paint() 가 돌려준 값. then='find' 이면 다 걸은 뒤 학교 찾기로 잇는다(첫 화면)
+   갈림길 위쪽 빈 길바닥에 한 줄을 적을 자리가 없는 길은 그림 위에 따로 적는다 #}
 {# ask: 먼저 묻는다 — ‘어느 길이 덜 위험할까요’. 돌아가는 길이 따로 그려져 있고(has) 그 길이 덜 위험하며(detour) 큰 글자를 그림 안에 적을 자리가 있는(room) 길만.
    HTML 에는 답이 그대로 있고(스크립트가 없으면 처음부터 답이 보인다), 물음은 아래의 한 줄 스크립트가 그림에 .ask 를 붙여 켠다:
-   붉은 포장·구간 이름표·주황 선·발자국을 가리고 큰 글자 자리에 물음을 보인다(style.css 의 .ask). 표지를 누르거나 아이가 갈림목에 닿으면 답이 나온다(app.js 7).
-   답을 고른 뒤 그림 아래에 적는 말은 글판의 말(몇 걸음 돌아가면 …)을 되풀이하지 않는다: 그 물음에 답한 AI 답에 건너는 곳이 몇 번 나왔는지(gap)를 적는다.
+   붉은 포장·구간 이름표·주황 선·발자국을 가리고 큰 글자 자리에 물음을 보인다(style.css 의 .ask). 표지를 누르거나 아이가 갈림길에 닿으면 답이 나온다(app.js 7).
+   답을 고른 뒤 그림 아래에 적는 말은 안내판의 말(몇 걸음 돌아가면 …)을 되풀이하지 않는다: 그 물음에 답한 AI 답에 건너는 곳이 몇 번 나왔는지(gap)를 적는다.
    ask='now' 는 열자마자 묻는 그림(첫 화면), ask='link' 는 주소의 ?ask=학교 로 들어왔을 때만 묻는 그림(학원 화면: ‘이 길을 문제로 보내기’) #}
 {# 그 물음에 답한 AI 답이 건너는 곳을 말했는가(pipeline/said.py 가 답의 낱말을 센 값). 답을 고른 뒤 그림 아래에 적는다 #}
 {% macro gapline(q) -%}
@@ -28,7 +28,7 @@
 {% if not road.room %}<div class="say above">{{ verdict(road.v, tag) }}</div>{% endif %}
 <div class="scene"{% if id %} id="{{ id }}"{% endif %} data-road='{{ road.meta|tojson }}'{% if then %} data-then="{{ then }}"{% endif %}{% if ask %} data-ask="{{ road.fork }}" data-right="맞습니다. {{ gap or '아래 표에 두 길의 숫자가 있습니다.' }}" data-wrong="가장 짧은 길에는 사고 위험 상위 3% 구간이 {{ road.rows[0].l3 }}m 있습니다. {{ gap }}" data-auto="돌아가는 길이 덜 위험합니다. {{ gap }}" data-line="{{ road.v.line }}"{% endif %}>
   <div class="sheet">
-    {% if road.room %}<div class="say" style="top:{{ '%.2f'|format(100 * road.sayTop / road.h) }}%">{% if ask %}<p class="verdict q">어느 길이 <br>덜 위험할까</p><p class="gain q">갈림목에서 1번과 2번 가운데 골라 보세요</p>
+    {% if road.room %}<div class="say" style="top:{{ '%.2f'|format(100 * road.sayTop / road.h) }}%">{% if ask %}<p class="verdict q">어느 길이 <br>덜 위험할까</p><p class="gain q">갈림길에서 1번과 2번 중 하나를 골라 보세요</p>
       {% endif %}{{ verdict(road.v, tag) }}</div>{% endif %}
     {{ road.svg }}
     {% if road.has %}<div class="plates" role="group" aria-label="걸어 볼 길 고르기" style="top:{{ '%.2f'|format(100 * road.forkY / road.h) }}%">
@@ -37,7 +37,7 @@
     </div>{% endif %}
     <div class="kid" aria-hidden="true" style="top:{{ '%.2f'|format(100 * road.meta.y0 / road.h) }}%"><svg viewBox="0 0 44 58" width="44" height="58"><ellipse class="shoe l" cx="15" cy="48" rx="4.6" ry="7"/><ellipse class="shoe r" cx="29" cy="51" rx="4.6" ry="7"/><rect class="bag" x="6" y="3" width="32" height="28" rx="8"/><circle class="lim" cx="22" cy="16.5" r="8.5"/><text x="22" y="20">30</text><circle class="head" cx="22" cy="36" r="12"/></svg><b></b></div>
   </div>
-  {# 글판은 화면을 내릴 때마다 바뀐다. 화면을 읽어 주는 기기가 그때마다 읽지 않게 알림 구역으로 두지 않는다(같은 내용은 그림의 설명 문장에 있다) #}
+  {# 안내판은 화면을 내릴 때마다 바뀐다. 화면을 읽어 주는 기기가 그때마다 읽지 않게 알림 구역으로 두지 않는다(같은 내용은 그림의 설명 문장에 있다) #}
   <div class="board idle"><p><b>화면을 내리면 아이가 걷습니다</b> <span>가장 짧은 길 {{ road.rows[0].len }}m · 위험 구간 {% if road.rows[0].runs %}{{ road.rows[0].runs }}곳 {{ road.rows[0].l3 }}m{% else %}없음{% endif %}</span></p> <button type="button" class="btn" data-walk>미리 걷기</button></div>
 </div>
 <p class="state" role="status"></p>
@@ -47,12 +47,12 @@
 
 {# 그림 보는 법: 그림이 처음 나오는 곳에 한 번 #}
 {% macro roadkey() -%}
-<p class="key"><span><i class="k l3"></i>붉은 포장: 사고 위험 상위 3% 구간</span> <span><i class="k l2"></i>주황 선: 상위 7%</span> <span><i class="k ft"></i>노란 발자국: 신호 없는 횡단보도 앞</span> <span>걸음 수는 한 걸음 50cm로 셈</span></p>
+<p class="key"><span><i class="k l3"></i>붉은 포장: 사고 위험 상위 3% 구간</span> <span><i class="k l2"></i>주황 선: 상위 7%</span> <span><i class="k ft"></i>노란 발자국: 신호 없는 횡단보도 앞</span> <span>한 걸음은 50cm로 계산</span></p>
 {%- endmacro %}
 
 {# 말로 알림을 켜고 끄는 칸: 화면에 하나만 둔다(app.js 7 의 data-say) #}
 {% macro sayopt() -%}
-<p class="opt"><label><input type="checkbox" data-say checked> 미리 걸을 때 말로도 알립니다</label> <small>‘미리 걷기’는 실제 걸음의 16배 빠르기로 따라가며, 위험 구간 30m 앞과 들어설 때, 신호 없는 횡단보도 앞에서 휴대폰이 진동하고 말합니다</small></p>
+<p class="opt"><label><input type="checkbox" data-say checked> 미리 걸을 때 말로도 알려 주기</label> <small>‘미리 걷기’는 실제 걸음보다 16배 빠릅니다. 위험 구간 30m 앞, 위험 구간에 들어설 때, 신호 없는 횡단보도 앞에서 휴대폰이 진동하고 말로 알려 줍니다.</small></p>
 {%- endmacro %}
 
 {# 숫자 비교: 가장 짧은 길 대 돌아가는 길 #}
@@ -64,7 +64,7 @@
   <tr><th scope="row">걷는 거리</th> <td>{{ a.len }}m · {{ a.min }}분</td>{% if b %} <td>{{ b.len }}m · {{ b.min }}분{% if b.steps %}<small> ({{ b.steps }} 더)</small>{% endif %}</td>{% endif %}</tr>
   <tr><th scope="row"><i class="k l3"></i>위험 구간 <small>상위 3%</small></th> <td><b>{{ a.l3 }}m</b></td>{% if b %} <td><b>{{ b.l3 }}m</b></td>{% endif %}</tr>
   <tr><th scope="row"><i class="k l2"></i>주황 구간 <small>상위 7%</small></th> <td>{{ a.l2 }}m</td>{% if b %} <td>{{ b.l2 }}m</td>{% endif %}</tr>
-  <tr><th scope="row">횡단보도</th> <td>{{ a.cross }}번, 신호 없는 곳 {{ a.unsig }}번</td>{% if b %} <td>{{ b.cross }}번, 신호 없는 곳 {{ b.unsig }}번</td>{% endif %}</tr>
+  <tr><th scope="row">횡단보도</th> <td>{{ a.cross }}번 <small>(신호 없는 곳 {{ a.unsig }}번)</small></td>{% if b %} <td>{{ b.cross }}번 <small>(신호 없는 곳 {{ b.unsig }}번)</small></td>{% endif %}</tr>
   </tbody>
 </table>
 {%- endmacro %}
@@ -111,27 +111,27 @@
 
 {# 위험 구간마다 로드뷰로 가는 줄 #}
 {% macro hots(r, h='h4') -%}
-  {% if r.hot %}<{{ h }} class="sub">위험 구간이 실제로 어떤 길인지</{{ h }}>
-  <ul class="hots">{% for h in r.hot %}<li><span><i class="k l3"></i>정문에서 {{ h.at }}m 지점부터 <b>{{ h.len }}m</b></span> <a class="btn" href="https://map.kakao.com/link/roadview/{{ h.lat }},{{ h.lon }}" rel="noopener">이 구간 로드뷰로 보기</a></li> {% endfor %}</ul>{% endif %}
+  {% if r.hot %}<{{ h }} class="sub">위험 구간의 실제 모습</{{ h }}>
+  <ul class="hots">{% for h in r.hot %}<li><span><i class="k l3"></i>정문에서 {{ h.at }}m 걸은 곳부터 <b>{{ h.len }}m</b></span> <a class="btn" href="https://map.kakao.com/link/roadview/{{ h.lat }},{{ h.lon }}" rel="noopener">로드뷰로 보기</a></li> {% endfor %}</ul>{% endif %}
 {%- endmacro %}
 
 {# 물어볼 것(표지판 한 장) · 할 일 넷 #}
 {% macro asks(p, r, h='h4') -%}
-  <div class="tosay"><{{ h }} class="sub">이 길이라면 물어볼 것</{{ h }}>
+  <div class="tosay"><{{ h }} class="sub">학원에 물어볼 것</{{ h }}>
   <ul class="tips">{% for t in r.tips %}<li>{{ t }}</li> {% endfor %}</ul></div>
   <{{ h }} class="sub">이제 할 일</{{ h }}>
   <ol class="next">
-    <li><span>길을 눈으로 따라가 봅니다.</span> <button type="button" class="btn pri" data-map="{{ p.pid }}" data-school="{{ r.school }}">3D 지도에서 따라 걷기</button> <a class="btn" href="{{ base }}/3d/?p={{ p.pid }}&amp;s={{ r.school }}">GROV-3D에서 크게 보기</a></li>
-    <li><span>위 질문을 들고 학원에 묻습니다.</span> <button type="button" class="btn" data-copy>물어볼 것 복사</button></li>
-    <li><span>아이와 실제로 걸어 봅니다.</span> <a class="btn" href="{{ base }}/go/?p={{ p.pid }}&amp;s={{ r.school }}">걸으면서 위험 구간 알림 받기</a> <a class="btn" href="https://map.kakao.com/link/to/{{ uq(p.name) }},{{ p.lat }},{{ p.lon }}" rel="noopener">카카오맵 길찾기로 열기</a></li>
-    <li><span>같이 정할 사람에게 보냅니다.</span> <button type="button" class="btn" data-share="{{ r.schoolName }} 정문에서 {{ p.name }}까지: {{ r.road.v.line }}">이 길 보내기</button>{% if r.road.has and r.road.room and r.road.v.kind == 'detour' %} <button type="button" class="btn" data-quiz="{{ r.schoolName }} 정문에서 {{ p.name }}까지 두 길이 있습니다. 어느 길이 덜 위험할까요?">문제로 보내기</button>{% endif %} <button type="button" class="btn" data-print>이 길만 인쇄</button></li>
+    <li><span>화면에서 먼저 따라가 보세요.</span> <button type="button" class="btn pri" data-map="{{ p.pid }}" data-school="{{ r.school }}">3D 지도에서 따라 걷기</button> <a class="btn" href="{{ base }}/3d/?p={{ p.pid }}&amp;s={{ r.school }}">GROV-3D에서 크게 보기</a></li>
+    <li><span>위 내용을 학원에 물어보세요.</span> <button type="button" class="btn" data-copy>물어볼 것 복사</button></li>
+    <li><span>아이와 함께 걸어 보세요.</span> <a class="btn" href="{{ base }}/go/?p={{ p.pid }}&amp;s={{ r.school }}">걸으면서 위험 구간 알림 받기</a> <a class="btn" href="https://map.kakao.com/link/to/{{ uq(p.name) }},{{ p.lat }},{{ p.lon }}" rel="noopener">카카오맵으로 길찾기</a></li>
+    <li><span>함께 정할 가족에게 보내세요.</span> <button type="button" class="btn" data-share="{{ r.schoolName }} 정문에서 {{ p.name }}까지: {{ r.road.v.line }}">이 길 보내기</button>{% if r.road.has and r.road.room and r.road.v.kind == 'detour' %} <button type="button" class="btn" data-quiz="{{ r.schoolName }} 정문에서 {{ p.name }}까지 두 길이 있습니다. 어느 길이 덜 위험할까요?">문제로 보내기</button>{% endif %} <button type="button" class="btn" data-print>이 길만 인쇄</button></li>
   </ol>
 {%- endmacro %}
 
 {# 해 본 것: 이 기기에 기억하는 표시 셋 #}
 {% macro todo(p, r) -%}
   <div class="todo" data-todo="{{ p.pid }}.{{ r.school }}" hidden>
-    <b>해 본 것 (이 기기에 기억합니다)</b>
+    <b>해 본 일 (이 기기에만 저장합니다)</b>
     <label><input type="checkbox" value="walked"> 아이와 같이 걸어 봤다</label>
     <label><input type="checkbox" value="cross"> 건너는 곳을 정했다</label>
     <label><input type="checkbox" value="asked"> 학원에 셔틀·인솔을 물어봤다</label>
