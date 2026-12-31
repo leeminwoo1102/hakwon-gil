@@ -1,5 +1,5 @@
 /* 학원 가는 길 · app.js — 브라우저에서 도는 것 전부 (API 키는 여기 없다: 읽는 JSON은 모두 GenRank.com API 응답을 서버 쪽에서 받아 주마다 계산해 둔 것 — pipeline/weekly.py).
-   맨 위가 빈 결과 · 느린 응답 · 받기 실패를 화면에 알리는 코드다(NOTE: 알리는 말, HG.told: 알리는 방법). 구획 일곱의 목록은 그 바로 아래에 있다. */
+   맨 위가 빈 결과 · 느린 응답 · 받기 실패를 화면에 알리는 코드다(NOTE: 알리는 말, HG.told: 알리는 방법). 구획 여덟의 목록은 그 바로 아래에 있다. */
 (function () {
   'use strict';
   var HG = window.HG = { B: document.body.dataset.base || '', WEEK: document.body.dataset.week };
