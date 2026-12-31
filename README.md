@@ -4,7 +4,7 @@
 
 받는 방법: `git clone -b starter --single-branch https://github.com/leeminwoo1102/hakwon-gil genrank-weekly` 또는 이 화면의 Code → Download ZIP. `starter` 브랜치에는 이 예제만 있고, 서비스 코드는 [`main` 브랜치](https://github.com/leeminwoo1102/hakwon-gil)에 있습니다.
 
-1분 영상으로 보기: [GenRank.com API, 새 주에만 다시 읽기](https://youtu.be/tsit0Uliuso) (터미널 화면은 아래 테스트의 가짜 API로 실제 실행한 결과입니다.)
+1분 영상으로 보기: [GenRank.com API 결과를 매주 자동으로 갱신하는 방법](https://youtu.be/tsit0Uliuso) (터미널 화면은 아래 테스트의 가짜 API로 실제 실행한 결과입니다.)
 
 | 파일 | 역할 |
 |---|---|
