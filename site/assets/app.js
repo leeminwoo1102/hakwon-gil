@@ -2592,7 +2592,10 @@
   var sec = $('#eye'), raw = $('#eyedata'); if (!sec || !raw) return;
   var D = JSON.parse(raw.textContent), road = $('.eye-road', sec), view = $('.eye-view', sec), cv = $('canvas', view), cx = cv.getContext('2d'), tag = $('.eye-tag', view), lv = $('.eye-lv', view), board = $('.board', view), big = $('b', board), small = $('span', board), w = 0, h = 0, was = '', wait = 0, low = null;
   sec.classList.add('on');
-  function size() { var k = Math.min(2, window.devicePixelRatio || 1); w = view.clientWidth; h = view.clientHeight; cv.width = w * k; cv.height = h * k; cx.setTransform(k, 0, 0, k, 0, 0); was = ''; draw(); }
+  function size() {
+    var out = Math.max(0, -sec.getBoundingClientRect().left), k = Math.min(2, window.devicePixelRatio || 1);      /* out: 스크롤 막대가 있는 컴퓨터에서 화면 밖으로 나간 폭. 그대로 두면 오른쪽 자의 숫자가 잘림 */
+    view.style.width = Math.min(sec.offsetWidth, document.documentElement.clientWidth) + 'px'; view.style.marginLeft = out + 'px'; view.style.setProperty('--out', out + 'px');
+    w = view.clientWidth; h = view.clientHeight; cv.width = w * k; cv.height = h * k; cx.setTransform(k, 0, 0, k, 0, 0); was = ''; draw(); }
   function draw() {
     wait = 0; var r = road.getBoundingClientRect(), p = Math.max(0, Math.min(1, -r.top / Math.max(1, r.height - h))), q = Math.max(0, Math.min(1, (p - 0.2) / 0.42)), z = 1.5 - 0.4 * q * q * (3 - 2 * q), tall = h > w, ghost = Math.max(0, Math.min(1, (1.16 - z) / 0.04)); if (r.bottom < 0 || r.top > window.innerHeight || !w) return;
     var now = [w, h, z.toFixed(3), ghost.toFixed(2), p.toFixed(3)].join(); if (now === was) return; was = now;

@@ -78,9 +78,11 @@ def main():
             over = {}
             for w, h in ((390, 844), (320, 568), (1440, 900)):
                 pg.set_viewport_size({"width": w, "height": h}); pg.wait_for_timeout(250); pg.evaluate(TO, 0.5); pg.wait_for_timeout(200); over[w] = pg.evaluate(SEE)["over"]
+            wb = p.chromium.launch(executable_path=exe, args=["--no-sandbox"], ignore_default_args=["--hide-scrollbars"]); wp = wb.new_page(viewport={"width": 1440, "height": 900}); wp.goto(url + "/", wait_until="load"); wp.wait_for_timeout(500)
+            bar = wp.evaluate("[innerWidth - document.documentElement.clientWidth, document.querySelector('.eye-view').getBoundingClientRect().right - document.documentElement.clientWidth]"); wb.close()      # 스크롤 막대가 보이는 컴퓨터
             order = pg.evaluate("['.hero', '#eye', '#facts', '#try'].map(q => document.querySelector(q).getBoundingClientRect().top)")
             check("나오는 순서", order == sorted(order), "두 경로 비교 → 아이 눈높이 → 안전경로가 필요한 이유 → 집에서 미리 걸어 보기")
-            check("가로 넘침", all(v <= 0 for v in over.values()), " · ".join(f"{k}px {max(0, v)}px" for k, v in over.items()))
+            check("가로 넘침", all(v <= 0 for v in over.values()) and bar[1] <= 0.5, " · ".join(f"{k}px {max(0, v)}px" for k, v in over.items()) + f" · 스크롤 막대({bar[0]}px)가 있을 때 {max(0, bar[1]):g}px")
             ctx = b.new_context(viewport={"width": 390, "height": 844}, java_script_enabled=False); q = ctx.new_page(); q.goto(url + "/", wait_until="load")
             h2, cv, bd = q.locator("#eye h2").is_visible(), q.locator("#eye canvas").is_visible(), q.locator("#eye .board").is_visible(); tall = q.locator("#eye").bounding_box()["height"]; ctx.close()
             check("스크립트가 없을 때", h2 and not cv and not bd and tall < 1000, f"제목과 글만 표시(높이 {tall:.0f}px)")

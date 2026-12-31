@@ -1,6 +1,6 @@
 # 다음 주 예행연습
 
-2026-12-31에 `python tools/rehearse_week.py`를 실행한 결과입니다. 저장해 둔 2026-12-20 주 응답을 조금씩 바꿔 가짜 2026-12-27 주를 만들고, 저장소를 임시 폴더에 복사해 계산 6단계, 지난주와 비교, 화면 생성, 배포 전 점검 다섯 가지를 실제 코드로 끝까지 실행했습니다. 실제 API와 키는 사용하지 않았으며, 가짜 응답은 저장소에 넣지 않습니다.
+2027-01-01에 `python tools/rehearse_week.py`를 실행한 결과입니다. 저장해 둔 2026-12-20 주 응답을 조금씩 바꿔 가짜 2026-12-27 주를 만들고, 저장소를 임시 폴더에 복사해 계산 6단계, 지난주와 비교, 화면 생성, 배포 전 점검 여섯 가지를 실제 코드로 끝까지 실행했습니다. 실제 API와 키는 사용하지 않았으며, 가짜 응답은 저장소에 넣지 않습니다.
 
 ## 가짜 다음 주에서 바꾼 것
 
@@ -27,20 +27,21 @@
 
 | 단계 | 결과 | 걸린 시간 | 마지막 출력 |
 |---|---|---|---|
-| 계산 `pipeline/build_snapshot.py` | 통과 | 1초 |  |
-| 계산 `pipeline/said.py` | 통과 | 0초 |  |
-| 계산 `pipeline/geocode.py` | 통과 | 8초 |  |
-| 계산 `pipeline/routes.py` | 통과 | 29초 |  |
+| 계산 `pipeline/build_snapshot.py` | 통과 | 2초 |  |
+| 계산 `pipeline/said.py` | 통과 | 1초 |  |
+| 계산 `pipeline/geocode.py` | 통과 | 9초 |  |
+| 계산 `pipeline/routes.py` | 통과 | 37초 |  |
 | 계산 `pipeline/spots.py` | 통과 | 1초 |  |
 | 계산 `pipeline/facts.py` | 통과 | 4초 |  |
 | 계산 `pipeline/history.py` (지난주와 비교) | 통과 | 0초 |  |
-| 화면 `site/render.py` | 통과 | 19초 | pages=3288 places=1865 schools=1183 questions=172 regions=56 base='/hakwon-gil' type=1077자 160KB |
-| 화면 `view3d/assemble.py` | 통과 | 1초 | 3d: files=4028 size=60.3MB |
+| 화면 `site/render.py` | 통과 | 28초 | pages=3288 places=1865 schools=1183 questions=172 regions=56 base='/hakwon-gil' type=1099자 163KB |
+| 화면 `view3d/assemble.py` | 통과 | 2초 | 3d: files=4028 size=60.3MB |
 | 점검 출처 줄 `tests/source_check.py` | 통과 | 0초 | source_check: 전체 33개 항목 · 실패 0개 |
-| 점검 휴대폰 화면 `tests/mobile_check.py` | 통과 | 44초 | mobile_check: 33 screens, 0 failed |
-| 점검 첫 화면 검색창 `tests/find_check.py` | 통과 | 16초 | find_check: 28/28 통과 |
-| 점검 아이와 함께 걷기 `tests/go_check.py` | 통과 | 557초 | go_check: 40/40 통과 |
-| 점검 GROV-3D 화면 `tests/view3d_check.py` | 통과 | 77초 | view3d_check: 14/14 통과 |
+| 점검 휴대폰 화면 `tests/mobile_check.py` | 통과 | 49초 | mobile_check: 33 screens, 0 failed |
+| 점검 첫 화면 검색창 `tests/find_check.py` | 통과 | 26초 | find_check: 31/31 통과 |
+| 점검 아이 눈높이 장면 `tests/eye_check.py` | 통과 | 7초 | eye_check: 13/13 통과 |
+| 점검 아이와 함께 걷기 `tests/go_check.py` | 통과 | 598초 | go_check: 49/49 통과 |
+| 점검 GROV-3D 화면 `tests/view3d_check.py` | 통과 | 83초 | view3d_check: 14/14 통과 |
 
 ## 예행연습에서 찾아 고친 문제
 
@@ -48,3 +49,5 @@
 - 첫 화면의 예시 문장은 그 주의 학원과 학교 이름으로 만듭니다. 이름이 긴 주에는 360px 화면에서 아래 내용이 밀려 배포 전 점검에서 실패했습니다. 질문, 학원 이름, 학교 이름을 합쳐 38자 이내인 경로를 먼저 고르고(`site/render.py`), 좁은 화면에서는 네 줄을 넘지 않게 했습니다(`site/assets/style.css`).
 - 응답에 최근 4주 표나 업체 목록이 빠져 있어도 그 주의 답변만으로 처리하도록 했습니다(`pipeline/build_snapshot.py`).
 - 걸어갈 수 있는 초등학교가 있는 학원이 하나도 없는 질문이 생기면 지도에 표시할 경로가 없어 화면 생성이 멈췄습니다. 이런 질문은 지도 없이 목록만 보여 주도록 했습니다(`site/templates/question.html`).
+- 예시로 고른 경로에 신호등 없는 횡단보도가 없는 주에는 첫 화면에서 아이 눈높이 장면이 빠졌습니다. 신호등 없는 횡단보도가 있고 안전경로에서 줄어드는 경로부터 고르도록 했습니다(`site/render.py`).
+- 예시가 다른 동네로 바뀌면 갈림길 표지판의 글자 크기와 걷기 점검이 기준에 맞지 않아 배포가 멈췄습니다. 글자를 13px로 키우고, 점검은 어떤 경로에서도 할 수 있도록 고쳤습니다(`site/assets/style.css`, `tests/go_check.py`).
