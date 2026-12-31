@@ -2,12 +2,13 @@
 """다음 주 예행연습 — 새 주 측정이 들어와도 계산과 화면, 배포 전 점검이 그대로 도는지 미리 돌려 본다.
 
   python tools/rehearse_week.py        (raw/ 에 이번 주 응답이 있어야 한다. 진짜 API는 부르지 않고 키도 쓰지 않는다)
+  python tools/rehearse_week.py 7      (다른 가짜 주로 한 번 더: 숫자만 바꾸면 빼고 넣는 이름이 달라진다)
 
-AI 답은 주마다 바뀐다(이번 주 이름의 셋 중 하나는 지난 3주 동안 불리지 않던 곳). 새 주를 처음 읽는 날 화면이 깨지거나
+AI 답은 주마다 바뀐다(이번 주 이름의 셋 중 하나는 지난 3주 동안 나오지 않던 곳). 새 주를 처음 읽는 날 화면이 깨지거나
 배포 전 점검이 그 주의 데이터 때문에 막히면 지난주 화면이 그대로 남는다. 그래서 그날이 오기 전에 가짜 다음 주로 끝까지 돌려 본다.
 
 하는 일
-  1. 저장해 둔 이번 주 응답(raw/q/*.json)을 흔들어 가짜 다음 주를 만든다. 임시 폴더에만 두고 저장소에는 넣지 않는다
+  1. 저장해 둔 이번 주 응답(raw/q/*.json)을 조금씩 바꿔 가짜 다음 주를 만든다. 임시 폴더에만 두고 저장소에는 넣지 않는다
        - 측정 주를 7일 뒤로 옮긴다
        - 질문 3개가 사라진다 (그 지역에서 그 종목을 더는 재지 않는 주)
        - AI 답마다 추천한 이름의 35%를 빼고, 그 질문에서 최근 4주에 나온 다른 이름을 0~3개 넣고, 네 번에 한 번은 그 질문에서 처음 보는 이름을 하나 넣는다
@@ -105,7 +106,8 @@ def main():
     if not (raw / "q").exists() or not (raw / "regions.json").exists():
         print("rehearse_week: raw/ 에 저장해 둔 응답이 없어 건너뜁니다 (python pipeline/fetch_genrank.py 로 먼저 받습니다)"); return 0
     top = pathlib.Path(tempfile.mkdtemp(prefix="hakwon-rehearsal-"))
-    old, new, gone, n = shake(raw, top / "raw_next", 20261227)
+    seed = next((int(a) for a in sys.argv[1:] if a.isdigit()), 20261227)
+    old, new, gone, n = shake(raw, top / "raw_next", seed)
     repo = top / "repo"
     shutil.copytree(ROOT, repo, ignore=shutil.ignore_patterns(".git", "dist", "raw", "__pycache__", ".env"))
     env = dict(os.environ, GENRANK_RAW=str(top / "raw_next"), SITE_URL="https://example.github.io/hakwon-gil")
@@ -121,7 +123,7 @@ def main():
         (repo / "work/status.json").write_text(json.dumps({"ok": True, "at": new + "T07:20:00Z", "asked": asked, "received": asked, "notFound": 0, "lastHttp": 200, "tried": None}))
         wl = json.loads((repo / "work/weeks.json").read_text())
         (repo / "work/weeks.json").write_text(json.dumps(wl + [{"week": new, "readAt": new + "T07:20:00Z", "asked": asked, "received": asked}], indent=1))
-        good, _ = run([sys.executable, "pipeline/history.py", str(ROOT / "work")], repo, env, "계산 `pipeline/history.py` (앞 주와 견줌)", log)   # weekly.py 가 계산 뒤에 하는 일: 주마다 달라진 것
+        good, _ = run([sys.executable, "pipeline/history.py", str(ROOT / "work")], repo, env, "계산 `pipeline/history.py` (앞 주와 비교)", log)   # weekly.py 가 계산 뒤에 하는 일: 주마다 달라진 것
         ok = ok and good
         good, out = run([sys.executable, "site/render.py"], repo, env, "화면 `site/render.py`", log)
         ok = ok and good
@@ -143,8 +145,8 @@ def main():
         lost = {"schoolsBefore": len(sb), "schoolsAfter": len(sa), "schoolsGone": len(sb - sa), "schoolsNew": len(sa - sb),
                 "placesBefore": len(before["places"]), "placesAfter": len(after["places"]), "placesGone": len(pb - pa), "placesNew": len(pa - pb)}
     out = ["# 다음 주 예행연습", "",
-           f"`python tools/rehearse_week.py` 가 {datetime.date.today()} 에 돌린 결과입니다. 저장해 둔 {old} 주 응답을 흔들어 가짜 {new} 주를 만들고, "
-           "저장소를 임시 폴더에 복사해 계산 6단계와 앞 주와의 견줌, 화면 만들기, 배포 전 점검 다섯을 진짜 코드로 끝까지 돌렸습니다. 진짜 API와 키는 쓰지 않았고, 가짜 응답은 저장소에 넣지 않습니다.", "",
+           f"`python tools/rehearse_week.py` 가 {datetime.date.today()} 에 돌린 결과입니다. 저장해 둔 {old} 주 응답을 조금씩 바꿔 가짜 {new} 주를 만들고, "
+           "저장소를 임시 폴더에 복사해 계산 6단계와 앞 주와의 비교, 화면 만들기, 배포 전 점검 다섯을 진짜 코드로 끝까지 돌렸습니다. 진짜 API와 키는 쓰지 않았고, 가짜 응답은 저장소에 넣지 않습니다.", "",
            "## 가짜 다음 주에서 바꾼 것", "",
            f"- 측정 주 {old} → {new}",
            f"- 사라진 질문 {len(gone)}개: " + ", ".join(f"`{g}`" for g in gone),
@@ -169,7 +171,8 @@ def main():
             "까닭과 자료가 있는 가까운 학교 세 곳으로 바꿨습니다. 그 주소로 바로 들어온 사람의 ‘찾는 주소가 없습니다’ 화면도 학교 이름과 가까운 학교를 보여 줍니다(`site/assets/app.js` 1 · 2).",
             "- 첫 화면의 길 소개 줄은 그 주의 학원 · 학교 이름으로 만듭니다. 이름이 긴 주에는 360px 화면에서 ‘이 길 미리 걸어 보기’ 버튼이 첫 화면 아래로 밀려 배포 전 점검에 걸립니다. "
             "질문 + 학원 이름 + 학교 이름이 38자 안인 길을 먼저 고르고(`site/render.py`), 좁은 화면에서 그 줄을 네 줄로 묶었습니다(`site/assets/style.css`).",
-            "- 응답에 최근 4주 표나 업체 목록이 빠져 있어도 그 주의 답만으로 읽게 했습니다(`pipeline/build_snapshot.py`).", ""]
+            "- 응답에 최근 4주 표나 업체 목록이 빠져 있어도 그 주의 답만으로 읽게 했습니다(`pipeline/build_snapshot.py`).",
+            "- 걸어갈 거리에 초등학교가 있는 학원이 하나도 없는 질문이 생기면 질문 화면의 지도가 읽을 길이 없어 화면 만들기가 멈췄습니다. 그런 질문은 지도 없이 목록만 보여 줍니다(`site/templates/question.html`).", ""]
     (ROOT / "docs/rehearsal-report.md").write_text("\n".join(out), encoding="utf-8")
     if os.environ.get("KEEP_REHEARSAL"):                # 만든 화면을 눈으로 보려고 남겨 둘 때
         print(f"rehearse_week: kept {repo}")

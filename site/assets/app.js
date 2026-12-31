@@ -268,7 +268,7 @@
         var here = {}; it.forEach(function (x) { here[x.p.pid] = 1; });
         var out = got.filter(function (g) { return !here[g.p.pid]; });
         orderBox.innerHTML =
-          '<p class="oh"><b>넣은 답의 학원 ' + got.length + '곳을 걷는 길로 다시 줄 세웠습니다</b></p>' +
+          '<p class="oh"><b>넣은 답에 나온 학원 ' + got.length + (it.length > 1 ? '곳, 위험 구간이 짧은 순서입니다' : '곳까지 걷는 길입니다') + '</b></p>' +
           '<p class="regs" role="group" aria-label="어느 학교에서 걸어가나요"><b>어느 학교에서 걸어가나요</b>' + ids.slice(0, 5).map(function (id) {
             return '<button type="button" data-sid="' + id + '" aria-pressed="' + (id === pick) + '"' + (id === pick ? ' class="on"' : '') + '>' + esc(S[id].name.replace(/초등학교$/, '초')) + ' <small>' + S[id].items.length + '곳</small></button>';
           }).join('') + '</p>' +
@@ -900,7 +900,7 @@
         var rib = function (id, pts, col, hid) {
           var g = ribbons(pts, col, d.lat, ww); drawn.push([id, pts, col, hid]);
           m.addSource(id, { type: 'geojson', data: g.base });
-          m.addLayer({ id: id, type: 'fill-extrusion', source: id, paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-height': LOW } });
+          m.addLayer({ id: id, type: 'fill-extrusion', source: id, paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-height': id === 'safe' ? LOW - 0.5 : LOW } });      /* 두 길이 겹치는 곳에서 가장 짧은 길이 위에 오게 조금 낮춘다(같은 높이면 두 색이 얼룩진다) */
           m.addSource(hid, { type: 'geojson', data: g.hot });
           m.addLayer({ id: hid, type: 'fill-extrusion', source: hid, paint: { 'fill-extrusion-color': HOT, 'fill-extrusion-height': LOW }, layout: { visibility: 'none' } });
         };
@@ -1242,7 +1242,7 @@
         var vis = { visibility: told ? 'visible' : 'none' }, was = told;
         m.addSource('cells', { type: 'geojson', data: cellsOf(P, { 3: 2, 2: 1.2 }, 2) });
         m.addLayer({ id: 'cells', type: 'fill-extrusion', source: 'cells', paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.94 }, layout: vis }, 'bld-shade');
-        ['safe', 'short'].forEach(function (id) { m.addSource(id, { type: 'geojson', data: fc() }); m.addLayer({ id: id, type: 'fill-extrusion', source: id, paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-height': LOW } }); });
+        ['safe', 'short'].forEach(function (id) { m.addSource(id, { type: 'geojson', data: fc() }); m.addLayer({ id: id, type: 'fill-extrusion', source: id, paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-height': id === 'safe' ? LOW - 0.5 : LOW } }); });
         ['hot2', 'hot'].forEach(function (id) { m.addSource(id, { type: 'geojson', data: fc() }); m.addLayer({ id: id, type: 'fill-extrusion', source: id, paint: { 'fill-extrusion-color': HOT, 'fill-extrusion-height': HIGH }, layout: vis }); });
         m.addSource('me', { type: 'geojson', data: { type: 'Point', coordinates: [r.short[0][0], r.short[0][1]] } });
         m.addLayer({ id: 'me', type: 'circle', source: 'me', paint: { 'circle-radius': 8, 'circle-color': SIGN, 'circle-stroke-color': '#000000', 'circle-stroke-width': 3 } });
@@ -1447,7 +1447,7 @@
         if (!x[1]) return;
         var g = ribbons(x[1], x[2], d.lat, w);
         map.addSource(x[0], { type: 'geojson', data: g.base });
-        map.addLayer({ id: x[0], type: 'fill-extrusion', source: x[0], paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-height': 2.4 } });
+        map.addLayer({ id: x[0], type: 'fill-extrusion', source: x[0], paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-height': x[0] === 'safe' ? 1.9 : 2.4 } });
         map.addSource(x[0] + '-hot', { type: 'geojson', data: g.hot });
         map.addLayer({ id: x[0] + '-hot', type: 'fill-extrusion', source: x[0] + '-hot', paint: { 'fill-extrusion-color': HOT, 'fill-extrusion-height': 6.6 } });
       });

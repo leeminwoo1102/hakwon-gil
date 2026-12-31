@@ -111,7 +111,7 @@
   <p>AI의 답은 매주 바뀝니다. {% if vs %}지난주({{ vs.short }} 측정)에 AI가 추천한 학원 {{ '{:,}'.format(vs.places.prev) }}곳 가운데 이번 주에도 나온 곳은 {{ '{:,}'.format(vs.places.kept) }}곳({{ vs.keptPct }}%)이고, {{ '{:,}'.format(vs.places.new) }}곳은 이번 주에 새로 나왔습니다.{% else %}이번 주 AI가 추천한 이름의 {{ '%.1f'|format(100 * churn.onlyNow / churn.pairs) }}%는 그 AI가 지난 3주 동안 추천하지 않던 곳이고, 최근 4주 만에 처음 나온 학원이 {{ '{:,}'.format(newCount) }}곳입니다.{% endif %} 학교를 저장해 두면 다음에 이 사이트를 열 때 새로 나온 학원부터 보여 드립니다.</p>
   <p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ m.u('/r', '지역 목록') }} · 바뀐 비율은 이 사이트의 계산</p>
   </div>
-  <p class="quick"><b>입력하지 않고 바로 해 보기</b> <span class="regs"><button type="button" id="paste">복사한 AI 답 붙여 넣기</button>{% if sample %} <button type="button" id="sample" data-text="{{ sample }}" data-school="{{ exr.school }}">AI에게 받은 답 예시 넣어 보기</button>{% endif %}{% for q in quick %} <a href="{{ base }}/s/{{ q.id }}/">{{ q.name }} <small>{{ q.where }} · {{ q.n }}곳</small></a>{% endfor %}</span></p>
+  <p class="quick"><b>입력하지 않고 바로 해 보기</b> <span class="regs"><button type="button" id="paste">복사한 AI 답 붙여 넣기</button>{% if sample %} <button type="button" id="sample" data-text="{{ sample }}" data-school="{{ sampleSchool }}">AI에게 받은 답 예시 넣어 보기</button>{% endif %}{% for q in quick %} <a href="{{ base }}/s/{{ q.id }}/">{{ q.name }} <small>{{ q.where }} · {{ q.n }}곳</small></a>{% endfor %}</span></p>
 </section>
 
 <section id="regions" class="onroad">

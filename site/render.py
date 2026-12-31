@@ -565,19 +565,27 @@ def main():
             best_by_sido[k] = {"id": sid, "name": sch_meta[sid]["name"], "where": lab, "n": len(lst)}
     quick = sorted(best_by_sido.values(), key=lambda q: -q["n"])[:6]
     gaps = [dict(g, label=regions[g["region"]]["label"]) for g in F.get("gaps", []) if g["region"] in regions]
-    # 첫 화면의 ‘AI에게 받은 답 예시 넣어 보기’: 이번 주 그 질문에 AI가 추천한 학원 이름 셋으로 이 사이트가 지은 한 문장(실제 AI 답 글이 아니다).
-    # 누르면 입력 칸에 들어가, 붙여 넣은 글에서 학원을 찾아 그 학교에서 걷는 길로 다시 줄 세우는 것을 글자를 치지 않고 볼 수 있다
-    sample = ""
-    if exr:
-        ask = ex["qs"][0]["text"].replace(" 추천해 줘", "")
-        seen, names = set(), []
-        walkable = lambda p: any(r["school"] == exr["school"] and not r.get("round") for r in p["routes"])      # 첫 화면의 그 학교에서 걸어갈 수 있는 학원을 먼저: 누르면 한 학교에서 걷는 길로 줄 세운 것이 바로 보인다
-        for p in [ex] + sorted(q_places.get(ex["qs"][0]["slug"], []), key=lambda p: (not walkable(p), -len(p["models"]), p["name"])):
+    # 첫 화면의 ‘AI에게 받은 답 예시 넣어 보기’: 이번 주 한 질문에 AI가 추천한 학원 이름 셋으로 이 사이트가 지은 한 문장(실제 AI 답 글이 아니다).
+    # 누르면 입력 칸에 들어가고, 그 학교에서 걷는 길의 위험 구간이 짧은 순서로 다시 나온다. 순서가 바뀌는 것이 보이게,
+    # 한 학교에서 모두 걸어갈 수 있으면서 위험 구간의 길이가 고르게 벌어진 셋을 고르고, 문장에는 가장 긴 곳부터 적는다
+    sample, sampleSchool, top = "", "", None
+    for q in snap["questions"]:
+        by = {}
+        for p in q_places.get(q["slug"], []):
             k = re.sub(r"\W", "", p["name"])
-            if p["routes"] and not p["adult"] and len(k) >= 5 and k not in seen and len(names) < 3:
-                seen.add(k); names.append(p["name"])
-        if len(names) >= 2:
-            sample = f"{ask}으로는 {', '.join(names[:-1])}, {eul(names[-1])} 추천합니다."
+            if p["adult"] or not 5 <= len(k) <= 12:
+                continue
+            for r in p["routes"]:
+                if not r.get("round"):
+                    by.setdefault(r["school"], {})[k] = (r["short"]["l3"], p)
+        for sid, d in by.items():
+            lst = sorted(d.values(), key=lambda t: (t[0], t[1]["name"])); lo, hi = lst[0], lst[-1]
+            for mid in lst[1:-1]:
+                rank = (min(mid[0] - lo[0], hi[0] - mid[0], 90), sum(len(t[1]["models"]) for t in (lo, mid, hi)), sid)
+                if rank[0] >= 20 and (top is None or rank > top[0]):
+                    top = (rank, q["text"].replace(" 추천해 줘", ""), [hi[1]["name"], lo[1]["name"], mid[1]["name"]], sid)
+    if top:
+        sample, sampleSchool = f"{top[1]}으로는 {', '.join(top[2][:-1])}, {eul(top[2][-1])} 추천합니다.", top[3]
     # 첫 화면의 장면: 이번 주 길을 길바닥 그림으로. 그림을 움직이는 값(road.meta)을 그림과 함께 HTML 에 넣는다. 학원 간판은 그 학원 페이지로 이어진다
     road = None
     if exr:
@@ -602,7 +610,7 @@ def main():
     emit("/", "home.html", M.home(head, len(models), SAID),
          [("학원 가는 길", "/")], art={"scene": True, "cap": f'이번 주 길: {exr["schoolName"]} 정문 → {ex["name"]}' if exr else "",
               "ask": bool(exr and road and road["has"] and road["room"] and road["v"]["kind"] == "detour")},      # 먼저 묻는 길이면 공유 그림도 물음으로(_walk.html 의 scene 과 같은 조건)
-         ex=ex, exr=exr, exq=ex["qs"][0], exn=len(schools.get(exr["school"], [])) if exr else 0, sample=sample,
+         ex=ex, exr=exr, exq=ex["qs"][0], exn=len(schools.get(exr["school"], [])) if exr else 0, sample=sample, sampleSchool=sampleSchool,
          road=road, exloc=exloc, cutSteps=roadpaint.steps_ko(head["cutExtra"]), nQuestions=len(snap["questions"]),
          regs=reg_rows, blocks=regionblocks.lay(reg_rows), quick=quick, newCount=sum(1 for p in places if p["new"]), churn=F["churn"], **facts_ctx)
     emit("/go/", "go.html", M.go(), [("학원 가는 길", "/"), ("같이 걷기", "/go/")], ex=ex, exr=exr)

@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% import "_m.html" as m %}
 {% block main %}
 {# 넓은 화면의 무대(app.js 5 라): 읽고 있는 줄의 학원으로 가는 길 #}
-{% set first = ps|selectattr('routes')|first %}
+{% set walkable = ps|selectattr('routes')|list %}{% set first = walkable[0] if walkable else none %}
 {% if first %}<div class="pst" id="pst" data-p="{{ first.pid }}" data-name="{{ first.name }}" data-ai="이번 주 AI {{ first.models|length }}곳이 추천" data-list="1">
   <div id="pstmap" role="img" aria-label="가까운 초등학교 정문에서 읽고 있는 줄의 학원까지 걷는 길을 그린 지도"></div>
   <p class="lgd" hidden><span><i class="k way w"></i>가장 짧은 길</span> <span class="two"><i class="k way"></i>돌아가는 길</span> <span><i class="k l3"></i>사고 위험 상위 3%</span> <span><i class="k l2"></i>7%</span></p>
