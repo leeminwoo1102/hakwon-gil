@@ -152,7 +152,7 @@ footer a{color:#fff}
 .rp-j{stroke:#000;stroke-opacity:.07}.rp-j25{stroke-opacity:.2}.rp-j100{stroke-opacity:.42}   /* paving joints: the lane drawn again as a dashed line across its width (roadpaint.py) */
 .rp-zebra{fill:var(--paint)}.rp-mask{fill:var(--road)}
 .rp-lamp rect{fill:#111;stroke:var(--paint);stroke-width:1}
-.rp-foot path,.rp-foot ellipse{fill:var(--sign);stroke:#000;stroke-width:1}
+.rp-sole path,.rp-sole ellipse{fill:var(--sign);stroke:#000;stroke-width:1}   /* on the sole itself: the second foot is a <use> of the first, and rules on the pair do not reach into it */
 .rp-tick{stroke:var(--paint);stroke-width:2}
 .rp-tm{fill:var(--paint);font-size:13px;font-weight:700;text-anchor:end}.rp-ts{fill:#b9bcc0;font-size:11.5px;text-anchor:end}
 .rp-zn{fill:#fff;font-size:21px;font-weight:900;text-anchor:middle;letter-spacing:-.03em}.rp-zt{fill:#fff;font-size:12.5px;font-weight:700;text-anchor:middle}
@@ -204,6 +204,34 @@ footer a{color:#fff}
 .kid b{position:absolute;left:50%;bottom:calc(100% + 3px);transform:translateX(-50%);padding:0 7px;border:1.5px solid var(--paint);background:#000;color:#fff;font-size:13px;font-weight:700;line-height:1.6;white-space:nowrap}   /* the count of steps trails behind the child: never over the letters beside the road or the way ahead */
 .kid b:empty{display:none}
 .kid[data-k=near] b,.kid[data-k=cross] b{background:var(--sign);color:#000;border-color:#000}.kid[data-k=hot] b{background:var(--hot);border-color:#fff}
+/* counting the extra steps out on the spot (app.js 9): the pavement slides under the child, a yellow footprint stays for every step */
+.feel{margin-top:3px;background:var(--sign);border-color:#000;color:#000;padding-left:12px;padding-right:12px}
+.pace{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:var(--road);color:var(--paint);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.pace::backdrop{background:var(--road)}
+.pc-in{position:absolute;inset:0;max-width:640px;margin:0 auto}
+.pc-lane{position:absolute;left:var(--s4);top:0;bottom:0;width:150px;overflow:hidden;background:var(--pave)}
+.pc-strip{position:absolute;left:0;right:0;top:0;transition:transform .2s ease-out;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 38' preserveAspectRatio='none'%3E%3Cpath d='M0 .5h150' stroke='%23a4a8ac'/%3E%3C/svg%3E") repeat-y 0 0/100% var(--st)}
+.pc-mark{position:absolute;left:0;right:0;border-top:5px solid #fff;font-style:normal;font-size:14px;font-weight:900;line-height:1;color:#000;text-align:center}.pc-mark b{position:absolute;left:0;right:0;top:44px}.pc-mark:first-child b{top:-84px}
+.pc-f{position:absolute;width:19px;transform:translate(-50%,-50%) rotate(8deg)}.pc-f.l{left:39%}.pc-f.r{left:61%;transform:translate(-50%,-50%) scaleX(-1) rotate(8deg)}
+.pc-f svg{display:block;width:100%}.pc-f ellipse,.pc-f path{fill:var(--sign);stroke:#000;stroke-width:1}
+.pace .kid{left:50%;width:62px;transform:translate(-50%,-62%)}
+.pc-text{position:absolute;left:184px;right:var(--s2);top:24%}
+.pc-n{margin:0;line-height:1}.pc-n b{display:inline-block;font-size:124px;line-height:.9;font-weight:900;letter-spacing:-.06em;color:var(--sign);transform:scaleY(1.25);transform-origin:0 100%;font-variant-numeric:tabular-nums}
+.pc-of{margin:var(--s3) 0 0;font-size:19px;font-weight:700}
+.pc-got{display:none}.pc-end .pc-got{display:block}.pc-end .pc-n,.pc-end .pc-of{display:none}
+.pc-got .verdict{font-size:min(30px,7.6vw);white-space:nowrap}.pc-got .gain{font-size:min(14px,3.6vw);white-space:nowrap}
+.pc-x{position:absolute;right:var(--s4);top:var(--s4);z-index:3}
+.pace .board{position:absolute;left:0;right:0;bottom:0;z-index:3;flex-direction:row;align-items:center;gap:10px;min-height:82px;margin:0;padding:var(--s2) var(--s4) calc(var(--s2) + env(safe-area-inset-bottom));border:0;border-top:3px solid var(--paint);background:var(--road);color:var(--paint)}
+.pace .board p{flex:1 1 auto;display:grid;min-width:0;margin:0}.pace .board b{font-size:17px;line-height:1.3;letter-spacing:-.02em}.pace .board span{margin:1px 0 0;font-size:13.5px;line-height:1.4;color:#d6d8db}
+.pace .board .btn{flex:0 0 auto;border-color:var(--paint);background:var(--sign);color:#000}
+@media (max-width:350px){.pc-lane{width:120px}.pc-text{left:150px}.pc-n b{font-size:96px}}
+@media (prefers-reduced-motion:reduce){.pc-strip{transition:none}}
+@media (min-width:720px) and (min-height:680px){
+  .pc-in{max-width:820px}.pc-lane{width:220px}.pc-f{width:27px}.pace .kid{width:88px}
+  .pc-text{left:284px}.pc-n b{font-size:210px}.pc-of{font-size:26px;margin-top:var(--s4)}
+  .pc-got .verdict{font-size:56px}.pc-got .gain{font-size:21px}
+  .pc-mark{font-size:18px}.pc-mark b{top:62px}.pc-mark:first-child b{top:-118px}
+}
 /* the board: where the child is on the walk, in one line, kept at the foot of the screen while the walk is on it */
 .scene .board{position:sticky;bottom:0;z-index:3;flex-direction:row;align-items:center;gap:10px;min-height:58px;margin:0 calc(-1*var(--s4));padding:var(--s2) var(--s4) calc(var(--s2) + env(safe-area-inset-bottom));border:0;border-top:3px solid var(--paint);background:var(--road);color:var(--paint)}
 .scene .board.idle{background:var(--road)}

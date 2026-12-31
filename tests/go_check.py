@@ -21,6 +21,8 @@
   - 첫 화면의 길바닥 그림                     길의 좌표가 HTML 안에 있어 따로 받지 않는다 · 화면을 내리면 아이가 그 자리로 걷고 붉은 구간에서 판이 빨개지며 진동한다
                                              · 390×844 첫 화면에 첫 붉은 구간이 보인다 · 갈림길의 이름표를 누르면 돌아가는 길로 옮겨 간다
   - 첫 화면의 ‘미리 걷기’                     누르면 정문에서 학원까지 화면이 따라 내려가며 같은 알림과 말이 나온다 · 말하는 동안에는 걸음을 멈춘다
+  - 걸어 보기                                ‘스무 걸음 걸어 보기’: 사람이 제자리에서 걷는 것 같은 움직임 센서 값을 넣으면 그 걸음 수만큼 발자국이 찍히고 다 걸으면 줄어든 것이 나온다 ·
+                                             가만히 들고 있는 흔들림은 세지 않는다 · 센서가 없으면 화면을 두드리거나 스페이스바로 걷는다
   - 학원 화면의 길바닥 그림                   학교마다 그림이 있고 가장 가까운 학교의 길만 펼쳐져 있다 · 주소의 #s-학교 로 들어오면 그 길이 펼쳐진다 · 펼친 그림에서 화면을 내리면 아이가 걷는다
   - 신호 없는 횡단보도 앞 알림                붉은 구간 밖에 신호 없는 횡단보도가 있는 길을 골라 미리 보기로 따라가면, 그 앞에서 노란 판 ‘신호 없는 횡단보도’와 읽는 문장이 나온다
   - 휴대폰 화면                              390px·360px 에서 가로 넘침 없음, 누르는 것 44px 이상
@@ -343,6 +345,28 @@ def main():
         pg.evaluate("window.__talk = false"); pg.wait_for_timeout(700); a3 = at()
         check("말하는 동안에는 걸음을 멈춤", a1 == a2 and a3 > a2, f"말하는 0.7초 동안 그림 위의 자리 {a1}% → {a2}% (그대로), 말이 끝난 뒤 0.7초 {a3}%")
         ctx.close()
+        # ---- 3-3b. 걸어 보기: 제자리에서 걷는 것 같은 센서 값(위아래 흔들림 + 두 배 빠른 떨림 + 잡음)을 넣고, 두드리기와 스페이스바로도 걸어 본다
+        WALK = """async ([n, hz, amp, bare]) => { const T = n / hz, t0 = performance.now(), k = Math.SQRT1_2;
+          for (let i = 0; i < T * 60; i++) { const t = i / 60, w = 2 * Math.PI * hz * t, v = amp * (Math.sin(w) + .45 * Math.sin(2 * w + .6)) + (Math.random() - .5) * .5, s = .8 * Math.sin(w / 2);
+            const e = new DeviceMotionEvent('devicemotion', { acceleration: bare ? {} : { x: s, y: v * k, z: v * k }, accelerationIncludingGravity: { x: s, y: 6.93 + v * k, z: 6.93 + v * k }, interval: 16 });
+            Object.defineProperty(e, 'timeStamp', { value: t0 + t * 1000 }); window.dispatchEvent(e); if (i % 30 === 0) await new Promise(r => setTimeout(r, 0)); }
+          return +document.querySelector('.pc-n b').textContent; }"""
+        ctx = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True); ctx.add_init_script(SPEECH)
+        pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
+        pg.goto(f"{base}/", wait_until="load"); pg.wait_for_timeout(600); hidden = not pg.locator("#scene .feel").is_visible()
+        pg.tap("#scene .plate[data-r='safe']"); pg.wait_for_timeout(500); want = int(pg.get_attribute("#scene .feel", "data-steps")); word = pg.inner_text("#scene .feel"); got = {}
+        for name, arg in (("보통", [want - 1, 1.9, 2.6, False]), ("느리게", [want - 1, 1.4, 1.6, False]), ("빠르게", [want - 1, 2.4, 3.5, False]), ("중력이 섞인 값만 주는 기기", [want - 1, 1.8, 2.2, True]), ("가만히 들고 있기", [want - 1, 1.8, 0.2, False])):
+            pg.tap("#scene .feel"); pg.wait_for_timeout(120); got[name] = pg.evaluate(WALK, arg); pg.tap(".pc-x"); pg.wait_for_timeout(120)
+        pg.tap("#scene .feel"); pg.wait_for_timeout(120)
+        for _ in range(want): pg.touchscreen.tap(90, 520); pg.wait_for_timeout(25)
+        prints = pg.evaluate("document.querySelectorAll('.pc-f').length"); end = pg.evaluate("document.querySelector('.pace').classList.contains('pc-end') ? document.querySelector('.pc-got').innerText.replace(/\\s+/g, ' ') : ''")
+        pg.tap(".pace .board .btn"); pg.wait_for_timeout(900); walks = pg.evaluate("!document.querySelector('.pace').open && document.querySelector('#scene .plate[data-r=safe]').getAttribute('aria-pressed') === 'true'"); ctx.close()
+        pg = b.new_page(viewport={"width": 1440, "height": 900}); pg.goto(f"{base}/", wait_until="load"); pg.wait_for_timeout(700); pg.click("#scene .plate[data-r='safe']"); pg.wait_for_timeout(400); pg.click("#scene .feel")
+        for _ in range(5): pg.keyboard.press("Space")
+        keys = int(pg.inner_text(".pc-n b")); pg.close()
+        still = got.pop("가만히 들고 있기")
+        check("걸어 보기", hidden and all(abs(v - (want - 1)) <= 1 for v in got.values()) and still == 0 and prints == want and "0m" in end and walks and keys == 5,
+              f"묻는 동안에는 없고 답이 나오면 ‘{word}’ · 센서로 {want - 1}걸음을 걸으면 " + ", ".join(f"{k} {v}" for k, v in got.items()) + f" · 가만히 들고 있으면 {still} · 두드려 {want}걸음: 발자국 {prints}개, ‘{end}’ → 돌아가는 길 걷기로 이어짐 · 넓은 화면에서 스페이스바 5번: {keys}걸음")
         # ---- 3-4. 학원 화면: 학교마다 같은 그림이 있다. 가장 가까운 학교의 길만 펼쳐져 있고, 주소의 #s-학교 로 들어오면 그 길이 펼쳐지며, 펼친 그림에서 화면을 내리면 아이가 걷는다
         many = next(((q, len(q["routes"])) for q in routes_all if len(q["routes"]) >= 2 and any("safe" in r for r in q["routes"][1:])), None)
         if many:

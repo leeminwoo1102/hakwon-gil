@@ -1,5 +1,5 @@
 /* 학원 가는 길 · app.js — 브라우저에서 도는 것 전부 (API 키는 여기 없다: 읽는 JSON은 모두 GenRank.com API 응답을 서버 쪽에서 받아 주마다 계산해 둔 것 — pipeline/weekly.py).
-   맨 위가 빈 결과 · 느린 응답 · 받기 실패를 화면에 알리는 코드다(NOTE: 알리는 말, HG.told: 알리는 방법). 구획 여덟의 목록은 그 바로 아래에 있다. */
+   맨 위가 빈 결과 · 느린 응답 · 받기 실패를 화면에 알리는 코드다(NOTE: 알리는 말, HG.told: 알리는 방법). 구획 아홉의 목록은 그 바로 아래에 있다. */
 (function () {
   'use strict';
   var HG = window.HG = { B: document.body.dataset.base || '', WEEK: document.body.dataset.week };
@@ -40,7 +40,8 @@
    5. 지도       첫 화면과 학교 화면의 실제 지도(답을 고르면 위험 격자가 솟고, 그림의 아이를 따라 점이 걷는다) · 3D 지도에서 따라 걷기 — 느림(4초) · 실패(“다시 시도” 버튼, 약도와 표는 그대로)
    6. 같이 걷기  실제로 걸을 때 위험 상위 3% 구간 30m 앞과 들어설 때, 신호 없는 횡단보도 앞에서 진동·소리·말 — 위치 권한 거부 · 위치 부정확 · 길에서 벗어남
    7. 길바닥 그림 정문에서 학원까지를 위에서 아래로 편 그림: 화면을 내리면 아이가 그 자리로 걷고, 위험 구간에서 안내판이 빨개지며 진동 · ‘미리 걷기’ · 갈림길에서 길 고르기
-   8. 길 전부   첫 화면의 ‘길 N개를 걸어 보았습니다’: 이번 주에 계산한 길 전부를 정문 한 점에서 한꺼번에 걷는 그림 */
+   8. 길 전부   첫 화면의 ‘길 N개를 걸어 보았습니다’: 이번 주에 계산한 길 전부를 정문 한 점에서 한꺼번에 걷는 그림
+   9. 걸어 보기  ‘스무 걸음 걸어 보기’: 돌아가는 길이 더 먼 만큼을 휴대폰을 들고 제자리에서 걸어 본다. 움직임 센서로 걸음을 세고, 걸음마다 발자국이 찍힌다 */
 
   /* ===== 1. 공통 ===== */
   /* 모든 페이지가 먼저 쓰는 작은 공통 부분.
@@ -1777,6 +1778,7 @@
     if (!voice || !bSay || !bSay.checked) return;
     try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(t); u.lang = 'ko-KR'; speechSynthesis.speak(u); spokeAt = Date.now(); } catch (e) { voice = false; }
   }
+  HG.speak = speak;                                  /* 9(걸어 보기)도 같은 칸(말로도 알려 주기)을 따른다 */
   function talking() { return voice && bSay && bSay.checked && speechSynthesis.speaking && Date.now() - spokeAt < 7000; }
   if (bSay) {
     if (!voice) bSay.closest('p').hidden = true;
@@ -2078,4 +2080,80 @@
   var wide = 0; window.addEventListener('resize', function () { if (!W || pic.clientWidth === wide) return; wide = pic.clientWidth; if (raf) { cancelAnimationFrame(raf); raf = 0; upto(W.far); end(); } else if (box.classList.contains('walked')) upto(W.far); else { size(); ground(); } });
   if (window.IntersectionObserver) { var near = new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) { near.disconnect(); load(); } }, { rootMargin: '900px 0px' }); near.observe(pic); }
   else load();
+})();
+
+/* ===== 9. 걸어 보기 (.feel) — 더 걷는 걸음을 그 자리에서 걸어 본다 ===== */
+/* 답이 ‘스무 걸음 돌아가면’이다. 그 스무 걸음이 얼마나 되는지 휴대폰을 들고 제자리에서 걸어 본다: 한 걸음마다 보도에 노란 발자국이 찍히고 아이가 나아가며, 다 걸으면 그만큼 더 걷고 줄어든 것이 나온다.
+   걸음은 휴대폰의 움직임 센서(devicemotion)로 센다. 중력 쪽(위아래) 흔들림만 골라 고르게 편 값이 문턱을 넘을 때마다 한 걸음이고, 0.3초 안에 다시 넘은 것은 같은 걸음으로 본다.
+   문턱은 그 사람의 걸음 세기를 따라간다. 센서가 없거나 허락하지 않으면 화면을 두드리거나 ‘한 걸음’(스페이스바)으로 걷는다. 움직임 값은 이 화면에서만 쓰고 저장하거나 보내지 않는다. */
+(function () {
+  'use strict';
+  var HG = window.HG, $ = HG.$, all = HG.$$('.feel'); if (!all.length) return;
+  if (!window.HTMLDialogElement) { all.forEach(function (b) { b.hidden = true; }); return; }
+  var SOLE = '<svg viewBox="1 -1 12.5 32"><ellipse cx="6.4" cy="4.6" rx="3.9" ry="4.4"/><path d="M2.2,13.6c0,-2.6 1.6,-3.6 4.2,-3.6s4.4,1 4.6,3.6c.3,3.4 1.4,5.6 1.4,8.8c0,4.2 -2.4,7.2 -6,7.2s-5.8,-3 -5.8,-7.2c0,-3.2 1.6,-5.4 1.6,-8.8z"/></svg>';
+  var STEP = 38, dlg = null, strip, kid, num, of, got, now, sub, one, scene, from, total = 0, n = 0, over = false, hint = 0;
+  var hand = window.matchMedia && matchMedia('(pointer:coarse)').matches && 'DeviceMotionEvent' in window;
+
+  function build() {
+    dlg = document.createElement('dialog'); dlg.className = 'pace'; dlg.setAttribute('aria-labelledby', 'paceNow');
+    dlg.innerHTML = '<div class="pc-in"><div class="pc-lane" aria-hidden="true"><div class="pc-strip"></div><div class="kid"></div></div>' +
+      '<div class="pc-text"><p class="pc-n" aria-live="polite"><b>0</b></p><p class="pc-of"></p><div class="pc-got"></div></div>' +
+      '<button type="button" class="btn pc-x">닫기</button>' +
+      '<div class="board"><p><b id="paceNow"></b> <span role="status"></span></p> <button type="button" class="btn" autofocus>한 걸음</button></div></div>';
+    document.body.appendChild(dlg);
+    strip = $('.pc-strip', dlg); kid = $('.kid', dlg); num = $('.pc-n b', dlg); of = $('.pc-of', dlg); got = $('.pc-got', dlg); now = $('#paceNow'); sub = $('.board span', dlg); one = $('.board .btn', dlg);
+    kid.innerHTML = $('.kid svg').outerHTML;
+    $('.pc-x', dlg).addEventListener('click', function () { dlg.close(); });
+    dlg.addEventListener('close', function () { window.removeEventListener('devicemotion', feel); clearTimeout(hint); if (from) from.focus(); });
+    dlg.addEventListener('pointerdown', function (e) { if (!e.target.closest('button')) step(); });
+    dlg.addEventListener('keydown', function (e) { if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); step(); } });
+    one.addEventListener('click', function () { if (!over) { step(); return; } dlg.close(); var safe = $('.plate[data-r="safe"]', scene); if (safe) safe.click(); $('[data-walk]', scene).click(); });
+  }
+  function open(btn) {
+    if (!dlg) build();
+    from = btn; scene = btn.closest('.scene') || btn.parentNode.parentNode.querySelector('.scene'); total = +btn.dataset.steps; n = 0; over = false;
+    var word = btn.textContent.replace(/ 걸어 보기$/, ''), top = Math.round(window.innerHeight * 0.3);
+    STEP = window.innerWidth >= 720 && window.innerHeight >= 680 ? 54 : 38; strip.style.setProperty('--st', STEP + 'px');      /* 한 걸음의 길이(px): style.css 의 발자국 크기와 짝 */
+    dlg.classList.remove('pc-end'); num.textContent = '0'; of.textContent = word + ' 가운데'; dlg.dataset.word = word;
+    got.innerHTML = '<p class="verdict">' + word + ' <br>이만큼입니다</p>' + HG.$$('.gain:not(.q)', btn.parentNode).map(function (g) { return g.outerHTML; }).join('');
+    kid.style.top = top + 'px'; strip.style.height = total * STEP + window.innerHeight + 'px'; strip.style.transform = 'none';
+    strip.innerHTML = '<i class="pc-mark" style="top:' + top + 'px"><b>여기서부터</b></i><i class="pc-mark" style="top:' + (top + total * STEP) + 'px"><b>' + word + '</b></i>';
+    now.textContent = hand ? '휴대폰을 들고 제자리에서 걸어 보세요' : '누를 때마다 한 걸음 걷습니다';
+    sub.textContent = hand ? '걸음마다 발자국이 찍힙니다. 화면을 두드려도 한 걸음입니다.' : '스페이스바나 화면 아무 곳이나 누르세요.';
+    one.textContent = '한 걸음'; dlg.showModal(); one.focus();
+    if (!hand) return;
+    var listen = function () { pace = null; window.addEventListener('devicemotion', feel); hint = setTimeout(function () { if (!n) sub.textContent = '움직임이 잡히지 않으면 화면을 두드려 주세요.'; }, 6000); };
+    if (typeof DeviceMotionEvent.requestPermission === 'function') DeviceMotionEvent.requestPermission().then(function (s) { if (s === 'granted') listen(); else tapOnly(); }, tapOnly);
+    else listen();
+  }
+  function tapOnly() { now.textContent = '화면을 두드릴 때마다 한 걸음 걷습니다'; sub.textContent = '움직임 센서를 허락하면 걸음을 저절로 셉니다.'; }
+  /* 센서 값 하나를 받아 걸음을 가린다 */
+  var pace = null;
+  function feel(e) {
+    var a = e.acceleration, g = e.accelerationIncludingGravity, v;
+    if (!g || g.x === null || g.x === undefined) return;
+    pace = pace || { rest: null, m: 0, top: 2, up: false, last: 0 };
+    if (a && a.x !== null && a.x !== undefined) { var gx = g.x - a.x, gy = g.y - a.y, gz = g.z - a.z, G = Math.hypot(gx, gy, gz) || 1; v = (a.x * gx + a.y * gy + a.z * gz) / G; }
+    else { var s = Math.hypot(g.x, g.y, g.z); pace.rest = pace.rest === null ? s : pace.rest + (s - pace.rest) * 0.06; v = s - pace.rest; }
+    pace.m += (v - pace.m) * 0.4; pace.top = Math.max(pace.m, pace.top * 0.996);
+    var hi = Math.max(0.8, pace.top * 0.45), t = e.timeStamp || Date.now();
+    if (!pace.up && pace.m > hi) { pace.up = true; if (t - pace.last > 300) { pace.last = t; step(true); } }
+    else if (pace.up && pace.m < hi * 0.5) pace.up = false;
+  }
+  function step(walked) {
+    if (over) return;
+    n++; clearTimeout(hint);
+    var f = document.createElement('i'); f.className = 'pc-f' + (n % 2 ? ' l' : ' r'); f.style.top = parseFloat(kid.style.top) + (n - 0.5) * STEP + 'px'; f.innerHTML = SOLE; strip.appendChild(f);
+    strip.style.transform = 'translateY(' + -n * STEP + 'px)'; kid.classList.toggle('alt'); num.textContent = n;
+    if (!walked && navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
+    if (n >= total) finish();
+  }
+  function finish() {
+    over = true; window.removeEventListener('devicemotion', feel);
+    var word = dlg.dataset.word; dlg.classList.add('pc-end');
+    now.textContent = '돌아가는 길은 ' + word + ' 더 걷습니다'; sub.textContent = '방금 걸은 만큼, ' + from.dataset.m + 'm입니다.'; one.textContent = '돌아가는 길 걷기';
+    if (navigator.vibrate) try { navigator.vibrate([60, 60, 60]); } catch (e) {}
+    if (HG.speak) HG.speak(word + '입니다.');
+  }
+  all.forEach(function (b) { b.addEventListener('click', function () { open(b); }); });
 })();

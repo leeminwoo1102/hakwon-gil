@@ -34,7 +34,10 @@ CROSS_MAX = 30.0    # 횡단보도 하나를 그리는 길이의 한도(m). 보�
 # 발자국 한 쌍(26×30): 걷는 쪽(아래)으로 발끝이 가게, 위가 뒤꿈치. 신발 바닥 모양
 _SOLE = ('<ellipse cx="6.4" cy="4.6" rx="3.9" ry="4.4"/>'
          '<path d="M2.2,13.6c0,-2.6 1.6,-3.6 4.2,-3.6s4.4,1 4.6,3.6c.3,3.4 1.4,5.6 1.4,8.8c0,4.2 -2.4,7.2 -6,7.2s-5.8,-3 -5.8,-7.2c0,-3.2 1.6,-5.4 1.6,-8.8z"/>')
-FOOTPRINT = (f'<g id="UID-foot" class="rp-foot"><g id="UID-sole" transform="rotate(8 6 15)">{_SOLE}</g><use href="#UID-sole" transform="translate(34,0) scale(-1,1)"/></g>')   # UID: 그림마다 다른 id (paint 가 바꿔 넣는다)
+FOOTPRINT = (f'<g id="UID-foot" class="rp-foot"><g id="UID-sole" class="rp-sole" transform="rotate(8 6 15)">{_SOLE}</g><use href="#UID-sole" transform="translate(34,0) scale(-1,1)"/></g>')   # UID: 그림마다 다른 id (paint 가 바꿔 넣는다)
+
+
+FEEL = (4, 120)      # ‘스무 걸음 걸어 보기’를 붙이는 길: 더 걷는 걸음이 너무 적거나(차이를 못 느낌) 너무 많지(제자리에서 걷기 힘듦) 않을 때 (app.js 9)
 
 
 def steps(m):
@@ -83,7 +86,8 @@ def verdict(route):
         line = lead + " " + ", ".join(f'{g["what"]} {g["a"]} → {g["b"]}' for g in gain)
         # 위험 구간이 그대로 남는 길(2 · 3)은 그 사실을 작은 글자로 적는다
         left = f'위험 구간 {b["l3"]}m는 그대로 남습니다' if why != 1 and b["l3"] > 0 else ""
-        return {"kind": "detour", "head": head, "gain": gain, "cost": [], "note": left, "line": line, "extra": extra, "why": why}
+        return {"kind": "detour", "head": head, "gain": gain, "cost": [], "note": left, "line": line, "extra": extra, "why": why,
+                "feel": steps(extra) if FEEL[0] <= steps(extra) <= FEEL[1] else 0}
     if a["l3"] == 0 and a["unsig"] == 0:
         return {"kind": "clean", "head": ["돌아갈 필요", "없는 길"], "gain": [], "cost": [],
                 "note": "위험 구간 0m · 신호 없는 횡단보도 0번" + (f' · 횡단보도 {a["cross"]}번은 모두 신호가 있습니다' if a["cross"] else ""),
@@ -340,7 +344,7 @@ def paint(place, route, school_url="", place_url="", ai=0, uid="rp"):
     v = verdict(route)
     if v["kind"] == "detour" and not has:                   # 돌아가는 길이 있지만 가장 짧은 길과 다른 구간이 짧아 한 길로 그린 경우
         v["note"] = (v["note"] + ". " if v["note"] else "") + f'두 길이 {round(apart)}m만 달라 그림에는 한 길로 그렸습니다(약도의 점선이 돌아가는 길)'
-    need = (108 if v["kind"] == "detour" else 86) + 26 * (len(v["gain"]) + len(v["cost"])) + (48 if v["note"] else 0)
+    need = (108 if v["kind"] == "detour" else 86) + 26 * (len(v["gain"]) + len(v["cost"])) + (48 if v["note"] else 0) + (56 if v.get("feel") else 0)
     say_top = 4 if gx + gw <= CA + LANE / 2 + 16 else 48
     fork_y = y0 + pre * s if has else None
     def slim(v):                                             # HTML 에 넣는 값도 끝자리 0 을 빼고 붙여 적는다

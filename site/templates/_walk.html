@@ -12,6 +12,11 @@
 {% endfor %}{% if v.note %}<p class="gain note">{{ v.note }}</p>{% endif %}
 {%- endmacro %}
 
+{# 더 걷는 걸음을 그 자리에서 직접 걸어 본다(app.js 9): 휴대폰을 들고 걸으면 걸음마다 발자국이 찍힌다 #}
+{% macro feel(v) -%}
+{% if v.get('feel') %}<button type="button" class="btn feel" data-steps="{{ v.feel }}" data-m="{{ v.extra }}">{{ v.head[0] }} 걸어 보기</button>{% endif %}
+{%- endmacro %}
+
 {# 길바닥 그림과 그 아래에 붙는 안내판. road = roadpaint.paint() 가 돌려준 값. then='find' 이면 다 걸은 뒤 학교 찾기로 잇는다(첫 화면)
    갈림길 위쪽 빈 길바닥에 한 줄을 적을 자리가 없는 길은 그림 위에 따로 적는다 #}
 {# ask: 먼저 묻는다 — ‘어느 길이 덜 위험할까요’. 돌아가는 길이 따로 그려져 있고(has) 그 길이 덜 위험하며(detour) 큰 글자를 그림 안에 적을 자리가 있는(room) 길만.
@@ -25,11 +30,11 @@
 {%- endmacro %}
 {% macro scene(road, id='', then='', tag='p', ask='', gap='') -%}
 {% set ask = ask if road.has and road.room and road.v.kind == 'detour' else '' %}
-{% if not road.room %}<div class="say above">{{ verdict(road.v, tag) }}</div>{% endif %}
+{% if not road.room %}<div class="say above">{{ verdict(road.v, tag) }}{{ feel(road.v) }}</div>{% endif %}
 <div class="scene"{% if id %} id="{{ id }}"{% endif %} data-road='{{ road.meta|tojson|replace(", ", ",")|replace(": ", ":") }}'{% if then %} data-then="{{ then }}"{% endif %}{% if ask %} data-ask="{{ road.fork }}" data-right="맞습니다." data-wrong="가장 짧은 길에는 사고 위험 상위 3% 구간이 {{ road.rows[0].l3 }}m 있습니다." data-auto="돌아가는 길이 덜 위험합니다." data-gap="{{ gap or '아래 표에 두 길의 숫자가 있습니다.' }}" data-line="{{ road.v.line }}"{% endif %}>
   <div class="sheet">
     {% if road.room %}<div class="say" style="top:{{ '%.2f'|format(100 * road.sayTop / road.h) }}%">{% if ask %}<p class="verdict q">어느 길이 <br>덜 위험할까</p><p class="gain q">갈림길에서 1번과 2번 중 하나를 골라 보세요</p>
-      {% endif %}{{ verdict(road.v, tag) }}</div>{% endif %}
+      {% endif %}{{ verdict(road.v, tag) }}{{ feel(road.v) }}</div>{% endif %}
     {{ road.svg }}
     {% if road.has %}<div class="plates" role="group" aria-label="걸어 볼 길 고르기" style="top:{{ '%.2f'|format(100 * road.forkY / road.h) }}%">
       <button type="button" class="plate{% if not ask %} on{% endif %}" data-r="short" aria-pressed="{{ 'false' if ask else 'true' }}">가장 짧은 길 <b>{{ road.rows[0].len }}m</b></button>

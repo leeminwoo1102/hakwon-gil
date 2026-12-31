@@ -13,10 +13,11 @@ The site is in Korean. This page is for developers who want to see how it is bui
 ## Try it without reading Korean
 
 1. Open the [home page](https://leeminwoo1102.github.io/hakwon-gil/). It asks which of two ways is less risky. Click sign 1 or 2, on the model or on the street strip. Red is the top 3% of the country, orange the top 7%.
-2. Scroll. The child walks down the strip, the camera follows the same walk through the model, and the board under the strip counts down to the next risky stretch.
-3. Keep scrolling to the black page. All 4,581 walks of the week set off from one school gate at once. The red parts are the top-3% stretches.
-4. Open a school page, for example [Oma Elementary in Goyang](https://leeminwoo1102.github.io/hakwon-gil/s/S090001016/). Every dot is an academy within walking distance. A bigger dot was named by more of the six AI services this week. Click one.
-5. Follow the same walk in [3D](https://leeminwoo1102.github.io/hakwon-gil/3d/?p=ec0ca847ac&s=S090001016). A desktop browser is best for this one.
+2. Press the yellow button under the answer ("스무 걸음 걸어 보기", walk the twenty steps). On a phone, hold it and walk on the spot: every step the motion sensor hears leaves a yellow footprint, and after twenty you know how long the detour is. On a desktop, press the space bar.
+3. Scroll. The child walks down the strip, the camera follows the same walk through the model, and the board under the strip counts down to the next risky stretch.
+4. Keep scrolling to the black page. All 4,581 walks of the week set off from one school gate at once. The red parts are the top-3% stretches.
+5. Open a school page, for example [Oma Elementary in Goyang](https://leeminwoo1102.github.io/hakwon-gil/s/S090001016/). Every dot is an academy within walking distance. A bigger dot was named by more of the six AI services this week. Click one.
+6. Follow the same walk in [3D](https://leeminwoo1102.github.io/hakwon-gil/3d/?p=41d23179eb&s=S090001016). A desktop browser is best for this one.
 
 Academy pages follow the weekly measurement. If an academy drops out of next week's answers, its page goes away and the address shows a notice instead.
 
