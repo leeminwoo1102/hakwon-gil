@@ -14,6 +14,7 @@ import regionblocks
 import walksheet
 from sketch import sketch, mini, fan, knot, advice, inquiry, hots
 import roadpaint
+import streetview
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 from markupsafe import Markup
 from pyproj import Transformer
@@ -71,7 +72,7 @@ def write_page(env, path, template, meta, crumbs, ld=(), **ctx):
     trail = [{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
         {"@type": "ListItem", "position": i + 1, "name": n, "item": SITE + u} for i, (n, u) in enumerate(crumbs)]}] if len(crumbs) > 1 else []
     html = env.get_template(template).render(title=title, desc=desc, og=og_id(path), path=path, crumbs=crumbs,
-                                             jsonld=json.dumps(trail + list(ld), ensure_ascii=False), **ctx)
+                                             jsonld=json.dumps(trail + list(ld), ensure_ascii=False, separators=(",", ":")), **ctx)
     out = DIST / path.strip("/") / "index.html"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(hold_particles(html), encoding="utf-8")
@@ -662,6 +663,10 @@ def main():
                             "short": exr["shortLine"], "safe": exr.get("safeLine"),
                             "oth": [r["shortLine"][-1][:2] for p, r in schools.get(exr["school"], []) if p["pid"] != ex["pid"] and not r.get("round") and r.get("shortLine")]},
                            ensure_ascii=False, separators=(",", ":"))
+    # 아이 눈높이 장면(app.js 10)에 필요한 값: 예시 경로의 첫 번째 신호등 없는 횡단보도와 그 주변에 실제로 있는 건물
+    street = None
+    if exr and road["meta"]["short"]["x"]:
+        street = streetview.scene(exr["shortLine"], road["meta"]["short"]["x"][0], road["meta"]["short"]["len"], ex["lat"])
     facts_ctx = dict(
          z=F.get("z"), gaps=gaps,
          gapsMore=[g for g in gaps if g["gap"] > max(0, (head["top3"] or 0) - (head["baseTop3"] or 0))][:3] if (head["top3"] or 0) > (head["baseTop3"] or 0) else [],
@@ -677,7 +682,7 @@ def main():
     emit("/", "home.html", M.home(head, len(models), SAID),
          [("학원 가는 길", "/")], art={"scene": True, "cap": f'예시 경로: {exr["schoolName"]} 정문 → {ex["name"]}' if exr else "",
               "ask": bool(exr and road and road["has"] and road["room"] and road["v"]["kind"] == "detour")},      # 먼저 묻는 경로이면 공유 이미지에도 질문을 표시(_walk.html의 scene과 같은 조건)
-         ld=[site_ld], ex=ex, exr=exr, exq=ex["qs"][0], exn=len(schools.get(exr["school"], [])) if exr else 0, sample=sample, sampleSchool=sampleSchool,
+         street=street, ld=[site_ld], ex=ex, exr=exr, exq=ex["qs"][0], exn=len(schools.get(exr["school"], [])) if exr else 0, sample=sample, sampleSchool=sampleSchool,
          road=road, exloc=exloc, over=over, cutMore=roadpaint.more(head["cutExtra"]), nQuestions=len(snap["questions"]),
          regs=reg_rows, blocks=regionblocks.lay(reg_rows), quick=quick, newCount=sum(1 for p in places if p["new"]), churn=F["churn"], **facts_ctx)
     emit("/go/", "go.html", M.go(), [("학원 가는 길", "/"), ("아이와 함께 걷기", "/go/")], ex=ex, exr=exr)

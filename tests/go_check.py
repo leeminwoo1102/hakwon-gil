@@ -23,6 +23,7 @@
   - 첫 화면의 ‘자동 재생’          정문에서 학원까지 화면이 함께 내려가며 같은 알림과 음성 안내. 음성 안내 중에는 멈춤
   - 집에서 미리 걸어 보기           제자리에서 걷는 것과 같은 동작 센서 값을 넣으면 아이가 걸음 수만큼 이동(제자리 한 걸음 = 5m). 가만히 들고 있을 때의 흔들림은 세지 않음.
                                  신호등 없는 횡단보도 앞에서는 걸어도 이동하지 않고, 왼쪽을 본 다음 오른쪽을 봐야(방향 센서) 건너감. 오른쪽부터 보면 넘어가지 않음.
+                                 왼쪽을 보면 어른 눈높이(150cm)에서 오는 차가 보이고, 휴대폰을 내리면(동작 센서) 아이 눈높이(110cm)가 되어 주차된 차에 가려짐. 한 걸음 나와야 다시 보임.
                                  ‘자동 재생’으로 끝까지 가면 결과와 ‘안전경로로 걸어 보기’ 표시. 지도를 받지 못해도 길만 그려 똑같이 연습. 센서가 없으면 스페이스바와 화살표 키 사용
   - 학원 페이지의 경로 그림         학교마다 그림이 있고 가장 가까운 학교의 경로만 펼쳐져 있음. 주소의 #s-학교로 들어오면 그 경로가 펼쳐짐. 화면을 내리면 아이가 걸어감
   - 학원에 보낼 문의 글             ‘문의할 내용 복사’를 누르면 그 학교 이름과 질문 네 개, 그 경로의 주소가 담긴 글을 표시
@@ -365,9 +366,13 @@ def main():
           for (let i = 0; i < T * 60; i++) { const t = i / 60, w = 2 * Math.PI * hz * t, v = amp * (Math.sin(w) + .45 * Math.sin(2 * w + .6)) + (Math.random() - .5) * .5, s = .8 * Math.sin(w / 2);
             const e = new DeviceMotionEvent('devicemotion', { acceleration: bare ? {} : { x: s, y: v * k, z: v * k }, accelerationIncludingGravity: { x: s, y: 6.93 + v * k, z: 6.93 + v * k }, interval: 16 });
             Object.defineProperty(e, 'timeStamp', { value: t0 + t * 1000 }); window.dispatchEvent(e); } }"""
+        LOWER = """m => { const T = .9, k = Math.SQRT1_2, t0 = (window.__t = (window.__t || 1e6) + 20000);      /* 휴대폰을 T초 동안 m미터 내리는 동작 */
+          for (let i = 0; i < 100; i++) { const s = (i / 60 - .4) / T, v = (s > 0 && s < 1 ? -m / (T * T) * (60 * s - 180 * s * s + 120 * s * s * s) : 0) + (Math.random() - .5) * .3;
+            const e = new DeviceMotionEvent('devicemotion', { acceleration: { x: 0, y: v * k, z: v * k }, accelerationIncludingGravity: { x: 0, y: 6.93 + v * k, z: 6.93 + v * k }, interval: 16 });
+            Object.defineProperty(e, 'timeStamp', { value: t0 + i * 1000 / 60 }); window.dispatchEvent(e); } }"""
         FACE = "a => window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: a, beta: 55, gamma: 0 }))"
         REH = """() => { const d = document.querySelector('.reh'), end = d.querySelector('.rh-end'); return { open: d.open, model: d.classList.contains('on') ? '모형' : d.classList.contains('off') ? '길만' : '', k: d.dataset.k, now: d.querySelector('#rhNow').innerText,
-          sub: d.querySelector('.board span').innerText, steps: +(d.querySelector('.rh-kid b').textContent.replace(/[^0-9]/g, '') || 0), look: !d.querySelector('.rh-look').hidden, end: end.hidden ? '' : end.innerText.replace(/\\s+/g, ' ') }; }"""
+          sub: d.querySelector('.board span').innerText, steps: +(d.querySelector('.rh-kid b').textContent.replace(/[^0-9]/g, '') || 0), look: !d.querySelector('.rh-look').hidden, eye: d.classList.contains('eye'), lv: d.querySelector('.eye-lv').textContent, tag: d.querySelector('.eye-tag').textContent, end: end.hidden ? '' : end.innerText.replace(/\\s+/g, ' ') }; }"""
         def reh_open(size, touch, block):
             ctx = b.new_context(viewport=size, has_touch=touch, is_mobile=touch); ctx.add_init_script(SPEECH)
             ctx.add_init_script("window.__sent = []; navigator.share = function (d) { window.__sent.push(d); return Promise.resolve(); };")
@@ -387,7 +392,8 @@ def main():
         idle_n = got.pop("가만히 들고 있기"); one = 5 / road["step"]      # 제자리 한 걸음 = 경로 위의 5m
         check("집에서 미리 걸어 보기: 제자리 걸음 인식", hidden and start["open"] and start["model"] == "길만" and "길만 표시합니다" in start["sub"] and all(abs(v - 9 * one) <= one for v in got.values()) and idle_n == 0,
               f"묻는 동안에는 단추가 없음 · 지도를 막으면 ‘{start['sub']}’ · 제자리에서 9걸음: " + ", ".join(f"{k} {v}걸음" for k, v in got.items()) + f" · 가만히 들고 있으면 {idle_n}걸음")
-        # 신호등 없는 횡단보도 앞: 더 걸어도 그 자리. 오른쪽부터 보면 진행되지 않고, 왼쪽 → (차가 멈춤) → 오른쪽을 확인해야 건널 수 있음
+        # 신호등 없는 횡단보도 앞: 더 걸어도 그 자리. 오른쪽부터 보면 진행되지 않음. 왼쪽을 보면 어른 눈높이에서 오는 차가 보이고, 휴대폰을 내리면 아이 눈높이가 되어 그 차가 가려짐
+        # 한 걸음 나와 다시 확인하고, 차가 멈춘 뒤 오른쪽까지 확인해야 건널 수 있음
         if road["short"]["x"]:
             pg.evaluate("document.querySelector('.rh-pick [data-r=short]').click()"); pg.evaluate(FACE, 0); go_(pg, 200)
             for _ in range(12):
@@ -395,11 +401,16 @@ def main():
                 if pg.evaluate(REH)["look"]: break
             h0 = pg.evaluate(REH); pg.evaluate(STEPS, [9, 1.9, 2.6, False]); go_(pg, 1500); h1 = pg.evaluate(REH)
             pg.evaluate(FACE, -45); go_(pg, 3000); wrong = pg.evaluate(REH); pg.evaluate(FACE, 0); go_(pg, 600)
-            pg.evaluate(FACE, 45); go_(pg, 400); coming = pg.evaluate(REH); go_(pg, 3200); left = pg.evaluate(REH); pg.evaluate(FACE, -45); go_(pg, 3200); right = pg.evaluate(REH)
+            pg.evaluate(FACE, 45); go_(pg, 900); tall = pg.evaluate(REH); pg.evaluate(STEPS, [4, 1.9, 2.6, False]); go_(pg, 900); still = pg.evaluate(REH)
+            pg.evaluate(LOWER, 0.4); go_(pg, 2200); low = pg.evaluate(REH); pg.evaluate(STEPS, [2, 1.9, 2.6, False]); go_(pg, 500); out = pg.evaluate(REH); go_(pg, 2800); left = pg.evaluate(REH)
+            pg.evaluate(FACE, -45); go_(pg, 1500); right = pg.evaluate(REH)
             pg.evaluate(FACE, 0); go_(pg, 400); pg.evaluate(STEPS, [9, 1.9, 2.6, False]); go_(pg, 2500); over = pg.evaluate(REH)
             check("집에서 미리 걸어 보기: 횡단보도에서 멈추고 좌우 확인", h0["look"] and h0["now"].startswith("멈추세요") and h1["look"] and h1["now"] == h0["now"] and wrong["now"] == h0["now"] and "오른쪽을 보세요" in left["now"]
                   and "손을 들고 건너세요" in right["now"] and not right["look"] and over["steps"] > one,
-                  f"횡단보도 앞 ‘{h0['now']}’ → 더 걸어도 ‘{h1['now']}’ → 오른쪽부터 보면 ‘{wrong['now']}’ 그대로 → 왼쪽을 보면 ‘{coming['now']}’, ‘{left['now']}’ → 오른쪽을 보면 ‘{right['now']}’ → 걸으면 {over['steps']}걸음 자리로")
+                  f"횡단보도 앞 ‘{h0['now']}’ → 더 걸어도 ‘{h1['now']}’ → 오른쪽부터 보면 ‘{wrong['now']}’ 그대로 → 왼쪽 차가 멈추면 ‘{left['now']}’ → 오른쪽을 보면 ‘{right['now']}’ → 걸으면 {over['steps']}걸음 자리로")
+            check("집에서 미리 걸어 보기: 휴대폰을 내리면 아이 눈높이", h0["eye"] and tall["lv"] == "눈높이 150cm" and "어른 눈에는 차가 보입니다" in tall["now"] and tall["tag"] == "오는 차" and still["now"] == tall["now"]
+                  and low["lv"] == "눈높이 110cm" and "보이지 않습니다" in low["now"] and low["tag"] == "가려진 차" and out["now"].startswith("이제 보입니다") and not over["eye"],
+                  f"왼쪽을 보면 {tall['lv']}, ‘{tall['now']}’(‘{tall['tag']}’) → 제자리걸음에는 그대로 → 휴대폰을 40cm 내리면 {low['lv']}, ‘{low['now']}’(‘{low['tag']}’) → 한 걸음 나오면 ‘{out['now']}’ → 다 건너면 지도로 돌아감")
         pg.evaluate("document.querySelector('.reh [data-auto]').click()"); t = 0
         while t < 400 and not pg.evaluate(REH)["end"]:
             go_(pg, 1000); t += 1
@@ -424,9 +435,17 @@ def main():
         for _ in range(60):
             if pg.evaluate(REH)["look"]: break
             pg.keyboard.press("Space"); go_(pg, 300)
-        w2 = pg.evaluate(REH); pg.keyboard.press("ArrowLeft"); go_(pg, 3500); w3 = pg.evaluate(REH); pg.keyboard.press("ArrowRight"); go_(pg, 3500); w4 = pg.evaluate(REH); ctx.close()
-        check("집에서 미리 걸어 보기: 컴퓨터에서는 키보드 사용", "스페이스바" in w0["now"] and abs(w1["steps"] - 5 * one) <= 1 and (not road["short"]["x"] or (w2["look"] and "오른쪽을 보세요" in w3["now"] and "손을 들고" in w4["now"])),
-              f"‘{w0['now']}’ · 스페이스바 5번 {w1['steps']}걸음 · 횡단보도 앞 ‘{w2['now']}’ → ← ‘{w3['now']}’ → → ‘{w4['now']}’ · 지도: {w0['model']}")
+        w2 = pg.evaluate(REH); key = lambda k, ms: (pg.keyboard.press(k), go_(pg, ms), pg.evaluate(REH))[2]
+        k1, k2, k3 = key("ArrowLeft", 1500), key("ArrowDown", 2500), key("Space", 3500); w4 = key("ArrowRight", 1500); second = None
+        if len(road["short"]["x"]) > 1:      # 두 번째 횡단보도: 처음부터 아이 눈높이이고, 이번에는 차가 오른쪽에서 옴
+            for _ in range(60):
+                pg.keyboard.press("Space"); go_(pg, 300)
+                if pg.evaluate(REH)["look"]: break
+            second = [pg.evaluate(REH), key("ArrowLeft", 900), key("ArrowRight", 900)]; go_(pg, 3200); second.append(pg.evaluate(REH))
+        ctx.close()
+        check("집에서 미리 걸어 보기: 컴퓨터에서는 키보드 사용", "스페이스바" in w0["now"] and abs(w1["steps"] - 5 * one) <= 1 and (not road["short"]["x"] or (w2["look"] and k1["lv"] == "눈높이 150cm" and k2["lv"] == "눈높이 110cm" and "오른쪽을 보세요" in k3["now"] and "손을 들고" in w4["now"]))
+              and (not second or (second[0]["lv"] == "눈높이 110cm" and "오른쪽을 보세요" in second[1]["now"] and "차가 옵니다" in second[2]["now"] and "손을 들고" in second[3]["now"])),
+              f"‘{w0['now']}’ · 스페이스바 5번 {w1['steps']}걸음 · 횡단보도 앞 ‘{w2['now']}’ → ← ‘{k1['now']}’ → ↓ ‘{k2['now']}’ → 스페이스바 ‘{k3['now']}’ → → ‘{w4['now']}’" + (f" · 두 번째 횡단보도는 {second[0]['lv']}에서 시작, 오른쪽을 보면 ‘{second[2]['now']}’" if second else "") + f" · 지도: {w0['model']}")
         # ---- 3-4. 학원 화면: 학교마다 같은 형식의 그림. 가장 가까운 학교의 경로만 펼쳐져 있고, 주소의 #s-학교로 들어오면 그 경로가 펼쳐지며, 화면을 내리면 아이가 걸어감
         many = next(((q, len(q["routes"])) for q in routes_all if len(q["routes"]) >= 2 and any("safe" in r for r in q["routes"][1:])), None)
         if many:

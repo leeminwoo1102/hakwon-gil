@@ -4,6 +4,8 @@ In Korea many primary-school children walk from school to a private academy (hak
 
 Hakwon-gil (학원 가는 길, "the way to the academy") takes the names from those answers and compares two routes from the school gate to each one: the shortest, and a safer one that stays off the blocks where pedestrian crashes are most likely. A few more metres are often enough. In the example on the first screen the shortest route is 431 m and runs 103 m through high-risk blocks. The safer route is 441 m and runs through none.
 
+Maps show a street from above. Here, at a crossing with no signal, the phone becomes the child's eyes. From an adult's eye height (150 cm) you can see a van coming over the roof of a parked car. Lower the phone to a first-grader's eye height (110 cm) and the van is gone. It is still coming.
+
 It is a static site on GitHub Pages, rebuilt by GitHub Actions when a new weekly measurement comes out.
 
 ![The first screen on a desktop. The neighbourhood stands up as a white model, two routes are drawn from the school gate, and the page asks which one you would send your child on. Picking one lays the risk cells on the ground. Scrolling walks the child down the street strip while the camera follows.](map.gif)
@@ -15,9 +17,9 @@ The site is in Korean. This page is for developers who want to see how it is bui
 ## Try it without reading Korean
 
 1. Open the [home page](https://leeminwoo1102.github.io/hakwon-gil/). It asks which way you would send your child: 1 (431 m) or 2 (441 m). Click a sign, on the model or on the street strip. Red is the top 3% of the country, orange the top 7%.
-2. Press the yellow button under the answer ("집에서 미리 걸어 보기", walk it at home first). On a phone, walk on the spot and the child in the model walks the route. The phone vibrates when the route enters a high-risk stretch. At a crossing with no signal the child stops, and goes on only after you have turned the phone left and right and the car has stopped. On a desktop, the space bar walks and the arrow keys look.
+2. Press the yellow button under the answer ("집에서 미리 걸어 보기", walk it at home first). On a phone, walk on the spot and the child in the model walks the route. The phone vibrates when the route enters a high-risk stretch. At a crossing with no signal the child stops and the screen turns into a person's view of the street. Look left: over the parked car you can see a van coming. Lower the phone and it disappears behind the car. Take one step out, wait until it has stopped, look right, and cross. On a desktop, the space bar walks, the left and right arrow keys look, and the down arrow lowers your eyes.
 3. Close it and scroll. The child walks down the strip, the camera follows the same walk through the model, and the board under the strip counts down to the next high-risk stretch.
-4. Keep scrolling, past the three reasons for picking the safer route (when children are hit, where, and how rarely an AI mentions the walk). All 4,581 shortest routes of the week set off from one school gate at once. The red parts are the top-3% stretches.
+4. Keep scrolling. First comes the crossing from step 2: as you scroll, your eye height goes down from 150 cm to 110 cm. Below it are three reasons for picking the safer route (when children are hit, where, and how rarely an AI mentions the walk). Then all 4,581 shortest routes of the week set off from one school gate at once. The red parts are the top-3% stretches.
 5. Open a school page, for example [Oma Elementary in Goyang](https://leeminwoo1102.github.io/hakwon-gil/s/S090001016/). Every dot is an academy within walking distance. A bigger dot was named by more of the six AI services this week. Click one.
 6. Follow the same walk in [3D](https://leeminwoo1102.github.io/hakwon-gil/3d/?p=41d23179eb&s=S090001016). A desktop browser is best for this one.
 
@@ -27,7 +29,7 @@ Academy pages follow the weekly measurement. If an academy drops out of next wee
 
 ## Parts you can lift
 
-The code is MIT. These seven pieces are the ones most likely to be useful somewhere else.
+The code is MIT. These eight pieces are the ones most likely to be useful somewhere else.
 
 ### 1. A white model on asphalt: a style for OpenFreeMap
 
@@ -81,21 +83,28 @@ It is written against the GenRank.com API and its README is in Korean, but the p
 
 [`tests/mobile_check.py`](../tests/mobile_check.py) opens the built pages in Chromium at 390, 360 and 320 px. It exits non-zero, and the workflow does not deploy, if anything overflows sideways, a tap target is under 44 px, body text is under 16 px or any text under 13 px, or a character on screen is missing from the subset font. It also reads the computed style of every element it draws and fails on a gradient, a shadow, a blur, a rounded box or an emoji, because the house style has none.
 
-### 6. Counting steps and looking both ways with a phone
+### 6. Counting steps, looking both ways and lowering the phone
 
-Section 9 of [`site/assets/app.js`](../site/assets/app.js) turns two sensors into two inputs, with no library.
+Section 9 of [`site/assets/app.js`](../site/assets/app.js) turns two sensors into three inputs, with no library.
 
 - Steps: `devicemotion`, projected on the direction of gravity and smoothed. A step is a crossing of a threshold that follows how hard this person walks, and a second crossing within 0.3 s counts as the same step.
-- Looking left and right: `deviceorientation`, turned into a compass heading. More than 22° away from where the phone pointed when the child stopped counts as a look to that side.
+- Looking left and right: `deviceorientation`, turned into a compass heading. More than 38° away from where the phone pointed when the child stopped counts as a look to that side.
+- Lowering the phone: the vertical part of `devicemotion` summed twice, both sums leaking back to zero so that errors do not pile up. The 3 to 5 cm bounce of walking on the spot does not trigger it.
 - iOS asks for permission first. If there is no sensor or the answer is no, tapping, the space bar and the arrow keys do the same job. Nothing the sensors read is stored or sent.
 
 `tests/go_check.py` walks it end to end with a fake clock and synthetic sensor events, and once more with the map tiles blocked.
 
-### 7. Korean line breaks in Safari
+### 7. A street seen from a given eye height
 
-Korean pages use `word-break: keep-all` so that lines break only at spaces. WebKit still breaks after punctuation inside a word, so “64.8%” can end one line with “64.” and start the next with “8%”. Section 10 of [`site/assets/app.js`](../site/assets/app.js) finds short words with punctuation in them and wraps each in `<nobr>`, also for text that changes later. It runs only in WebKit, depends on nothing else in the file and can be copied as is. [`tests/safari_check.py`](../tests/safari_check.py) opens the built pages in WebKit, reads the position of every character and lists every word that was split.
+Section 10 of [`site/assets/app.js`](../site/assets/app.js), exported as `HG.eye(cx, w, h, S)`. Canvas 2D, no library, about 700 polygons a frame. It draws the road, the crossing, the buildings around it and two cars in perspective for whatever eye position, height and heading you pass in, all in metres. `HG.eye.seen(S)` returns the share of the oncoming van that is not hidden by the parked car, by testing straight lines from the eye: 33% from 150 cm, 0% from 110 cm.
 
-More detail on 3 to 7, in Korean: [`docs/reuse.md`](reuse.md).
+The crossing and the buildings are real (OpenStreetMap). In the browser they come from the tiles the map has already loaded; for the home page [`site/streetview.py`](../site/streetview.py) reads them at build time with a small vector-tile decoder that uses only the standard library. The two cars are props, and the page says so. [`tests/eye_check.py`](../tests/eye_check.py) compares the numbers printed on the page with the calculation.
+
+### 8. Korean line breaks in Safari
+
+Korean pages use `word-break: keep-all` so that lines break only at spaces. WebKit still breaks after punctuation inside a word, so “64.8%” can end one line with “64.” and start the next with “8%”. Section 11 of [`site/assets/app.js`](../site/assets/app.js) finds short words with punctuation in them and wraps each in `<nobr>`, also for text that changes later. It runs only in WebKit, depends on nothing else in the file and can be copied as is. [`tests/safari_check.py`](../tests/safari_check.py) opens the built pages in WebKit, reads the position of every character and lists every word that was split.
+
+More detail on 3 to 8, in Korean: [`docs/reuse.md`](reuse.md).
 
 ## How the numbers are made
 

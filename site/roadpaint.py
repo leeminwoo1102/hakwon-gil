@@ -326,6 +326,7 @@ def paint(place, route, school_url="", place_url="", ai=0, uid="rp"):
         say += (f'안전경로는 정문에서 {round(pre)}m 지점에서 갈라지며 {m2["len"]:,}m입니다({f"{far}m 더 걷습니다" if far >= 1 else "거리는 같습니다"}). '
                 f'사고 위험 구간은 {m2["l3"]}m, 횡단보도는 {m2["cross"]}곳' + (f'(신호등 없는 곳 {m2["unsig"]}곳)' if m2["cross"] else "") + "입니다.")
     svg = re.sub(r"(\d)\.0+(?=[^\d])|(\.\d*[1-9])0+(?=[^\d])", lambda m: m[1] or m[2], "".join(o))      # 좌표 끝의 0을 제거(98.0 → 98)
+    svg = re.sub(r'(?:<path class="rp-edge" d="[^"]+"/>){2,}', lambda m: '<path class="rp-edge" d="' + "".join(re.findall(r' d="([^"]+)"', m[0])) + '"/>', svg)      # 이어지는 보도 경계선은 path 하나로 합침
     svg = svg.replace('<desc id="{uid}-d"></desc>', f'<desc id="{uid}-d">{say}</desc>')
     # app.js 7에서 사용하는 값. 경로별 len(그림에 그린 선의 길이 m), m(화면에 표시하는 실제 거리 m), l3(위험 구간 m)
     #   at(아이의 위치 [x, y, 선에서의 m]), hot(위험 구간 [시작, 끝]), x(신호등 없는 횡단보도 [시작, 길이])

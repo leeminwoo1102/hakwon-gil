@@ -14,7 +14,7 @@ AI 답변은 매주 바뀝니다(이번 주에 추천된 이름의 3분의 1은 
        - AI 답변마다 추천한 이름의 35%를 빼고, 같은 질문에서 최근 4주에 나온 다른 이름을 0~3개 추가. 네 번에 한 번은 처음 나오는 이름을 하나 추가
        - 답변 25건 중 1건은 빈 답변으로 바꿈
   2. 저장소를 임시 폴더에 복사하고, 가짜 응답으로 계산 6단계(pipeline/weekly.py의 STEPS)를 그대로 실행합니다.
-  3. 화면을 만들고(site/render.py, view3d/assemble.py) 배포 전 점검 다섯 가지를 실행합니다: 출처, 휴대폰 화면, 검색창, 아이와 함께 걷기, GROV-3D.
+  3. 화면을 만들고(site/render.py, view3d/assemble.py) 배포 전 점검 여섯 가지를 실행합니다: 출처, 휴대폰 화면, 검색창, 아이 눈높이 장면, 아이와 함께 걷기, GROV-3D.
   4. 이번 주와 비교한 값(없어진 학교와 학원 페이지 수)과 결과를 docs/rehearsal-report.md에 기록합니다. 하나라도 실패하면 종료 코드 1입니다.
 
 주간 갱신의 순서(같은 주, 새 주, 일요일, 실패, 재실행)는 tests/weekly_check.py에서 가짜 API로 점검합니다.
@@ -26,7 +26,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "pipeline"))
 import weekly                                           # noqa: E402  계산 단계의 순서를 그대로 사용(weekly.STEPS)
 
-CHECKS = [("출처 줄", "source_check.py", []), ("휴대폰 화면", "mobile_check.py", []), ("첫 화면 검색창", "find_check.py", []), ("아이와 함께 걷기", "go_check.py", []),
+CHECKS = [("출처 줄", "source_check.py", []), ("휴대폰 화면", "mobile_check.py", []), ("첫 화면 검색창", "find_check.py", []), ("아이 눈높이 장면", "eye_check.py", []), ("아이와 함께 걷기", "go_check.py", []),
           ("GROV-3D 화면", "view3d_check.py", ["--shot", "dist/3d/preview.jpg"])]
 DROP, EMPTY, FRESH, GONE = 0.35, 0.04, 0.25, 3
 
@@ -146,7 +146,7 @@ def main():
                 "placesBefore": len(before["places"]), "placesAfter": len(after["places"]), "placesGone": len(pb - pa), "placesNew": len(pa - pb)}
     out = ["# 다음 주 예행연습", "",
            f"{datetime.date.today()}에 `python tools/rehearse_week.py`를 실행한 결과입니다. 저장해 둔 {old} 주 응답을 조금씩 바꿔 가짜 {new} 주를 만들고, "
-           "저장소를 임시 폴더에 복사해 계산 6단계, 지난주와 비교, 화면 생성, 배포 전 점검 다섯 가지를 실제 코드로 끝까지 실행했습니다. 실제 API와 키는 사용하지 않았으며, 가짜 응답은 저장소에 넣지 않습니다.", "",
+           "저장소를 임시 폴더에 복사해 계산 6단계, 지난주와 비교, 화면 생성, 배포 전 점검 여섯 가지를 실제 코드로 끝까지 실행했습니다. 실제 API와 키는 사용하지 않았으며, 가짜 응답은 저장소에 넣지 않습니다.", "",
            "## 가짜 다음 주에서 바꾼 것", "",
            f"- 측정 주 {old} → {new}",
            f"- 삭제한 질문 {len(gone)}개: " + ", ".join(f"`{g}`" for g in gone),

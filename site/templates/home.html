@@ -1,8 +1,8 @@
 {% extends "base.html" %}{% import "_m.html" as m %}{% import "_walk.html" as w %}
 {# 첫 화면. 처음 방문한 부모가 읽는 순서대로 배치:
    서비스 설명(데려다줄 수 없어도 안심하고 보낼 수 있는 길) → 우리 아이 학교 검색 → 실제 경로로 질문(어느 길로 보낼까요: 431m와 441m)
-   → 고르면 최단경로의 사고 위험 구간을 붉게 표시하고, 10m만 더 걸으면 피할 수 있다고 안내 → 안전경로가 필요한 이유(사고 시간, 보호구역 밖, AI 답변, 조금 더 걸었을 때의 차이)
-   → 집에서 미리 걸어 보기 → 이 학원에 보내기로 했을 때 준비할 일 → 데이터에서 추가로 확인한 사실 → 매주 바뀌는 추천 → 지역.
+   → 고르면 최단경로의 사고 위험 구간을 붉게 표시하고, 10m만 더 걸으면 피할 수 있다고 안내 → 아이 눈높이에서 본 횡단보도
+   → 안전경로가 필요한 이유(사고 시간, 보호구역 밖, AI 답변, 조금 더 걸었을 때의 차이) → 집에서 미리 걸어 보기 → 이 학원에 보내기로 했을 때 준비할 일 → 데이터에서 추가로 확인한 사실 → 매주 바뀌는 추천 → 지역.
    경로 그림은 site/roadpaint.py에서 그리고, 화면을 내리면 아이가 걸어감(app.js 7).
    GenRank.com 자료마다 바로 아래에 출처 줄(m.src: 출처, 측정 주, 질문·브랜드·카테고리·지역 페이지 링크)이 있음.
    긴 표(보호구역 거리 곡선, 과목별·지역별 표)는 계산 방법(/about/)에 있음 #}
@@ -104,13 +104,34 @@
 </section>
 
 {% if exr %}
+{# 아이 눈높이(app.js 10): 예시 경로의 첫 번째 신호등 없는 횡단보도에서 본 거리. 화면을 내리면 눈높이가 어른(150cm)에서 초등학교 1학년(110cm)으로 내려가고, 보이던 차가 주차된 차에 가려짐.
+   건물은 실제 위치의 건물이고(site/streetview.py), 자동차 두 대는 연습용.
+   스크립트가 없으면 그림을 그릴 수 없어 이 자리에 제목과 글만 표시. 스크립트가 있으면 두 경로를 비교한 바로 다음, #facts 앞으로 옮김 #}
+{% if street %}
+<section id="eye">
+  <div class="eye-road"><div class="eye-view">
+    <canvas aria-hidden="true"></canvas><b class="eye-tag" aria-hidden="true"></b><b class="eye-lv" aria-hidden="true"></b>
+    <h2>어른 눈에 보이는 차가<br>아이 눈에는 보이지 않습니다</h2>
+    <div class="board cross" aria-hidden="true"><p><b>어른 눈에는 차가 보입니다</b> <span>화면을 내리면 눈높이가 아이만큼 낮아집니다.</span></p></div>
+  </div></div>
+  <div class="eye-text">
+    <p>신호등 없는 횡단보도 바로 앞에 차가 주차되어 있을 때의 모습입니다. 눈높이가 150cm인 어른에게는 주차된 차 위로 승합차 앞모습의 33%가 보이지만, 110cm인 초등학교 1학년에게는 전혀 보이지 않습니다. 운전자에게도 아이가 보이지 않습니다.</p>
+    <p>서울 초등학생 24명의 등하굣길 영상을 분석한 조사에서도 아이의 시야를 가장 자주 가린 것은 주정차 차량<span class="nb">(45.8%)이었습니다.</span></p>
+    {% if exr.safe and exr.safe.unsig < exr.short.unsig %}<p class="eye-way"><span class="nb">안전경로로 {{ exr.safe.len - exr.short.len }}m만 더 걸으면</span> {% if exr.safe.unsig %}<span class="nb">이런 횡단보도가</span> <span class="nb">{{ exr.short.unsig }}곳에서 {{ exr.safe.unsig }}곳으로 줄어듭니다.</span>{% else %}<span class="nb">이런 횡단보도 {{ exr.short.unsig }}곳을</span> <span class="nb">건너지 않아도 됩니다.</span>{% endif %}</p>{% endif %}
+    <p class="src">시야 조사는 서울디지털재단 2020년 보고서, <a href="https://mediahub.seoul.go.kr/archives/1304265" rel="noopener">내 손안에 서울 2020년 12월 4일 보도</a> · 눈높이는 교육부 2025년 학생 건강검사의 초등학교 1학년 평균 키(남 122.4cm, 여 120.8cm)를 기준으로 계산, <a href="https://www.segye.com/newsView/20260428510069" rel="noopener">세계일보 2026년 4월 28일 보도</a> · 화면은 {{ exr.schoolName }} 정문에서 {{ street.at|round|int }}m 지점의 횡단보도와 실제 건물(© OpenStreetMap contributors). 자동차 두 대는 연습용으로 높이 145cm인 승용차와 199cm인 승합차이며, 승합차는 정지선에서 8m 떨어진 것으로 계산</p>
+  </div>
+</section>
+<script>(function(e,f){f.parentNode.insertBefore(e,f)})(document.getElementById('eye'),document.getElementById('facts'))</script>
+{% endif %}
+
 {# 집에서 미리 걸어 보기(app.js 9). 영상은 실제 화면을 촬영한 것이며(소리 없음), 화면에 보일 때만 받아서 재생 #}
 <section id="try">
   <div class="try-t"><h2>처음 혼자 보내기 전에, 집에서 함께 연습해 보세요</h2>
-  <p>휴대폰을 들고 제자리에서 걸으면, 실제 동네를 3D로 옮긴 지도에서 아이가 학원까지 걸어갑니다. 위험 구간에 들어서면 휴대폰이 진동합니다. 신호등 없는 횡단보도 앞에서는 아이가 멈춥니다. 휴대폰을 좌우로 돌려 차가 멈췄는지 확인해야 길을 건널 수 있습니다.</p>
+  <p>휴대폰을 들고 제자리에서 걸으면, 실제 동네를 3D로 옮긴 지도에서 아이가 학원까지 걸어갑니다. 위험 구간에 들어서면 휴대폰이 진동합니다.</p>
+  <p>신호등 없는 횡단보도 앞에서는 휴대폰이 아이의 눈이 됩니다. 휴대폰을 아이 눈높이까지 내려 주차된 차에 가려진 차가 없는지 확인하고, 좌우를 살펴 차가 멈춘 뒤에 건넙니다.</p>
   {{ w.feel(road.v) }}
   <p class="fine">어린이 <a href="https://www.korea.kr/news/reporterView.do?newsId=148926855" rel="noopener">횡단보도 건너기 5원칙</a>을 순서대로 연습합니다. 멈추기, 좌우 살피기, 손 들기, 차가 멈췄는지 확인하기, 건너기입니다. 화면에 나오는 자동차는 연습용입니다.</p></div>
-  <video class="try-v" width="390" height="520" muted loop playsinline preload="none" poster="{{ base }}/assets/try.jpg" src="{{ base }}/assets/try.mp4" aria-label="3D 지도 속 아이가 횡단보도 앞에서 멈춰 좌우를 살피고 건너는 화면"></video>
+  <video class="try-v" width="390" height="520" muted loop playsinline preload="none" poster="{{ base }}/assets/try.jpg" src="{{ base }}/assets/try.mp4" aria-label="3D 지도 속 아이가 횡단보도 앞에서 멈추고, 화면이 아이 눈높이로 낮아지면서 오던 차가 주차된 차에 가려지는 화면. 한 걸음 나와 좌우를 살핀 뒤 건넙니다"></video>
 </section>
 {% endif %}
 
@@ -173,4 +194,5 @@
 </section>
 {% if exr %}{# 첫 화면 지도의 데이터(좌표, 격자 등급). 화면에 나오는 글이 아니므로 본문 맨 끝에 배치 #}
 <script type="application/json" id="locdata">{{ exloc|safe }}</script>{% endif %}
+{% if street %}<script type="application/json" id="eyedata">{{ street|tojson }}</script>{% endif %}
 {% endblock %}

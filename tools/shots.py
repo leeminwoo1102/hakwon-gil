@@ -3,17 +3,18 @@
 
   python tools/shots.py            (site/render.py, view3d/assemble.py 다음에 실행. playwright와 Pillow 필요)
   python tools/shots.py --sheets   (휴대폰 화면은 다시 찍지 않고 docs/에 있는 이미지로 묶음만 다시 생성)
-  python tools/shots.py --desk     (넓은 화면 이미지만: desk.jpg, widths.jpg, map.gif)
+  python tools/shots.py --desk     (넓은 화면 이미지만: desk.jpg, widths.jpg, map.gif, eye.gif)
   python tools/shots.py --style    (지도 스타일 예시만: model-style.jpg. tools/map_style.py 다음에 실행)
 
 만드는 이미지
   docs/mobile-1-first.jpg … mobile-12-why.jpg   390×844(배율 2) 휴대폰 화면 12장
-  docs/phone.jpg    그중 5장을 나란히 배치: 첫 화면, 1번을 고른 뒤, 집에서 미리 걸어 보기(횡단보도 앞에서 왼쪽을 보는 화면), 안전경로가 필요한 이유, AI 답변 집계와 출처
+  docs/phone.jpg    그중 5장을 나란히 배치: 첫 화면, 1번을 고른 뒤, 집에서 미리 걸어 보기(아이 눈높이에서 본 횡단보도), 안전경로가 필요한 이유, AI 답변 집계와 출처
   docs/desk.jpg     넓은 화면(1440×900) 4장: 첫 화면, 위험 구간을 걷는 화면, 이번 주 경로 전체, 지역으로 찾기
   docs/school-map.jpg   넓은 화면의 학교 페이지: 정문에서 걸어갈 수 있는 AI 추천 학원과 모든 경로
   docs/widths.jpg   폭 320, 768, 1280에서 연 첫 화면(320은 한 열, 720부터 두 열)
   docs/map.gif      넓은 화면에서 첫 화면을 사용하는 모습: 건물과 두 경로가 나타나고, 번호를 골라 답을 확인한 뒤 화면을 내려 걸어감.
                     브라우저 시계를 한 장에 0.1초씩 움직이며 촬영하므로, 컴퓨터가 느려도 움직임은 실제 속도와 같음
+  docs/eye.gif      첫 화면의 #eye: 화면을 내리면 눈높이가 150cm에서 110cm로 낮아지고, 보이던 차가 주차된 차에 가려지는 모습
   docs/model-style.jpg   docs/asphalt-model-style.json 하나로 표시한 네 곳(일산, 서울, 맨해튼, 파리)
   docs/demo.gif     휴대폰에서 첫 화면을 사용하는 모습(390×760): 갈림길까지 걸어가 1번을 고르고, 최단경로를 끝까지 걸은 뒤 안전경로로 다시 걸어감
 
@@ -92,7 +93,7 @@ def phones(b, url):
 
 
 def home_walk(b, url, save):
-    """집에서 미리 걸어 보기: 최단경로의 첫 신호등 없는 횡단보도까지 걸은 뒤, 휴대폰을 왼쪽으로 돌려 차가 멈추는 것을 확인하는 화면."""
+    """집에서 미리 걸어 보기: 최단경로의 첫 신호등 없는 횡단보도까지 걸은 뒤, 왼쪽을 보고 아이 눈높이로 내려 차가 가려진 화면."""
     ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, locale="ko-KR"); pg = ctx.new_page()
     try:  # 지도 타일은 외부에서 받음. 받지 못하면 이전 이미지를 유지
         pg.goto(url + "/", wait_until="load"); pg.wait_for_timeout(900)
@@ -103,8 +104,8 @@ def home_walk(b, url, save):
             if not pg.evaluate("document.querySelector('.rh-look').hidden"): break
             pg.evaluate("document.querySelector('.reh').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))"); pg.wait_for_timeout(120)
         pg.wait_for_timeout(1200)
-        for a in (10, 22, 34, 45): face(a); pg.wait_for_timeout(120)
-        pg.wait_for_timeout(1500); save(pg, "mobile-8-home.jpg")
+        for a in (14, 30, 48, 62, 72): face(a); pg.wait_for_timeout(120)
+        pg.wait_for_timeout(1500); pg.click(".rh-do"); pg.wait_for_timeout(2600); save(pg, "mobile-8-home.jpg")
     except Exception as e:
         print("skip mobile-8-home.jpg:", str(e).splitlines()[0])
     ctx.close()
@@ -165,6 +166,20 @@ def stage_gif(b, url, size=(800, 500), step=100):
     pal = mosaic.quantize(colors=48, method=Image.MEDIANCUT); q = [f.quantize(palette=pal, dither=Image.NONE) for f in frames]
     q[0].save(DOCS / "map.gif", save_all=True, append_images=q[1:], duration=step, loop=0, optimize=False, disposal=1)
     squeeze(DOCS / "map.gif")
+
+
+def eye_gif(b, url, size=(800, 450), step=100):
+    """같은 횡단보도를 어른 눈높이와 아이 눈높이에서 본 화면을 docs/eye.gif로 만듭니다. 첫 화면의 #eye를 조금씩 내리며 촬영합니다."""
+    ctx = b.new_context(viewport={"width": 1280, "height": 720}, locale="ko-KR"); pg = ctx.new_page(); pg.goto(url + "/", wait_until="load"); pg.wait_for_timeout(900); frames = []
+    for i in range(-10, 47):      # 어른 눈높이에서 1초, 3초 동안 내려간 뒤 아이 눈높이에서 1.6초
+        pg.evaluate("p => { const r = document.querySelector('.eye-road'); scrollTo({ top: r.getBoundingClientRect().top + scrollY + (r.offsetHeight - innerHeight) * p, behavior: 'instant' }); }", max(0, min(1, i / 30)))
+        pg.wait_for_timeout(60); frames.append(shot(pg).resize(size, Image.LANCZOS))
+    ctx.close(); seen = frames[::8]; mosaic = Image.new("RGB", (size[0], size[1] * len(seen)))
+    for i, f in enumerate(seen):
+        mosaic.paste(f, (0, size[1] * i))
+    pal = mosaic.quantize(colors=64, method=Image.MEDIANCUT); q = [f.quantize(palette=pal, dither=Image.NONE) for f in frames]
+    q[0].save(DOCS / "eye.gif", save_all=True, append_images=q[1:], duration=step, loop=0, optimize=False, disposal=1)
+    squeeze(DOCS / "eye.gif")
 
 
 def style_sheet(b, url, size=(1000, 562), gap=10):
@@ -286,7 +301,7 @@ def main():
             style_sheet(b, url)
             if "--style" in sys.argv:
                 return
-            grid(desk(b, url), 900, DOCS / "desk.jpg"); stage_gif(b, url)
+            grid(desk(b, url), 900, DOCS / "desk.jpg"); stage_gif(b, url); eye_gif(b, url)
             if "--sheets" not in sys.argv and "--desk" not in sys.argv:
                 phones(b, url)
                 walk_gif(b, url)
@@ -297,7 +312,7 @@ def main():
     m = lambda n: Image.open(DOCS / f"mobile-{n}.jpg").convert("RGB")
     asks = (DOCS / ".asks").exists() and (DOCS / ".asks").read_text() == "1"
     two = "② 1번을 고르면 위험 구간 표시" if asks else "② 화면을 내려 위험 구간 진입"
-    sheet([(m("1-first"), "① 첫 화면 390×844"), (m("2-walk"), two), (m("8-home"), "③ 집에서 미리 걸어 보기"), (m("12-why"), "④ 안전경로가 필요한 이유"), (m("4-facts"), "⑤ AI 답변 집계와 출처")], 844, DOCS / "phone.jpg")
+    sheet([(m("1-first"), "① 첫 화면 390×844"), (m("2-walk"), two), (m("8-home"), "③ 아이 눈높이에서 본 횡단보도"), (m("12-why"), "④ 안전경로가 필요한 이유"), (m("4-facts"), "⑤ AI 답변 집계와 출처")], 844, DOCS / "phone.jpg")
     sheet(wide, 600, DOCS / "widths.jpg")
 
 
