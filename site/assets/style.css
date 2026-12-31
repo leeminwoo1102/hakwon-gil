@@ -382,7 +382,7 @@ footer a{color:#fff}
 .w-text .w-n{margin-bottom:var(--s3);font-size:clamp(20px,5.6vw,24px);line-height:1.25;letter-spacing:-.045em}.w-n b{font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
 .w-how{font-size:15px;color:var(--mute)}
 .said-b{padding-top:var(--s5);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='4'%3E%3Crect width='34' height='4' fill='%23f4f4f0'/%3E%3C/svg%3E") repeat-x 0 0}
-.said-b h3{font-size:clamp(20px,5.4vw,24px);line-height:1.3;letter-spacing:-.035em}
+.said-b h3{font-size:clamp(20px,5.4vw,24px);line-height:1.3;letter-spacing:-.035em;text-wrap:balance}
 .onroad .facts>li:first-child{padding-top:var(--s5);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='4'%3E%3Crect width='34' height='4' fill='%23f4f4f0'/%3E%3C/svg%3E") repeat-x 0 0}
 /* the knot: every walk through the one 50 m cell where most of them meet; the more walks share a stretch, the thicker it is painted. Names are HTML so they keep their size at any width */
 .knot{position:relative;margin:0 0 var(--s3)}.knot svg{display:block;width:100%;height:auto}

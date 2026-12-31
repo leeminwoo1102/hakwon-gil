@@ -400,10 +400,19 @@ def main():
             go_(pg, 1000); t += 1
         fin = pg.evaluate(REH); sent = ""
         if pg.locator(".rh-end [data-send]").count(): pg.evaluate("document.querySelector('.rh-end [data-send]').click()"); sent = (pg.evaluate("window.__sent") or [{}])[0].get("text", "")
-        pg.evaluate("(document.querySelector('.rh-end [data-r]') || document.querySelector('.rh-pick [data-r]')).click()"); go_(pg, 300); again = pg.evaluate(REH); pg.evaluate("document.querySelector('.rh-x').click()"); go_(pg, 100)
-        shut = pg.evaluate("!document.querySelector('.reh').open && document.activeElement.classList.contains('feel')"); ctx.close()
+        pg.evaluate("(document.querySelector('.rh-end [data-r]') || document.querySelector('.rh-pick [data-r]')).click()")
+        for _ in range(40):      # 느린 컴퓨터에서는 화면이 바뀌거나 초점이 돌아오는 데 시간이 걸리므로 조건을 만족할 때까지 기다림
+            go_(pg, 100); again = pg.evaluate(REH)
+            if not again["end"] and "경로입니다" in again["sub"]: break
+            time.sleep(0.05)
+        pg.evaluate("document.querySelector('.rh-x').click()"); shut = False
+        for _ in range(40):
+            go_(pg, 100); shut = pg.evaluate("!document.querySelector('.reh').open && document.activeElement.classList.contains('feel')")
+            if shut: break
+            time.sleep(0.05)
+        ctx.close()
         check("집에서 미리 걸어 보기: 끝까지 걸었을 때", "최단경로" in fin["end"] and f"{road['short']['l3']}m" in fin["end"] and (not road.get("safe") or ("안전경로로 걸어 보기" in fin["end"] and "안전경로입니다" in again["sub"])) and W["school"] in sent and shut,
-              f"자동 재생 {t}초(브라우저 시계) → ‘{fin['end']}’ · 공유하는 글 ‘{sent}’ · 닫으면 눌렀던 버튼으로 돌아감")
+              f"자동 재생 {t}초(브라우저 시계) → ‘{fin['end']}’ · 다른 길을 누르면 ‘{again['sub'].split('.')[0]}.’ · 공유하는 글 ‘{sent}’ · 닫으면 눌렀던 버튼으로 {'돌아감' if shut else '돌아가지 않음'}")
         ctx, pg, _ = reh_open({"width": 1440, "height": 900}, False, False); w0 = pg.evaluate(REH)
         for _ in range(5): pg.keyboard.press("Space"); go_(pg, 300)
         go_(pg, 2000); w1 = pg.evaluate(REH)

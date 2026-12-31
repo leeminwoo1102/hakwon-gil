@@ -192,12 +192,12 @@
     });
     return tr;
   }
-  function legend() {                   // 기둥 색 = 격자의 위험 등급(공개판은 등급만 싣는다)
+  function legend(all) {                // 기둥 색 = 격자의 위험 등급(공개 버전에는 등급만 포함). all: 전국 화면
     var p = el('p', 'hg-legend');
     [['g1', '상위 3%'], ['g2', '상위 7%'], ['g3', '상위 20%']].forEach(function (g) {
       p.appendChild(el('i', 'c ' + g[0])); p.appendChild(document.createTextNode(g[1] + ' '));
     });
-    p.appendChild(document.createTextNode('· 기둥 색은 GROV 보행 위험 등급, 노란 네모는 AI가 추천한 다른 학원입니다'));
+    p.appendChild(document.createTextNode(all ? '· 기둥 색은 GROV 보행 위험 등급입니다' : '· 기둥 색은 GROV 보행 위험 등급, 노란 네모는 AI가 추천한 다른 학원입니다'));
     return p;
   }
   function key(cls, text) {
@@ -285,9 +285,9 @@
     body.textContent = ''; body.parentNode.scrollTop = 0;
     titleBox.textContent = 'AI 추천 학원까지 가는 길을 3D로 보기';
     var n = index ? index.places.length : 0;
-    body.appendChild(el('p', 'hg-sub', '노란 점은 이번 주(' + weekLabel(index && index.week) + ') AI가 추천한 학원 ' + n.toLocaleString('ko-KR') +
-      '곳입니다. 점이 클수록 더 많은 AI가 추천했습니다. 기둥은 보행 위험 등급을 나타냅니다.'));
-    body.appendChild(legend());
+    body.appendChild(el('p', 'hg-sub', '노란 네모는 이번 주(' + weekLabel(index && index.week) + ') AI가 추천한 학원 ' + n.toLocaleString('ko-KR') +
+      '곳입니다. 클수록 더 많은 AI가 추천한 학원입니다. 원 안의 숫자는 시도별로 보행 위험 상위 20%에 드는 50m 격자의 수입니다(1K는 1,000개).'));
+    body.appendChild(legend(true));
     if (index) {
       var top = index.places.filter(function (p) { return p[6]; }).sort(function (a, b) { return b[4] - a[4]; }).slice(0, 6);
       body.appendChild(el('h2', '', '이번 주에 가장 많은 AI가 추천한 학원'));
@@ -351,7 +351,7 @@
       c.beginPath(); c.rect(p[0] - s, p[1] - s, s * 2, s * 2); c.fill(); c.stroke();
       shown.push([p[0], p[1], q]);
     }
-    if (near && shown.length <= 60) {      // 이름은 서로 겹치지 않는 것만 적는다
+    if (near && shown.length <= 60) {      // 이름은 서로 겹치지 않는 것만 표시
       var used = [];
       shown.forEach(function (t) {
         var x = t[0] + 12, y = t[1] + 4, tw = c.measureText(t[2].name).width;

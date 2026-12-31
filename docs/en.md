@@ -27,7 +27,7 @@ Academy pages follow the weekly measurement. If an academy drops out of next wee
 
 ## Parts you can lift
 
-The code is MIT. These six pieces are the ones most likely to be useful somewhere else.
+The code is MIT. These seven pieces are the ones most likely to be useful somewhere else.
 
 ### 1. A white model on asphalt: a style for OpenFreeMap
 
