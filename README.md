@@ -64,7 +64,7 @@ body{font:400 17px/1.7 "Gothic A1",…,sans-serif;word-break:keep-all;…}
 @media (min-width:720px){.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px)}.lead{position:sticky;top:var(--s5)}}
 ```
 
-390×844 휴대폰에 띄워 잰 첫 화면(맨 위 그림 ①, `tests/mobile_check.py`):
+390×844 휴대폰에 띄워 잰 첫 화면(그림 ①, `tests/mobile_check.py`):
 
 ```
 y   0  노란 머리띠 390×60, 아래는 아스팔트
