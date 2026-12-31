@@ -219,6 +219,8 @@ def main():
         out += [f"| {x['week']} | {x['readAt']} | {x['asked']} | {x['received']} |" for x in real]
     (ROOT / "docs/weekly-report.md").write_text("\n".join(out) + "\n", encoding="utf-8")
     print(f"weekly_check: {len(rows) - bad}/{len(rows)} 통과 → docs/weekly-report.md")
+    for r in rows:
+        if "**실패**" in r: print("  " + r)
     return 1 if bad else 0
 
 

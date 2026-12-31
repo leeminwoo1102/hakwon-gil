@@ -131,7 +131,7 @@ def go():
 def question(q, label, named, f):
     """/q/{질문}/: AI에게 한 질문 하나."""
     title = _t(f"“{q['text']}” AI가 추천한 {q['leafKo']} {f['located']}곳 가는 길" if f["located"] else f"“{q['text']}” AI가 추천한 {q['leafKo']} {named}곳")
-    desc = (f"{label} {q['leafKo']}: AI {q['answers']}개가 추천한 {named}곳 중 위치가 확인된 {f['located']}곳. "
+    desc = (f"{label} {q['leafKo']}: AI {q['answers']}개가 추천한 이름 {named}개 중 위치가 확인된 학원은 {f['located']}곳입니다. "
             + (f"그중 {f['top3']}곳은 학원 앞 75m 이내에 사고 위험 상위 3% 지점이 있습니다." if f["top3"] else "학원 앞 75m 이내에 사고 위험 상위 3% 지점이 있는 곳은 없습니다."))
     if not f["located"]:
         return title, desc, [f"“{q['text']}”", f"AI가 추천한 {q['leafKo']} {named}곳", ""]
@@ -142,7 +142,7 @@ def question(q, label, named, f):
 def region(label, g, n_schools, top3, base_top3):
     """/r/{지역}/: 측정 지역 하나."""
     title = _t(f"{label} AI 추천 학원, 초등학교 {n_schools}곳에서 가는 길")
-    desc = (f"이번 주 AI가 {label}에서 추천한 학원 {g.get('named', 0)}곳 중 위치가 확인된 {g.get('located', 0)}곳의 학원 앞 위험도와, "
+    desc = (f"이번 주 AI가 {label}에서 추천한 학원 이름 {g.get('named', 0)}개 중 위치가 확인된 {g.get('located', 0)}곳의 학원 앞 위험도와, "
             f"초등학교 {n_schools}곳에서 걸어가는 길을 보여 줍니다.")
     return title, desc, [label, f"초등학교 {n_schools}곳에서 AI 추천 학원 {g.get('located', 0)}곳까지 가는 길", f"학원 앞이 사고 위험 상위 3%인 비율 {top3}%, 전체 학원은 {base_top3}%"]
 

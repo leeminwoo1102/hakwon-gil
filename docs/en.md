@@ -8,7 +8,7 @@ It is a static site on GitHub Pages, rebuilt by GitHub Actions when a new weekly
 
 ![The first screen on a desktop. The neighbourhood stands up as a white model, two routes are drawn from the school gate, and the page asks which one you would send your child on. Picking one lays the risk cells on the ground. Scrolling walks the child down the street strip while the camera follows.](map.gif)
 
-[Live site](https://leeminwoo1102.github.io/hakwon-gil/) · [29-second demo video](https://youtu.be/900wDhfNBiU) · [README in Korean](../README.md)
+[Live site](https://leeminwoo1102.github.io/hakwon-gil/) · [29-second demo video](https://youtu.be/900wDhfNBiU) · [44-second film of the current screens](https://youtu.be/J6qZOIcI5HY) · [README in Korean](../README.md)
 
 The site is in Korean. This page is for developers who want to see how it is built or reuse a part of it.
 

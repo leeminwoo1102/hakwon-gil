@@ -9,7 +9,7 @@
 </div>{% endif %}
 {{ m.crumbsNav(crumbs) }}
 <h1>“{{ q.text }}”</h1>
-<p class="lede">이번 주 이 질문에 AI {{ q.answers }}개가 추천한 {{ q.leafKo }}은 이름 기준으로 {{ named }}곳입니다. 그중 위치가 확인된 {{ f.located }}곳의 학원 앞 위험도와 가는 길을 보여 드립니다.</p>
+<p class="lede">이번 주 이 질문에 AI {{ q.answers }}개가 추천한 {{ q.leafKo }} 이름은 모두 {{ named }}개입니다. 그중 {{ named - missing|length }}개의 위치를 확인했습니다. {% if named - missing|length > f.located %}이름만 조금 다른 같은 학원을 합치면 {{ f.located }}곳입니다. {% endif %}이 {{ f.located }}곳의 학원 앞 위험도와 가는 길을 보여 드립니다.</p>
 <ol class="facts">
   <li><b class="num">{{ f.top3 }} / {{ f.located }}곳</b><span>학원 앞 75m 이내에 사고 위험 상위 3% 지점이 있는 곳입니다{% if row.top3 is not none %}({{ row.top3 }}%){% endif %}. {{ row.label }}의 {{ q.leafKo }} 전체 {{ '{:,}'.format(f.base) }}곳 중에서는 <span class="nb">{{ row.baseTop3 if row.baseTop3 is not none else '–' }}%입니다.</span></span></li>
 </ol>

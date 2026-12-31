@@ -10,7 +10,7 @@
 <ol class="leafs">{% for r in leafRows %}
   <li><h2><a href="{{ base }}/c/{{ r.leaf }}/">{{ r.ko }}</a></h2>
     <ul class="pvs"><li><span>AI 추천 학원 <small>{{ '{:,}'.format(r.located) }}곳</small></span> <p class="pv" role="img" aria-label="{{ r.top3 }}%"><i style="width:{{ r.top3 }}%"></i><b>{{ r.top3 }}%</b></p></li> <li class="ref"><span>같은 지역 전체 <small>{{ '{:,}'.format(r.base) }}곳</small></span> <p class="pv" role="img" aria-label="{{ r.baseTop3 }}%"><i style="width:{{ r.baseTop3 }}%"></i><b>{{ r.baseTop3 }}%</b></p></li></ul>
-    <p class="src">AI가 추천한 {{ '{:,}'.format(r.named) }}곳 중 위치가 확인된 곳만 집계 · {{ m.category(r.leaf) }} · {{ weekLabel }} 측정</p></li>{% endfor %}
+    <p class="src">AI가 추천한 이름 {{ '{:,}'.format(r.named) }}개 중 위치가 확인된 학원만 집계 · {{ m.category(r.leaf) }} · {{ weekLabel }} 측정</p></li>{% endfor %}
 </ol>
 {{ m.src(m.gr('/c/services-education', 'GenRank.com ‘교육 서비스’ 카테고리 페이지') ~ ' · 비율은 이 사이트에서 계산') }}
 </div>

@@ -273,6 +273,8 @@ def main():
            "| 확인한 항목 | 결과 | 화면에서 읽은 값 |", "|---|---|---|"] + rows
     (ROOT / "docs/find-report.md").write_text("\n".join(out) + "\n", encoding="utf-8")
     print(f"find_check: {len(rows) - bad}/{len(rows)} 통과 → docs/find-report.md")
+    for r in rows:
+        if "**실패**" in r: print("  " + r)
     return 1 if bad else 0
 
 

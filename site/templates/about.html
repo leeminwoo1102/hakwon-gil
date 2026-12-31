@@ -13,7 +13,7 @@
 </div>
 <div class="doc">
 <h2 id="two">최단경로와 안전경로</h2>
-<p><b>최단경로</b>는 학교 정문에서 학원까지 걷는 거리가 가장 짧은 길입니다. <b>안전경로</b>는 거리와 사고 위험을 함께 고려했을 때 가장 좋은 길입니다. 위험한 곳은 실제보다 더 먼 거리로 계산해 되도록 피하도록 했습니다.</p>
+<p><b>최단경로</b>는 학교 정문에서 학원까지 걷는 거리가 가장 짧은 길입니다. <b>안전경로</b>는 거리와 사고 위험을 함께 고려했을 때 가장 좋은 길입니다. 위험한 곳은 실제 거리보다 멀게 계산해, 가능하면 피해 가도록 했습니다.</p>
 <table class="tbl">
 <thead><tr><th scope="col">구간</th><th scope="col">안전경로를 찾을 때 적용하는 거리</th></tr></thead>
 <tbody>
@@ -47,7 +47,7 @@
 <h2 id="steps">계산 순서</h2>
 <ol class="steps">
 <li><b>학원 이름 수집.</b> 이번 주 AI {{ nModels }}개({% for k, v in models.items() %}{{ v }}{% if not loop.last %}, {% endif %}{% endfor %})의 답변에 나온 학원 이름 {{ '{:,}'.format(head.named) }}개를 받습니다.</li>
-<li><b>위치 확인.</b> 질문한 지역(시·군·구) 안에서 상호명이 일치하는 곳을 상가 정보에서 찾습니다. 비슷한 이름이 두 곳 이상이면 제외합니다. 지역 밖에 같은 이름이 있더라도 AI가 답변에 쓴 동네 이름과 주소가 맞지 않으면 제외합니다(이번 주 {{ stats.outside_region_dropped }}개 제외). 위치를 확인한 학원은 {{ '{:,}'.format(head.located) }}곳({{ head.locatedPct }}%), 구분할 수 없는 이름은 {{ stats.ambiguous }}개, 찾지 못한 이름은 {{ '{:,}'.format(stats.unlocated - stats.ambiguous) }}개입니다.</li>
+<li><b>위치 확인.</b> 질문한 지역(시·군·구) 안에서 상호명이 일치하는 곳을 상가 정보에서 찾습니다. 비슷한 이름이 두 곳 이상이면 제외합니다. 지역 밖에 같은 이름이 있더라도 AI가 답변에 쓴 동네 이름과 주소가 맞지 않으면 제외합니다. 이번 주에는 이름 {{ '{:,}'.format(head.named) }}개 중 {{ '{:,}'.format(head.locatedNames) }}개({{ head.locatedPct }}%)의 위치를 확인했습니다. 한 질문 안에서 같은 학원을 합치면 {{ '{:,}'.format(head.located) }}곳, 여러 질문에 나온 학원까지 합치면 {{ '{:,}'.format(head.places) }}곳입니다. 제외한 이름은 상가 정보에서 찾지 못한 이름 {{ '{:,}'.format(stats.unlocated - stats.ambiguous - stats.outside_region_dropped) }}개, 비슷한 곳이 여러 곳이라 구분할 수 없는 이름 {{ stats.ambiguous }}개, 다른 지역에만 있는 이름 {{ stats.outside_region_dropped }}개, 과목 이름을 빼면 한 글자만 남는 이름 {{ stats.too_generic or 0 }}개입니다.</li>
 <li><b>학원 앞 위험도 계산.</b> 학원에서 75m 이내에 있는 격자 중 가장 높은 등급을 ‘학원 앞 <span class="nb">위험도’로</span> 사용합니다.</li>
 <li><b>경로 탐색.</b> 학원에서 직선거리 950m 이내에 있는 초등학교마다 걸어서 1.2km 이내의 경로를 두 가지로 찾습니다. 하나는 거리가 가장 짧은 최단경로이고, 다른 하나는 <a href="#two">위의 기준</a>으로 위험한 곳을 피하는 안전경로입니다.</li>
 <li><b>위험 구간 측정.</b> 경로를 12.5m 이하의 조각으로 나누고, 양 끝이 속한 격자의 등급 중 높은 쪽을 그 조각의 등급으로 정합니다. 경로 탐색, 표의 숫자, 그림의 붉은 구간에 모두 같은 값을 사용합니다.</li>
@@ -76,7 +76,7 @@
 <p>비중의 3분의 2는 노출, 즉 사람과 상점이 얼마나 모이는지를 나타내는 변수입니다. {% if ct.dir > 0 %}여러 AI가 함께 추천한 학원일수록 학원 앞 위험도가 높은 것도 같은 이유로 보입니다. 많이 알려진 학원일수록 사람이 많은 큰길가에 있기 때문입니다.{% else %}위험 등급이 높다는 것은 사람이 많이 다니는 곳이라는 뜻이기도 합니다.{% endif %}</p>
 <h3>학교 주변의 사고 분석</h3>
 <p>아래 <a href="#zone">‘보호구역 밖의 사고’</a> 표는 이 연구에서 분석한 학교 주변의 거리별 위험도입니다. 초등학교 출입구 {{ '{:,}'.format(RS.schoolCurve.entrances) }}곳을 기준으로 {{ RS.schoolCurve.window }}년 보행 사고 {{ '{:,}'.format(RS.schoolCurve.accidents) }}건이 거리별로 기대값보다 많은지 분석했습니다. 기대값은 인구(10분위), 상가, 교차로, 도로 조건이 같은 격자의 전국 평균입니다. {{ RS.schoolCurve.window2 }}년 사고 {{ '{:,}'.format(RS.schoolCurve.accidents2) }}건으로 다시 분석해도 250~600m 구간은 {{ RS.schoolCurve.bins[4].oe2 }}, {{ RS.schoolCurve.bins[5].oe2 }}로 비슷한 결과가 나왔습니다.</p>
-<p>이 사이트에서는 여기에 이번 주 AI 추천 학원의 위치를 더해 분석했습니다. 정문에서 학원까지의 직선거리와, 정문에서 {{ zone.m }}m 안팎의 위험 구간 비율은 <code>pipeline/facts.py</code>의 <code>zone()</code>에서 매주 새로 계산합니다(이번 주 경로 {{ '{:,}'.format(zone.walks) }}개, {{ zone.m }}m 이내 {{ zone.inKm }}km 중 {{ zone.inShare }}%, {{ zone.m }}m 밖 {{ zone.outKm }}km 중 {{ zone.outShare }}%).</p>
+<p>이 사이트에서는 여기에 이번 주 AI 추천 학원의 위치를 더해 분석했습니다. 정문에서 학원까지의 직선거리와, 정문에서 {{ zone.m }}m 안팎의 위험 구간 비율은 <code>pipeline/facts.py</code>의 <code>zone()</code>에서 매주 새로 계산합니다. 직선거리의 2.5배 넘게 걸어야 하는 경로는 제외합니다(이번 주 {{ '{:,}'.format(zone.walks) }}개, {{ zone.m }}m 이내 {{ zone.inKm }}km 중 {{ zone.inShare }}%, {{ zone.m }}m 밖 {{ zone.outKm }}km 중 {{ zone.outShare }}%).</p>
 {{ m.src(m.u('/r', '지역별 질문 ' ~ nQuestions ~ '개의 AI 답변, 지역 목록') ~ ' · 거리와 비율은 이 사이트에서 계산') }}
 <h3>연구 기록</h3>
 <ul class="tips">{% for s in RS.series %}<li>GROV Research Series {{ s.n }}: {{ s.ko }} <small lang="en">{{ s.en }}</small></li>{% endfor %}
@@ -155,7 +155,7 @@
     <tbody>{% for r in leafRows %}<tr><th scope="row"><a href="{{ base }}/c/{{ r.leaf }}/">{{ r.ko }}</a></th><td><b>{{ r.top3 }}%</b> <small>{{ r.located }}곳</small></td><td>{{ r.baseTop3 }}% <small>{{ '{:,}'.format(r.base) }}곳</small></td></tr>{% endfor %}</tbody>
   </table>
   <p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · 카테고리 페이지 {% for r in leafRows %}{% if loop.first %}{{ m.u('/c/' ~ r.leaf, r.ko) }}{% else %} · <a href="{{ GR }}/c/{{ r.leaf }}" rel="noopener">{{ r.ko }}</a>{% endif %}{% endfor %}</p>
-  <p>AI 추천 학원 {{ '{:,}'.format(head.located) }}곳은 {{ head.top3 }}%, 같은 지역·과목의 학원 전체 {{ '{:,}'.format(head.base) }}곳은 {{ head.baseTop3 }}%입니다(두 비율 검정 z = {{ z }}).{% if gapsMore %} 차이가 큰 지역은 {% for g in gapsMore %}<a href="{{ base }}/r/{{ g.region }}/">{{ g.label }}</a>(AI 추천 {{ g.ai }}%, 전체 {{ g.base }}%){% if not loop.last %}, {% endif %}{% endfor %}입니다.{% endif %}{% if gapsRev %} 반대로 AI 추천 학원의 비율이 더 낮은 지역은 {% for g in gapsRev %}<a href="{{ base }}/r/{{ g.region }}/">{{ g.label }}</a>(AI 추천 {{ g.ai }}%, 전체 {{ g.base }}%){% if not loop.last %}, {% endif %}{% endfor %}입니다.{% endif %}</p>
+  <p>AI 추천 학원 {{ '{:,}'.format(head.located) }}곳(질문별로 집계)은 {{ head.top3 }}%, 같은 지역·과목의 학원 전체 {{ '{:,}'.format(head.base) }}곳은 {{ head.baseTop3 }}%입니다(두 비율 검정 z = {{ z }}).{% if gapsMore %} 차이가 큰 지역은 {% for g in gapsMore %}<a href="{{ base }}/r/{{ g.region }}/">{{ g.label }}</a>(AI 추천 {{ g.ai }}%, 전체 {{ g.base }}%){% if not loop.last %}, {% endif %}{% endfor %}입니다.{% endif %}{% if gapsRev %} 반대로 AI 추천 학원의 비율이 더 낮은 지역은 {% for g in gapsRev %}<a href="{{ base }}/r/{{ g.region }}/">{{ g.label }}</a>(AI 추천 {{ g.ai }}%, 전체 {{ g.base }}%){% if not loop.last %}, {% endif %}{% endfor %}입니다.{% endif %}</p>
   {% if gapsMore or gapsRev %}<p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · 지역 페이지 {% for g in gapsMore + gapsRev %}{% if loop.first %}{{ m.u('/r/' ~ g.region, g.label) }}{% else %} · <a href="{{ GR }}/r/{{ g.region }}" rel="noopener">{{ g.label }}</a>{% endif %}{% endfor %}</p>{% endif %}
   <p class="fine">AI가 추천한 이름 {{ '{:,}'.format(head.named) }}개 중 위치를 확인한 것은 <span class="nb">{{ '{:,}'.format(head.locatedNames) }}개({{ head.locatedPct }}%)입니다.</span> 같은 이름의 학원이 두 곳 이상이거나 질문한 지역 밖에만 있으면 제외했습니다. 한 질문의 답변에서 이름이 조금씩 다르게 나온 같은 학원은 한 곳으로 집계합니다.</p>
 <p>AI 추천 학원으로 가는 경로가 4개 이상인 학교 {{ sp.schools4 }}곳 중 {{ sp.half }}곳({{ pct(sp.half, sp.schools4) }}%)은 경로의 절반 이상이 같은 위험 지점을 지납니다. 가장 많이 겹치는 곳은 {{ spTop.where }}이며, 경로 {{ spTop.walks }}개가 지납니다. <a href="{{ base }}/spots/">안전시설이 먼저 필요한 곳 30곳 보기</a></p>
@@ -224,12 +224,8 @@
 
 <h2 id="film">시연 영상</h2>
 <p>시연 영상({{ videoLen }})은 두 경로 중 어느 쪽이 더 안전한지 묻는 문제로 시작해, 두 경로를 차례로 걸어 보고 아이 학교를 검색하는 과정을 담았습니다. <a href="{{ video }}" rel="noopener">{{ video|replace('https://', '') }}</a></p>
-<ul class="tips">
-<li>걸으면서 위험 구간 알림을 받는 과정({{ videoWalkLen }}): <a href="{{ videoWalk }}" rel="noopener">{{ videoWalk|replace('https://', '') }}</a></li>
-<li>AI 답변을 붙여넣어 위험 구간이 짧은 순서로 정리하는 과정과 로드뷰({{ videoPrevLen }}): <a href="{{ videoPrev }}" rel="noopener">{{ videoPrev|replace('https://', '') }}</a></li>
-<li>학교 페이지, 3D 지도, 안전시설이 먼저 필요한 곳({{ videoFullLen }}): <a href="{{ videoFull }}" rel="noopener">{{ videoFull|replace('https://', '') }}</a></li>
-</ul>
-<p class="fine">모두 실제 사이트를 휴대폰 화면 폭(390px)으로 띄워 촬영했으며, 로딩 시간과 첫 알림까지 걷는 구간만 줄였습니다. 촬영한 뒤 화면 디자인을 새로 바꿔 지금 화면과 다른 부분이 있습니다. 시연 영상의 처음 6초 동안은 문제를 내기 위해 위험 구간 표시를 가렸습니다. 알림 소리는 앱과 같은 <span class="nb">소리(660Hz)이고,</span> 음성 안내는 음성 합성(Supertonic 3)으로 넣었습니다. 걸음 소리와 누르는 소리는 영상에만 넣은 효과음입니다. 영상에는 한국어 자막이 있습니다.</p>
+<p>새 화면으로 다시 만든 영상({{ videoNewLen }})에서는 3D 지도에서 두 경로를 비교하는 장면과 집에서 미리 걸어 보기, 학교 검색, AI 답변 붙여넣기, 걸으면서 알림 받기를 볼 수 있습니다. <a href="{{ videoNew }}" rel="noopener">{{ videoNew|replace('https://', '') }}</a></p>
+<p class="fine">두 영상 모두 실제 사이트의 화면과 데이터로 만들었습니다. 시연 영상은 휴대폰 화면 폭(390px)으로 촬영했으며, 로딩 시간과 첫 알림까지 걷는 구간만 줄였습니다. 촬영한 뒤 화면 디자인을 새로 바꿔 지금 화면과 다른 부분이 있습니다. 처음 6초 동안은 문제를 내기 위해 위험 구간 표시를 가렸습니다. 알림 소리는 앱과 같은 <span class="nb">소리(660Hz)이고,</span> 음성 안내는 음성 합성(Supertonic 3)으로 넣었습니다. 걸음 소리와 누르는 소리는 영상에만 넣은 효과음입니다. 시연 영상에는 한국어 자막이 있습니다. 새 영상에 들어간 소리는 모두 직접 합성했습니다.</p>
 
 <h2 id="made">만든 사람과 도구</h2>
 <p>기획과 GROV 보행 위험 모델: 이민우(한밭대학교 산업경영공학과). 서비스(데이터 처리, 화면, <span class="nb">문구)와</span> 시연 영상 제작에는 AI 도구 <span class="nb">Claude(Anthropic)를</span> 사용했습니다. 요구 사항을 정하고 결과를 검수하는 일은 제작자가 했습니다. 지도: MapLibre GL JS, OpenFreeMap. 글꼴: Gothic A1(한양정보통신, SIL OFL 1.1). 시연 영상의 음성: Supertonic 3(Supertone, OpenRAIL-M).</p>

@@ -1051,12 +1051,17 @@
           }).catch(function () { if (n === turn) seen = ''; });
         };
         var hitsEl = $('#hits'), wait = 0, sidOf = function (a) { return a && (a.getAttribute('href').match(/\/s\/([^\/]+)\//) || [])[1]; };
-        var first = function () { var a = $('a[href*="/s/"]', hitsEl), b = a && $('b', a); peek(sidOf(a) || '', b ? b.textContent : ''); };
+        /* 지도에 표시할 학교: 검색 결과의 첫 학교. AI 답변을 붙여넣었으면 정리된 목록에서 선택한 출발 학교 */
+        var first = function () {
+          var a = $('a[href*="/s/"]', hitsEl), b = a && $('b', a), o = a ? null : $('#order button.on');
+          peek(a ? sidOf(a) : o ? o.dataset.sid : '', b ? b.textContent : o ? o.firstChild.data.trim() : '');
+        };
         if (hitsEl && 'MutationObserver' in window) {
-          new MutationObserver(function () {
+          var watch = new MutationObserver(function () {
             home.classList.toggle('finding', hitsEl.children.length > 0);      /* 검색 결과가 펼쳐진 동안에는 오른쪽 위 설명을 접음 */
             clearTimeout(wait); wait = setTimeout(first, 350);
-          }).observe(hitsEl, { childList: true });
+          });
+          watch.observe(hitsEl, { childList: true }); if ($('#order')) watch.observe($('#order'), { childList: true });
           hitsEl.addEventListener('mouseover', function (e) {      /* 학교가 여러 곳이면 가리킨 항목의 학교로 이동 */
             var a = e.target.closest('a[href*="/s/"]'), id = sidOf(a), b = a && $('b', a);
             if (id) { clearTimeout(wait); peek(id, b ? b.textContent : ''); }

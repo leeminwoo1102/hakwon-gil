@@ -4,11 +4,11 @@
 
 맞벌이 부모가 AI에게 “일산 미술학원 추천해 줘”라고 물어본 뒤 상담 전화를 걸기 전에, 그리고 초등학생 아이를 처음 혼자 보내기 전에 사용합니다. 초등학생 보행 사고는 학원에 가는 오후 4~6시에 가장 많고, 사고를 당한 어린이의 87%는 보호구역 밖을 걷고 있었습니다. 추천 학원은 GenRank.com API로 받은 이번 주 AI 서비스 6개의 답변에서, 경로는 학교 정문과 OpenStreetMap 보행로에서, 위험도는 전국 50m 보행 위험 격자(GROV, 제작자의 연구)에서 가져옵니다.
 
-[서비스 열기](https://leeminwoo1102.github.io/hakwon-gil/) · [시연 영상 29초](https://youtu.be/900wDhfNBiU) · [재사용 안내](docs/reuse.md) · [English](docs/en.md)
+[서비스 열기](https://leeminwoo1102.github.io/hakwon-gil/) · [시연 영상 29초](https://youtu.be/900wDhfNBiU) · [새 영상 44초](https://youtu.be/J6qZOIcI5HY) · [재사용 안내](docs/reuse.md) · [English](docs/en.md)
 
 ![넓은 화면에서 1번 길을 고르고 화면을 내리는 모습](docs/map.gif)
 
-![휴대폰 화면(390×844) 5장: ① 어느 길로 보낼지 묻는 첫 화면, ② 1번을 고른 뒤, ③ 집에서 미리 걸어 보기, ④ 안전경로가 필요한 이유, ⑤ AI 답변 집계와 출처](docs/phone.jpg)
+![휴대폰 화면 5장: ① 어느 길로 보낼지 묻는 첫 화면, ② 1번을 고른 뒤, ③ 집에서 미리 걸어 보기, ④ 안전경로가 필요한 이유, ⑤ AI 답변 집계와 출처](docs/phone.jpg)
 
 ## 특징
 
@@ -108,11 +108,11 @@ GenRank.com 자료마다 바로 아래에 출처 줄이 있습니다. 측정 주
 {{ label }} <a href="{{ GR }}{{ path }}" rel="noopener">genrank.com/ko-kr{{ path|urldecode }}</a>
 ```
 
-링크가 해당 페이지로 연결되는지 `tests/source_check.py`로 확인합니다(33개 항목).
+링크는 `tests/source_check.py`로 확인합니다(33개 항목).
 
 ## 오류와 빈 결과 안내
 
-API 오류가 나면 모든 화면 위에 “새 데이터를 받지 못했습니다”라고 안내하고 저장해 둔 결과를 보여 줍니다. `site/assets/app.js`(`HG.NOTE`, `HG.told`):
+API 오류가 나면 모든 화면 위에 “새 데이터를 받지 못했습니다”라고 안내하고 저장한 결과를 보여 줍니다. `site/assets/app.js`(`HG.NOTE`, `HG.told`):
 
 ```js
 var slow = setTimeout(function () { box.textContent = words.slow; }, slowMs || 3500);
@@ -128,7 +128,7 @@ API 오류 안내(`site/templates/base.html`):
 {% if not status.ok %}<p class="notice" role="status">… GenRank.com에서 새 데이터를 받지 못했습니다(요청 {{ status.tried.asked }}건 중 {{ status.tried.received }}건 응답, 마지막 응답 HTTP {{ status.tried.http }}). …</p>{% endif %}
 ```
 
-`tests/find_check.py`(28개 항목)와 `tests/go_check.py`(38개 항목)에서 이런 상황을 직접 만들어 화면에 나오는 안내를 확인합니다. 전체 목록은 [docs/details.md](docs/details.md#오류와-빈-결과-안내)에 있습니다.
+`tests/find_check.py`(28개 항목)와 `tests/go_check.py`(41개 항목)에서 이런 상황을 직접 만들어 화면에 나오는 안내를 확인합니다. 전체 목록은 [docs/details.md](docs/details.md#오류와-빈-결과-안내)에 있습니다.
 
 ## 3D 지도와 넓은 화면
 

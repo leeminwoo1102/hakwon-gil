@@ -471,18 +471,24 @@ def main():
         ctx.close()
         # ---- 4-2. 넓은 화면의 지도: 표지판(정문, 학원, 1번, 2번)이 검색창과 설명에 가려지지 않는지, 화면을 내렸다가 맨 위로 돌아오면 전체 경로가 다시 보이는지, 자동 재생 중에 검색창을 누르면 멈추는지
         GPU = ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--enable-webgl"]
+        def until(page, script, ok, limit=40):      # GPU가 없는 컴퓨터에서는 화면이 느리게 그려지므로, 시간을 정해 두지 않고 조건을 만족할 때까지 확인
+            t0 = time.time()
+            while True:
+                v = page.evaluate(script)
+                if ok(v) or time.time() - t0 > limit: return v
+                page.wait_for_timeout(400)
         try:
             b2 = p.chromium.launch(executable_path=chrome, args=GPU); hid = {}
             for vw, vh in ((1280, 650), (1366, 768), (1536, 730), (1440, 900)):
                 ctx = b2.new_context(viewport={"width": vw, "height": vh}, locale="ko-KR"); pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
                 pg.goto(f"{base}/", wait_until="load"); pg.wait_for_selector(".loc.on:not(.opening)", timeout=45000); pg.wait_for_timeout(900)
-                hid[f"{vw}×{vh}"] = pg.evaluate(COVERED)
+                hid[f"{vw}×{vh}"] = until(pg, COVERED, lambda v: not v, 15)
                 if (vw, vh) != (1440, 900): ctx.close()
             c0 = pg.evaluate(CAMERA)
             for y in (300, 600, 900): pg.evaluate(f"window.scrollTo(0, {y})"); pg.wait_for_timeout(500)
-            c1 = pg.evaluate(CAMERA)
+            c1 = until(pg, CAMERA, lambda v: v[0] - c0[0] > 0.5)
             for y in (600, 300, 0): pg.evaluate(f"window.scrollTo(0, {y})"); pg.wait_for_timeout(500)
-            pg.wait_for_timeout(2500); c2 = pg.evaluate(CAMERA)
+            c2 = until(pg, CAMERA, lambda v: all(abs(x - y) < 0.02 for x, y in zip(c0, v)))
             pg.click("#scene [data-walk]"); pg.wait_for_timeout(1500); on = pg.inner_text("#scene [data-walk]"); pg.click("#q"); pg.wait_for_timeout(300); off = pg.inner_text("#scene [data-walk]")
             check("넓은 화면의 지도: 표지판이 검색창과 설명에 가려지지 않음", not any(hid.values()), " · ".join(f"{k} {'가려진 것 없음' if not v else '가려짐: ' + ', '.join(v)}" for k, v in hid.items()))
             check("넓은 화면의 지도: 화면을 내리면 아이를 따라가고, 맨 위로 돌아오면 전체 경로를 다시 표시", c1[0] - c0[0] > 0.5 and all(abs(x - y) < 0.02 for x, y in zip(c0, c2)),
@@ -533,6 +539,8 @@ def main():
            "| 확인한 항목 | 결과 | 화면에서 읽은 값 |", "|---|---|---|"] + rows
     (ROOT / "docs/go-report.md").write_text("\n".join(out) + "\n", encoding="utf-8")
     print(f"go_check: {len(rows) - bad}/{len(rows)} 통과 → docs/go-report.md")
+    for r in rows:
+        if "**실패**" in r: print("  " + r)
     return 1 if bad else 0
 
 
