@@ -386,7 +386,7 @@ def main():
           sub: d.querySelector('.board span').innerText, steps: +(d.querySelector('.rh-kid b').textContent.replace(/[^0-9]/g, '') || 0), look: !d.querySelector('.rh-look').hidden, eye: d.classList.contains('eye'), lv: d.querySelector('.eye-lv').textContent, tag: d.querySelector('.eye-tag').textContent, end: end.hidden ? '' : end.innerText.replace(/\\s+/g, ' ') }; }"""
         def reh_open(size, touch, block):
             ctx = b.new_context(viewport=size, has_touch=touch, is_mobile=touch); ctx.add_init_script(SPEECH)
-            ctx.add_init_script("window.__sent = []; navigator.share = function (d) { window.__sent.push(d); return Promise.resolve(); };")
+            ctx.add_init_script("window.__sent = []; navigator.canShare = () => true; navigator.share = function (d) { const f = (d.files || [])[0]; window.__sent.push(f ? { text: d.text, type: f.type, size: f.size } : d); return Promise.resolve(); };")
             pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e))); pg.clock.install()
             if block: pg.route(re.compile(r"openfreemap\.org"), lambda r: r.abort())
             pg.goto(f"{base}/", wait_until="load"); pg.clock.run_for(700)
@@ -413,20 +413,25 @@ def main():
             h0 = pg.evaluate(REH); pg.evaluate(STEPS, [9, 1.9, 2.6, False]); go_(pg, 1500); h1 = pg.evaluate(REH)
             pg.evaluate(FACE, -45); go_(pg, 3000); wrong = pg.evaluate(REH); pg.evaluate(FACE, 0); go_(pg, 600)
             pg.evaluate(FACE, 45); go_(pg, 900); tall = pg.evaluate(REH); pg.evaluate(STEPS, [4, 1.9, 2.6, False]); go_(pg, 900); still = pg.evaluate(REH)
-            pg.evaluate(LOWER, 0.4); go_(pg, 2200); low = pg.evaluate(REH); pg.evaluate(STEPS, [2, 1.9, 2.6, False]); go_(pg, 500); out = pg.evaluate(REH); go_(pg, 2800); left = pg.evaluate(REH)
+            pg.evaluate(LOWER, 0.4); go_(pg, 2200); low = pg.evaluate(REH)
+            shot0 = pg.evaluate("!document.querySelector('.rh-shot').hidden"); pg.evaluate("document.querySelector('.rh-shot').click()"); t0 = time.time()      # 이 장면 공유하기: 두 눈높이를 비교한 그림을 보여 주고 공유
+            while time.time() - t0 < 15 and not pg.evaluate("document.querySelector('.rh-pic img').naturalWidth"): go_(pg, 50); time.sleep(0.05)
+            size = pg.evaluate("(() => { const p = document.querySelector('.rh-pic'), i = p.querySelector('img'), r = i.getBoundingClientRect(); return [i.naturalWidth, i.naturalHeight, r.top >= 0 && r.bottom < p.querySelector('button').getBoundingClientRect().top, p.querySelector('button').textContent]; })()")
+            pg.evaluate(STEPS, [2, 1.9, 2.6, False]); go_(pg, 300); kept = pg.evaluate(REH)["tag"] == low["tag"]; pg.evaluate("document.querySelector('.rh-pic button').click()"); scene = (pg.evaluate("window.__sent") or [{}])[0]; pg.evaluate("document.querySelector('.rh-pic [data-pic=\"\"]').click()"); shut = pg.evaluate("document.querySelector('.rh-pic').hidden"); pg.evaluate(STEPS, [2, 1.9, 2.6, False]); go_(pg, 500); out = pg.evaluate(REH); go_(pg, 2800); left = pg.evaluate(REH)
             pg.evaluate(FACE, -45); go_(pg, 1500); right = pg.evaluate(REH)
             pg.evaluate(FACE, 0); go_(pg, 400); pg.evaluate(STEPS, [9, 1.9, 2.6, False]); go_(pg, 2500); over = pg.evaluate(REH)
             check("집에서 미리 걸어 보기: 횡단보도에서 멈추고 좌우 확인", h0["look"] and h0["now"].startswith("멈추세요") and h1["look"] and h1["now"] == h0["now"] and wrong["now"] == h0["now"] and "오른쪽을 보세요" in left["now"]
                   and "손을 들고 건너세요" in right["now"] and not right["look"] and over["steps"] > one,
                   f"횡단보도 앞 ‘{h0['now']}’ → 더 걸어도 ‘{h1['now']}’ → 오른쪽부터 보면 ‘{wrong['now']}’ 그대로 → 왼쪽 차가 멈추면 ‘{left['now']}’ → 오른쪽을 보면 ‘{right['now']}’ → 걸으면 {over['steps']}걸음 자리로")
             check("집에서 미리 걸어 보기: 휴대폰을 내리면 아이 눈높이", h0["eye"] and tall["lv"] == "눈높이 150cm" and "어른 눈에는 차가 보입니다" in tall["now"] and tall["tag"] == "오는 차" and still["now"] == tall["now"]
-                  and low["lv"] == "눈높이 110cm" and "보이지 않습니다" in low["now"] and low["tag"] == "가려진 차" and out["now"].startswith("이제 보입니다") and not over["eye"],
-                  f"왼쪽을 보면 {tall['lv']}, ‘{tall['now']}’(‘{tall['tag']}’) → 제자리걸음에는 그대로 → 휴대폰을 40cm 내리면 {low['lv']}, ‘{low['now']}’(‘{low['tag']}’) → 한 걸음 나오면 ‘{out['now']}’ → 다 건너면 다시 걷는 시점으로")
+                  and low["lv"] == "눈높이 110cm" and "보이지 않습니다" in low["now"] and low["tag"] == "가려진 차" and out["now"].startswith("이제 보입니다") and not over["eye"]
+                  and shot0 and size == [1080, 1350, True, "가족에게 공유하기"] and kept and shut and scene.get("type") == "image/jpeg" and scene.get("size", 0) > 40000 and "아이 눈에는 보이지 않습니다" in scene.get("text", "") and scene["text"].endswith("/#walk"),
+                  f"왼쪽을 보면 {tall['lv']}, ‘{tall['now']}’(‘{tall['tag']}’) → 제자리걸음에는 그대로 → 휴대폰을 40cm 내리면 {low['lv']}, ‘{low['now']}’(‘{low['tag']}’) → ‘이 장면 공유하기’를 누르면 {size[0]}×{size[1]} 그림이 열리고, ‘{size[3]}’를 누르면 그림 {scene.get('size', 0) // 1000}KB와 함께 ‘{scene.get('text', '')}’ 공유 → 한 걸음 나오면 ‘{out['now']}’ → 다 건너면 다시 걷는 시점으로")
         pg.evaluate("document.querySelector('.reh [data-auto]').click()"); t = 0
         while t < 400 and not pg.evaluate(REH)["end"]:
             go_(pg, 1000); t += 1
         fin = pg.evaluate(REH); sent = ""
-        if pg.locator(".rh-end [data-send]").count(): pg.evaluate("document.querySelector('.rh-end [data-send]').click()"); sent = (pg.evaluate("window.__sent") or [{}])[0].get("text", "")
+        if pg.locator(".rh-end [data-send]").count(): pg.evaluate("document.querySelector('.rh-end [data-send]').click()"); sent = (pg.evaluate("window.__sent") or [{}])[-1].get("text", "")
         pg.evaluate("(document.querySelector('.rh-end [data-r]') || document.querySelector('.rh-pick [data-r]')).click()")
         for _ in range(40):      # 느린 컴퓨터에서는 화면이 바뀌거나 초점이 돌아오는 데 시간이 걸리므로 조건을 만족할 때까지 기다림
             go_(pg, 100); again = pg.evaluate(REH)
@@ -497,9 +502,12 @@ def main():
             unfolded = pg.evaluate(f"document.getElementById('s-{far}').open"); k0 = pg.evaluate(SCENE, sel)
             R2 = json.loads(pg.get_attribute(sel, "data-road"))
             pg.evaluate(TO, [sel, R2["short"]["len"] * 0.6]); pg.wait_for_timeout(400); k1 = pg.evaluate(SCENE, sel)
-            line = pg.inner_text(f"#s-{far} summary .vl")
-            check("학원 페이지의 경로 그림", len(opened) == n and opened[0] and not any(opened[1:]) and unfolded and k1["top"] > k0["top"] + 5 and k1["kind"] != "idle" and ("더 걸으면" in line or "같은 거리로" in line),
-                  f"학교 {n}곳의 길 가운데 처음에는 첫 길만 펼침 → 주소 #s-{far} 로 열면 그 길이 펼쳐짐: ‘{line}’ · 화면을 내리면 아이 자리 {k0['top']}% → {k1['top']}%, 안내판 ‘{k1['now']}’")
+            line = pg.inner_text(f"#s-{far} summary .vl"); p2 = ctx.new_page(); p2.on("pageerror", lambda e: errs.append(str(e))); p2.goto(f"{base}/e/{slug}/#walk-{far}", wait_until="load")
+            try: p2.wait_for_selector(".reh[open]", timeout=8000); begun = p2.evaluate(f"document.getElementById('s-{far}').open") and p2.evaluate(f"document.querySelector('.rh-pick [data-r=short]').innerText.replace(/[^0-9]/g, '') === '{R2['short']['m']}' || document.querySelector('.rh-pick [data-r=safe]').innerText.replace(/[^0-9]/g, '') === '{R2['safe']['m']}'")
+            except Exception: begun = False
+            p2.close()
+            check("학원 페이지의 경로 그림", len(opened) == n and opened[0] and not any(opened[1:]) and unfolded and k1["top"] > k0["top"] + 5 and k1["kind"] != "idle" and ("더 걸으면" in line or "같은 거리로" in line) and begun,
+                  f"학교 {n}곳의 길 가운데 처음에는 첫 길만 펼침 → 주소 #s-{far} 로 열면 그 길이 펼쳐짐: ‘{line}’ · 화면을 내리면 아이 자리 {k0['top']}% → {k1['top']}%, 안내판 ‘{k1['now']}’ · 공유한 주소 #walk-{far} 로 열면 그 경로의 시뮬레이션부터 시작{'함' if begun else '하지 않음'}")
             who = pg.inner_text(f"#s-{far} summary h3").split(" 정문")[0]
             pg.click(f"#s-{far} [data-copy]"); pg.wait_for_timeout(300); sent = pg.inner_text(f"#s-{far} .sent")
             check("학원에 보낼 문의 글: 그 학교 이름과 질문 네 개, 그 경로의 주소", sent.startswith("안녕하세요. " + who) and sent.count("?") >= 4 and sent.rstrip().endswith(f"#s-{far}"), sent.replace("\n", " ")[:150])

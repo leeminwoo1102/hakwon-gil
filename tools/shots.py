@@ -11,6 +11,7 @@
   docs/mobile-1-first.jpg … mobile-14-walk.jpg   390×844(배율 2) 휴대폰 화면 14장
   docs/phone.jpg    그중 5장을 나란히 배치: 첫 화면, 1번을 고른 뒤, 자녀 보행로 체험 시뮬레이션, 안전경로가 필요한 이유, AI 답변 집계와 출처
   docs/desk.jpg     넓은 화면(1440×900) 4장: 첫 화면, 위험 구간을 걷는 화면, 이번 주 경로 전체, 지역으로 찾기
+  docs/two-eyes.jpg 시뮬레이션의 ‘이 장면 공유하기’를 눌러 받은 그림: 같은 횡단보도를 어른 눈높이와 아이 눈높이로 본 모습(크기만 줄임)
   docs/school-map.jpg   넓은 화면의 학교 페이지: 정문에서 걸어갈 수 있는 AI 추천 학원과 모든 경로
   docs/widths.jpg   폭 320, 768, 1280에서 연 첫 화면(320은 한 열, 720부터 두 열)
   docs/map.gif      넓은 화면에서 첫 화면을 사용하는 모습: 건물과 두 경로가 나타나고, 번호를 골라 답을 확인한 뒤 화면을 내려 걸어감.
@@ -22,7 +23,7 @@
 
 가로 넘침, 누르는 요소의 높이, 첫 화면 배치 같은 측정값은 tests/mobile_check.py가 docs/mobile-report.md에 기록합니다.
 """
-import io, json, os, pathlib, shutil, subprocess, sys, tarfile, tempfile, time
+import base64, io, json, os, pathlib, shutil, subprocess, sys, tarfile, tempfile, time
 
 from PIL import Image, ImageDraw, ImageFont
 from playwright.sync_api import sync_playwright
@@ -101,7 +102,8 @@ def phones(b, url):
 
 def home_walk(b, url, save):
     """집에서 미리 걸어 보기: 아이 눈높이로 걸어가 사고 위험 구간에 들어선 화면과, 첫 신호등 없는 횡단보도에서 왼쪽을 보고 아이 눈높이로 내려 차가 가려진 화면."""
-    ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, locale="ko-KR"); pg = ctx.new_page()
+    ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, locale="ko-KR")
+    ctx.add_init_script("navigator.canShare = () => true; navigator.share = d => { const f = new FileReader(); f.onload = () => { window.__pic = f.result.split(',')[1]; }; f.readAsDataURL(d.files[0]); return Promise.resolve(); };"); pg = ctx.new_page()      # 공유하는 그림을 파일로 받음
     try:  # 지도 타일은 외부에서 받음. 받지 못하면 이전 이미지를 유지
         pg.goto(url + "/", wait_until="load"); pg.wait_for_timeout(900)
         pg.evaluate("document.querySelector('#scene .plate[data-r=short]') && document.querySelector('#scene .plate[data-r=short]').click()"); pg.wait_for_timeout(700)
@@ -116,6 +118,8 @@ def home_walk(b, url, save):
         pg.wait_for_timeout(1200)
         for a in (14, 30, 48, 62, 72): face(a); pg.wait_for_timeout(120)
         pg.wait_for_timeout(1500); pg.click(".rh-do"); pg.wait_for_timeout(2600); save(pg, "mobile-8-home.jpg")
+        pg.click(".rh-shot"); pg.wait_for_selector(".rh-pic button"); pg.click(".rh-pic button"); pg.wait_for_function("window.__pic", timeout=20000); im = Image.open(io.BytesIO(base64.b64decode(pg.evaluate("window.__pic")))).convert("RGB")
+        im.resize((560, 700), Image.LANCZOS).save(DOCS / "two-eyes.jpg", quality=92, optimize=True); print("saved docs/two-eyes.jpg")
     except Exception as e:
         print("skip mobile-8-home.jpg:", str(e).splitlines()[0])
     ctx.close()

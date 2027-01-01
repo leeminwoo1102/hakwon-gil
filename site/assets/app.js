@@ -2190,7 +2190,7 @@
   var PACE = 5, LOOK = 38, ADULT = 1.5, CHILD = 1.1 /* height()에서 우리 아이 키에 맞춤 */, HOT = '#de2016', PAVE = '#d4d6d8', ROAD = '#26282c', SIGN = '#ffd400';
   var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, hand = window.matchMedia && matchMedia('(pointer:coarse)').matches && 'DeviceMotionEvent' in window;
   var dlg = null, el = {}, opener, from, SC, L, X, R, pts, which, m = null, ready = false, turn = 0, raf = 0, was = 0, hint = 0, cv, cx, mini, mx, fine = 2, late = 0, wide = 160;
-  var T = null /* 가상 공간 */, top = false /* 위에서 보기 */, saw, more, close, g, gs, G, n, ph, brg, view, xi, held, seenL, car, done, auto, next, kind, turned, turnBack, sense, head, base, E = null, stage = '', since = 0, taught;
+  var T = null /* 가상 공간 */, top = false /* 위에서 보기 */, saw, more, close, g, gs, G, n, ph, brg, view, xi, held, seenL, car, done, auto, next, kind, turned, turnBack, sense, head, base, E = null, stage = '', since = 0, taught, pic /* 공유할 그림과 글 */;
   /* 뒤에서 본 아이. 경로 그림의 아이와 같은 노란 가방(30 표시), 검은 머리, 흰 신발 */
   var KID = '<svg viewBox="0 0 60 100"><defs><g id="rhk"><g class="f a"><rect x="17.5" y="60" width="11" height="28" rx="4" fill="#5b6472"/><rect x="15.5" y="83" width="14" height="9" rx="4.5" fill="#fff"/></g><g class="f b"><rect x="31.5" y="60" width="11" height="28" rx="4" fill="#5b6472"/><rect x="30.5" y="83" width="14" height="9" rx="4.5" fill="#fff"/></g>' +
     '<g class="u"><rect class="h a" x="5" y="36" width="10" height="28" rx="5" fill="#f4f4f0"/><rect class="h b" x="45" y="36" width="10" height="28" rx="5" fill="#f4f4f0"/><rect x="11" y="31" width="38" height="35" rx="9" fill="#ffd400"/><circle cx="30" cy="17" r="15.5" fill="#1b1b1b"/></g></g></defs>' +
@@ -2203,17 +2203,17 @@
       '<div class="rh-top"><div class="rh-pick" role="group" aria-label="경로 선택"><button type="button" data-r="short" aria-pressed="false">최단경로 <b></b></button><button type="button" data-r="safe" aria-pressed="false">안전경로 <b></b></button></div><button type="button" class="btn rh-x">닫기</button></div>' +
       '<button type="button" class="rh-plan"><canvas aria-hidden="true"></canvas><span>위에서 보기</span></button><b class="rh-to" aria-hidden="true"></b><b class="eye-tag" aria-hidden="true"></b><b class="eye-lv" aria-hidden="true"></b>' +
       '<div class="rh-key"><h2>자녀 보행로 체험 시뮬레이션</h2><dl><dt>GenRank.com API에서 받은 데이터 <em>(' + HG.day(HG.WEEK) + ' 주)</em></dt><dd>AI가 추천한 학원 <i class="g"></i><small></small></dd><dt>다른 곳에서 가져온 데이터</dt><dd>도로, 횡단보도, 건물 (OpenStreetMap)</dd><dt>직접 계산한 데이터</dt><dd>50m 격자의 보행 위험도, 안전경로<br><span><i class="r"></i>사고 위험 상위 3%</span> <span><i class="o"></i>주의 상위 7%</span></dd></dl><label>우리 아이 키 <b></b><input type="range" min="100" max="150"></label></div>' +
-      '<button type="button" class="btn rh-do" hidden></button><div class="rh-look" hidden><button type="button" data-l="-1"><i>←</i>왼쪽</button><button type="button" data-l="1"><i>→</i>오른쪽</button></div><div class="rh-end" hidden></div>' +
+      '<button type="button" class="btn rh-shot" hidden>이 장면 공유하기</button><button type="button" class="btn rh-do" hidden></button><div class="rh-look" hidden><button type="button" data-l="-1"><i>←</i>왼쪽</button><button type="button" data-l="1"><i>→</i>오른쪽</button></div><div class="rh-end" hidden></div><div class="rh-pic" tabindex="-1" hidden><img alt="같은 횡단보도를 본 모습. 위는 어른 눈높이에서 오는 차가 보이고, 아래는 아이 눈높이에서 주차된 차에 가려 보이지 않음"><p></p><div><button type="button" class="btn" data-pic="send"></button><button type="button" class="btn" data-pic="">닫기</button></div></div>' +
       '<div class="board idle"><p role="status"><b id="rhNow"></b> <span></span></p> <button type="button" class="btn" data-auto>자동 재생</button></div>';
     document.body.appendChild(dlg);
-    ['map', 'src', 'kid', 'look', 'end', 'pick', 'do', 'plan', 'to'].forEach(function (k) { el[k] = $('.rh-' + k, dlg); });
+    ['map', 'src', 'kid', 'look', 'end', 'pick', 'do', 'shot', 'pic', 'plan', 'to'].forEach(function (k) { el[k] = $('.rh-' + k, dlg); });
     el.tall = $('.rh-key input', dlg); el.tall.addEventListener('input', function () { HG.store('hg.kid', +el.tall.value); height(); });
     el.tag = $('b', el.kid); el.board = $('.board', dlg); el.now = $('b', el.board); el.sub = $('span', el.board); el.auto = $('[data-auto]', dlg); el.svg = $('svg', el.kid); cv = $('canvas', dlg); cx = cv.getContext('2d'); mini = $('canvas', el.plan); mx = mini.getContext('2d'); el.at = $('.eye-tag', dlg); el.lv = $('.eye-lv', dlg);
     $('.rh-x', dlg).addEventListener('click', function () { dlg.close(); });
-    dlg.addEventListener('close', shut);
+    dlg.addEventListener('close', shut); dlg.addEventListener('cancel', function (e) { if (!el.pic.hidden) { e.preventDefault(); picture(null); } });      /* Esc 키: 공유할 그림이 열려 있으면 그림만 닫음 */
     /* 화면을 두드리면 한 걸음. 옆으로 밀면 걷지 않고 그쪽을 둘러보고, 손을 떼면 잠시 뒤 다시 앞을 봄. 횡단보도 앞에서는 밀어서 좌우를 확인할 수도 있음 */
     var drag = null, angle = function (e) { var far = dlg.classList.contains('plain') ? 60 : 120; return Math.max(-far, Math.min(far, drag.from - (e.clientX - drag.x) * 0.3)) || 0.01; };
-    dlg.addEventListener('pointerdown', function (e) { if (e.target.closest('button,a,label') || e.button > 0) return; if (!e.isTrusted) return step(); drag = { id: e.pointerId, x: e.clientX, from: turned || 0, on: false }; });
+    dlg.addEventListener('pointerdown', function (e) { if (e.target.closest('button,a,label,.rh-pic') || e.button > 0) return; if (!e.isTrusted) return step(); drag = { id: e.pointerId, x: e.clientX, from: turned || 0, on: false }; });
     dlg.addEventListener('pointermove', function (e) {
       if (!drag || e.pointerId !== drag.id) return;
       if (!drag.on) { if (Math.abs(e.clientX - drag.x) < 12) return; drag.on = true; drag.x = e.clientX; try { dlg.setPointerCapture(e.pointerId); } catch (x) {} }
@@ -2221,14 +2221,14 @@
     });
     ['pointerup', 'pointercancel'].forEach(function (k) { dlg.addEventListener(k, function (e) { if (!drag || e.pointerId !== drag.id) return; if (drag.on) turnBack = performance.now() + 1600; else if (k === 'pointerup') step(); drag = null; }); });
     dlg.addEventListener('keydown', function (e) {
-      if (e.target === el.tall) return;      /* 키를 맞추는 막대에서는 화살표 키로 키를 바꿈 */
+      if (e.target === el.tall || !el.pic.hidden) return;      /* 키를 맞추는 막대에서는 화살표 키로 키를 바꿈 */
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); peek(e.key === 'ArrowLeft' ? -1 : 1); }
       else if (e.key === 'ArrowDown') { e.preventDefault(); lower(); }
       else if ((e.key === ' ' && !e.target.closest('button,a')) || e.key === 'ArrowUp') { e.preventDefault(); if (!e.repeat || Date.now() - hint > 240) { hint = Date.now(); step(); } }
     });
     dlg.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.r) start(b.dataset.r); else if (b.dataset.l) peek(+b.dataset.l); else if (b === el.do) { if (stage === 'tall') lower(); else step(); } else if (b === el.auto) self(!auto); else if (b === el.plan) above(!top);
+      if (b.dataset.r) start(b.dataset.r); else if (b.dataset.l) peek(+b.dataset.l); else if (b === el.do) { if (stage === 'tall') lower(); else step(); } else if (b === el.shot) shoot(); else if (b.dataset.pic) send(b); else if (b.dataset.pic === '') picture(null); else if (b === el.auto) self(!auto); else if (b === el.plan) above(!top);
     });
     window.addEventListener('resize', size);
   }
@@ -2291,7 +2291,7 @@
   function real(d) { return d * L.m / L.len; }                                 /* 그림의 거리 → 실제 거리(m) */
   function limit() { return xi < X.length ? Math.max(0, X[xi][0] - 3) : L.len; }   /* 이동할 수 있는 한계: 아직 확인하지 않은 횡단보도 앞 또는 학원 */
   function step() {
-    if (done) return;
+    if (done || !el.pic.hidden) return;
     if (stage === 'hide') { if (performance.now() - since > 1400) edge(); return; }      /* 주차된 차에 가려졌을 때: 한 걸음 나와서 다시 확인. 휴대폰을 내리는 동작이 걸음으로 세어지지 않게 조금 기다림 */
     if (held) { if (navigator.vibrate) try { navigator.vibrate(20); } catch (e) {} el.look.classList.remove('nudge'); void el.look.offsetWidth; el.look.classList.add('nudge'); return; }   /* 좌우를 확인하기 전에는 걸어도 이동하지 않음 */
     n++; G = Math.min(limit(), G + PACE * L.len / L.m);
@@ -2306,7 +2306,7 @@
     at('left', 'cross', '멈추세요. 왼쪽을 보세요', sense ? '휴대폰을 왼쪽으로 돌리면 화면도 함께 움직입니다.' : hand ? '왼쪽 버튼을 누르세요.' : '왼쪽 버튼이나 ← 키를 누르세요.');
   }
   function at(st, k, a, b, act) {      /* 다음 단계로: 안내판의 문구와 버튼을 바꿈 */
-    stage = st; since = performance.now(); say(k, a, b); el.look.hidden = st !== 'left' && st !== 'right'; el.do.hidden = !act; if (act) el.do.textContent = act;
+    stage = st; since = performance.now(); say(k, a, b); el.look.hidden = st !== 'left' && st !== 'right'; el.do.hidden = !act; if (act) el.do.textContent = act; el.shot.hidden = !(st === 'hide' && E.hid);
     var q = HG.$$('button', el.look); q[0].className = seenL ? 'ok' : 'now'; q[1].className = seenL ? 'now' : '';      /* 지금 볼 방향은 노란색, 확인한 방향은 검은색 */
   }
   function peek(d) { turned = d * (E ? 71 : 62); turnBack = performance.now() + 1100; }     /* 버튼이나 화살표 키를 누르면 그쪽을 보고 돌아옴 */
@@ -2335,7 +2335,36 @@
     held = false; xi++; HG.buzz([60, 60, 60], 780, 1); HG.speak('손을 들고 건너세요.');
     at('go', 'go', '손을 들고 건너세요', (car.side > 0 ? '오른쪽 차가 멈췄습니다. ' : '오른쪽에는 차가 없습니다. ') + (hand ? '제자리에서 걸으면 길을 건넙니다.' : '스페이스바를 누르면 길을 건넙니다.')); kind = 'go';
   }
-  function leave() { E = null; stage = ''; dlg.classList.remove('eye'); el.do.hidden = true; }
+  function leave() { E = null; stage = ''; dlg.classList.remove('eye'); el.do.hidden = el.shot.hidden = true; picture(null); }
+  /* ‘이 장면 공유하기’: 같은 횡단보도를 어른 눈높이와 아이 눈높이로 위아래에 그린 그림(1080×1350)을 만들어 보여 줌. 가족에게 바로 공유하거나(send) 파일로 저장할 수 있음.
+     다른 곳에 올려도 아이가 다니는 길이 드러나지 않도록, 그림에는 학교와 학원 이름을 넣지 않음 */
+  function shoot() {
+    var c = document.createElement('canvas'), x = c.getContext('2d'), P = T && T.walk[way()], o = P && P.zeb[E.i].o, cm = Math.round(CHILD * 100) + 12, sec = (HG.eye.FAR[cm - 100] * 3.6 / 30).toFixed(1), w = from.closest('.walk'), F = function (size, weight) { x.font = weight + ' ' + size + 'px "Gothic A1",sans-serif'; };
+    var put = function (s, y, size, col, weight) { do F(size, weight); while (x.measureText(s).width > 984 && (size -= 2) > 20); x.fillStyle = col; x.fillText(s, 48, y); };
+    var sign = function (s, left, cy, size, bg, ink) { F(size, 900); var b = x.measureText(s).width + size * 0.9, h = size * 1.55; left = Math.max(20, Math.min(1060 - b, left === null ? 20 : left - b / 2)); x.fillStyle = '#000'; x.fillRect(left - 5, cy - h / 2 - 5, b + 10, h + 10); x.fillStyle = bg; x.fillRect(left, cy - h / 2, b, h); x.fillStyle = ink; x.fillText(s, left + size * 0.45, cy + 3); };
+    var view = function (y0, z, kid) {      /* 한쪽 그림: 너비 540, 높이 240으로 그려 두 배로 키움 */
+      var s = document.createElement('canvas'), q = s.getContext('2d'), one = { W: E.W, gap: 2.6, van: 10, side: -1, mark: kid ? 0 : 1, ghost: kid ? 1 : 0 }, lens = { fov: 46, zoom: 2.7, hx: 0.45, hy: 0.52, z: z, tape: 3.4, k: way(), safe: which === 'safe', grow: 1 }, r, a = -0.35;
+      s.width = 1080; s.height = 480; q.setTransform(2, 0, 0, 2, 0, 0);
+      r = o ? HG.stroll(q, 540, 240, T, Object.assign(lens, { x: o[0] + o[2] * a, y: o[1] + o[3] * a, yaw: Math.atan2(o[3], o[2]) * 180 / Math.PI - 76, at: [E.i, one] })) : HG.eye(q, 540, 240, Object.assign(lens, one, { x: a, yaw: -76 }));
+      x.drawImage(s, 0, y0); if (r.tag) sign(kid ? '가려진 차' : '오는 차', r.tag[0] * 2, y0 + Math.max(132, r.tag[1] * 2 - 42), 38, SIGN, '#000');
+      sign((kid ? '아이 눈높이 ' : '어른 눈높이 ') + Math.round(z * 100) + 'cm', null, y0 + 52, 46, kid ? SIGN : '#f4f4f0', '#000');
+    };
+    c.width = 1080; c.height = 1350; x.textBaseline = 'middle'; x.fillStyle = '#000'; x.fillRect(0, 0, 1080, 1350);
+    put('어른 눈에는 보이는 차가', 60, 50, '#f4f4f0', 700); put('아이 눈에는 보이지 않습니다', 142, 82, SIGN, 900); view(200, ADULT, 0); view(686, CHILD, 1);
+    x.fillStyle = SIGN; x.fillRect(0, 1166, 1080, 184); put('아이에게는 ' + sec + '초 전에야 보입니다', 1214, 50, '#000', 900); put('어른에게는 7초 전부터 보이는 차입니다. 키 ' + cm + 'cm, 시속 30km 기준', 1268, 30, '#000', 700); put('학원 가는 길  leeminwoo1102.github.io/hakwon-gil', 1313, 30, '#000', 700);
+    var url = w ? new URL(w.dataset.url, location.href).href.replace('#s-', '#walk-') : location.origin + HG.B + '/#walk';
+    self(false); c.toBlob(function (b) { picture(new File([b], 'child-eye-view.jpg', { type: 'image/jpeg' }), '어른 눈에는 보이는 차가 아이 눈에는 보이지 않습니다. ' + (R && R.gate ? R.gate + '에서 ' + R.name + '까지 가는 길의 횡단보도입니다. ' : '') + url); }, 'image/jpeg', 0.9);
+  }
+  /* 만든 그림을 열고 닫음. 공유하기가 없는 브라우저에서는 컴퓨터이면 저장 버튼을, 휴대폰이면(메신저 안의 브라우저 등) 길게 누르라는 안내를 보여 줌 */
+  function picture(file, text) {
+    var img = $('img', el.pic), b = $('button', el.pic), was = !el.pic.hidden; if (img.src) URL.revokeObjectURL(img.src); el.pic.hidden = !file; pic = file && { files: [file], text: text };
+    if (!file) { img.removeAttribute('src'); if (was && !el.shot.hidden) el.shot.focus({ preventScroll: true }); return; }
+    var can = navigator.canShare && navigator.canShare({ files: [file] }); img.src = URL.createObjectURL(file); b.hidden = !can && hand; b.textContent = can ? '가족에게 공유하기' : '그림 저장하기'; b.dataset.pic = can ? 'send' : 'save'; b = b.hidden ? el.pic : b; $('p', el.pic).textContent = !can && hand ? '그림을 길게 누르면 저장할 수 있습니다.' : ''; b.focus({ preventScroll: true });
+  }
+  function send(b) {
+    if (b.dataset.pic === 'send') return navigator.share(pic).catch(function () {});
+    var a = document.createElement('a'); a.href = $('img', el.pic).src; a.download = pic.files[0].name; a.click(); b.textContent = '그림을 저장했습니다';
+  }
   /* 눈높이, 앞으로 나온 거리, 차의 위치를 조금씩 바꿈. 길을 다 건너면 다시 걷는 시점으로 돌아감 */
   function eyes(dt, want) {
     var x = X[E.i], q = held ? 0 : Math.max(0, Math.min(1, (g - x[0] + 3) / (x[1] + 3))), ease = function (k) { return 1 - Math.exp(-dt * (calm ? 60 : k)); }, left = stage === 'tall' || stage === 'hide' || (stage === 'stop' && car.side < 0), over = !held && g > x[0] + x[1] - 0.6;
@@ -2497,7 +2526,12 @@
     head = Math.atan2(-(ca * sc + sa * sb * cc) - sa * cb, -(sa * sc - ca * sb * cc) + ca * cb) / r; if (base === null) base = head; sense = true;
   }
   all.forEach(function (b) { b.addEventListener('click', function () { open(b); }); });
-  if (location.hash === '#walk') setTimeout(function () { var b = all.filter(function (b) { return b.offsetParent; })[0]; if (b && !(dlg && dlg.open)) open(b); }, 300);      /* 주소 끝에 #walk를 붙이면 시뮬레이션부터 시작 */
+  /* 주소 끝에 #walk를 붙이면 시뮬레이션부터 시작. 학원 페이지에서 #walk-학교를 붙이면 그 학교에서 가는 길부터 시작(‘이 장면 공유하기’로 공유하는 주소) */
+  var at0 = /^#walk(?:-(\w+))?$/.exec(location.hash);
+  if (at0) setTimeout(function () {
+    var w = at0[1] && document.getElementById('s-' + at0[1]), b; if (w && w.tagName === 'DETAILS') w.open = true;
+    b = (w ? HG.$$('.feel', w) : all).filter(function (b) { return b.offsetParent; })[0]; if (b && !(dlg && dlg.open)) open(b);
+  }, 300);
   /* 첫 화면의 짧은 영상(#try): 화면에 보이는 동안만 재생. 동작 줄이기를 설정한 기기에서는 버튼을 눌러야 재생 */
   var film = $('.try-v'); if (!film) return;
   if (calm || !('IntersectionObserver' in window)) { film.controls = true; return; }
