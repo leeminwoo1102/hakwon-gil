@@ -122,7 +122,7 @@ def main():
                     if n and (best is None or len(best[2]["x"]) < 2 <= n): best = (f.parent.name, sid, r)
             check("학원 페이지: 횡단보도가 있는 경로마다 버튼", walks == len(R) and best is not None, f"경로 {len(R):,}개 중 신호등 없는 횡단보도가 있는 {sum(1 for r in R if r['short']['unsig']):,}개")
             if best:
-                slug, sid, r = best; spot = lambda k: f"정문에서 {round(r['x'][k][0] * r['m'] / r['len']):,}m 지점"; wide, seen2 = [], []
+                slug, sid, r = best; spot = lambda k: (lambda d: "정문 바로 앞" if d < 10 else f"정문에서 {d:,}m 지점")(round(r["x"][k][0] * r["m"] / r["len"])); wide, seen2 = [], []
                 for w, h in ((390, 844), (320, 568), (1440, 900)):
                     ctx = b.new_context(viewport={"width": w, "height": h}, has_touch=w < 900, is_mobile=w < 900); q = ctx.new_page(); q.on("pageerror", lambda e: errs.append(str(e)[:160])); q.goto(f"{url}/e/{slug}/#{sid}", wait_until="load"); q.wait_for_timeout(500)
                     q.evaluate("s => document.querySelector(s).click()", f"#{sid} [data-eye]"); q.wait_for_timeout(400); head = lambda: q.inner_text("#eye h2"); h1, s1 = head(), q.evaluate(SEE); q.wait_for_timeout(3400); s2 = q.evaluate(SEE); h2 = h1

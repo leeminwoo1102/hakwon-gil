@@ -2724,8 +2724,8 @@
     dlg.addEventListener('close', function () { turn++; scene.off(); if (map) { try { map.remove(); } catch (e) {} map = null; } from.focus({ preventScroll: true }); });
   }
   function look(i) {      /* i번째 횡단보도를 보여 줌. 주변 건물은 지도가 준비되면 나타남 */
-    var n = L.x.length, x; at = i % n; x = L.x[at];
-    $('h2', dlg).innerHTML = '정문에서 ' + HG.n(x[0] * L.m / L.len) + 'm 지점 <span>신호등 없는 횡단보도' + (n > 1 ? ' ' + (at + 1) + '/' + n : '') + '</span>'; $('[data-more]', dlg).hidden = n < 2;
+    var n = L.x.length, x, m; at = i % n; x = L.x[at]; m = Math.round(x[0] * L.m / L.len);
+    $('h2', dlg).innerHTML = (m < 10 ? '정문 바로 앞' : '정문에서 ' + HG.n(m) + 'm 지점') + ' <span>신호등 없는 횡단보도' + (n > 1 ? ' ' + (at + 1) + '/' + n : '') + '</span>'; $('[data-more]', dlg).hidden = n < 2;
     scene.show(HG.street(pts, L, x, lat, map), true); if (map) map.jumpTo({ center: HG.mapkit.along(pts, x[0] / L.len, lat) });
   }
   all.forEach(function (b) { b.addEventListener('click', function () {
