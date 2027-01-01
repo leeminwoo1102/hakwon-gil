@@ -43,7 +43,7 @@
    7. 경로 그림   정문에서 학원까지 가는 길을 위에서 아래로 펼친 그림. ‘어느 길로 보낼까요?’를 먼저 묻고, 고르면 최단경로의 위험 구간을 표시. 화면을 내리면 아이가 걸어가고 위험 구간에서 안내판이 붉어지며 진동. ‘자동 재생’
    8. 경로 전체   이번 주에 계산한 모든 최단경로를 한 점에 모아 그린 그림(첫 화면의 ‘최단경로 3개 중 2개는 사고 위험 구간을 지납니다’)
    9. 집에서 미리 걸어 보기   휴대폰을 들고 제자리에서 걸으면 3D 지도 속 아이가 걸어감(동작 센서). 신호등 없는 횡단보도에서는 휴대폰이 아이의 눈이 됨: 아이 눈높이까지 내리면 보이던 차가 주차된 차에 가려지고, 좌우로 돌려 확인해야 건널 수 있음(방향 센서)
-   10. 아이 눈높이   횡단보도 앞에 선 사람의 눈으로 본 거리를 눈높이에 맞춰 원근법으로 그림. 어른(150cm)에게 보이는 차가 초등학교 1학년(110cm)에게 보이는지 계산
+   10. 아이 눈높이   횡단보도 앞에 선 사람의 눈으로 본 거리를 눈높이에 맞춰 원근법으로 그림. 시속 30km로 달려오는 차가 보이는 순간 화면을 누르면, 어른(150cm)과 아이가 몇 초나 차이 나는지 알려 줌
    11. Safari의 줄바꿈   문장 부호가 들어간 낱말이 두 줄로 나뉘지 않게 함(Safari에서만 실행) */
 
   /* ===== 1. 공통 ===== */
@@ -2621,7 +2621,7 @@
   var ADULT = 1.5, V = 30 / 3.6, w = 0, h = 0, was = '', wait = 0, low = null, last = 0, T = null, lift = null, cm = Math.max(100, Math.min(150, +HG.store('hg.kid') || 122));
   var hand = window.matchMedia && matchMedia('(pointer:coarse)').matches && 'DeviceMotionEvent' in window;
   board.insertAdjacentHTML('beforeend', '<div class="eye-set" hidden><label>우리 아이 키 <b></b><input type="range" min="100" max="150"></label><button type="button" class="btn" data-go>직접 확인하기</button></div>' +
-    '<button type="button" class="btn eye-down" data-down hidden>아이 눈높이로 낮추기</button><div class="eye-end" hidden><p class="eye-t"><span>어른 눈높이</span><i></i><b></b></p><p class="eye-t low"><span>아이 눈높이</span><i></i><b></b></p><div><button type="button" class="btn" data-told>결과 공유하기</button><button type="button" class="btn" data-go>다시 해 보기</button></div></div>');
+    '<button type="button" class="btn eye-down" data-down hidden>아이 눈높이로 낮추기</button><div class="eye-end" hidden><p class="eye-t"><span>어른 눈높이</span><i></i><b></b></p><p class="eye-t low"><span>아이 눈높이</span><i></i><b></b></p><div><a class="btn" href="#find">우리 아이 가는 길 확인하기</a><button type="button" class="btn" data-told>결과 공유하기</button><button type="button" class="btn" data-go>다시 해 보기</button></div></div>');
   var set = $('.eye-set', board), bar = $('input', set), down = $('.eye-down', board), end = $('.eye-end', board); bar.value = cm;
   sec.classList.add('on'); view.tabIndex = -1;
   function kid() { return (cm - 12) / 100; }
@@ -2700,7 +2700,7 @@
   }
   board.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; if ('go' in b.dataset) go(); else if ('down' in b.dataset) drop(); else send(b); });
   bar.addEventListener('input', function () { cm = +bar.value; HG.store('hg.kid', cm); tall(); soon(); });
-  view.addEventListener('pointerdown', function (e) { if (!e.target.closest('button,input,label')) tap(); });
+  view.addEventListener('pointerdown', function (e) { if (!e.target.closest('button,a,input,label')) tap(); });
   document.addEventListener('keydown', function (e) { if (T && T.s === 'run' && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); if (!e.repeat) tap(); } });
   window.addEventListener('scroll', soon, { passive: true }); window.addEventListener('resize', size); size();
 })();
