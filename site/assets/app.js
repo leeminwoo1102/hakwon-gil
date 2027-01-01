@@ -2731,9 +2731,9 @@
         });
         T.road.sort(function (p, q) { return p.w - q.w; });
         T.walk.forEach(function (w) { w.lay(true); });
-        /* 가로수와 전봇대: 지도에 없는 것이라 큰길에는 나무를 8m마다, 좁은 길에는 전봇대를 32m마다 세움. 차도, 건물, 걷는 길, 횡단보도와 겹치는 자리는 비움 */
+        /* 가로수와 전봇대: 지도에 없는 것이라 큰길에는 나무를 8m마다, 좁은 길에는 전봇대를 32m마다 세움. 차도, 건물, 걷는 길, 횡단보도와 겹치는 자리와 도착해서 학원을 바라보는 자리는 비움 */
         row.forEach(function (p) {
-          if (!near(p, 110) || Math.hypot(p[0] - T.goal[0], p[1] - T.goal[1]) < 14 || T.prop.some(function (q) { return Math.hypot(p[0] - q[0], p[1] - q[1]) < 5; }) || T.road.some(function (r) { return Math.hypot(p[0] - r.c[0], p[1] - r.c[1]) < r.r + r.w / 2 + 2 && toLine(r.a, r.b, p) < r.w / 2 + 0.3; }) || T.bld.some(function (b) { return Math.hypot(p[0] - b.c[0], p[1] - b.c[1]) < b.r + 2 && gapTo(b.p, p) < 1.3; })) return;
+          if (!near(p, 110) || T.walk.some(function (w) { return toLine(w.way[w.way.length - 1], T.goal, p) < 12; }) || T.prop.some(function (q) { return Math.hypot(p[0] - q[0], p[1] - q[1]) < 5; }) || T.road.some(function (r) { return Math.hypot(p[0] - r.c[0], p[1] - r.c[1]) < r.r + r.w / 2 + 2 && toLine(r.a, r.b, p) < r.w / 2 + 0.3; }) || T.bld.some(function (b) { return Math.hypot(p[0] - b.c[0], p[1] - b.c[1]) < b.r + 2 && gapTo(b.p, p) < 1.3; })) return;
           if (T.walk.some(function (w) { return w.way.some(function (q, i) { return i && toLine(w.way[i - 1], q, p) < 1.2; }) || w.zeb.concat(w.lit).some(function (z) { var x = (p[0] - z.o[0]) * z.o[2] + (p[1] - z.o[1]) * z.o[3], y = (p[1] - z.o[1]) * z.o[2] - (p[0] - z.o[0]) * z.o[3]; return x > -4 && x < z.W + 4 && Math.abs(y) < 4.5; }); })) return;
           T.prop.push(p);
         });

@@ -287,7 +287,7 @@ STREET = """([w, h, at, turn, hx, hy, big]) => new Promise(ok => {      /* 첫 �
 def walk_share(b, url):
     """첫 화면의 공유 이미지(1200×630) site/walk-share.png와, 첫 화면 맨 위의 그림 site/assets/walk.jpg. 둘 다 자녀 보행로 체험 시뮬레이션의 화면(HG.stroll)을 그대로 그립니다."""
     pg = b.new_page(viewport={"width": 1100, "height": 400}, locale="ko-KR"); pg.goto(url + "/", wait_until="load"); pg.wait_for_timeout(900); pg.evaluate("document.fonts.load('900 42px \"Gothic A1\"', '눈높이 110cm')")
-    pg.evaluate(STREET, [1100, 400, 139, -14, 0.6, 0.44, 42]); shot(pg).save(ROOT / "site/assets/walk.jpg", quality=86); pg.close(); print("saved site/assets/walk.jpg")
+    pg.evaluate(STREET, [1100, 400, 142.5, -14, 0.6, 0.44, 42]); shot(pg).save(ROOT / "site/assets/walk.jpg", quality=86); pg.close(); print("saved site/assets/walk.jpg")
     pg = b.new_page(viewport={"width": 1200, "height": 630}, locale="ko-KR"); pg.goto(url + "/", wait_until="load"); pg.wait_for_timeout(900); pg.evaluate("document.fonts.load('900 42px \"Gothic A1\"', '눈높이 110cm')")
     pg.evaluate(STREET, [1200, 630, 139, -13, 0.56, 0.43, 34])
     pg.evaluate("""() => { const add = (s, html) => { const e = document.createElement('p'); e.style.cssText = 'position:fixed;z-index:99;margin:0;letter-spacing:-.05em;white-space:nowrap;' + s; e.innerHTML = html; document.body.appendChild(e); };
