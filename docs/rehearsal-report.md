@@ -27,21 +27,21 @@
 
 | 단계 | 결과 | 걸린 시간 | 마지막 출력 |
 |---|---|---|---|
-| 계산 `pipeline/build_snapshot.py` | 통과 | 2초 |  |
-| 계산 `pipeline/said.py` | 통과 | 1초 |  |
-| 계산 `pipeline/geocode.py` | 통과 | 9초 |  |
-| 계산 `pipeline/routes.py` | 통과 | 37초 |  |
+| 계산 `pipeline/build_snapshot.py` | 통과 | 1초 |  |
+| 계산 `pipeline/said.py` | 통과 | 0초 |  |
+| 계산 `pipeline/geocode.py` | 통과 | 5초 |  |
+| 계산 `pipeline/routes.py` | 통과 | 19초 |  |
 | 계산 `pipeline/spots.py` | 통과 | 1초 |  |
-| 계산 `pipeline/facts.py` | 통과 | 4초 |  |
+| 계산 `pipeline/facts.py` | 통과 | 2초 |  |
 | 계산 `pipeline/history.py` (지난주와 비교) | 통과 | 0초 |  |
-| 화면 `site/render.py` | 통과 | 28초 | pages=3288 places=1865 schools=1183 questions=172 regions=56 base='/hakwon-gil' type=1099자 163KB |
-| 화면 `view3d/assemble.py` | 통과 | 2초 | 3d: files=4028 size=60.3MB |
+| 화면 `site/render.py` | 통과 | 15초 | pages=3288 places=1865 schools=1183 questions=172 regions=56 base='/hakwon-gil' type=1100자 163KB |
+| 화면 `view3d/assemble.py` | 통과 | 1초 | 3d: files=4028 size=60.3MB |
 | 점검 출처 줄 `tests/source_check.py` | 통과 | 0초 | source_check: 전체 33개 항목 · 실패 0개 |
-| 점검 휴대폰 화면 `tests/mobile_check.py` | 통과 | 49초 | mobile_check: 33 screens, 0 failed |
-| 점검 첫 화면 검색창 `tests/find_check.py` | 통과 | 26초 | find_check: 31/31 통과 |
-| 점검 아이 눈높이 장면 `tests/eye_check.py` | 통과 | 7초 | eye_check: 13/13 통과 |
-| 점검 아이와 함께 걷기 `tests/go_check.py` | 통과 | 598초 | go_check: 49/49 통과 |
-| 점검 GROV-3D 화면 `tests/view3d_check.py` | 통과 | 83초 | view3d_check: 14/14 통과 |
+| 점검 휴대폰 화면 `tests/mobile_check.py` | 통과 | 45초 | mobile_check: 33 screens, 0 failed |
+| 점검 첫 화면 검색창 `tests/find_check.py` | 통과 | 23초 | find_check: 31/31 통과 |
+| 점검 아이 눈높이 장면 `tests/eye_check.py` | 통과 | 41초 | eye_check: 20/20 통과 |
+| 점검 아이와 함께 걷기 `tests/go_check.py` | 통과 | 473초 | go_check: 49/49 통과 |
+| 점검 GROV-3D 화면 `tests/view3d_check.py` | 통과 | 56초 | view3d_check: 14/14 통과 |
 
 ## 예행연습에서 찾아 고친 문제
 
