@@ -10,6 +10,7 @@
   - 화면을 내렸을 때             눈높이 표시가 150cm → 110cm, 안내판이 ‘보입니다’ → ‘보이지 않습니다’, 이름표가 ‘오는 차’ → ‘가려진 차’
   - 우리 아이 키                키를 바꾸면 눈높이와 안내가 바뀌고, 다음에 방문했을 때도 그대로임
   - 직접 확인하기               차가 시속 30km로 오고, 누른 순간의 차 위치로 계산한 시간과 화면의 숫자가 같음. 보이기 전에 누르면 기록하지 않음. 결과 공유, 다시 해 보기, 키보드, 휴대폰을 내리는 동작
+  - 운전자 눈                  ‘운전자 눈’을 누르면 횡단보도 앞에 서 있는 아이가 주차된 차에 가려져 보이고, 안내의 거리가 계산(HG.eye.seat.far)과 같음. ‘직접 찾아보기’에서 아이가 보이기 전에 누르면 기록하지 않음. 주소 끝의 #driver로 바로 열림
   - 학원 페이지                신호등 없는 횡단보도가 있는 경로마다 ‘아이 눈높이에서 보기’ 버튼이 있고, 누르면 그 경로의 횡단보도가 전체 화면으로 열림. 정문에서의 거리가 경로와 같고, ‘다음’, ‘이 길을 미리 걸어 보기’, ‘닫기’가 동작함
   - 공유한 링크(/eye/)          ‘결과 공유하기’로 보낸 주소를 열면 저절로 아이 눈높이까지 낮아지고, 직접 확인하기와 ‘우리 아이 가는 길 확인하기’가 동작함. 공유 이미지가 있음
   - 횡단보도를 건너는 횟수        work/routes.json의 모든 경로에서 다시 더한 값과 화면의 숫자가 같음
@@ -113,6 +114,22 @@ def main():
             kb = b.new_page(viewport={"width": 1440, "height": 900}); kb.on("pageerror", lambda e: errs.append(str(e)[:160])); kb.goto(url + "/", wait_until="load"); kb.wait_for_timeout(500); kb.evaluate(TO, 1); kb.wait_for_timeout(250)
             kb.click("#eye .eye-set [data-go]"); kb.wait_for_timeout(900); y0 = kb.evaluate("scrollY"); kb.keyboard.press("Space"); kb.wait_for_timeout(200); k1 = kb.evaluate(SEE); kb.click("#eye [data-down]"); kb.wait_for_timeout(1900); k2 = kb.evaluate(SEE); kb.close()
             check("직접 확인하기: 키보드", "초 전에 보았습니다" in k1["board"] and k1["y"] == y0 and "아이 눈높이로 낮춰" in k1["sub"] and "보이지 않습니다" in k2["board"], f"스페이스바로 누름(화면은 움직이지 않음) → ‘{k1['board']}’ → ‘{k2['board']}’")
+            # ---- 운전자 눈
+            ctx = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True); ctx.add_init_script("window.__sent = []; navigator.share = d => { window.__sent.push(d); return Promise.resolve(); }; Math.random = () => .3;")
+            q = ctx.new_page(); q.on("pageerror", lambda e: errs.append(str(e)[:160])); q.goto(url + "/", wait_until="load"); q.wait_for_timeout(500); q.evaluate(TO, 1); q.wait_for_timeout(300); press = lambda sel: q.evaluate("s => document.querySelector(s).click()", sel); name = lambda: q.inner_text("#eye h2").replace("\n", " ")
+            n0 = name(); press('#eye [data-who="1"]'); q.wait_for_timeout(1200); d1 = q.evaluate(SEE); n1 = name(); spot = q.evaluate("HG.eye.seat.far(1.18, 9)"); q.evaluate(TALL, 150); q.wait_for_timeout(200); d2 = q.evaluate(SEE); q.evaluate(TALL, 122)
+            grown = q.evaluate("HG.eye.seat.far(1.58, 9)"); say = [int(re.search(r, t)[1]) for r, t in ((r"운전자에게도 (\d+)m 앞에서야", text), (r"운전석에서 (\d+)m 앞에 와서야", about))]
+            check("운전자 눈: 주차된 차에 가려진 아이", "운전자에게도 보이지 않습니다" in d1["board"] and d1["hot"] and d1["tag"] == "가려진 아이" and f"{round(spot)}m 앞에 와서야" in d1["sub"] and "운전자 눈에도" in n1 and say == [round(spot)] * 2 and "아이가 보입니다" in d2["board"] and d2["tag"] == "아이" and grown >= 60,
+                  f"키 122cm ‘{d1['sub']}’ (계산값 {spot:.1f}m) · 키 150cm ‘{d2['board']}’")
+            q.clock.install(); q.clock.pause_at(q.evaluate("Date.now() + 1000") / 1000); run = lambda ms: q.clock.run_for(ms); tap = lambda: q.touchscreen.tap(150, 300)
+            press("#eye .eye-set [data-go]"); q.wait_for_timeout(60); run(1000); tap(); run(100); e1 = q.evaluate(SEE); run(round((45.6 - 8.4) / V * 1000) - 1100); tap(); run(900); e2 = q.evaluate(SEE); press("#eye [data-told]"); run(50); sent = q.evaluate("window.__sent")
+            press("#eye .eye-end [data-go]"); run(7000); e3 = q.evaluate(SEE); press('#eye [data-who="0"]'); run(300); e4 = q.evaluate(SEE); got = re.search(r"지나가기 ([\d.]+)초 전에 찾았습니다", e2["board"])
+            check("운전자 눈: 직접 찾아보기", "아직 아이가 보이지 않습니다" in e1["sub"] and got and abs(float(got[1]) - 8.4 / V) < 0.11 and e2["tag"] == "아이" and "찾지 못했습니다" in e3["board"] and "아이 눈에는 보이지 않습니다" in e4["board"] and name() == n0,
+                  f"45.6m 밖에서 시속 30km로 다가가 8.4m 앞에서 누름 → ‘{e2['board']}’ · 보이기 전에 누르면 ‘{e1['sub'][:16]}’ · 누르지 않으면 ‘{e3['board']}’")
+            for path in ("/#driver", "/eye/#driver"):
+                k = b.new_page(viewport={"width": 390, "height": 844}); k.on("pageerror", lambda e: errs.append(str(e)[:160])); k.goto(url + path, wait_until="load"); k.wait_for_timeout(1500); e1[path] = k.evaluate(SEE); k.close()
+            check("운전자 눈: 주소로 바로 열기", len(sent) == 1 and sent[0]["url"].endswith(a.base + "/eye/#driver") and f"{got[1]}초 전에야" in sent[0]["text"] and all("운전자에게도" in e1[x]["board"] for x in ("/#driver", "/eye/#driver")), "공유한 주소(/eye/#driver)와 첫 화면의 #driver")
+            ctx.close()
             # ---- 학원 페이지: 우리 아이가 가는 길의 횡단보도
             walks, best = 0, None
             for f in sorted((ROOT / "dist/e").glob("*/index.html")):

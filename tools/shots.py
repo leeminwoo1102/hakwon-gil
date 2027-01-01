@@ -3,7 +3,7 @@
 
   python tools/shots.py            (site/render.py, view3d/assemble.py 다음에 실행. playwright와 Pillow 필요)
   python tools/shots.py --sheets   (휴대폰 화면은 다시 찍지 않고 docs/에 있는 이미지로 묶음만 다시 생성)
-  python tools/shots.py --desk     (넓은 화면 이미지만: desk.jpg, widths.jpg, map.gif, eye.gif, walk.gif)
+  python tools/shots.py --desk     (넓은 화면 이미지만: desk.jpg, widths.jpg, map.gif, eye.gif, driver.gif, walk.gif)
   python tools/shots.py --style    (지도 스타일 예시만: model-style.jpg. tools/map_style.py 다음에 실행)
   python tools/shots.py --share    (공유 이미지와 첫 화면의 그림만: site/eye-share.png, site/walk-share.png, site/assets/walk.jpg)
 
@@ -17,6 +17,7 @@
   docs/map.gif      넓은 화면에서 첫 화면을 사용하는 모습: 건물과 두 경로가 나타나고, 번호를 골라 답을 확인한 뒤 화면을 내려 걸어감.
                     브라우저 시계를 한 장에 0.1초씩 움직이며 촬영하므로, 컴퓨터가 느려도 움직임은 실제 속도와 같음
   docs/eye.gif      첫 화면의 #eye: 화면을 내리면 눈높이가 150cm에서 110cm로 낮아지고, 보이던 차가 주차된 차에 가려지는 모습. 이어서 ‘직접 확인하기’: 차가 보이는 순간 화면을 누름
+  docs/driver.gif   첫 화면의 #eye에서 ‘운전자 눈’: 주차된 차에 가려진 아이. 이어서 ‘직접 찾아보기’: 시속 30km로 다가가다가 아이가 보이는 순간 화면을 누름
   docs/walk.gif     ‘집에서 미리 걸어 보기’(자녀 보행로 체험 시뮬레이션): 정문에서 아이 눈높이로 걸어가다가, 신호등 없는 횡단보도에서 차가 주차된 차에 가려지는 모습. 이어서 안전경로로 학원에 도착
   docs/model-style.jpg   docs/asphalt-model-style.json 하나로 표시한 네 곳(일산, 서울, 맨해튼, 파리)
   docs/demo.gif     휴대폰에서 첫 화면을 사용하는 모습(390×760): 갈림길까지 걸어가 1번을 고르고, 최단경로를 끝까지 걸은 뒤 안전경로로 다시 걸어감
@@ -212,14 +213,33 @@ def eye_gif(b, url, size=(800, 450)):
         frames.append(shot(pg).resize(size, Image.LANCZOS)); time_.append(ms)
     for i in range(25):      # 어른 눈높이에서 1초, 2.4초 동안 내려간 뒤 아이 눈높이에서 1.4초
         pg.evaluate(EYE, i / 24); pg.wait_for_timeout(60); keep(1000 if i == 0 else 1400 if i == 24 else 100)
-    eye_test(pg, keep); ctx.close(); seen = frames[::7] + frames[-1:]; mosaic = Image.new("RGB", (size[0], size[1] * (len(seen) + 1)))
+    eye_test(pg, keep); ctx.close(); eye_save(frames, time_, size, "eye.gif")
+
+
+def driver_gif(b, url, size=(800, 450)):
+    """같은 횡단보도를 운전석에서 본 화면을 docs/driver.gif로 만듭니다. 42m 앞에서 시속 30km로 다가가, 아이가 8m 앞에 있을 때 누릅니다(Math.random()이 0일 때 42m에서 출발)."""
+    ctx = b.new_context(viewport={"width": 1280, "height": 720}, locale="ko-KR"); ctx.add_init_script("Math.random = () => 0"); pg = ctx.new_page(); pg.goto(url + "/", wait_until="load"); pg.wait_for_timeout(900); frames, time_ = [], []
+    press = lambda sel: pg.evaluate("s => document.querySelector(s).click()", sel); tap = lambda: pg.evaluate("document.querySelector('#eye canvas').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))")
+
+    def keep(ms):
+        frames.append(shot(pg).resize(size, Image.LANCZOS)); time_.append(ms)
+
+    def run(ms):
+        for _ in range(round(ms / 100)):
+            pg.clock.run_for(100); keep(100)
+    pg.evaluate(EYE, 1); pg.wait_for_timeout(400); keep(900); pg.clock.install(); freeze(pg); press('#eye [data-who="1"]'); run(900); keep(2200); press("#eye .eye-set [data-go]"); run((42 - 8) * 3.6 / 30 * 1000); tap(); run(800); keep(3400)
+    ctx.close(); eye_save(frames, time_, size, "driver.gif")
+
+
+def eye_save(frames, time_, size, name):
+    seen = frames[::7] + frames[-1:]; mosaic = Image.new("RGB", (size[0], size[1] * (len(seen) + 1)))
     for i, f in enumerate(seen):
         mosaic.paste(f, (0, size[1] * i))
     for i, c in enumerate(((255, 212, 0), (222, 32, 22), (38, 40, 44), (244, 244, 240), (0, 0, 0), (212, 214, 216))):      # 색 수를 줄여도 이 사이트의 색은 그대로 남게 함
         mosaic.paste(c, (i * size[0] // 6, size[1] * len(seen), (i + 1) * size[0] // 6, size[1] * (len(seen) + 1)))
     pal = mosaic.quantize(colors=64, method=Image.MEDIANCUT); q = [f.quantize(palette=pal, dither=Image.NONE) for f in frames]
-    q[0].save(DOCS / "eye.gif", save_all=True, append_images=q[1:], duration=time_, loop=0, optimize=False, disposal=1)
-    squeeze(DOCS / "eye.gif")
+    q[0].save(DOCS / name, save_all=True, append_images=q[1:], duration=time_, loop=0, optimize=False, disposal=1)
+    squeeze(DOCS / name)
 
 
 def sim_gif(b, url, size=(800, 450), step=100):
@@ -429,7 +449,7 @@ def main():
             style_sheet(b, url)
             if "--style" in sys.argv:
                 return
-            grid(desk(b, url), 900, DOCS / "desk.jpg"); stage_gif(b, url); eye_gif(b, url); sim_gif(b, url)
+            grid(desk(b, url), 900, DOCS / "desk.jpg"); stage_gif(b, url); eye_gif(b, url); driver_gif(b, url); sim_gif(b, url)
             if "--sheets" not in sys.argv and "--desk" not in sys.argv:
                 phones(b, url)
                 walk_gif(b, url)
