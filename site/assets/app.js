@@ -2640,7 +2640,7 @@
     else tell('cross', '이 키부터는 차가 보입니다', '키 ' + cm + 'cm인 아이에게는 주차된 차 위로 멀리서부터 차가 보입니다.', set);
   }
   function draw(now) {
-    wait = 0; var r = road.getBoundingClientRect(), span = Math.max(1, r.height - h), p = Math.max(0, Math.min(1, -r.top / span)), dt = Math.min(0.1, Math.max(0, ((now || 0) - last) / 1000)), z, d, mark = 1, ghost = 0; last = now || 0;
+    wait = 0; var r = road.getBoundingClientRect(), span = Math.max(1, r.height - h), p = Math.max(0, Math.min(1, -r.top / span)), dt, z, d, mark = 1, ghost = 0; now = now || performance.now(); dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
     if (T && (r.top > h / 2 || r.bottom < h / 2 || (T.s === 'end' && p < 0.5))) stop();      /* 다른 곳으로 내려가면 그만둠 */
     if (r.bottom < 0 || r.top > window.innerHeight || !w) return;
     if (T) {
@@ -2651,12 +2651,11 @@
       T.yaw += (-to - T.yaw) * ease; T.zoom += ((T.s === 'run' ? 1.16 : 1) - T.zoom) * ease;
       if (T.s === 'drop' && z < T.to + 0.03 && !T.told) told();
       if (T.s === 'drop' && T.told && now - T.told > 2600) run();
-      soon();
     } else {
       var q = Math.max(0, Math.min(1, (p - 0.2) / 0.42)); z = ADULT - (ADULT - kid()) * q * q * (3 - 2 * q); d = 14.1 - 2.4 * p; ghost = Math.max(0, Math.min(1, (1.18 - z) / 0.04)); mark = 1 - ghost;
       var under = z < kid() + 0.05; if (under !== low) { low = under; if (low) tall(); else tell('cross', '어른 눈에는 차가 보입니다', '화면을 내리면 눈높이가 아이만큼 낮아집니다.'); }
     }
-    var see = [w, h, z.toFixed(3), d.toFixed(2), mark.toFixed(2), ghost.toFixed(2), T ? T.yaw.toFixed(1) + ',' + T.zoom.toFixed(3) : ''].join(); if (see === was) return; was = see;
+    var see = [w, h, z.toFixed(3), d.toFixed(2), mark.toFixed(2), ghost.toFixed(2), T ? T.yaw.toFixed(1) + ',' + T.zoom.toFixed(3) : ''].join(); if (T && (see !== was || T.s === 'run' || T.s === 'drop')) soon(); if (see === was) return; was = see;
     var up = h > w, wide = !up && w >= 1000;
     var o = HG.eye(cx, w, h, { W: D.W, bld: D.bld, way: D.way, x: -0.35, z: z, yaw: T ? T.yaw : up ? -72 : -68, zoom: T ? T.zoom : 1, side: -1, van: d - 4.9, gap: 2.6, mark: mark, ghost: ghost, tape: Math.max(4, Math.min(6.4, h / 175)), bare: T && T.s === 'run', fov: up ? 40 : 46, hx: up ? 0.43 : wide ? 0.62 : 0.5, hy: up ? 0.46 : 0.47 });
     lv.textContent = T && T.s === 'run' ? '' : '눈높이 ' + Math.round(z * 100) + 'cm'; lv.style.top = o.hy + 'px';      /* 차를 찾는 동안에는 눈높이 선과 글자가 차를 가리지 않게 지움 */
