@@ -5,16 +5,16 @@
 ## 가짜 다음 주에서 바꾼 것
 
 - 측정 주 2026-12-20 → 2026-12-27
-- 삭제한 질문 3개: `services-education-art--cheongju`, `services-education-art--gimhae`, `services-education-english--incheon`
-- AI 답변 1,030건 중 35건을 빈 답변으로 변경
-- 답변에 나온 이름 6,693개 중 2,362개를 빼고, 같은 질문에서 최근 4주에 나온 다른 이름 1,320개와 처음 나오는 이름 235개를 추가
+- 삭제한 질문 3개: `services-education-art--gwangju`, `services-fitness-martial-arts--chuncheon`, `services-fitness-martial-arts--yangsan`
+- AI 답변 1,030건 중 45건을 빈 답변으로 변경
+- 답변에 나온 이름 6,642개 중 2,241개를 빼고, 같은 질문에서 최근 4주에 나온 다른 이름 1,363개와 처음 나오는 이름 257개를 추가
 
 ## 이번 주와 비교
 
 | | 이번 주 | 가짜 다음 주 | 없어진 페이지 | 새로 생긴 페이지 |
 |---|---|---|---|---|
-| 학교 페이지 `/s/` | 1,236 | 1,147 | 251 | 162 |
-| 학원 페이지 `/e/` | 2,210 | 1,892 | 1,282 | 965 |
+| 학교 페이지 `/s/` | 1,236 | 1,175 | 242 | 181 |
+| 학원 페이지 `/e/` | 2,210 | 1,900 | 1,292 | 983 |
 
 없어진 주소로 들어오거나 그 학교를 저장해 둔 사용자에게 보이는 화면은 `tests/find_check.py`에서 확인합니다(이번 주에 없는 학원·학교·질문 주소, 저장한 학교에 새로 추천된 학원, 저장한 학교의 페이지가 그 주에 없을 때).
 
@@ -29,19 +29,19 @@
 |---|---|---|---|
 | 계산 `pipeline/build_snapshot.py` | 통과 | 1초 |  |
 | 계산 `pipeline/said.py` | 통과 | 0초 |  |
-| 계산 `pipeline/geocode.py` | 통과 | 7초 |  |
-| 계산 `pipeline/routes.py` | 통과 | 25초 |  |
+| 계산 `pipeline/geocode.py` | 통과 | 5초 |  |
+| 계산 `pipeline/routes.py` | 통과 | 20초 |  |
 | 계산 `pipeline/spots.py` | 통과 | 1초 |  |
-| 계산 `pipeline/facts.py` | 통과 | 3초 |  |
+| 계산 `pipeline/facts.py` | 통과 | 2초 |  |
 | 계산 `pipeline/history.py` (지난주와 비교) | 통과 | 0초 |  |
-| 화면 `site/render.py` | 통과 | 16초 | pages=3280 places=1892 schools=1147 questions=172 regions=56 base='/hakwon-gil' type=1115자 164KB |
+| 화면 `site/render.py` | 통과 | 16초 | pages=3316 places=1900 schools=1175 questions=172 regions=56 base='/hakwon-gil' type=1115자 164KB |
 | 화면 `view3d/assemble.py` | 통과 | 1초 | 3d: files=4028 size=60.3MB |
 | 점검 출처 줄 `tests/source_check.py` | 통과 | 0초 | source_check: 전체 33개 항목 · 실패 0개 |
-| 점검 휴대폰 화면 `tests/mobile_check.py` | 통과 | 42초 | mobile_check: 33 screens, 0 failed |
+| 점검 휴대폰 화면 `tests/mobile_check.py` | 통과 | 45초 | mobile_check: 33 screens, 0 failed |
 | 점검 첫 화면 검색창 `tests/find_check.py` | 통과 | 21초 | find_check: 31/31 통과 |
-| 점검 아이 눈높이 장면 `tests/eye_check.py` | 통과 | 78초 | eye_check: 23/23 통과 |
-| 점검 아이와 함께 걷기 `tests/go_check.py` | 통과 | 263초 | go_check: 48/48 통과 |
-| 점검 GROV-3D 화면 `tests/view3d_check.py` | 통과 | 58초 | view3d_check: 14/14 통과 |
+| 점검 아이 눈높이 장면 `tests/eye_check.py` | 통과 | 71초 | eye_check: 23/23 통과 |
+| 점검 아이와 함께 걷기 `tests/go_check.py` | 통과 | 292초 | go_check: 48/48 통과 |
+| 점검 GROV-3D 화면 `tests/view3d_check.py` | 통과 | 53초 | view3d_check: 14/14 통과 |
 
 ## 예행연습에서 찾아 고친 문제
 

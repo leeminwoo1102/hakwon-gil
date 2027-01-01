@@ -2,7 +2,7 @@
 
 [README](../README.md)에 다 적지 못한 내용을 정리한 문서입니다. 숫자는 저장소의 주간 데이터와 자동 점검 결과에서 가져왔습니다.
 
-서비스 https://leeminwoo1102.github.io/hakwon-gil/ · 시연 영상(29초) https://youtu.be/900wDhfNBiU · 새 화면으로 다시 만든 영상(44초) https://youtu.be/J6qZOIcI5HY
+서비스 https://leeminwoo1102.github.io/hakwon-gil/ · 시연 영상(30초) https://youtu.be/7ePaJnXef9U · 기능을 하나씩 보여 주는 영상(44초) https://youtu.be/J6qZOIcI5HY
 
 | 휴대폰 첫 화면 (2026-12-27 주) | 같은 경로를 GROV-3D에서 본 화면 |
 |---|---|
@@ -213,7 +213,7 @@ mkdir -p /tmp/srv && ln -sfn "$PWD/dist" /tmp/srv/hakwon-gil && python -m http.s
 
 기획, GROV 보행 위험 모델, 원자료 수집과 검증은 이민우가 했습니다. 서비스(데이터 처리·화면 코드와 문구)와 시연 영상 제작에는 AI 도구 Claude(Anthropic)를 사용했고, 요구 사항을 정하고 결과를 검수하는 일은 제작자가 했습니다. GROV-3D 엔진(Three.js)은 공모전 이전에 이민우가 만든 것이며, 이번에는 GenRank.com 데이터와 경로를 추가했습니다.
 
-라이브러리: numpy, pyproj, Jinja2, Pillow, fontTools, Brotli, MapLibre GL JS, Three.js · 글꼴: Gothic A1(한양정보통신, SIL OFL 1.1) · 시연 영상의 음성: Supertonic 3(Supertone, OpenRAIL-M). 화면 녹화에는 소리가 담기지 않아 앱과 같은 문장의 음성과 효과음을 편집할 때 넣었습니다.
+라이브러리: numpy, pyproj, Jinja2, Pillow, fontTools, Brotli, MapLibre GL JS, Three.js · 글꼴: Gothic A1(한양정보통신, SIL OFL 1.1) · 시연 영상의 음악과 효과음은 외부 음원 없이 코드로 만들었습니다.
 
 | 첫 화면 | 1번을 고른 뒤 | 안전경로 | 아이 눈높이 | 3D 지도 | 이번 주 경로 전체 | AI 답변 집계 | 학교 | 학원 | 준비하기 | 자녀 보행로 체험 시뮬레이션 | 시뮬레이션의 횡단보도 | 아이와 함께 걷기 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
