@@ -32,10 +32,11 @@
 {% macro gapline(q) -%}
 {% set sq = said.q.get(q.slug) if said and q else none %}{% if sq and sq.answers %}“{{ q.text }}”라는 질문에 답한 AI {{ sq.answers }}개 중 횡단보도나 신호등을 언급한 AI는 {% if sq.spot %}{{ sq.spot }}개입니다{% else %}없습니다{% endif %}. 그래서 이 사이트에서 두 경로를 비교해 드립니다.{% endif %}
 {%- endmacro %}
-{% macro scene(road, id='', then='', tag='p', ask='', gap='') -%}
+{# late를 지정하면 그림에 필요한 값(data-road)을 여기에 쓰지 않음: 첫 화면은 본문 맨 끝의 스크립트가 넣음 #}
+{% macro scene(road, id='', then='', tag='p', ask='', gap='', late=false) -%}
 {% set ask = ask if road.has and road.room and road.v.kind == 'detour' else '' %}{% set a = road.rows[0] %}{% set b = road.rows[1] if road.rows|length > 1 else none %}
 {% if not road.room %}<div class="say above">{{ verdict(road.v, tag) }}{{ feel(road.v) }}</div>{% endif %}
-<div class="scene"{% if id %} id="{{ id }}"{% endif %} data-road='{{ road.meta|tojson|replace(", ", ",")|replace(": ", ":") }}'{% if then %} data-then="{{ then }}"{% endif %}{% if ask %} data-ask="{{ road.fork }}" data-bad="1번 길에는 {% if road.v.why == 1 %}사고 위험 구간이 {{ a.l3 }}m 있습니다{% elif road.v.why == 2 %}신호등 없는 횡단보도가 {{ a.unsig }}곳 있습니다{% else %}주의 구간이 {{ a.l2 }}m 있습니다{% endif %}" data-alt="2번 안전경로는 {{ road.v.lead }} {{ road.v.rest }}." data-ok="{{ road.v.lead }} {{ road.v.all }}." data-gap="{{ gap or '아래 표에서 두 경로를 비교해 보세요.' }}"{% endif %}>
+<div class="scene"{% if id %} id="{{ id }}"{% endif %}{% if not late %} data-road='{{ road.meta|tojson|replace(", ", ",")|replace(": ", ":") }}'{% endif %}{% if then %} data-then="{{ then }}"{% endif %}{% if ask %} data-ask="{{ road.fork }}" data-bad="1번 길에는 {% if road.v.why == 1 %}사고 위험 구간이 {{ a.l3 }}m 있습니다{% elif road.v.why == 2 %}신호등 없는 횡단보도가 {{ a.unsig }}곳 있습니다{% else %}주의 구간이 {{ a.l2 }}m 있습니다{% endif %}" data-alt="2번 안전경로는 {{ road.v.lead }} {{ road.v.rest }}." data-ok="{{ road.v.lead }} {{ road.v.all }}." data-gap="{{ gap or '아래 표에서 두 경로를 비교해 보세요.' }}"{% endif %}>
   <div class="sheet">
     {% if road.room %}<div class="say" style="top:{{ '%.2f'|format(100 * road.sayTop / road.h) }}%">{% if ask %}<p class="verdict q">어느 길로 <br>보낼까요?</p><p class="gain q">학교에서 학원까지 가는 길이 두&nbsp;가지 있습니다. 하나를 골라&nbsp;보세요.</p>
       {% endif %}{{ verdict(road.v, tag) }}{% if road.roomy %}{{ feel(road.v) }}{% endif %}</div>{% endif %}
@@ -57,7 +58,7 @@
 {# 길을 고른 뒤 바로 이어서 할 수 있는 일(첫 화면): 집에서 미리 걸어 보기와 버튼 네 개. 자세한 내용은 아래 ‘이 학원에 보내기로 했다면’에 있음. 고르기 전에는 숨김(style.css) #}
 {% macro nexts(p, r, road) -%}
 <div class="nexts"><b>이 길로 보낸다면</b>
-  {{ feel(road.v) }} <p>휴대폰을 들고 제자리에서 걸으면 3D 지도 속 아이가 이 길을 걸어갑니다. 신호등 없는 횡단보도에서는 휴대폰이 아이의 눈이 됩니다. 어른에게 보이던 차가 아이 눈높이에서는 주차된 차에 가려 보이지 않습니다.</p>
+  {{ feel(road.v) }} <p>휴대폰을 들고 제자리에서 걸으면 3D 지도 속 아이가 이 길을 걸어갑니다. 신호등 없는 횡단보도에서는 휴대폰을 좌우로 돌려 차가 멈췄는지 확인해야 건널 수 있습니다.</p>
   {% if r.hot %}<a class="btn" href="https://map.kakao.com/link/roadview/{{ r.hot[0].lat }},{{ r.hot[0].lon }}" rel="noopener">위험 구간 로드뷰 보기</a>{% endif %}
   <a class="btn" href="{{ base }}/go/?p={{ p.pid }}&amp;s={{ r.school }}">걸으면서 알림 받기</a>
   <a class="btn" href="#example">학원에 문의할 내용</a>

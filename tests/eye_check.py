@@ -5,25 +5,34 @@
 
 확인하는 것 (하나라도 어긋나면 종료 코드 1 → 배포하지 않음)
   - 눈높이별로 보이는 비율        160cm부터 110cm까지 낮아질수록 오는 차가 덜 보이고, 110cm에서는 전혀 보이지 않음(site/assets/app.js 10의 HG.eye.seen)
-  - 화면의 숫자                 첫 화면의 ‘앞모습의 33%’와 계산 방법 화면(/about/)의 표 = 승합차가 정지선에서 8m 떨어져 있을 때의 계산값
+  - 키별로 차가 보이기 시작하는 거리  키 100~150cm의 표(HG.eye.FAR)를 모두 다시 계산(HG.eye.far)해 비교. 글에 적은 10m, 1.2초, 139cm, 3.8초와 계산 방법 화면(/about/)의 표도 확인
   - 운전자의 눈                 승합차 운전석에서 1학년 아이의 머리끝(122cm)까지의 직선이 주차된 차에 막히고, 어른의 머리끝(162cm)까지는 막히지 않음
   - 화면을 내렸을 때             눈높이 표시가 150cm → 110cm, 안내판이 ‘보입니다’ → ‘보이지 않습니다’, 이름표가 ‘오는 차’ → ‘가려진 차’
+  - 우리 아이 키                키를 바꾸면 눈높이와 안내가 바뀌고, 다음에 방문했을 때도 그대로임
+  - 직접 확인하기               차가 시속 30km로 오고, 누른 순간의 차 위치로 계산한 시간과 화면의 숫자가 같음. 보이기 전에 누르면 기록하지 않음. 결과 공유, 다시 해 보기, 키보드, 휴대폰을 내리는 동작
+  - 횡단보도를 건너는 횟수        work/routes.json의 모든 경로에서 다시 더한 값과 화면의 숫자가 같음
   - 횡단보도와 건물              첫 화면 경로의 첫 번째 신호등 없는 횡단보도이고, 실제 건물이 차도를 가리지 않음
-  - 안전경로에서 줄어드는 횡단보도   data/p/{학원}.json의 두 경로와 같은 숫자
   - 스크립트가 없을 때            빈 칸 없이 제목과 글만 표시
   - 가로 넘침, 스크립트 오류       휴대폰(390, 320px)과 넓은 화면(1440px)에서 0
 브라우저가 없으면 건너뜁니다(종료 코드 0).
 """
-import argparse, datetime, json, os, pathlib, re, sys
+import argparse, datetime, json, os, pathlib, re, sys, time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tests"))
 import mobile_check as M  # noqa: E402  (같은 방식으로 dist/를 제공)
 
-SEE = """() => { const q = s => document.querySelector('#eye ' + s); return { lv: q('.eye-lv').textContent, tag: q('.eye-tag').textContent, board: q('.board b').textContent, hot: q('.board').classList.contains('hot'), over: document.documentElement.scrollWidth - innerWidth }; }"""
+SEE = """() => { const q = s => document.querySelector('#eye ' + s), end = q('.eye-end'); return { lv: q('.eye-lv').textContent, tag: q('.eye-tag').textContent, board: q('.board b').textContent, sub: q('.board span').textContent, hot: q('.board').classList.contains('hot'),
+  set: !q('.eye-set').hidden, down: !q('.eye-down').hidden, end: end.hidden ? null : [...end.querySelectorAll('.eye-t')].map(e => parseFloat(e.querySelector('b').textContent)), over: document.documentElement.scrollWidth - innerWidth, y: scrollY }; }"""
 TO = """p => { const r = document.querySelector('.eye-road'); scrollTo({ top: r.getBoundingClientRect().top + scrollY + (r.offsetHeight - innerHeight) * p, behavior: 'instant' }); }"""
 SEEN = "z => Math.round(100 * HG.eye.seen({ W: 9, x: -0.35, z: z / 100, van: 8, gap: 2.6 }))"
 DRIVER = "([van, z]) => HG.eye.blocked([3.9, -4.9 - van - 2, 1.55], [-0.35, 0, z / 100], 2.6)"      # 운전석: 앞에서 2m, 높이 155cm, 가운데에서 40cm
+TALL = "v => { const i = document.querySelector('#eye input'); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); }"
+LOWER = """m => { const T = .9, k = Math.SQRT1_2, t0 = 1e6;      /* 휴대폰을 T초 동안 m미터 내리는 동작 */
+  for (let i = 0; i < 100; i++) { const s = (i / 60 - .4) / T, v = s > 0 && s < 1 ? -m / (T * T) * (60 * s - 180 * s * s + 120 * s * s * s) : 0;
+    const e = new DeviceMotionEvent('devicemotion', { acceleration: { x: 0, y: v * k, z: v * k }, accelerationIncludingGravity: { x: 0, y: 6.93 + v * k, z: 6.93 + v * k }, interval: 16 });
+    Object.defineProperty(e, 'timeStamp', { value: t0 + i * 1000 / 60 }); window.dispatchEvent(e); } }"""
+V = 30 / 3.6      # 시속 30km(초속 m)
 
 
 def main():
@@ -45,7 +54,7 @@ def main():
         if not ok:
             fails.append(name)
 
-    S = json.loads(re.search(r'id="eyedata">(.*?)</script>', home, re.S).group(1)); text = re.sub(r"<[^>]+>", "", home[home.index('class="eye-text"'):home.index("</section>", home.index('class="eye-text"'))])
+    S = json.loads(re.search(r'id="eyedata">(.*?)</script>', home, re.S).group(1)); text = re.sub(r"<[^>]+>", "", home[home.index('class="eye-text"'):home.index("</section>", home.index('class="eye-text"'))] + home[home.index('id="eyemore"'):home.index("<script>", home.index('id="eyemore"'))])      # 글은 두 곳에 나뉘어 있고, 화면에서는 스크립트가 합침
     srv, url, _top = M.serve(str(ROOT / "dist"), a.base); errs = []
     try:
         with sync_playwright() as p:
@@ -54,10 +63,14 @@ def main():
             pg.goto(url + "/", wait_until="load"); pg.wait_for_timeout(600)
             H = [160, 150, 140, 130, 120, 110]; v = [pg.evaluate(SEEN, z) for z in H]
             check("눈높이별로 보이는 비율", all(x >= y for x, y in zip(v, v[1:])) and v[1] >= 25 and v[-1] == 0, " · ".join(f"{z}cm {x}%" for z, x in zip(H, v)))
-            said = re.search(r"승합차 앞모습의 (\d+)%가 보이지만", text)
-            check("화면에 적은 숫자", bool(said) and int(said.group(1)) == v[1], f"‘앞모습의 {said and said.group(1)}%’ = 계산값 {v[1]}%")
-            about = (ROOT / "dist/about/index.html").read_text(encoding="utf-8"); told = [int(x) for x in re.findall(r"<b>(\d+)%</b>", about[about.index('id="view"'):about.index('id="alert"')])]
-            check("계산 방법 화면의 표", told == v, " · ".join(f"{x}%" for x in told))
+            far = pg.evaluate("() => HG.eye.FAR.map((v, i) => [100 + i, v, HG.eye.far((88 + i) / 100)])"); F = {c: d for c, d, _ in far}
+            check("키별로 차가 보이기 시작하는 거리", all(abs(a - b) < 0.06 for _, a, b in far), " · ".join(f"{c}cm {F[c]:g}m" for c in (110, 122, 130, 137)) + " · 139cm부터 60m 밖")
+            clear = pg.evaluate("HG.eye.far(1.1, 12.2)"); sight = [re.search(r, text) for r in (r"키 122cm인 1학년은 (\d+)m 앞까지 와야", r"시속 30km면 ([\d.]+)초 거리", r"키가 (\d+)cm를 넘는 4학년쯤", r"1학년도 ([\d.]+)초 전부터")]; tip = min(c for c in F if F[c] >= 60)
+            check("글에 적은 숫자", all(sight) and int(sight[0][1]) == round(F[122]) and float(sight[1][1]) == round(F[122] / V, 1) and int(sight[2][1]) == tip and float(sight[3][1]) == round(clear / V, 1),
+                  f"키 122cm {F[122]:g}m, {F[122] / V:.1f}초 · 멀리서부터 보이는 키 {tip}cm · 횡단보도에서 10m를 비우면 {clear:.1f}m, {clear / V:.1f}초")
+            about = (ROOT / "dist/about/index.html").read_text(encoding="utf-8"); part = about[about.index('id="view"'):about.index('id="alert"')]; told = re.findall(r'<th scope="row">키 (\d+)cm.*?</th><td>(\d+)cm</td><td[^>]*>([^<]+)</td><td[^>]*>([^<]+)</td>', part)
+            want = lambda c: ("60m 밖", "7초 이상") if F.get(c, 60) >= 60 else (f"{F[c]:.1f}m", f"{F[c] / V:.1f}초")
+            check("계산 방법 화면의 표", len(told) >= 5 and all(int(z) == int(c) - 12 and (m, t) == want(int(c)) for c, z, m, t in told), " · ".join(f"{c}cm {m} {t}" for c, z, m, t in told))
             kid, grown = [pg.evaluate(DRIVER, [m, 122]) for m in range(5, 15)], [pg.evaluate(DRIVER, [m, 162]) for m in range(5, 15)]
             check("운전자에게도 아이가 보이지 않음", all(kid) and not any(grown), "승합차가 정지선에서 5~14m 떨어져 있을 때, 운전석에서 키 122cm인 아이는 모두 가려지고 162cm인 어른은 모두 보임")
             pg.evaluate(TO, 0); pg.wait_for_timeout(250); top = pg.evaluate(SEE); mid = []
@@ -65,16 +78,39 @@ def main():
                 pg.evaluate(TO, i / 20); pg.wait_for_timeout(40); mid.append(int(re.sub(r"\D", "", pg.evaluate(SEE)["lv"])))
             pg.evaluate(TO, 1); pg.wait_for_timeout(250); low = pg.evaluate(SEE)
             check("화면을 내리면 눈높이가 낮아짐", top["lv"] == "눈높이 150cm" and low["lv"] == "눈높이 110cm" and all(x >= y for x, y in zip(mid, mid[1:])), f"{top['lv']} → {low['lv']}")
-            check("안내판과 이름표", "보입니다" in top["board"] and not top["hot"] and top["tag"] == "오는 차" and "보이지 않습니다" in low["board"] and low["hot"] and low["tag"] == "가려진 차", f"‘{top['board']}’, ‘{top['tag']}’ → ‘{low['board']}’, ‘{low['tag']}’")
+            check("안내판과 이름표", "보입니다" in top["board"] and not top["hot"] and top["tag"] == "오는 차" and "보이지 않습니다" in low["board"] and low["hot"] and low["tag"] == "가려진 차" and low["set"] and not top["set"], f"‘{top['board']}’, ‘{top['tag']}’ → ‘{low['board']}’, ‘{low['tag']}’")
+            pg.evaluate(TALL, 140); pg.wait_for_timeout(150); big = pg.evaluate(SEE); pg.evaluate(TALL, 128); pg.wait_for_timeout(150); mid = pg.evaluate(SEE); pg.reload(wait_until="load"); pg.wait_for_timeout(500); pg.evaluate(TO, 1); pg.wait_for_timeout(250); kept = pg.evaluate(SEE)
+            check("우리 아이 키에 맞추기", big["lv"] == "눈높이 128cm" and "차가 보입니다" in big["board"] and not big["hot"] and mid["hot"] and "키 128cm" in mid["sub"] and f"{round(F[128])}m" in mid["sub"] and f"{F[128] / V:.1f}초" in mid["sub"] and kept["lv"] == "눈높이 116cm",
+                  f"140cm ‘{big['board']}’ · 128cm ‘{mid['sub']}’ · 다시 방문해도 {kept['lv']}")
+            pg.evaluate(TALL, 122)
             cost = pg.evaluate("""() => { const D = JSON.parse(document.querySelector('#eyedata').textContent), c = document.createElement('canvas'); c.width = 780; c.height = 1688; const x = c.getContext('2d'); x.scale(2, 2); const t = performance.now();
               for (let i = 0; i < 40; i++) HG.eye(x, 390, 844, { W: D.W, bld: D.bld, way: D.way, x: -.35, z: 1.5 - i / 100, yaw: -72, van: 8, gap: 2.6, mark: 1, tape: 5, fov: 40 }); x.getImageData(0, 0, 1, 1); return (performance.now() - t) / 40; }""")
             check("한 장을 그리는 시간", cost < 150, f"{cost:.1f}ms (390×844, 배율 2)")
             road = json.loads(pg.get_attribute("#scene", "data-road")); first = road["short"]["x"][0]
             clear = not any(0 < x < S["W"] and abs(y) < 45 for bld in S["bld"] for x, y in bld["p"])
             check("횡단보도와 건물", abs(first[0] - S["at"]) < 0.1 and clear, f"정문에서 {S['at']:.0f}m 지점, 횡단 길이 {S['W']}m, 주변 건물 {len(S['bld'])}동")
-            route = pg.locator("#example .walk").get_attribute("data-url"); slug, sid = route.rstrip("/").split("/e/")[1].split("/#s-") if "/#s-" in route else (None, None)
-            say = re.search(r"횡단보도 (\d+)곳을 건너지 않아도|(\d+)곳에서 (\d+)곳으로 줄어듭니다", text); n = [len(road["short"]["x"]), len(road["safe"]["x"]) if "safe" in road else None]
-            check("안전경로에서 줄어드는 횡단보도", (say is None and (n[1] is None or n[1] >= n[0])) or bool(say) and ([int(say.group(1)), 0] if say.group(1) else [int(say.group(2)), int(say.group(3))]) == n, f"최단경로 {n[0]}곳, 안전경로 {n[1]}곳 · ‘{say.group(0) if say else '문장 없음'}’")
+            R = [r for p in json.loads((ROOT / "work/routes.json").read_text(encoding="utf-8"))["places"] for r in p["routes"]]; sums = [sum(r["short"]["unsig"] for r in R), sum((r.get("safe") or r["short"])["unsig"] for r in R)]
+            say = [int(x.replace(",", "")) for x in re.findall(r"최단경로 ([\d,]+)개를 모두 걸으면 신호등 없는 횡단보도를 ([\d,]+)번 건넙니다\. 안전경로로 가면 ([\d,]+)번", text)[0]] if "번으로 줄어듭니다" in text else None
+            check("신호등 없는 횡단보도를 건너는 횟수", (say is None and sums[1] >= sums[0]) or say == [len(R)] + sums, f"경로 {len(R):,}개, 최단경로 {sums[0]:,}번, 안전경로 {sums[1]:,}번")
+            # ---- 직접 확인하기: 브라우저 시계를 직접 움직여(Playwright clock) 정해진 시각에 누름
+            ctx = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True); ctx.add_init_script("window.__sent = []; navigator.share = d => { window.__sent.push(d); return Promise.resolve(); }; Math.random = () => .3;")
+            q = ctx.new_page(); q.on("pageerror", lambda e: errs.append(str(e)[:160])); q.goto(url + "/", wait_until="load"); q.wait_for_timeout(500); q.evaluate(TO, 1); q.wait_for_timeout(250); q.clock.install(); q.clock.pause_at(q.evaluate("Date.now() + 100") / 1000)
+            run = lambda ms: q.clock.run_for(ms); tap = lambda: q.touchscreen.tap(150, 300); press = lambda sel: q.evaluate("s => document.querySelector(s).click()", sel)
+            press("#eye .eye-set [data-go]"); q.wait_for_timeout(60); run(8000); late = q.evaluate(SEE); press("#eye .eye-set [data-go]"); run(4800); far_ = q.evaluate(SEE); tap(); run(300); a1 = q.evaluate(SEE)
+            q.evaluate(LOWER, 0.03); run(200); still = q.evaluate(SEE); q.evaluate(LOWER, 0.4); run(1600); gone = q.evaluate(SEE)
+            check("직접 확인하기: 어른 눈높이", "차가 지나갔습니다" in late["sub"] and far_["lv"] == "" and "어른 눈높이" in far_["sub"] and a1["board"] == f"{round(64 / V - 4.8, 1)}초 전에 보았습니다" and a1["tag"] == f"오는 차 {round(64 - V * 4.8)}m" and a1["down"] and "휴대폰을 아이 눈높이까지 내려" in a1["sub"],
+                  f"64m 밖에서 시속 30km로 출발한 차를 4.8초 뒤에 누름 → ‘{a1['board']}’, ‘{a1['tag']}’ · 누르지 않으면 ‘{late['sub'][:10]}’")
+            check("직접 확인하기: 휴대폰을 내리면 차가 사라짐", still["lv"] == "눈높이 150cm" and gone["lv"] == "눈높이 110cm" and gone["hot"] and "방금 본 차가 보이지 않습니다" in gone["board"] and gone["tag"] == "가려진 차", f"3cm 흔들림에는 그대로 → 40cm 내리면 {gone['lv']}, ‘{gone['board']}’")
+            n = 0
+            while "아이 눈높이입니다" not in q.evaluate(SEE)["sub"] and n < 80: run(50); n += 1
+            run(500); tap(); run(100); early = q.evaluate(SEE); run(round((39.4 - 8) / V * 1000) - 600); tap(); run(600); end = q.evaluate(SEE); press("#eye [data-told]"); run(50); sent = q.evaluate("window.__sent")
+            check("직접 확인하기: 아이 눈높이", "아직 차가 보이지 않습니다" in early["sub"] and end["end"] and end["end"][0] == round(64 / V - 4.8, 1) and abs(end["end"][1] - 8 / V) < 0.11 and f"{end['end'][1]:.1f}초뿐" in end["board"], f"보이기 전에 누르면 ‘{early['sub'][:14]}’ · 8m 앞에서 누름 → ‘{end['board']}’(어른 {end['end'] and end['end'][0]}초)")
+            press("#eye .eye-end [data-go]"); run(900); again = q.evaluate(SEE); q.evaluate("scrollTo({ top: 0, behavior: 'instant' })"); time.sleep(.2); run(200); q.evaluate(TO, 1); time.sleep(.2); run(300); back = q.evaluate(SEE)      # 스크롤 알림은 실제 시간에 맞춰 오므로 잠깐 기다림
+            check("직접 확인하기: 공유와 다시 해 보기", len(sent) == 1 and sent[0]["url"].endswith(a.base + "/#eye") and f"아이 눈높이에서는 {end['end'][1]}초 전에" in sent[0]["text"] and "어른 눈높이" in again["sub"] and back["set"] and back["hot"], f"‘{sent[0]['text'][:60] if sent else ''}…’ · 다른 곳으로 갔다 오면 처음 상태")
+            ctx.close()
+            kb = b.new_page(viewport={"width": 1440, "height": 900}); kb.on("pageerror", lambda e: errs.append(str(e)[:160])); kb.goto(url + "/", wait_until="load"); kb.wait_for_timeout(500); kb.evaluate(TO, 1); kb.wait_for_timeout(250)
+            kb.click("#eye .eye-set [data-go]"); kb.wait_for_timeout(900); y0 = kb.evaluate("scrollY"); kb.keyboard.press("Space"); kb.wait_for_timeout(200); k1 = kb.evaluate(SEE); kb.click("#eye [data-down]"); kb.wait_for_timeout(1900); k2 = kb.evaluate(SEE); kb.close()
+            check("직접 확인하기: 키보드", "초 전에 보았습니다" in k1["board"] and k1["y"] == y0 and "아이 눈높이로 낮춰" in k1["sub"] and "보이지 않습니다" in k2["board"], f"스페이스바로 누름(화면은 움직이지 않음) → ‘{k1['board']}’ → ‘{k2['board']}’")
             over = {}
             for w, h in ((390, 844), (320, 568), (1440, 900)):
                 pg.set_viewport_size({"width": w, "height": h}); pg.wait_for_timeout(250); pg.evaluate(TO, 0.5); pg.wait_for_timeout(200); over[w] = pg.evaluate(SEE)["over"]

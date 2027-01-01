@@ -160,7 +160,7 @@ def home(head, n_models, said=None):
     title = f"{SITE_NAME} - AI가 추천한 학원까지, 우리 아이가 걸어갈 안전경로"
     walks = f"학원까지의 최단경로 {head['walks']:,}개 중 {head['through']}%가 사고 위험 구간을 지납니다"
     lead = (f"아이 학교를 검색하면 이번 주 AI 서비스 {n_models}개가 추천한 학원까지 최단경로와 안전경로를 비교해, 사고 위험 구간을 피해 걸어갈 수 있는 길을 찾아 드립니다. "
-            "신호등 없는 횡단보도가 아이 눈에 어떻게 보이는지도 휴대폰으로 미리 확인할 수 있습니다.")
+            "휴대폰을 들고 제자리에서 걸으면서 아이와 함께 미리 연습할 수도 있습니다.")
     if said:
         n, spot = said["answers"], said["all"]["spot"]
         told = f"이번 주 AI 답변 {n:,}건 중 횡단보도나 신호등을 언급한 답변은 " + ("한 건도 없습니다" if not spot else f"{spot}건뿐입니다")

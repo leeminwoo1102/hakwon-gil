@@ -62,6 +62,21 @@
   HG.store = function (k, v) {
     try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; }
   };
+  /* 동작 센서(devicemotion). HG.rising은 휴대폰의 위쪽 가속도(m/s²)이고, 중력을 뺀 가속도를 주지 않는 기기에서는 null입니다.
+     HG.lift는 휴대폰을 위아래로 움직인 높이(m)를 어림합니다. 위쪽 가속도를 두 번 더하고, 오차가 쌓이지 않게 조금씩 0으로 되돌립니다. null을 넣으면 0부터 다시 시작합니다 */
+  HG.rising = function (e) {
+    var a = e.acceleration, q = e.accelerationIncludingGravity; if (!a || !q || a.x === null || a.x === undefined) return null;
+    var x = q.x - a.x, y = q.y - a.y, z = q.z - a.z; return (a.x * x + a.y * y + a.z * z) / (Math.hypot(x, y, z) || 1);
+  };
+  HG.lift = function () {
+    var was = 0, skew = 0, vel = 0, pos = 0;
+    return function (e) {
+      if (!e) return vel = pos = 0;
+      var up = HG.rising(e) || 0, t = e.timeStamp || performance.now(), dt = was ? Math.max(0, Math.min(0.06, (t - was) / 1000)) : 0; was = t;
+      skew += (up - skew) * (1 - Math.exp(-dt / 5)); up -= skew;      /* 가만히 있어도 0이 아닌 센서의 치우침을 뺌 */
+      vel = (vel + up * dt) * Math.exp(-dt / 0.8); return pos = (pos + vel * dt) * Math.exp(-dt / 1.1);
+    };
+  };
   /* 저장해 둔 목록(pids, names)에 있던 학원인지 확인합니다. 번호나 이름이 같으면 같은 학원으로 봅니다 */
   HG.had = function (saved) {
     var seen = {}, flat = function (s) { return '=' + String(s || '').replace(/[^0-9a-z가-힣]/gi, '').toLowerCase(); };
@@ -2167,7 +2182,7 @@
   'use strict';
   var HG = window.HG, $ = HG.$, K = HG.mapkit, all = HG.$$('.feel'); if (!all.length) return;
   if (!window.HTMLDialogElement) { all.forEach(function (b) { b.hidden = true; }); return; }
-  var PACE = 5, LOOK = 38, ADULT = 1.5, CHILD = 1.1, HOT = '#de2016', PAVE = '#d4d6d8', ROAD = '#26282c', SIGN = '#ffd400';
+  var PACE = 5, LOOK = 38, ADULT = 1.5, CHILD = 1.1 /* open()에서 우리 아이 키에 맞춤 */, HOT = '#de2016', PAVE = '#d4d6d8', ROAD = '#26282c', SIGN = '#ffd400';
   var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, hand = window.matchMedia && matchMedia('(pointer:coarse)').matches && 'DeviceMotionEvent' in window;
   var dlg = null, el = {}, opener, from, SC, L, X, R, pts, which, m = null, ready = false, turn = 0, raf = 0, was = 0, hint = 0, cv, cx;
   var saw, more, close, g, G, n, ph, brg, view, xi, held, seenL, car, done, auto, next, kind, turned, turnBack, sense, head, base, ev, ex, E = null, stage = '', since = 0, taught;
@@ -2206,7 +2221,7 @@
   /* 누른 버튼 옆의 그림(.scene)에 있는 경로를 사용. 구간 위치는 그림의 값(data-road)에서, 좌표는 첫 화면이면 #locdata, 학원 페이지면 data/p/{학원}.json에서 읽음 */
   function open(btn) {
     if (!dlg) build();
-    opener = btn; from = btn.closest('.scene') || $('.scene', btn.closest('.walk') || document); more = btn.dataset.more || ''; HG.buzz([10], 440, 0); SC = JSON.parse(from.dataset.road); R = null; pts = null; sense = taught = false; head = base = null;
+    opener = btn; from = btn.closest('.scene') || $('.scene', btn.closest('.walk') || document); more = btn.dataset.more || ''; HG.buzz([10], 440, 0); SC = JSON.parse(from.dataset.road); R = null; pts = null; sense = taught = false; head = base = null; CHILD = ((+HG.store('hg.kid') || 122) - 12) / 100;
     HG.$$('[data-r]', el.pick).forEach(function (b) { var x = SC[b.dataset.r]; b.hidden = !x; if (x) $('b', b).textContent = HG.n(x.m) + 'm'; });
     dlg.classList.remove('on', 'off'); dlg.showModal(); dlg.focus(); size(); start('short');
     var id = ++turn, w = btn.closest('.walk'), pid = w && ($('#pst') || document.body).dataset.p, sid = w && w.id.slice(2);
@@ -2267,8 +2282,9 @@
   function peek(d) { turned = d * (E ? 71 : 62); turnBack = performance.now() + 1100; }     /* 버튼이나 화살표 키를 누르면 그쪽을 보고 돌아옴 */
   function lower() { if (stage === 'tall') hide(); }
   function hide() {
-    taught = true; E.eye = CHILD; if (E.van === null) E.van = 10; HG.buzz([260, 90, 260], 420, 2); HG.speak('아이 눈에는 차가 보이지 않습니다. 한 걸음 나와서 다시 멈추세요.');
-    at('hide', 'hot', '아이 눈에는 보이지 않습니다', '주차된 차에 가렸습니다. 한 걸음 나와서 다시 멈추세요.', '한 걸음 나오기');
+    taught = true; E.eye = CHILD; if (E.van === null) E.van = 10; E.hid = HG.eye.seen({ W: E.W, x: E.to, z: CHILD, van: 10, gap: 2.6 }) < 0.05;      /* 키가 137cm를 넘으면 주차된 차 위로 차가 보임 */
+    if (E.hid) { HG.buzz([260, 90, 260], 420, 2); HG.speak('아이 눈에는 차가 보이지 않습니다. 한 걸음 나와서 다시 멈추세요.'); }
+    at('hide', E.hid ? 'hot' : 'cross', E.hid ? '아이 눈에는 보이지 않습니다' : '아이 눈에도 차가 조금 보입니다', E.hid ? '주차된 차에 가렸습니다. 한 걸음 나와서 다시 멈추세요.' : '주차된 차 위로 보입니다. 한 걸음 나와서 다시 확인하세요.', '한 걸음 나오기');
   }
   function edge() { n++; E.to = 1.95; come(); at('stop', 'cross', '이제 보입니다. 기다리세요', '차가 멈출 때까지 건너지 않습니다. 연습용 자동차입니다.'); }
   function come() { car.t = 0; E.from = E.van === null ? 24 : E.van; HG.speak('차가 멈출 때까지 기다리세요.'); }
@@ -2278,7 +2294,7 @@
     if (stage === 'left' && d <= -LOOK) {
       if (!E.gap) clear();
       else if (taught) hide();
-      else { E.van = 11; HG.buzz([60], 520, 1); HG.speak('어른 눈에는 차가 보입니다. 휴대폰을 아이 눈높이까지 내려 보세요.'); if (pace) pace.vel = pace.pos = 0;
+      else { E.van = 11; HG.buzz([60], 520, 1); HG.speak('어른 눈에는 차가 보입니다. 휴대폰을 아이 눈높이까지 내려 보세요.'); lift(null);
         at('tall', 'cross', '어른 눈에는 차가 보입니다', sense ? '휴대폰을 아이 눈높이까지 내려 보세요.' : '버튼을 눌러 아이 눈높이로 낮춰 보세요.', '아이 눈높이로 보기'); }
     }
     else if (stage === 'right' && d >= LOOK) { if (car.side > 0) { come(); at('stop', 'cross', '차가 옵니다. 멈출 때까지 기다리세요', '연습용 자동차입니다.'); } else pass(); }
@@ -2317,7 +2333,7 @@
     E.z += (E.eye - E.z) * ease(3.4); E.x += (E.to + (E.W + 1.2 - E.to) * q - E.x) * ease(5);
     var see = stage === 'stop' && car.side > 0 ? Math.max(34, Math.min(72, Math.atan2(4.9 + E.van, E.W * 0.75 - E.x) * 180 / Math.PI + 4)) : left ? Math.max(-78, Math.min(-68, want || -71)) : held ? want : 0; E.yaw += (see - E.yaw) * ease(6);      /* 차가 오는 동안에는 차를 따라 봄. 왼쪽을 볼 때는 조금만 돌려도 오는 차가 화면 안에 들어오게 함 */
     if (car.t >= 0) E.van = E.from * Math.pow(1 - car.t, 2.2); else if (E.van !== null) E.van += (7.6 - E.van) * ease(0.9);
-    E.mark += ((left && stage !== 'hide' && car.t < 1 ? 1 : 0) - E.mark) * ease(7); E.ghost += ((stage === 'hide' && E.z < CHILD + 0.06 ? 1 : 0) - E.ghost) * ease(7);
+    E.mark += ((left && !(stage === 'hide' && E.hid) && car.t < 1 ? 1 : 0) - E.mark) * ease(7); E.ghost += ((stage === 'hide' && E.hid && E.z < CHILD + 0.06 ? 1 : 0) - E.ghost) * ease(7);
     if (!held && g > x[0] + x[1] - 0.6) { dlg.classList.remove('eye'); E.out = (E.out || 0) + dt; if (E.out > 0.45) { E = null; return; } }
     var w = dlg.clientWidth, h = dlg.clientHeight, tall = h > w, tape = Math.max(4, Math.min(6.4, h / 175)), bob = 0.02 * Math.abs(Math.sin(Math.PI * ph));
     var now = [w, h, E.x, E.z + bob, E.yaw, E.van, E.mark, E.ghost, stage].map(function (v) { return typeof v === 'number' ? v.toFixed(3) : v; }).join(); if (now === E.was) return; E.was = now;
@@ -2433,17 +2449,13 @@
   }
 
   /* 센서 */
-  var pace = null;
+  var pace = null, lift = HG.lift();
   function feel(e) {
-    var a = e.acceleration, q = e.accelerationIncludingGravity, v;
+    var q = e.accelerationIncludingGravity, v = HG.rising(e), t = e.timeStamp || performance.now();
     if (!q || q.x === null || q.x === undefined) return;
-    pace = pace || { rest: null, m: 0, top: 2, up: false, last: 0, at: 0, skew: 0, vel: 0, pos: 0 };
-    var up = 0, t = e.timeStamp || performance.now(), dt = pace.at ? Math.max(0, Math.min(0.06, (t - pace.at) / 1000)) : 0; pace.at = t;
-    if (a && a.x !== null && a.x !== undefined) { var gx = q.x - a.x, gy = q.y - a.y, gz = q.z - a.z, J = Math.hypot(gx, gy, gz) || 1; v = up = (a.x * gx + a.y * gy + a.z * gz) / J; }
-    else { var s = Math.hypot(q.x, q.y, q.z); pace.rest = pace.rest === null ? s : pace.rest + (s - pace.rest) * 0.06; v = s - pace.rest; }      /* 중력을 뺀 가속도를 주지 않는 기기에서는 높이를 어림할 수 없으므로 버튼으로만 낮춤 */
-    pace.skew += (up - pace.skew) * (1 - Math.exp(-dt / 5)); up -= pace.skew;      /* 가만히 있어도 0이 아닌 센서의 치우침을 뺌 */
-    pace.vel = (pace.vel + up * dt) * Math.exp(-dt / 0.8); pace.pos = (pace.pos + pace.vel * dt) * Math.exp(-dt / 1.1);      /* up: 위쪽 가속도(m/s²). 두 번 더해 어림한 높이 변화(m)이며, 오차가 쌓이지 않게 조금씩 0으로 되돌림 */
-    if (stage === 'tall' && pace.pos < -0.08) lower();
+    pace = pace || { rest: null, m: 0, top: 2, up: false, last: 0 };
+    if (v === null) { var s = Math.hypot(q.x, q.y, q.z); pace.rest = pace.rest === null ? s : pace.rest + (s - pace.rest) * 0.06; v = s - pace.rest; }      /* 중력을 뺀 가속도를 주지 않는 기기에서는 높이를 어림할 수 없으므로 버튼으로만 낮춤 */
+    if (lift(e) < -0.08 && stage === 'tall') lower();
     pace.m += (v - pace.m) * 0.4; pace.top = Math.max(pace.m, pace.top * 0.996);
     var hi = Math.max(0.8, pace.top * 0.45);
     if (!pace.up && pace.m > hi) { pace.up = true; if (t - pace.last > 300) { pace.last = t; if (!auto) step(); } }
@@ -2485,10 +2497,11 @@
     lamp: [[0.5, 0.02, 0.76], [0.74, 0.05, 0.8], [0.93, 0.2, 0.87], [0.985, 0.46, 0.93], [0.98, 0.42, 0.78], [0.91, 0.12, 0.68], [0.72, -0.01, 0.65], [0.5, -0.01, 0.66]], mouth: [[0.46, 0.62], [0.56, 0.48], [0.44, 0.32]] };
   function slab(M, d) { var R = M.rib, i = 1; while (i < R.length - 1 && R[i][0] < d) i++; var a = R[i - 1], b = R[i], t = Math.max(0, Math.min(1, (d - a[0]) / (b[0] - a[0]))); return a.slice(1).map(function (q, k) { return [q[0] + (b[k + 1][0] - q[0]) * t, q[1] + (b[k + 1][1] - q[1]) * t]; }); }      /* 앞에서 d만큼 떨어진 곳의 단면 */
   function crown(M, d, off) { if (d < 0 || d > M.L) return 0; var Q = slab(M, d); for (var k = 5; k > 1; k--) if (off <= Q[k - 1][0]) return Q[k][1] + (Q[k - 1][1] - Q[k][1]) * Math.max(0, off - Q[k][0]) / Math.max(1e-6, Q[k - 1][0] - Q[k][0]); return off <= Q[1][0] ? Q[1][1] : 0; }      /* 그 자리에서 차가 가리는 높이 */
+  var ROW = ['#59616a', '#8b929a', '#3a4047'];               /* 길가에 나란히 주차된 승용차 세 대의 색. 앞 범퍼 사이는 5.6m(차 길이 4.7m, 사이 0.9m) */
   function lane(S) { return Math.min(S.W - 1.3, 3.5); }      /* 왼쪽에서 오는 차의 가운데: 주차된 차를 비켜 감 */
 
   HG.eye = function (cx, w, h, S) {
-    var a = S.yaw * Math.PI / 180, co = Math.cos(a), si = Math.sin(a), ex = S.x, ey = S.y || 0, ez = S.z, W = S.W, f = Math.min(w / (2 * Math.tan((S.fov || 46) * Math.PI / 360)), h * 0.95), hy = h * (S.hy || 0.42), hx = w * (S.hx || 0.5), out = { hy: hy, tag: null };
+    var a = S.yaw * Math.PI / 180, co = Math.cos(a), si = Math.sin(a), ex = S.x, ey = S.y || 0, ez = S.z, W = S.W, f = Math.min(w / (2 * Math.tan((S.fov || 46) * Math.PI / 360)), h * 0.95) * (S.zoom || 1), hy = h * (S.hy || 0.42), hx = w * (S.hx || 0.5), out = { hy: hy, tag: null };
     function cam(p) { var dx = p[0] - ex, dy = p[1] - ey; return [dx * co + dy * si, dy * co - dx * si, p[2] - ez]; }
     function poly(P, col, seam) {      /* 카메라 뒤로 넘어간 부분을 잘라 내고 칠함. seam이면 맞닿은 면 사이가 비치지 않도록 테두리도 같은 색으로 칠함 */
       var q = P.map(cam), n = q.length, first = true, i, u, v, t; cx.fillStyle = col; cx.beginPath();
@@ -2563,19 +2576,22 @@
     }
     function trace(P, k, width, dash) { if (!k || P.length < 3) return; cx.save(); cx.globalAlpha = k; cx.beginPath(); P.forEach(function (p, i) { cx[i ? 'lineTo' : 'moveTo'](p[0], p[1]); }); cx.closePath(); cx.lineJoin = 'round'; cx.lineWidth = width; cx.strokeStyle = SIGN; cx.setLineDash(dash || []); cx.stroke(); cx.restore(); }
     var on = S.van !== undefined && S.van !== null, right = S.side > 0, vx = right ? Math.max(W / 2 + 1.3, W * 0.75) : lane(S), vy = right ? 4.9 + S.van : -4.9 - S.van, edge = on ? hull(vx, vy, right ? -1 : 1) : [];
-    trace(edge, S.mark, 7); if (on) car(VAN, vx, vy, right ? -1 : 1, '#fafafa'); if (S.gap) car(SEDAN, 1.12, -S.gap, 1, '#59616a'); trace(edge, S.ghost, 3.5, [9, 7]);
+    trace(edge, S.mark, 7); if (on) car(VAN, vx, vy, right ? -1 : 1, '#fafafa'); if (S.gap) for (i = ROW.length - 1; i >= 0; i--) car(SEDAN, 1.12, -S.gap - i * 5.6, 1, ROW[i]); trace(edge, S.ghost, 3.5, [9, 7]);
     if (edge.length) { var l = 1e9, r = -1e9, t = 1e9; edge.forEach(function (p) { l = Math.min(l, p[0]); r = Math.max(r, p[0]); t = Math.min(t, p[1]); }); out.tag = [(l + r) / 2, t]; }
 
     if (S.tape) {      /* 키 재기 자. 지금 눈높이의 눈금이 지평선에 옴: 눈높이와 같은 높이에 있는 것은 모두 이 선에 놓임 */
       var rim = S.rim || 0, tw = 46 + rim, x0 = w - tw, e = ez * 100, Y = function (z) { return hy - (z - e) * S.tape; }, z;
-      cx.fillStyle = SIGN; cx.fillRect(0, hy - 1, x0, 2); cx.fillStyle = LINE; cx.fillRect(x0, S.top || 0, tw, h); cx.fillStyle = '#000'; cx.font = '700 13px "Gothic A1",sans-serif'; cx.textAlign = 'right'; cx.textBaseline = 'middle';
+      cx.fillStyle = SIGN; if (!S.bare) cx.fillRect(0, hy - 1, x0, 2); cx.fillStyle = LINE; cx.fillRect(x0, S.top || 0, tw, h); cx.fillStyle = '#000'; cx.font = '700 13px "Gothic A1",sans-serif'; cx.textAlign = 'right'; cx.textBaseline = 'middle';
       for (z = Math.max(0, Math.floor(e - (h - hy) / S.tape)); z <= e + (hy - (S.top || 0)) / S.tape - 1; z++) { var ten = z % 10 === 0; cx.fillRect(x0, Y(z) - (ten ? 1 : 0.6), ten ? 18 : z % 5 ? 7 : 12, ten ? 2 : 1.2); if (ten && z) cx.fillText(z, w - 4 - rim, Y(z) + 1); }
     }
     return out;
   };
   /* 두 점 A, B([x, y, z])를 이은 직선이 주차된 차에 막히는지 확인. gap은 주차된 차의 앞 범퍼 위치. 차의 유리 너머는 보이지 않는 것으로 계산 */
   HG.eye.blocked = function (A, B, gap) {
-    for (var t = 0.02; t < 0.98; t += 0.004) if (crown(SEDAN, -gap - A[1] - (B[1] - A[1]) * t, Math.abs(A[0] + (B[0] - A[0]) * t - 1.12)) > A[2] + (B[2] - A[2]) * t) return true;
+    for (var t = 0.02; t < 0.98; t += 0.004) {
+      var off = Math.abs(A[0] + (B[0] - A[0]) * t - 1.12), y = -gap - A[1] - (B[1] - A[1]) * t, z = A[2] + (B[2] - A[2]) * t; if (off > SEDAN.W / 2) continue;
+      for (var i = 0; i < ROW.length; i++) if (crown(SEDAN, y - i * 5.6, off) > z) return true;
+    }
     return false;
   };
   /* 오는 차의 앞모습 중 눈에 보이는 비율(0~1). 앞모습을 촘촘한 점으로 나누고, 눈에서 각 점까지의 직선이 막히는지 확인 */
@@ -2588,22 +2604,105 @@
     return ok / all;
   };
 
-  /* 첫 화면의 #eye: 화면을 내리면 눈높이가 150cm에서 110cm로 내려감. 아이 눈높이에서는 가려진 차의 자리를 점선으로 표시 */
+  /* 오는 차의 앞모습이 5% 넘게 보이기 시작하는 거리(m). 차가 다가오는 동안 계속 보이는 거리만 셈. 60이면 멀리서부터 내내 보임. gap은 주차된 차의 앞 범퍼 위치(횡단보도에서 10m를 비우면 12.2) */
+  HG.eye.far = function (z, gap) {
+    for (var d = 3; d < 60; d += d < 16 ? 0.05 : 0.5) if (HG.eye.seen({ W: 9, x: -0.35, z: z, van: d - 4.9, gap: gap || 2.6 }) < 0.05) return d - 0.05;
+    return 60;
+  };
+  /* 키 100cm부터 150cm까지 1cm마다 HG.eye.far로 계산한 값. tests/eye_check.py에서 다시 계산해 같은지 확인 */
+  var FAR = HG.eye.FAR = [8.3, 8.3, 8.3, 8.4, 8.4, 8.4, 8.5, 8.5, 8.5, 8.6, 8.7, 8.7, 8.8, 8.8, 8.9, 8.9, 9, 9.1, 9.2, 9.4, 9.5, 9.6, 9.8, 10, 10.1, 10.4, 10.6, 10.8, 11, 11.3, 11.5, 11.7, 12, 12.6, 13, 13.7, 14.9, 16.5, 45, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60];
+
+  /* 첫 화면의 #eye
+     1) 화면을 내리면 눈높이가 어른(150cm)에서 아이(키보다 12cm 낮은 높이)로 내려감. 가려진 차의 자리는 점선으로 표시. 우리 아이 키에 맞춰 눈높이를 바꿀 수 있음
+     2) ‘차가 보이면 누르기’: 차가 실제 속도(시속 30km)로 달려오고, 보이는 순간 화면을 누르면 아이 앞까지 몇 초 남았는지 알려 줌.
+        어른 눈높이에서 한 번 한 다음, 휴대폰을 아이 눈높이까지 내리면(동작 센서, 또는 버튼) 방금 본 차가 가려지고, 그 높이에서 한 번 더 함 */
   var sec = $('#eye'), raw = $('#eyedata'); if (!sec || !raw) return;
-  var D = JSON.parse(raw.textContent), road = $('.eye-road', sec), view = $('.eye-view', sec), cv = $('canvas', view), cx = cv.getContext('2d'), tag = $('.eye-tag', view), lv = $('.eye-lv', view), board = $('.board', view), big = $('b', board), small = $('span', board), w = 0, h = 0, was = '', wait = 0, low = null;
-  sec.classList.add('on');
+  var D = JSON.parse(raw.textContent), road = $('.eye-road', sec), view = $('.eye-view', sec), cv = $('canvas', view), cx = cv.getContext('2d'), tag = $('.eye-tag', view), lv = $('.eye-lv', view), board = $('.board', view), big = $('b', board), small = $('span', board);
+  var ADULT = 1.5, V = 30 / 3.6, w = 0, h = 0, was = '', wait = 0, low = null, last = 0, T = null, lift = null, cm = Math.max(100, Math.min(150, +HG.store('hg.kid') || 122));
+  var hand = window.matchMedia && matchMedia('(pointer:coarse)').matches && 'DeviceMotionEvent' in window;
+  board.insertAdjacentHTML('beforeend', '<div class="eye-set" hidden><label>우리 아이 키 <b></b><input type="range" min="100" max="150"></label><button type="button" class="btn" data-go>직접 확인하기</button></div>' +
+    '<button type="button" class="btn eye-down" data-down hidden>아이 눈높이로 낮추기</button><div class="eye-end" hidden><p class="eye-t"><span>어른 눈높이</span><i></i><b></b></p><p class="eye-t low"><span>아이 눈높이</span><i></i><b></b></p><div><button type="button" class="btn" data-told>결과 공유하기</button><button type="button" class="btn" data-go>다시 해 보기</button></div></div>');
+  var set = $('.eye-set', board), bar = $('input', set), down = $('.eye-down', board), end = $('.eye-end', board); bar.value = cm;
+  sec.classList.add('on'); view.tabIndex = -1;
+  function kid() { return (cm - 12) / 100; }
+  function sec1(d) { return (Math.round(Math.max(0, d) / V * 10) / 10).toFixed(1); }      /* 거리(m) → 시속 30km로 달릴 때 걸리는 시간(초) */
+  function at(z, d) { return { W: D.W, x: -0.35, z: z, van: d - 4.9, gap: 2.6 }; }
   function size() {
     var out = Math.max(0, -sec.getBoundingClientRect().left), k = Math.min(2, window.devicePixelRatio || 1);      /* out: 스크롤 막대가 있는 컴퓨터에서 화면 밖으로 나간 폭. 그대로 두면 오른쪽 자의 숫자가 잘림 */
     view.style.width = Math.min(sec.offsetWidth, document.documentElement.clientWidth) + 'px'; view.style.marginLeft = out + 'px'; view.style.setProperty('--out', out + 'px');
     w = view.clientWidth; h = view.clientHeight; cv.width = w * k; cv.height = h * k; cx.setTransform(k, 0, 0, k, 0, 0); was = ''; draw(); }
-  function draw() {
-    wait = 0; var r = road.getBoundingClientRect(), p = Math.max(0, Math.min(1, -r.top / Math.max(1, r.height - h))), q = Math.max(0, Math.min(1, (p - 0.2) / 0.42)), z = 1.5 - 0.4 * q * q * (3 - 2 * q), tall = h > w, ghost = Math.max(0, Math.min(1, (1.16 - z) / 0.04)); if (r.bottom < 0 || r.top > window.innerHeight || !w) return;
-    var now = [w, h, z.toFixed(3), ghost.toFixed(2), p.toFixed(3)].join(); if (now === was) return; was = now;
-    var wide = !tall && w >= 1000, o = HG.eye(cx, w, h, { W: D.W, bld: D.bld, way: D.way, x: -0.35, z: z, yaw: tall ? -72 : -68, side: -1, van: 9.2 - 2.4 * p, gap: 2.6, mark: 1 - ghost, ghost: ghost, tape: Math.max(4, Math.min(6.4, h / 175)), fov: tall ? 40 : 46, hx: tall ? 0.43 : wide ? 0.62 : 0.5, hy: tall ? 0.46 : 0.47 });
-    lv.textContent = '눈높이 ' + Math.round(z * 100) + 'cm'; lv.style.top = o.hy + 'px'; tag.textContent = ghost > 0.5 ? '가려진 차' : '오는 차'; if (o.tag) tag.style.transform = 'translate(' + o.tag[0].toFixed(1) + 'px,' + o.tag[1].toFixed(1) + 'px) translate(-50%,-100%)';
-    var under = z < 1.15; if (under !== low) { low = under; board.className = 'board ' + (low ? 'hot' : 'cross'); big.textContent = low ? '아이 눈에는 보이지 않습니다' : '어른 눈에는 차가 보입니다'; small.textContent = low ? '초등학교 1학년의 눈높이는 약 110cm입니다. 오는 차가 주차된 차에 가렸습니다.' : '화면을 내리면 눈높이가 아이만큼 낮아집니다.'; }
+  function tell(k, a, b, part) {      /* 안내판: 색, 큰 글, 작은 글, 함께 보여 줄 것(set 키와 시작 버튼, down 낮추기 버튼, end 결과) */
+    board.className = 'board ' + k; big.textContent = a; small.textContent = b; set.hidden = part !== set; down.hidden = part !== down; end.hidden = part !== end;
+  }
+  function tall() {      /* 아이 눈높이까지 내려왔을 때의 안내: 키에 따라 차가 보이기 시작하는 거리 */
+    var d = FAR[cm - 100]; $('b', set).textContent = cm + 'cm'; bar.setAttribute('aria-valuetext', cm + 'cm');
+    if (d < 60) tell('hot', d < 11.7 ? '아이 눈에는 보이지 않습니다' : '아이 눈에는 조금만 보입니다', '키 ' + cm + 'cm인 아이에게는 차가 ' + Math.round(d) + 'm 앞까지 와야 보입니다. 시속 30km면 ' + sec1(d) + '초 거리입니다.', set);
+    else tell('cross', '이 키부터는 차가 보입니다', '키 ' + cm + 'cm인 아이에게는 주차된 차 위로 멀리서부터 차가 보입니다.', set);
+  }
+  function draw(now) {
+    wait = 0; var r = road.getBoundingClientRect(), span = Math.max(1, r.height - h), p = Math.max(0, Math.min(1, -r.top / span)), dt = Math.min(0.1, Math.max(0, ((now || 0) - last) / 1000)), z, d, mark = 1, ghost = 0; last = now || 0;
+    if (T && (r.top > h / 2 || r.bottom < h / 2 || (T.s === 'end' && p < 0.5))) stop();      /* 다른 곳으로 내려가면 그만둠 */
+    if (r.bottom < 0 || r.top > window.innerHeight || !w) return;
+    if (T) {
+      d = T.s === 'run' ? Math.max(0, T.from - V * (now - T.at) / 1000) : T.d; T.z += (T.to - T.z) * (1 - Math.exp(-dt * 3.6)); if (Math.abs(T.to - T.z) < 0.002) T.z = T.to; z = T.z;
+      if (T.s === 'run' && d <= 0) { if (T.k) found(0); else { run(); small.textContent = '차가 지나갔습니다. 다시 옵니다. 보이면 바로 누르세요.'; } return; }
+      T.mark += ((T.s === 'run' || T.hid ? 0 : 1) - T.mark) * (1 - Math.exp(-dt * 9)); T.ghost += ((T.hid && z < T.to + 0.03 ? 1 : 0) - T.ghost) * (1 - Math.exp(-dt * 7)); mark = T.mark; ghost = T.ghost;
+      var to = T.k && T.s === 'run' && d > FAR[cm - 100] ? 82 : Math.min(82, Math.atan2(d, 3.85) * 180 / Math.PI + 8), ease = 1 - Math.exp(-dt * 6);      /* 길 끝을 보고 있다가, 차가 보이면 차를 따라 고개를 돌림 */
+      T.yaw += (-to - T.yaw) * ease; T.zoom += ((T.s === 'run' ? 1.16 : 1) - T.zoom) * ease;
+      if (T.s === 'drop' && z < T.to + 0.03 && !T.told) told();
+      if (T.s === 'drop' && T.told && now - T.told > 2600) run();
+      soon();
+    } else {
+      var q = Math.max(0, Math.min(1, (p - 0.2) / 0.42)); z = ADULT - (ADULT - kid()) * q * q * (3 - 2 * q); d = 14.1 - 2.4 * p; ghost = Math.max(0, Math.min(1, (1.18 - z) / 0.04)); mark = 1 - ghost;
+      var under = z < kid() + 0.05; if (under !== low) { low = under; if (low) tall(); else tell('cross', '어른 눈에는 차가 보입니다', '화면을 내리면 눈높이가 아이만큼 낮아집니다.'); }
+    }
+    var see = [w, h, z.toFixed(3), d.toFixed(2), mark.toFixed(2), ghost.toFixed(2), T ? T.yaw.toFixed(1) + ',' + T.zoom.toFixed(3) : ''].join(); if (see === was) return; was = see;
+    var up = h > w, wide = !up && w >= 1000;
+    var o = HG.eye(cx, w, h, { W: D.W, bld: D.bld, way: D.way, x: -0.35, z: z, yaw: T ? T.yaw : up ? -72 : -68, zoom: T ? T.zoom : 1, side: -1, van: d - 4.9, gap: 2.6, mark: mark, ghost: ghost, tape: Math.max(4, Math.min(6.4, h / 175)), bare: T && T.s === 'run', fov: up ? 40 : 46, hx: up ? 0.43 : wide ? 0.62 : 0.5, hy: up ? 0.46 : 0.47 });
+    lv.textContent = T && T.s === 'run' ? '' : '눈높이 ' + Math.round(z * 100) + 'cm'; lv.style.top = o.hy + 'px';      /* 차를 찾는 동안에는 눈높이 선과 글자가 차를 가리지 않게 지움 */
+    tag.textContent = ghost > 0.5 ? '가려진 차' : mark > 0.5 ? '오는 차' + (T ? ' ' + Math.round(d) + 'm' : '') : ''; if (o.tag) tag.style.transform = 'translate(' + Math.max(50, Math.min(w - 110, o.tag[0])).toFixed(1) + 'px,' + o.tag[1].toFixed(1) + 'px) translate(-50%,-100%)';
   }
   function soon() { if (!wait) wait = requestAnimationFrame(draw); }
+
+  /* 차가 보이면 누르기 */
+  function go() {
+    var top = road.getBoundingClientRect().top + window.pageYOffset + road.offsetHeight - h; if (window.pageYOffset > top || window.pageYOffset < top - h * 0.6) window.scrollTo({ top: top, behavior: 'instant' });
+    T = { z: T ? T.z : kid(), to: ADULT, d: 60, k: 0, got: [], mark: 0, ghost: 0, yaw: T ? T.yaw : h > w ? -72 : -68, zoom: T ? T.zoom : 1 }; view.focus({ preventScroll: true }); run();
+    if (!hand || lift) return;      /* 휴대폰을 내리는 동작을 인식할 수 있으면 사용. 아이폰은 권한을 요청해야 함 */
+    var E = window.DeviceMotionEvent; (typeof E.requestPermission === 'function' ? E.requestPermission() : Promise.resolve('granted')).then(function (s) { if (s === 'granted') { lift = HG.lift(); window.addEventListener('devicemotion', moved); } }, function () {});
+  }
+  function run() {
+    T.s = 'run'; T.hid = T.told = 0; T.from = T.k ? 34 + 18 * Math.random() : 64; T.at = performance.now();
+    tell('cross', '차가 보이면 바로 누르세요', T.k ? '아이 눈높이입니다. 차가 다시 시속 30km로 옵니다.' : '어른 눈높이입니다. 차가 시속 30km로 옵니다.'); soon();
+  }
+  function tap() {
+    if (!T || T.s !== 'run') return; var d = T.from - V * (performance.now() - T.at) / 1000;
+    if (d > 0 && HG.eye.seen(at(T.z, d)) < 0.02) small.textContent = '아직 차가 보이지 않습니다. 보일 때 누르세요.'; else found(d);
+  }
+  function found(d) {
+    T.d = Math.max(0, d); T.got[T.k] = +sec1(T.d); if (navigator.vibrate) try { navigator.vibrate(30); } catch (e) {}
+    if (T.k) return result(); T.s = 'seen'; if (lift) lift(null);
+    tell('cross', sec1(T.d) + '초 전에 보았습니다', '차가 아이 앞을 지나기까지 남은 시간입니다. ' + (lift ? '이제 휴대폰을 아이 눈높이까지 내려 보세요.' : '이제 아이 눈높이로 낮춰 보세요.'), down); soon();
+  }
+  function moved(e) { if (!T || T.s !== 'seen') return; if (lift(e) < -0.08) drop(); }
+  function drop() { if (!T || T.s !== 'seen') return; T.s = 'drop'; T.k = 1; T.to = kid(); T.hid = HG.eye.seen(at(T.to, T.d)) < 0.02 ? 1 : 0; tell('cross', '눈높이를 낮추고 있습니다', ''); soon(); }
+  function told() { T.told = performance.now(); if (T.hid) tell('hot', '방금 본 차가 보이지 않습니다', '차는 그대로 있지만, 아이 눈높이에서는 주차된 차에 가려집니다.'); else tell('cross', '이 키에서는 차가 보입니다', '키 ' + cm + 'cm인 아이에게는 주차된 차 위로 차가 보입니다.'); }
+  function result() {
+    var a = T.got[0], b = T.got[1], most = Math.max(a, b, 0.1), t = HG.$$('.eye-t', end); T.s = 'end';
+    [a, b].forEach(function (v, i) { $('b', t[i]).textContent = v.toFixed(1) + '초'; $('i', t[i]).style.width = Math.max(1, 100 * v / most) + '%'; });
+    tell('end', !b ? '차가 지나갈 때까지 누르지 못했습니다' : b < a * 0.6 ? '아이에게는 ' + b.toFixed(1) + '초뿐입니다' : '아이 눈높이에서도 차가 보였습니다', '차가 보인 뒤 아이 앞을 지날 때까지의 시간입니다.', end); soon();
+  }
+  function stop() { T = null; low = null; was = ''; }
+  function send(b) {
+    var a = T ? T.got : [], url = location.origin + HG.B + '/#eye', text = '달려오는 차를 어른 눈높이에서는 ' + a[0] + '초 전에, 아이 눈높이에서는 ' + a[1] + '초 전에 발견했습니다. 주차된 차 때문에 아이에게는 이렇게 늦게 보입니다.';
+    if (navigator.share) return navigator.share({ title: '차가 보이면 누르기', text: text, url: url }).catch(function () {});
+    var done = function (ok) { b.textContent = ok ? '복사했습니다' : '복사하지 못했습니다'; setTimeout(function () { b.textContent = '결과 공유하기'; }, 2400); };
+    (navigator.clipboard ? navigator.clipboard.writeText(text + ' ' + url) : Promise.reject()).then(function () { done(true); }, function () { done(false); });
+  }
+  board.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; if ('go' in b.dataset) go(); else if ('down' in b.dataset) drop(); else send(b); });
+  bar.addEventListener('input', function () { cm = +bar.value; HG.store('hg.kid', cm); tall(); soon(); });
+  view.addEventListener('pointerdown', function (e) { if (!e.target.closest('button,input,label')) tap(); });
+  document.addEventListener('keydown', function (e) { if (T && T.s === 'run' && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); if (!e.repeat) tap(); } });
   window.addEventListener('scroll', soon, { passive: true }); window.addEventListener('resize', size); size();
 })();
 

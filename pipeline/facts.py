@@ -130,6 +130,9 @@ def main():
          "through3": sum(1 for r in walks if r["short"]["l3"] > 0),
          "through3_100m": sum(1 for r in walks if r["short"]["l3"] >= 100),
          "unsig": sum(1 for r in walks if r["short"]["unsig"] > 0),
+         # 모든 경로를 한 번씩 걸을 때 신호등 없는 횡단보도를 건너는 횟수: 최단경로로만 갈 때, 안전경로가 있으면 안전경로로 갈 때
+         "unsigTimes": sum(r["short"]["unsig"] for r in walks),
+         "unsigTimesSafe": sum((r.get("safe") or r["short"])["unsig"] for r in walks),
          "hasSafer": sum(1 for r in walks if "safe" in r),
          # 보행로가 끊겨 지나치게 길게 나온 경로(직선거리의 2.5배 초과, 150m 넘게 더 걸음): 참고용으로만 표시
          "round": sum(1 for r in walks if r.get("round")),

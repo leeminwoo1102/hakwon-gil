@@ -374,6 +374,8 @@ def main():
     # 첫 화면의 ‘최단경로 3개 중 2개는 …’ 그림에 사용하는 데이터: 이번 주에 계산한 모든 경로(site/walksheet.py). 경로 수가 계산 결과와 다르면 여기에서 중단
     (DIST / "data/walks.json").write_text(json.dumps(walksheet.build(places, W["n"], W["through3"], F["week"]), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     head = {"walks": W["n"], "through": pct(W["through3"], W["n"]), "unsig": pct(W["unsig"], W["n"]),
+            # 모든 경로를 한 번씩 걸을 때 신호등 없는 횡단보도를 건너는 횟수: 최단경로, 안전경로
+            "unsigAll": W.get("unsigTimes", 0), "unsigSafe": W.get("unsigTimesSafe", 0),
             "hasSafer": W["hasSafer"], "extra": W["saferExtraMedian"], "cut": W["saferCutsL3Median"],
             # 위험 구간을 지나는 경로 중 안전경로로 가면 위험 구간이 줄어드는 경로(pipeline/routes.py의 gain 1): 개수, 더 걷는 거리와 줄어드는 길이의 중앙값, 완전히 없어지는 경로 수
             "throughN": W["through3"], "cutN": W.get("cutHot", 0), "cutShare": pct(W.get("cutHot", 0), W["through3"]),
