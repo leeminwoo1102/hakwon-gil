@@ -11,6 +11,7 @@
   - 우리 아이 키                키를 바꾸면 눈높이와 안내가 바뀌고, 다음에 방문했을 때도 그대로임
   - 직접 확인하기               차가 시속 30km로 오고, 누른 순간의 차 위치로 계산한 시간과 화면의 숫자가 같음. 보이기 전에 누르면 기록하지 않음. 결과 공유, 다시 해 보기, 키보드, 휴대폰을 내리는 동작
   - 운전자 눈                  ‘운전자 눈’을 누르면 횡단보도 앞에 서 있는 아이가 주차된 차에 가려져 보이고, 안내의 거리가 계산(HG.eye.seat.far)과 같음. ‘직접 찾아보기’에서 아이가 보이기 전에 누르면 기록하지 않음. 주소 끝의 #driver로 바로 열림
+  - 10m 비우면                 ‘10m 비우면’을 누르면 주차된 차가 10m 뒤로 옮겨 가고 가려졌던 차가 보임. 표(HG.eye.FAR10)를 다시 계산해 비교. 이 상태에서도 ‘직접 확인하기’가 동작하고, 주소 끝의 #10m로 바로 열림
   - 학원 페이지                신호등 없는 횡단보도가 있는 경로마다 ‘아이 눈높이에서 보기’ 버튼이 있고, 누르면 그 경로의 횡단보도가 전체 화면으로 열림. 정문에서의 거리가 경로와 같고, ‘다음’, ‘이 길을 미리 걸어 보기’, ‘닫기’가 동작함
   - 공유한 링크(/eye/)          ‘결과 공유하기’로 보낸 주소를 열면 저절로 아이 눈높이까지 낮아지고, 직접 확인하기와 ‘우리 아이 가는 길 확인하기’가 동작함. 공유 이미지가 있음
   - 횡단보도를 건너는 횟수        work/routes.json의 모든 경로에서 다시 더한 값과 화면의 숫자가 같음
@@ -129,6 +130,21 @@ def main():
             for path in ("/#driver", "/eye/#driver"):
                 k = b.new_page(viewport={"width": 390, "height": 844}); k.on("pageerror", lambda e: errs.append(str(e)[:160])); k.goto(url + path, wait_until="load"); k.wait_for_timeout(1500); e1[path] = k.evaluate(SEE); k.close()
             check("운전자 눈: 주소로 바로 열기", len(sent) == 1 and sent[0]["url"].endswith(a.base + "/eye/#driver") and f"{got[1]}초 전에야" in sent[0]["text"] and all("운전자에게도" in e1[x]["board"] for x in ("/#driver", "/eye/#driver")), "공유한 주소(/eye/#driver)와 첫 화면의 #driver")
+            ctx.close()
+            # ---- 10m 비우면
+            ctx = b.new_context(viewport={"width": 320, "height": 640}, has_touch=True, is_mobile=True); ctx.add_init_script("window.__sent = []; navigator.share = d => { window.__sent.push(d); return Promise.resolve(); }; Math.random = () => .3;")
+            q = ctx.new_page(); q.on("pageerror", lambda e: errs.append(str(e)[:160])); q.goto(url + "/", wait_until="load"); q.wait_for_timeout(500); q.evaluate(TO, 1); q.wait_for_timeout(300); n0 = name(); press('#eye [data-who="2"]'); q.wait_for_timeout(2400); r1 = q.evaluate(SEE); n1 = name()
+            ten = q.evaluate("() => HG.eye.FAR10.map((v, i) => [v, HG.eye.far((88 + i) / 100, 12.2)])"); room = q.evaluate("innerWidth - 46 - document.querySelector('#eye .eye-who').getBoundingClientRect().right"); ten22 = ten[22][1]
+            check("10m 비우면: 가려졌던 차가 보임", r1["board"] == f"{ten22 / V:.1f}초 전부터 차가 보입니다" and not r1["hot"] and r1["tag"] == "오는 차" and f"{round(ten22)}m 앞의 차" in r1["sub"] and "10m를 비우면" in n1 and all(abs(x - y) < 0.06 for x, y in ten) and room >= 0,
+                  f"키 122cm {F[122]:g}m → {ten22:.0f}m, {F[122] / V:.1f}초 → {ten22 / V:.1f}초 · 폭 320px에서 버튼 세 개가 자와 겹치지 않음(여유 {room:.0f}px)")
+            q.clock.install(); q.clock.pause_at(q.evaluate("Date.now() + 1000") / 1000); press("#eye .eye-set [data-go]"); q.wait_for_timeout(60); run(4800); tap(); run(300); press("#eye [data-down]"); run(1600); r2 = q.evaluate(SEE); n = 0
+            while "아이 눈높이입니다" not in q.evaluate(SEE)["sub"] and n < 80: run(50); n += 1
+            run(round((39.4 - 25) / V * 1000)); tap(); run(600); r3 = q.evaluate(SEE); press("#eye [data-told]"); run(50); sent = q.evaluate("window.__sent"); press('#eye [data-who="0"]'); run(2500); r4 = q.evaluate(SEE)
+            check("10m 비우면: 직접 확인하기", "아이 눈에도 차가 보입니다" in r2["board"] and r3["end"] and abs(r3["end"][1] - 25 / V) < 0.11 and f"{r3['end'][1]:.1f}초가 있습니다" in r3["board"] and f"{F[122] / V:.1f}초뿐입니다" in r3["sub"] and "보이지 않습니다" in r4["board"] and r4["tag"] == "가려진 차" and name() == n0,
+                  f"아이 눈높이에서 25m 앞의 차를 보고 누름 → ‘{r3['board']}’ · ‘아이 눈’을 누르면 처음 상태")
+            for path in ("/#10m", "/eye/#10m"):
+                k = b.new_page(viewport={"width": 390, "height": 844}); k.on("pageerror", lambda e: errs.append(str(e)[:160])); k.goto(url + path, wait_until="load"); k.wait_for_timeout(1500); e1[path] = k.evaluate(SEE); k.close()
+            check("10m 비우면: 주소로 바로 열기", len(sent) == 1 and sent[0]["url"].endswith(a.base + "/eye/#10m") and "초 전에 발견했습니다" in sent[0]["text"] and all("초 전부터 차가 보입니다" in e1[x]["board"] for x in ("/#10m", "/eye/#10m")), "공유한 주소(/eye/#10m)와 첫 화면의 #10m")
             ctx.close()
             # ---- 학원 페이지: 우리 아이가 가는 길의 횡단보도
             walks, best = 0, None
