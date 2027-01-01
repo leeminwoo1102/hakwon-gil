@@ -2337,13 +2337,14 @@
   }
   function off(a) { return ((a % 360) + 540) % 360 - 180; }
   function end() {
-    done = true; self(false); var two = SC.safe && SC.short, w = from.closest('.walk') || $('#example .walk'), a = w && $('a[href*="/go/"]', w);
+    done = true; self(false); var two = SC.safe && SC.short, w = from.closest('.walk') || $('#example .walk'), a = w && $('a[href*="/go/"]', w), mine = $('form#find');      /* mine: 첫 화면의 예시 경로를 걸은 뒤에는 우리 아이 학교 검색으로 이어짐 */
     HG.buzz([80, 60, 80], 880, 2); HG.speak('도착했습니다.'); say('done', '도착했습니다', HG.n(L.m) + 'm를 걸었습니다.');
     el.end.innerHTML = '<p class="verdict">' + (which === 'safe' ? '안전경로' : '최단경로') + '</p><p class="gain">사고 위험 구간 <b>' + L.l3 + 'm</b></p><p class="gain">신호등 없는 횡단보도 <b>' + L.x.length + '곳</b></p>' +
       (which === 'safe' && more ? '<p class="gain">최단경로보다 <b>' + (+more) + 'm</b> 더 걸었습니다</p>' : '') +
       (two ? '<button type="button" class="btn" data-r="' + (which === 'safe' ? 'short' : 'safe') + '">' + (which === 'safe' ? '최단경로로 걸어 보기' : '안전경로로 걸어 보기') + '</button>' : '') +
-      '<a class="btn" href="' + HG.B + '/go/' + (a ? a.getAttribute('href').replace(/^[^?]*/, '') : '') + '">밖에서 아이와 함께 걷기</a>' +
+      (mine ? '<button type="button" class="btn" data-mine>우리 아이 학교 검색하기</button>' : '<a class="btn" href="' + HG.B + '/go/' + (a ? a.getAttribute('href').replace(/^[^?]*/, '') : '') + '">밖에서 아이와 함께 걷기</a>') +
       (w ? '<button type="button" class="btn" data-send>' + (two && $('[data-quiz]', w) ? '가족에게 어느 길이 좋을지 물어보기' : '가족에게 이 경로 공유하기') + '</button>' : '');
+    if (mine) $('[data-mine]', el.end).addEventListener('click', function (e) { e.stopPropagation(); opener = $('#q'); dlg.close(); var at = mine.getBoundingClientRect(); if (at.top < 0 || at.bottom > window.innerHeight) mine.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' }); });
     var out = $('[data-send]', el.end); if (out) out.addEventListener('click', function (e) { e.stopPropagation(); HG.sendWalk(out, w); });      /* 이벤트 전파를 막지 않으면 학교 페이지의 ‘결과 공유하기’(3)도 함께 실행됨 */
     el.end.hidden = false;
   }

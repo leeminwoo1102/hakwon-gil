@@ -432,14 +432,20 @@ def main():
             go_(pg, 100); again = pg.evaluate(REH)
             if not again["end"] and "경로입니다" in again["sub"]: break
             time.sleep(0.05)
+        mine = pg.evaluate("(() => { const b = document.querySelector('.rh-end [data-mine]'); if (b) b.click(); return b ? b.textContent : ''; })()"); found = False      # 첫 화면의 예시를 걸은 뒤: 우리 아이 학교 검색으로
+        for _ in range(40):
+            go_(pg, 100); found = pg.evaluate("!document.querySelector('.reh').open && document.activeElement.id === 'q'")
+            if found: break
+            time.sleep(0.05)
+        pg.evaluate("[...document.querySelectorAll('.feel')].find(e => e.offsetParent).click()"); go_(pg, 600)
         pg.evaluate("document.querySelector('.rh-x').click()"); shut = False
         for _ in range(40):
             go_(pg, 100); shut = pg.evaluate("!document.querySelector('.reh').open && document.activeElement.classList.contains('feel')")
             if shut: break
             time.sleep(0.05)
         ctx.close()
-        check("집에서 미리 걸어 보기: 끝까지 걸었을 때", "최단경로" in fin["end"] and f"{road['short']['l3']}m" in fin["end"] and (not road.get("safe") or ("안전경로로 걸어 보기" in fin["end"] and "안전경로입니다" in again["sub"])) and W["school"] in sent and shut,
-              f"자동 재생 {t}초(브라우저 시계) → ‘{fin['end']}’ · 다른 길을 누르면 ‘{again['sub'].split('.')[0]}.’ · 공유하는 글 ‘{sent}’ · 닫으면 눌렀던 버튼으로 {'돌아감' if shut else '돌아가지 않음'}")
+        check("집에서 미리 걸어 보기: 끝까지 걸었을 때", "최단경로" in fin["end"] and f"{road['short']['l3']}m" in fin["end"] and (not road.get("safe") or ("안전경로로 걸어 보기" in fin["end"] and "안전경로입니다" in again["sub"])) and W["school"] in sent and mine == "우리 아이 학교 검색하기" and found and shut,
+              f"자동 재생 {t}초(브라우저 시계) → ‘{fin['end']}’ · 다른 길을 누르면 ‘{again['sub'].split('.')[0]}.’ · 공유하는 글 ‘{sent}’ · ‘{mine}’를 누르면 검색창으로 {'이동' if found else '이동하지 않음'} · 닫으면 눌렀던 버튼으로 {'돌아감' if shut else '돌아가지 않음'}")
         pg = b.new_page(viewport={"width": 390, "height": 844}); pg.on("pageerror", lambda e: errs.append(str(e))); pg.goto(f"{base}/#walk", wait_until="load")
         try: pg.wait_for_selector(".reh[open]", timeout=8000); straight = True
         except Exception: straight = False
