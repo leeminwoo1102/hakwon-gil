@@ -329,11 +329,12 @@ def paint(place, route, school_url="", place_url="", ai=0, uid="rp"):
     svg = re.sub(r'(?:<path class="rp-edge" d="[^"]+"/>){2,}', lambda m: '<path class="rp-edge" d="' + "".join(re.findall(r' d="([^"]+)"', m[0])) + '"/>', svg)      # 이어지는 보도 경계선은 path 하나로 합침
     svg = svg.replace('<desc id="{uid}-d"></desc>', f'<desc id="{uid}-d">{say}</desc>')
     # app.js 7에서 사용하는 값. 경로별 len(그림에 그린 선의 길이 m), m(화면에 표시하는 실제 거리 m), l3(위험 구간 m)
-    #   at(아이의 위치 [x, y, 선에서의 m]), hot(위험 구간 [시작, 끝]), x(신호등 없는 횡단보도 [시작, 길이])
+    #   at(아이의 위치 [x, y, 선에서의 m]), hot(위험 구간 [시작, 끝]), x(신호등 없는 횡단보도 [시작, 길이]), s(신호등 있는 횡단보도. 있을 때만)
     def lane_meta(key, L, rr, xs, lo, hi, m):
         return {"len": round(L.total, 1), "m": m["len"], "l3": m["l3"], "at": L.samples(),
                 "hot": [[round(a, 1), round(b, 1)] for a, b, lv in rr if lv == 3 and b - a >= 1],
-                "x": [[at, round(min(ln, CROSS_MAX), 1)] for at, ln, sig in xs if not sig and lo - 1 <= at <= hi + 1]}
+                "x": [[at, round(min(ln, CROSS_MAX), 1)] for at, ln, sig in xs if not sig and lo - 1 <= at <= hi + 1],
+                **({"s": lit} if (lit := [[at, round(min(ln, CROSS_MAX), 1)] for at, ln, sig in xs if sig and lo - 1 <= at <= hi + 1]) else {})}
     meta = {"w": W, "h": round(h, 1), "y0": y0, "y1": round(y1, 1), "step": STEP_M, "short": lane_meta(*lanes[0][:4], 0.0, la, m1)}
     if has:
         meta["safe"] = lane_meta(*lanes[1][:4], 0.0, lb, route["safe"])      # 안전경로는 정문부터 학원까지 전체(함께 가는 구간의 횡단보도와 위험 구간도 포함)

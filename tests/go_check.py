@@ -440,17 +440,22 @@ def main():
         ctx.close()
         check("집에서 미리 걸어 보기: 끝까지 걸었을 때", "최단경로" in fin["end"] and f"{road['short']['l3']}m" in fin["end"] and (not road.get("safe") or ("안전경로로 걸어 보기" in fin["end"] and "안전경로입니다" in again["sub"])) and W["school"] in sent and shut,
               f"자동 재생 {t}초(브라우저 시계) → ‘{fin['end']}’ · 다른 길을 누르면 ‘{again['sub'].split('.')[0]}.’ · 공유하는 글 ‘{sent}’ · 닫으면 눌렀던 버튼으로 {'돌아감' if shut else '돌아가지 않음'}")
+        pg = b.new_page(viewport={"width": 390, "height": 844}); pg.on("pageerror", lambda e: errs.append(str(e))); pg.goto(f"{base}/#walk", wait_until="load")
+        try: pg.wait_for_selector(".reh[open]", timeout=8000); straight = True
+        except Exception: straight = False
+        pg.close()
         ctx, pg, _ = reh_open({"width": 1440, "height": 900}, False, False); w0 = pg.evaluate(REH); go_(pg, 1500)
         # 아이 눈높이에서 걷는 가상 공간: 시작 화면에 데이터의 출처를 나누어 표시하고, 걷기 시작하면 사라짐. 학원 이름과 남은 거리, 눈높이가 보이고, 작은 지도를 누르면 위에서 보는 3D 지도로 바뀜
         SEE = """() => { const d = document.querySelector('.reh'), on = q => { const e = d.querySelector(q), s = getComputedStyle(e); return s.display === 'none' || s.opacity === '0' ? '' : e.innerText.replace(/\\s+/g, ' ').trim(); };
           return { key: on('.rh-key'), to: on('.rh-to'), lv: on('.eye-lv'), top: d.classList.contains('top'), kid: getComputedStyle(d.querySelector('.rh-kid')).display !== 'none' }; }"""
-        v0 = pg.evaluate(SEE); pg.keyboard.press("Space"); go_(pg, 1500); v1 = pg.evaluate(SEE); pg.evaluate("document.querySelector('.rh-plan').click()"); t0 = time.time()
+        TALL = "cm => { const i = document.querySelector('.rh-key input'); i.value = cm; i.dispatchEvent(new Event('input', { bubbles: true })); }"
+        v0 = pg.evaluate(SEE); pg.evaluate(TALL, 140); go_(pg, 300); vt = pg.evaluate(SEE); pg.evaluate(TALL, 122); go_(pg, 300); pg.keyboard.press("Space"); go_(pg, 1500); v1 = pg.evaluate(SEE); pg.evaluate("document.querySelector('.rh-plan').click()"); t0 = time.time()
         while time.time() - t0 < 25 and not pg.evaluate(SEE)["top"]: go_(pg, 100); time.sleep(0.05)
         v2 = pg.evaluate(SEE); pg.evaluate("document.querySelector('.rh-plan').click()"); go_(pg, 300); v3 = pg.evaluate(SEE); pg.evaluate("document.querySelector('.rh-pick [data-r=short]').click()"); go_(pg, 300)
         left = lambda v: int(re.sub(r"[^0-9]", "", v["to"].rsplit(" ", 1)[-1]) or 0)
-        check("집에서 미리 걸어 보기: 아이 눈높이에서 걷는 가상 공간", all(w in v0["key"] for w in ("GenRank.com API에서 받은 데이터", "다른 곳에서 가져온 데이터", "OpenStreetMap", "직접 계산한 데이터", "50m 격자")) and not v1["key"] and v0["lv"] == "눈높이 110cm" and not v0["top"] and not v0["kid"]
-              and left(v0) - left(v1) == 5 and v2["top"] and v2["kid"] and not v3["top"] and v3["lv"] == v0["lv"],
-              f"시작 화면 ‘{v0['key']}’ · 걷기 시작하면 사라짐 · {v0['lv']} · ‘{v0['to']}’ → 한 걸음 뒤 ‘{v1['to']}’ · 작은 지도를 누르면 위에서 본 3D 지도로 바뀌고, 다시 누르면 돌아옴")
+        check("집에서 미리 걸어 보기: 아이 눈높이에서 걷는 가상 공간", all(w in v0["key"] for w in ("GenRank.com API에서 받은 데이터", "다른 곳에서 가져온 데이터", "OpenStreetMap", "직접 계산한 데이터", "50m 격자")) and not v1["key"] and v0["lv"] == "눈높이 110cm" and vt["lv"] == "눈높이 128cm" and not v0["top"] and not v0["kid"]
+              and straight and left(v0) - left(v1) == 5 and v2["top"] and v2["kid"] and not v3["top"] and v3["lv"] == v0["lv"],
+              f"시작 화면 ‘{v0['key']}’ · 걷기 시작하면 사라짐 · {v0['lv']}, 키를 140cm로 바꾸면 {vt['lv']} · ‘{v0['to']}’ → 한 걸음 뒤 ‘{v1['to']}’ · 작은 지도를 누르면 위에서 본 3D 지도로 바뀌고, 다시 누르면 돌아옴 · 주소 끝에 #walk를 붙이면 바로 시작")
         w0 = {**w0, **{k: v for k, v in pg.evaluate(REH).items() if k != "model"}}
         for _ in range(5): pg.keyboard.press("Space"); go_(pg, 300)
         go_(pg, 2000); w1 = pg.evaluate(REH)
