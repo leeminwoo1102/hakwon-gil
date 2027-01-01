@@ -372,7 +372,7 @@ def main():
         check("음성 안내 중에는 멈춤", a1 == a2 and a3 > a2, f"말하는 0.7초 동안 그림 위의 자리 {a1}% → {a2}% (그대로), 말이 끝난 뒤 0.7초 {a3}%")
         ctx.close()
         # ---- 3-3b. 집에서 미리 걸어 보기(app.js 9): 제자리에서 걷는 것과 비슷한 센서 값(위아래 흔들림 + 두 배 빠른 떨림 + 잡음)과 휴대폰의 방향을 입력해 걷기, 멈추기, 살피기, 건너기를 확인.
-        #      브라우저 시계를 직접 움직여(Playwright clock) 실제 시간보다 빠르게 확인. 지도 타일을 막아 두어, 3D 지도를 받지 못한 경우에도 똑같이 작동하는지 함께 확인
+        #      브라우저 시계를 직접 움직여(Playwright clock) 실제 시간보다 빠르게 확인. 지도 타일을 막아 두어, 도로와 건물을 받지 못한 경우에도 똑같이 작동하는지 함께 확인
         STEPS = """([n, hz, amp, bare]) => { const T = n / hz, k = Math.SQRT1_2, t0 = (window.__t = (window.__t || 1e6) + 20000);
           for (let i = 0; i < T * 60; i++) { const t = i / 60, w = 2 * Math.PI * hz * t, v = amp * (Math.sin(w) + .45 * Math.sin(2 * w + .6)) + (Math.random() - .5) * .5, s = .8 * Math.sin(w / 2);
             const e = new DeviceMotionEvent('devicemotion', { acceleration: bare ? {} : { x: s, y: v * k, z: v * k }, accelerationIncludingGravity: { x: s, y: 6.93 + v * k, z: 6.93 + v * k }, interval: 16 });
@@ -382,7 +382,7 @@ def main():
             const e = new DeviceMotionEvent('devicemotion', { acceleration: { x: 0, y: v * k, z: v * k }, accelerationIncludingGravity: { x: 0, y: 6.93 + v * k, z: 6.93 + v * k }, interval: 16 });
             Object.defineProperty(e, 'timeStamp', { value: t0 + i * 1000 / 60 }); window.dispatchEvent(e); } }"""
         FACE = "a => window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: a, beta: 55, gamma: 0 }))"
-        REH = """() => { const d = document.querySelector('.reh'), end = d.querySelector('.rh-end'); return { open: d.open, model: d.classList.contains('on') ? '모형' : d.classList.contains('off') ? '길만' : '', k: d.dataset.k, now: d.querySelector('#rhNow').innerText,
+        REH = """() => { const d = document.querySelector('.reh'), end = d.querySelector('.rh-end'); return { open: d.open, model: d.classList.contains('on') ? '도로와 건물' : d.classList.contains('off') ? '경로와 위험도만' : '', k: d.dataset.k, now: d.querySelector('#rhNow').innerText,
           sub: d.querySelector('.board span').innerText, steps: +(d.querySelector('.rh-kid b').textContent.replace(/[^0-9]/g, '') || 0), look: !d.querySelector('.rh-look').hidden, eye: d.classList.contains('eye'), lv: d.querySelector('.eye-lv').textContent, tag: d.querySelector('.eye-tag').textContent, end: end.hidden ? '' : end.innerText.replace(/\\s+/g, ' ') }; }"""
         def reh_open(size, touch, block):
             ctx = b.new_context(viewport=size, has_touch=touch, is_mobile=touch); ctx.add_init_script(SPEECH)
@@ -401,7 +401,7 @@ def main():
         for name, arg in (("보통", [9, 1.9, 2.6, False]), ("느리게", [9, 1.4, 1.6, False]), ("빠르게", [9, 2.4, 3.5, False]), ("중력이 섞인 값만 주는 기기", [9, 1.8, 2.2, True]), ("가만히 들고 있기", [9, 1.8, 0.2, False])):
             pg.evaluate("document.querySelector('.rh-pick [data-r=short]').click()"); go_(pg, 200); pg.evaluate(STEPS, arg); go_(pg, 2500); got[name] = pg.evaluate(REH)["steps"]
         idle_n = got.pop("가만히 들고 있기"); one = 5 / road["step"]      # 제자리 한 걸음 = 경로 위의 5m
-        check("집에서 미리 걸어 보기: 제자리 걸음 인식", hidden and start["open"] and start["model"] == "길만" and "길만 표시합니다" in start["sub"] and all(abs(v - 9 * one) <= one for v in got.values()) and idle_n == 0,
+        check("집에서 미리 걸어 보기: 제자리 걸음 인식", hidden and start["open"] and start["model"] == "경로와 위험도만" and "경로와 위험도만 표시합니다" in start["sub"] and all(abs(v - 9 * one) <= one for v in got.values()) and idle_n == 0,
               f"묻는 동안에는 단추가 없음 · 지도를 막으면 ‘{start['sub']}’ · 제자리에서 9걸음: " + ", ".join(f"{k} {v}걸음" for k, v in got.items()) + f" · 가만히 들고 있으면 {idle_n}걸음")
         # 신호등 없는 횡단보도 앞: 더 걸어도 그 자리. 오른쪽부터 보면 진행되지 않음. 왼쪽을 보면 어른 눈높이에서 오는 차가 보이고, 휴대폰을 내리면 아이 눈높이가 되어 그 차가 가려짐
         # 한 걸음 나와 다시 확인하고, 차가 멈춘 뒤 오른쪽까지 확인해야 건널 수 있음
@@ -421,7 +421,7 @@ def main():
                   f"횡단보도 앞 ‘{h0['now']}’ → 더 걸어도 ‘{h1['now']}’ → 오른쪽부터 보면 ‘{wrong['now']}’ 그대로 → 왼쪽 차가 멈추면 ‘{left['now']}’ → 오른쪽을 보면 ‘{right['now']}’ → 걸으면 {over['steps']}걸음 자리로")
             check("집에서 미리 걸어 보기: 휴대폰을 내리면 아이 눈높이", h0["eye"] and tall["lv"] == "눈높이 150cm" and "어른 눈에는 차가 보입니다" in tall["now"] and tall["tag"] == "오는 차" and still["now"] == tall["now"]
                   and low["lv"] == "눈높이 110cm" and "보이지 않습니다" in low["now"] and low["tag"] == "가려진 차" and out["now"].startswith("이제 보입니다") and not over["eye"],
-                  f"왼쪽을 보면 {tall['lv']}, ‘{tall['now']}’(‘{tall['tag']}’) → 제자리걸음에는 그대로 → 휴대폰을 40cm 내리면 {low['lv']}, ‘{low['now']}’(‘{low['tag']}’) → 한 걸음 나오면 ‘{out['now']}’ → 다 건너면 지도로 돌아감")
+                  f"왼쪽을 보면 {tall['lv']}, ‘{tall['now']}’(‘{tall['tag']}’) → 제자리걸음에는 그대로 → 휴대폰을 40cm 내리면 {low['lv']}, ‘{low['now']}’(‘{low['tag']}’) → 한 걸음 나오면 ‘{out['now']}’ → 다 건너면 다시 걷는 시점으로")
         pg.evaluate("document.querySelector('.reh [data-auto]').click()"); t = 0
         while t < 400 and not pg.evaluate(REH)["end"]:
             go_(pg, 1000); t += 1
@@ -440,7 +440,18 @@ def main():
         ctx.close()
         check("집에서 미리 걸어 보기: 끝까지 걸었을 때", "최단경로" in fin["end"] and f"{road['short']['l3']}m" in fin["end"] and (not road.get("safe") or ("안전경로로 걸어 보기" in fin["end"] and "안전경로입니다" in again["sub"])) and W["school"] in sent and shut,
               f"자동 재생 {t}초(브라우저 시계) → ‘{fin['end']}’ · 다른 길을 누르면 ‘{again['sub'].split('.')[0]}.’ · 공유하는 글 ‘{sent}’ · 닫으면 눌렀던 버튼으로 {'돌아감' if shut else '돌아가지 않음'}")
-        ctx, pg, _ = reh_open({"width": 1440, "height": 900}, False, False); w0 = pg.evaluate(REH)
+        ctx, pg, _ = reh_open({"width": 1440, "height": 900}, False, False); w0 = pg.evaluate(REH); go_(pg, 1500)
+        # 아이 눈높이에서 걷는 가상 공간: 시작 화면에 데이터의 출처를 나누어 표시하고, 걷기 시작하면 사라짐. 학원 이름과 남은 거리, 눈높이가 보이고, 작은 지도를 누르면 위에서 보는 3D 지도로 바뀜
+        SEE = """() => { const d = document.querySelector('.reh'), on = q => { const e = d.querySelector(q), s = getComputedStyle(e); return s.display === 'none' || s.opacity === '0' ? '' : e.innerText.replace(/\\s+/g, ' ').trim(); };
+          return { key: on('.rh-key'), to: on('.rh-to'), lv: on('.eye-lv'), top: d.classList.contains('top'), kid: getComputedStyle(d.querySelector('.rh-kid')).display !== 'none' }; }"""
+        v0 = pg.evaluate(SEE); pg.keyboard.press("Space"); go_(pg, 1500); v1 = pg.evaluate(SEE); pg.evaluate("document.querySelector('.rh-plan').click()"); t0 = time.time()
+        while time.time() - t0 < 25 and not pg.evaluate(SEE)["top"]: go_(pg, 100); time.sleep(0.05)
+        v2 = pg.evaluate(SEE); pg.evaluate("document.querySelector('.rh-plan').click()"); go_(pg, 300); v3 = pg.evaluate(SEE); pg.evaluate("document.querySelector('.rh-pick [data-r=short]').click()"); go_(pg, 300)
+        left = lambda v: int(re.sub(r"[^0-9]", "", v["to"].rsplit(" ", 1)[-1]) or 0)
+        check("집에서 미리 걸어 보기: 아이 눈높이에서 걷는 가상 공간", all(w in v0["key"] for w in ("GenRank.com API에서 받은 데이터", "다른 곳에서 가져온 데이터", "OpenStreetMap", "직접 계산한 데이터", "50m 격자")) and not v1["key"] and v0["lv"] == "눈높이 110cm" and not v0["top"] and not v0["kid"]
+              and left(v0) - left(v1) == 5 and v2["top"] and v2["kid"] and not v3["top"] and v3["lv"] == v0["lv"],
+              f"시작 화면 ‘{v0['key']}’ · 걷기 시작하면 사라짐 · {v0['lv']} · ‘{v0['to']}’ → 한 걸음 뒤 ‘{v1['to']}’ · 작은 지도를 누르면 위에서 본 3D 지도로 바뀌고, 다시 누르면 돌아옴")
+        w0 = {**w0, **{k: v for k, v in pg.evaluate(REH).items() if k != "model"}}
         for _ in range(5): pg.keyboard.press("Space"); go_(pg, 300)
         go_(pg, 2000); w1 = pg.evaluate(REH)
         for _ in range(60 + int(road["short"]["x"][0][0] / 5) if road["short"]["x"] else 0):      # 스페이스바 한 번에 5m. 첫 횡단보도까지

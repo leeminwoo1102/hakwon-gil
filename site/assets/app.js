@@ -93,7 +93,7 @@
     far: '5km 이내에 AI 추천 학원이 있는 초등학교가 없습니다. ',
     filter: '선택한 조건에 맞는 학원이 없습니다. 과목과 AI를 ‘전체’로 바꾸거나 ‘성인 대상’ 제외를 해제해 보세요.',
     mapFail: '지도를 불러오지 못했습니다. 위의 약도와 표는 그대로 볼 수 있습니다. ',
-    rehFail: '3D 지도를 불러오지 못해 길만 표시합니다. 연습은 그대로 할 수 있습니다.',          /* 집에서 미리 걸어 보기 */
+    rehFail: '도로와 건물을 불러오지 못해 경로와 위험도만 표시합니다. 연습은 그대로 할 수 있습니다.',          /* 집에서 미리 걸어 보기 */
     locFail: '지도를 불러오지 못했습니다. 경로 그림과 표는 그대로 볼 수 있습니다.',   /* 첫 화면의 지도 */
     stale: function (week) { return '현재 표시된 AI 답변은 ' + HG.day(week) + ' 주 측정 결과입니다. 새 측정 결과는 아직 반영되지 않았습니다.'; }
   });
@@ -2168,16 +2168,18 @@
   else load();
 })();
 
-/* ===== 9. 집에서 미리 걸어 보기 (.feel): 제자리에서 걸으면 3D 지도 속 아이가 걸어갑니다 ===== */
-/* 아이를 혼자 보내기 전에 집에서 하는 연습. 휴대폰을 들고 제자리에서 걸으면 3D 지도 속 아이가 정문에서 학원까지 걸어감(제자리 한 걸음 = 화면 속 열 걸음).
-   사고 위험 구간에 들어서면 휴대폰이 진동하고, 신호등 없는 횡단보도 앞에서는 아이가 멈춤.
-   멈춘 자리에서는 휴대폰이 눈이 됨(10의 HG.eye). 왼쪽으로 돌리면 어른 눈높이에서는 주차된 차 위로 오는 차가 보이고, 휴대폰을 아이 눈높이까지 내리면 그 차가 가려짐. 한 걸음 나와 다시 확인하고, 양쪽을 모두 확인해야 건널 수 있음.
+/* ===== 9. 집에서 미리 걸어 보기 (.feel): 부모가 아이 눈높이에서 학원까지 직접 걸어 보는 자녀 보행로 체험 시뮬레이션 ===== */
+/* 아이를 혼자 보내기 전에 집에서 하는 연습. 실제 도로와 건물, 횡단보도를 옮긴 3D 가상 공간(10의 HG.town)을 아이 눈높이에서 걸어감. 휴대폰을 들고 제자리에서 걸으면 앞으로 나아감(제자리 한 걸음 = 화면에서 열 걸음).
+   길에는 50m 격자의 보행 위험도가 겹쳐 보임(상위 3% 빨간색, 상위 7% 주황색). 사고 위험 구간에 들어서면 휴대폰이 진동하고, 신호등 없는 횡단보도 앞에서는 멈춤.
+   멈춘 자리에서 왼쪽으로 돌리면 어른 눈높이에서는 주차된 차 위로 오는 차가 보이고, 휴대폰을 아이 눈높이까지 내리면 그 차가 가려짐. 한 걸음 나와 다시 확인하고, 양쪽을 모두 확인해야 건널 수 있음.
    순서는 어린이 교통안전 수칙(교육부, 경찰청, 도로교통공단)의 횡단보도 건너기와 같음: 멈추기, 좌우 살피기, 차가 멈췄는지 확인하기, 손 들고 건너기. 자동차는 연습용임.
+   사용한 데이터: 추천 학원은 GenRank.com API, 도로와 횡단보도와 건물은 OpenStreetMap, 50m 격자의 보행 위험도와 안전경로는 직접 계산한 값. 시작 화면(.rh-key)에 나누어 표시.
    - 걸음: 동작 센서(devicemotion). 위아래 흔들림만 골라 부드럽게 만든 값이 기준을 넘을 때마다 한 걸음으로 세고, 0.3초 안에 다시 넘은 것은 같은 걸음으로 봄. 기준은 사용자의 걸음 세기에 맞춰 조정.
    - 좌우: 방향 센서(deviceorientation). 휴대폰이 향한 방위를 구해, 멈췄을 때보다 38도 넘게 돌리면 그쪽을 본 것으로 처리.
    - 내리기: 동작 센서의 위아래 가속도를 두 번 더해 휴대폰이 움직인 높이를 어림하고, 충분히 내려가면 아이 눈높이로 바꿈. 제자리걸음의 흔들림(3~5cm)에는 반응하지 않음.
    - 센서가 없거나 허용하지 않으면 화면을 두드리거나 스페이스바로 걷고, 버튼이나 화살표 키(←, →, ↓)로 확인. ‘자동 재생’을 누르면 자동으로 진행.
-   - 지도는 첫 화면과 같은 것(5)을 사용. 지도를 받는 중이거나 받지 못하면 길만 그려서(flat) 똑같이 연습할 수 있음.
+   - 왼쪽 위의 작은 지도(HG.plan)를 누르면 위에서 본 화면으로 바뀌고, 첫 화면과 같은 3D 지도(5)에서 아이가 걸어가는 모습을 봄.
+   - 도로와 건물을 받지 못하면 경로, 횡단보도, 위험 격자만 그리고, 학원 데이터까지 받지 못하면 길만 그려서(flat) 똑같이 연습할 수 있음.
    센서 값은 이 화면에서만 사용하며 저장하거나 전송하지 않음 */
 (function () {
   'use strict';
@@ -2185,8 +2187,8 @@
   if (!window.HTMLDialogElement) { all.forEach(function (b) { b.hidden = true; }); return; }
   var PACE = 5, LOOK = 38, ADULT = 1.5, CHILD = 1.1 /* open()에서 우리 아이 키에 맞춤 */, HOT = '#de2016', PAVE = '#d4d6d8', ROAD = '#26282c', SIGN = '#ffd400';
   var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, hand = window.matchMedia && matchMedia('(pointer:coarse)').matches && 'DeviceMotionEvent' in window;
-  var dlg = null, el = {}, opener, from, SC, L, X, R, pts, which, m = null, ready = false, turn = 0, raf = 0, was = 0, hint = 0, cv, cx;
-  var saw, more, close, g, G, n, ph, brg, view, xi, held, seenL, car, done, auto, next, kind, turned, turnBack, sense, head, base, ev, ex, E = null, stage = '', since = 0, taught;
+  var dlg = null, el = {}, opener, from, SC, L, X, R, pts, which, m = null, ready = false, turn = 0, raf = 0, was = 0, hint = 0, cv, cx, mini, mx, fine = 2, late = 0;
+  var T = null /* 가상 공간 */, top = false /* 위에서 보기 */, saw, more, close, g, gs, G, n, ph, brg, view, xi, held, seenL, car, done, auto, next, kind, turned, turnBack, sense, head, base, E = null, stage = '', since = 0, taught;
   /* 뒤에서 본 아이. 경로 그림의 아이와 같은 노란 가방(30 표시), 검은 머리, 흰 신발 */
   var KID = '<svg viewBox="0 0 60 100"><defs><g id="rhk"><g class="f a"><rect x="17.5" y="60" width="11" height="28" rx="4" fill="#5b6472"/><rect x="15.5" y="83" width="14" height="9" rx="4.5" fill="#fff"/></g><g class="f b"><rect x="31.5" y="60" width="11" height="28" rx="4" fill="#5b6472"/><rect x="30.5" y="83" width="14" height="9" rx="4.5" fill="#fff"/></g>' +
     '<g class="u"><rect class="h a" x="5" y="36" width="10" height="28" rx="5" fill="#f4f4f0"/><rect class="h b" x="45" y="36" width="10" height="28" rx="5" fill="#f4f4f0"/><rect x="11" y="31" width="38" height="35" rx="9" fill="#ffd400"/><circle cx="30" cy="17" r="15.5" fill="#1b1b1b"/></g></g></defs>' +
@@ -2195,14 +2197,15 @@
 
   function build() {
     dlg = document.createElement('dialog'); dlg.className = 'reh'; dlg.tabIndex = -1; dlg.setAttribute('aria-labelledby', 'rhNow');
-    dlg.innerHTML = '<canvas aria-hidden="true"></canvas><div class="rh-map" aria-hidden="true"></div><div class="rh-kid" aria-hidden="true">' + KID + '<b></b></div>' +
+    dlg.innerHTML = '<canvas aria-hidden="true"></canvas><div class="rh-src" aria-hidden="true"></div><div class="rh-map" aria-hidden="true"></div><div class="rh-kid" aria-hidden="true">' + KID + '<b></b></div>' +
       '<div class="rh-top"><div class="rh-pick" role="group" aria-label="경로 선택"><button type="button" data-r="short" aria-pressed="false">최단경로 <b></b></button><button type="button" data-r="safe" aria-pressed="false">안전경로 <b></b></button></div><button type="button" class="btn rh-x">닫기</button></div>' +
-      '<canvas class="rh-eye" aria-hidden="true"></canvas><b class="eye-tag" aria-hidden="true"></b><b class="eye-lv" aria-hidden="true"></b><button type="button" class="btn rh-do" hidden></button>' +
-      '<div class="rh-look" hidden><button type="button" data-l="-1"><i>←</i>왼쪽</button><button type="button" data-l="1"><i>→</i>오른쪽</button></div><div class="rh-end" hidden></div>' +
+      '<button type="button" class="rh-plan"><canvas aria-hidden="true"></canvas><span>위에서 보기</span></button><b class="rh-to" aria-hidden="true"></b><b class="eye-tag" aria-hidden="true"></b><b class="eye-lv" aria-hidden="true"></b>' +
+      '<dl class="rh-key"><dt>GenRank.com API에서 받은 데이터</dt><dd>AI가 추천한 학원 <i class="g"></i></dd><dt>다른 곳에서 가져온 데이터</dt><dd>도로, 횡단보도, 건물 (OpenStreetMap)</dd><dt>직접 계산한 데이터</dt><dd>50m 격자의 보행 위험도, 안전경로<br><span><i class="r"></i>상위 3%</span> <span><i class="o"></i>상위 7%</span></dd></dl>' +
+      '<button type="button" class="btn rh-do" hidden></button><div class="rh-look" hidden><button type="button" data-l="-1"><i>←</i>왼쪽</button><button type="button" data-l="1"><i>→</i>오른쪽</button></div><div class="rh-end" hidden></div>' +
       '<div class="board idle"><p role="status"><b id="rhNow"></b> <span></span></p> <button type="button" class="btn" data-auto>자동 재생</button></div>';
     document.body.appendChild(dlg);
-    ['map', 'kid', 'look', 'end', 'pick', 'do'].forEach(function (k) { el[k] = $('.rh-' + k, dlg); });
-    el.tag = $('b', el.kid); el.board = $('.board', dlg); el.now = $('b', el.board); el.sub = $('span', el.board); el.auto = $('[data-auto]', dlg); el.svg = $('svg', el.kid); cv = $('canvas', dlg); cx = cv.getContext('2d'); ev = $('.rh-eye', dlg); ex = ev.getContext('2d'); el.at = $('.eye-tag', dlg); el.lv = $('.eye-lv', dlg);
+    ['map', 'src', 'kid', 'look', 'end', 'pick', 'do', 'plan', 'to'].forEach(function (k) { el[k] = $('.rh-' + k, dlg); });
+    el.tag = $('b', el.kid); el.board = $('.board', dlg); el.now = $('b', el.board); el.sub = $('span', el.board); el.auto = $('[data-auto]', dlg); el.svg = $('svg', el.kid); cv = $('canvas', dlg); cx = cv.getContext('2d'); mini = $('canvas', el.plan); mx = mini.getContext('2d'); el.at = $('.eye-tag', dlg); el.lv = $('.eye-lv', dlg);
     $('.rh-x', dlg).addEventListener('click', function () { dlg.close(); });
     dlg.addEventListener('close', shut);
     dlg.addEventListener('pointerdown', function (e) { if (!e.target.closest('button,a')) step(); });
@@ -2213,23 +2216,29 @@
     });
     dlg.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.r) start(b.dataset.r); else if (b.dataset.l) peek(+b.dataset.l); else if (b === el.do) { if (stage === 'tall') lower(); else step(); } else if (b === el.auto) self(!auto);
+      if (b.dataset.r) start(b.dataset.r); else if (b.dataset.l) peek(+b.dataset.l); else if (b === el.do) { if (stage === 'tall') lower(); else step(); } else if (b === el.auto) self(!auto); else if (b === el.plan) above(!top);
     });
     window.addEventListener('resize', size);
   }
-  function size() { if (!dlg || !dlg.open) return; var k = Math.min(2, window.devicePixelRatio || 1); [[cv, cx], [ev, ex]].forEach(function (c) { c[0].width = dlg.clientWidth * k; c[0].height = dlg.clientHeight * k; c[1].setTransform(k, 0, 0, k, 0, 0); }); if (E) E.was = ''; if (m) m.resize(); }
+  function size() {
+    if (!dlg || !dlg.open) return; var d = window.devicePixelRatio || 1, k = Math.min(fine, d), q = Math.min(2, d), c = mini.clientWidth || 116; saw = '';
+    cv.width = dlg.clientWidth * k; cv.height = dlg.clientHeight * k; cx.setTransform(k, 0, 0, k, 0, 0); mini.width = mini.height = c * q; mx.setTransform(q, 0, 0, q, 0, 0); if (m) m.resize();
+  }
+  function above(on) { top = on; $('span', el.plan).textContent = on ? '아이 눈높이로 보기' : '위에서 보기'; saw = ''; if (on && !m && R) model(turn); }
 
   /* 누른 버튼 옆의 그림(.scene)에 있는 경로를 사용. 구간 위치는 그림의 값(data-road)에서, 좌표는 첫 화면이면 #locdata, 학원 페이지면 data/p/{학원}.json에서 읽음 */
   function open(btn) {
     if (!dlg) build();
-    opener = btn; from = btn.closest('.scene') || $('.scene', btn.closest('.walk') || document); more = btn.dataset.more || ''; HG.buzz([10], 440, 0); SC = JSON.parse(from.dataset.road); R = null; pts = null; sense = taught = false; head = base = null; CHILD = ((+HG.store('hg.kid') || 122) - 12) / 100;
+    opener = btn; from = btn.closest('.scene') || $('.scene', btn.closest('.walk') || document); more = btn.dataset.more || ''; HG.buzz([10], 440, 0); SC = JSON.parse(from.dataset.road); R = T = pts = null; sense = taught = false; above(false); head = base = null; CHILD = ((+HG.store('hg.kid') || 122) - 12) / 100;
     HG.$$('[data-r]', el.pick).forEach(function (b) { var x = SC[b.dataset.r]; b.hidden = !x; if (x) $('b', b).textContent = HG.n(x.m) + 'm'; });
-    dlg.classList.remove('on', 'off'); dlg.showModal(); dlg.focus(); size(); start('short');
+    dlg.classList.remove('on', 'off', 'plain', 'top'); el.to.textContent = ''; dlg.showModal(); dlg.focus(); size(); start('short');
     var id = ++turn, w = btn.closest('.walk'), pid = w && ($('#pst') || document.body).dataset.p, sid = w && w.id.slice(2);
     (w ? HG.getJSON(HG.B + '/data/p/' + pid + '.json').then(function (d) { var r = d.routes.filter(function (x) { return x.school === sid; })[0]; return { d: d, r: r, name: d.name, gate: r.name.replace(/등학교$/, '') + ' 정문' }; })
       : Promise.resolve().then(function () { var d = JSON.parse($('#locdata').textContent), b = $('#loc'); return { d: d, r: d, name: b.dataset.name, gate: b.dataset.gate }; }))
-      .then(function (x) { if (id !== turn) return; R = x; pts = R.r[which] || R.r.short; return K.load(); }).then(function () { if (id === turn && R) model(id); })
-      .catch(function () { if (id === turn) lost(); });
+      .then(function (x) {
+        if (id !== turn) return; R = x; pts = R.r[which] || R.r.short; var ks = ['short', 'safe'].filter(function (k) { return SC[k] && R.r[k]; });
+        T = HG.town(ks.map(function (k) { return [R.r[k], SC[k]]; }), R.d, el.src, function (ok) { if (id !== turn) return; T.up = 0; if (ok) dlg.classList.add('on'); else lost(); }); T.ks = ks;
+      }).catch(function () { if (id === turn) { dlg.classList.add('plain'); lost(); } });
     if (hand) {
       var may = function (E) { return E && typeof E.requestPermission === 'function' ? E.requestPermission() : Promise.resolve('granted'); };   /* 아이폰은 권한을 요청해야 함 */
       Promise.all([may(window.DeviceMotionEvent), may(window.DeviceOrientationEvent)]).then(function (s) {
@@ -2239,26 +2248,26 @@
       }, function () { tapOnly(id); });
     }
   }
-  function lost() { if (dlg.classList.contains('off')) return; dlg.classList.add('off'); if (!n) el.sub.textContent = HG.NOTE.rehFail; }      /* 지도를 받지 못하면 길만 그리며 계속 진행 */
-  function tapOnly(id) { if (id === turn && !n) say('idle', '화면을 두드리면 아이가 걸어갑니다', '동작 센서를 허용하면 걸음을 자동으로 인식합니다.'); }
+  function lost() { if (dlg.classList.contains('off')) return; dlg.classList.add('off'); if (!n) el.sub.textContent = HG.NOTE.rehFail; }      /* 도로와 건물을 받지 못하면 경로와 위험도만 그리며 계속 진행 */
+  function tapOnly(id) { if (id === turn && !n) say('idle', '화면을 두드리면 앞으로 걸어갑니다', '동작 센서를 허용하면 걸음을 자동으로 인식합니다.'); }
   function shut() {
     turn++; cancelAnimationFrame(raf); raf = 0; clearTimeout(hint); window.removeEventListener('devicemotion', feel); window.removeEventListener('deviceorientation', face);
     if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch (e) {}
-    if (m) { try { m.remove(); } catch (e) {} m = null; } ready = false; el.map.innerHTML = '';
+    if (m) { try { m.remove(); } catch (e) {} m = null; } if (T && T.stop) T.stop(); ready = false; el.map.innerHTML = el.src.innerHTML = '';
     if (opener) opener.focus({ preventScroll: true });      /* 닫으면 처음 누른 버튼으로 초점을 되돌림(같은 버튼이 그림 안과 아래에 있음) */
   }
   function start(r) {                                /* 정문에서 다시 시작 */
     which = SC[r] ? r : 'short'; L = SC[which]; X = HG.crossings(L); if (R) pts = R.r[which] || R.r.short;
-    g = G = n = ph = view = xi = close = 0; brg = null; saw = ''; held = seenL = done = false; car = null; turned = 0; turnBack = 0; kind = ''; was = 0; next = 0; leave(); self(false);
+    g = gs = G = n = ph = view = xi = close = 0; brg = null; saw = ''; held = seenL = done = false; car = null; turned = 0; turnBack = 0; kind = ''; was = 0; next = 0; leave(); self(false);
     HG.$$('[data-r]', el.pick).forEach(function (b) { var on = b.dataset.r === which, x = SC[b.dataset.r]; b.setAttribute('aria-pressed', on); if (x) $('b', b).textContent = on ? '걷는 중' : HG.n(x.m) + 'm'; });
     el.look.hidden = el.end.hidden = true; dlg.dataset.k = 'idle'; if (ready) layers();
     var first = SC.safe ? (which === 'short' ? '먼저 최단경로입니다. ' : '이번에는 안전경로입니다. ') : '';
-    if (hand) say('idle', '휴대폰을 들고 제자리에서 걸어 보세요', first + '한 걸음 걸을 때마다 화면 속 아이는 열 걸음을 갑니다. 화면을 두드려도 됩니다.');
-    else say('idle', '스페이스바를 누르면 아이가 걸어갑니다', first + '한 번 누를 때마다 열 걸음을 갑니다. 화면을 클릭해도 됩니다.');
+    if (hand) say('idle', '휴대폰을 들고 제자리에서 걸어 보세요', first + '한 걸음 걸을 때마다 화면에서는 열 걸음을 갑니다. 화면을 두드려도 됩니다.');
+    else say('idle', '스페이스바를 누르면 앞으로 걸어갑니다', first + '한 번 누를 때마다 열 걸음을 갑니다. 화면을 클릭해도 됩니다.');
     if (!raf) raf = requestAnimationFrame(loop);
   }
   function self(on) { auto = on; next = 0; if (el.auto) el.auto.textContent = on ? '일시정지' : '자동 재생'; }
-  function say(k, a, b) { el.board.className = 'board ' + k; el.now.textContent = a; el.sub.textContent = b || ''; dlg.dataset.k = k; }
+  function say(k, a, b) { el.board.className = 'board ' + k; el.now.textContent = a; el.sub.textContent = b || ''; dlg.dataset.k = k; if (k === 'idle') dlg.style.setProperty('--bh', el.board.offsetHeight + 'px'); }
   function real(d) { return d * L.m / L.len; }                                 /* 그림의 거리 → 실제 거리(m) */
   function limit() { return xi < X.length ? Math.max(0, X[xi][0] - 3) : L.len; }   /* 이동할 수 있는 한계: 아직 확인하지 않은 횡단보도 앞 또는 학원 */
   function step() {
@@ -2272,7 +2281,7 @@
      어른 눈높이는 처음 만나는 횡단보도에서만 보여 주고, 그다음부터는 아이 눈높이에서 시작함 */
   function hold() {
     held = true; seenL = false; base = head; car = { side: xi % 2 ? 1 : -1, t: -1 }; dlg.classList.toggle('sense', sense);
-    var z = taught ? CHILD : ADULT; var D = HG.street(pts, L, X[xi], R && R.d.lat, ready && m); E = { i: xi, W: D.W, bld: D.bld, way: D.way, side: car.side, gap: car.side < 0 ? 2.6 : 0, van: null, x: -0.35, to: -0.35, z: z, eye: z, yaw: 0, mark: 0, ghost: 0 };
+    var z = taught ? CHILD : ADULT; E = { i: xi, W: Math.max(5.5, X[xi][1]), side: car.side, gap: car.side < 0 ? 2.6 : 0, van: null, x: -0.35, to: -0.35, z: z, eye: z, yaw: 0, mark: 0, ghost: 0, k: 0 };      /* k: 걷는 시점(0)에서 횡단보도 앞에 선 시점(1)으로 옮겨 감 */
     dlg.classList.add('eye'); HG.buzz([200, 80, 200], 660, 2); HG.speak('멈추세요. 왼쪽을 보세요.');
     at('left', 'cross', '멈추세요. 왼쪽을 보세요', sense ? '휴대폰을 왼쪽으로 돌리면 화면도 함께 움직입니다.' : hand ? '왼쪽 버튼을 누르세요.' : '왼쪽 버튼이나 ← 키를 누르세요.');
   }
@@ -2307,19 +2316,14 @@
     at('go', 'go', '손을 들고 건너세요', (car.side > 0 ? '오른쪽 차가 멈췄습니다. ' : '오른쪽에는 차가 없습니다. ') + (hand ? '제자리에서 걸으면 길을 건넙니다.' : '스페이스바를 누르면 길을 건넙니다.')); kind = 'go';
   }
   function leave() { E = null; stage = ''; dlg.classList.remove('eye'); el.do.hidden = true; }
-  /* 눈높이, 앞으로 나온 거리, 차의 위치를 조금씩 바꾸며 그림. 길을 다 건너면 다시 지도로 돌아감 */
+  /* 눈높이, 앞으로 나온 거리, 차의 위치를 조금씩 바꿈. 길을 다 건너면 다시 걷는 시점으로 돌아감 */
   function eyes(dt, want) {
-    var x = X[E.i], q = held ? 0 : Math.max(0, Math.min(1, (g - x[0] + 3) / (x[1] + 3))), ease = function (k) { return 1 - Math.exp(-dt * (calm ? 60 : k)); }, left = stage === 'tall' || stage === 'hide' || (stage === 'stop' && car.side < 0);
+    var x = X[E.i], q = held ? 0 : Math.max(0, Math.min(1, (g - x[0] + 3) / (x[1] + 3))), ease = function (k) { return 1 - Math.exp(-dt * (calm ? 60 : k)); }, left = stage === 'tall' || stage === 'hide' || (stage === 'stop' && car.side < 0), over = !held && g > x[0] + x[1] - 0.6;
     E.z += (E.eye - E.z) * ease(3.4); E.x += (E.to + (E.W + 1.2 - E.to) * q - E.x) * ease(5);
     var see = stage === 'stop' && car.side > 0 ? Math.max(34, Math.min(72, Math.atan2(4.9 + E.van, E.W * 0.75 - E.x) * 180 / Math.PI + 4)) : left ? Math.max(-78, Math.min(-68, want || -71)) : held ? want : 0; E.yaw += (see - E.yaw) * ease(6);      /* 차가 오는 동안에는 차를 따라 봄. 왼쪽을 볼 때는 조금만 돌려도 오는 차가 화면 안에 들어오게 함 */
     if (car.t >= 0) E.van = E.from * Math.pow(1 - car.t, 2.2); else if (E.van !== null) E.van += (7.6 - E.van) * ease(0.9);
     E.mark += ((left && !(stage === 'hide' && E.hid) && car.t < 1 ? 1 : 0) - E.mark) * ease(7); E.ghost += ((stage === 'hide' && E.hid && E.z < CHILD + 0.06 ? 1 : 0) - E.ghost) * ease(7);
-    if (!held && g > x[0] + x[1] - 0.6) { dlg.classList.remove('eye'); E.out = (E.out || 0) + dt; if (E.out > 0.45) { E = null; return; } }
-    var w = dlg.clientWidth, h = dlg.clientHeight, tall = h > w, tape = Math.max(4, Math.min(6.4, h / 175)), bob = 0.02 * Math.abs(Math.sin(Math.PI * ph));
-    var now = [w, h, E.x, E.z + bob, E.yaw, E.van, E.mark, E.ghost, stage].map(function (v) { return typeof v === 'number' ? v.toFixed(3) : v; }).join(); if (now === E.was) return; E.was = now;
-    var o = HG.eye(ex, w, h, { W: E.W, bld: E.bld, way: E.way, x: E.x, z: E.z + bob, yaw: E.yaw, side: E.side, van: E.van, gap: E.gap, mark: E.mark, ghost: E.ghost, tape: tape, fov: tall ? 44 : 50, hx: tall ? 0.44 : 0.48, hy: tall ? 0.4 : 0.44, top: 74, rim: 10 }), t = o.tag;
-    el.lv.textContent = '눈높이 ' + Math.round(E.z * 100) + 'cm'; el.lv.style.top = o.hy + 'px';
-    el.at.textContent = !t || t[0] < 10 || t[0] > w - 56 ? '' : stage === 'hide' && E.hid ? (E.ghost > 0.5 ? '가려진 차' : '') : car.t >= 1 ? '멈춘 차' : left || car.t >= 0 ? '오는 차' : ''; if (t) el.at.style.transform = 'translate(' + t[0].toFixed(1) + 'px,' + t[1].toFixed(1) + 'px) translate(-50%,-100%)';
+    E.k = Math.max(0, Math.min(1, E.k + dt / (calm ? 0.01 : 0.6) * (over ? -1 : 1))); if (over) { dlg.classList.remove('eye'); if (!E.k) E = null; }
   }
   function off(a) { return ((a % 360) + 540) % 360 - 180; }
   function end() {
@@ -2345,7 +2349,7 @@
       else if (stage === 'hide' && now - since > 3000) step();
     }
     if (turnBack && now > turnBack) { turnBack = 0; turned = 0; }
-    g += (G - g) * (1 - Math.exp(-dt * 5)); ph += (n - ph) * (1 - Math.exp(-dt * 9)); if (G - g < 0.05) g = G;
+    gs += (G - gs) * (1 - Math.exp(-dt * 6)); g += (gs - g) * (1 - Math.exp(-dt * 6)); ph += (n - ph) * (1 - Math.exp(-dt * 9)); if (G - g < 0.05) g = gs = G;      /* 두 번 부드럽게 해서 걸음마다 덜컥거리지 않고 이어서 나아감 */
     if (car && car.t >= 0 && car.t < 1) car.t = Math.min(1, car.t + dt / 2.4);
     if (held) looking(now);
     else if (!done && n && xi < X.length && g >= limit() - 0.2) hold();
@@ -2355,8 +2359,8 @@
     if (E) { eyes(dt, want); want = 0; }      /* 사람의 눈으로 보는 동안 지도는 정면을 유지 */
     view += (want - view) * (1 - Math.exp(-dt * (calm ? 60 : 8)));
     var x = X[held ? xi : xi - 1], by = held || (x && xi && g < x[0] + x[1] + 4) ? 1 : 0; close += (by - close) * (1 - Math.exp(-dt * (calm ? 60 : 3)));      /* 횡단보도에서는 가까이서 내려다봄 */
-    if (!held && !done && n) board();
-    draw(now);
+    if (!held && !done && n) board(); el.tag.textContent = g > 1 ? Math.round(real(g) / SC.step).toLocaleString('ko-KR') + '걸음' : '';
+    draw(dt);
   }
   function board() {                                 /* 안내판: 경로 그림과 같은 문구(7의 HG.tellAt). 횡단보도를 건너는 동안에는 ‘손을 들고 건너세요’ */
     var x = xi && X[xi - 1], a;
@@ -2369,22 +2373,45 @@
     var sw = Math.cos(Math.PI * ph), up = Math.abs(Math.sin(Math.PI * ph)), set = function (q, v) { HG.$$(q, el.svg).forEach(function (e) { e.setAttribute('transform', 'translate(0,' + v.toFixed(2) + ')'); }); };
     el.kid.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)'; el.kid.style.setProperty('--h', h.toFixed(1) + 'px');
     set('.u', -3.4 * up); set('.f.a', -6 * Math.max(0, sw)); set('.f.b', -6 * Math.max(0, -sw)); set('.h.a', -5 * Math.max(0, -sw)); set('.h.b', -5 * Math.max(0, sw));
-    el.tag.textContent = g > 1 ? Math.round(real(g) / SC.step).toLocaleString('ko-KR') + '걸음' : '';
   }
-  function draw() {
-    var w = dlg.clientWidth, h = dlg.clientHeight, kh = Math.max(84, Math.min(190, h * 0.15)) * (1 - 0.2 * close);
-    if (ready && pts) {
-      var f = g / L.len, k = 1 / L.len, here = K.along(pts, f, R.d.lat), a = K.along(pts, Math.max(0, f - 10 * k), R.d.lat), c = K.along(pts, Math.min(1, f + 22 * k), R.d.lat), kx = Math.cos(R.d.lat * Math.PI / 180);
-      var b = Math.atan2((c[0] - a[0]) * kx, c[1] - a[1]) * 180 / Math.PI; if (brg === null) brg = b; else brg += off(b - brg) * 0.07;
-      var t = (brg + view) * Math.PI / 180, ahead = 6 + 9 * Math.abs(view) / 62, zoom = 17.75 + 1.4 * close + Math.log2(Math.min(w, h * 0.6) / 390);
-      var see = [g, brg + view, zoom, w, h].map(function (v) { return v.toFixed(2); }).join();
-      if (see !== saw) { saw = see; m.jumpTo({ center: [here[0] + Math.sin(t) * ahead / (111320 * kx), here[1] + Math.cos(t) * ahead / 110540], bearing: brg + view, zoom: zoom, pitch: 62 - 15 * close, padding: { top: Math.round(h * 0.2), bottom: 0, left: 0, right: 0 } }); }
-      if (car && car.t !== car.was) { car.was = car.t; m.getSource('car').setData(carAt()); }
-      var q = m.project(here); kidAt(q.x, q.y, kh); return;
+  function draw(dt) {
+    var w = dlg.clientWidth, h = dlg.clientHeight, kh = Math.max(84, Math.min(190, h * 0.15)) * (1 - 0.2 * close), sky = top && ready && !E; if (sky !== dlg.classList.contains('top')) { dlg.classList.toggle('top', sky); saw = ''; brg = null; }
+    if (sky) { aerial(w, h, kh); plan(pts.length && T.walk[way()].at(g), brg + view); }
+    else if (dlg.classList.contains('plain') && !E) flat(w, h, kh);
+    else walk(dt, w, h);
+  }
+  function way() { return Math.max(0, T.ks.indexOf(which)); }
+  function plan(p, yaw) { HG.plan(mx, mini.clientWidth, mini.clientWidth, T, { k: way(), safe: which === 'safe', x: p[0], y: p[1], yaw: yaw }); }
+  /* 아이 눈높이에서 걸어가며 보는 가상 공간(10의 HG.stroll). 횡단보도 앞에 서면(E) 그 자리에서 좌우를 살피는 시점으로 이어짐 */
+  function walk(dt, w, h) {
+    var tall = h > w, lens = { fov: tall ? 60 : 72, hx: tall ? 0.44 : 0.48, hy: tall ? 0.4 : 0.44, tape: Math.max(4, Math.min(6.4, h / 175)), top: 74, rim: 10 }, z = CHILD, x = 0, y = 0, yaw = 0, k = E ? E.k * E.k * (3 - 2 * E.k) : 0, at = null, P = T && T.walk[way()], o, one = E && { W: E.W, gap: E.gap, van: E.van, side: E.side, mark: E.mark, ghost: E.ghost };
+    if (P) {
+      var p = P.at(g), a = P.at(Math.max(0, g - 2.5)), b = T.home && L.len - g < 9 ? T.goal : P.at(g + 8), dir = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI; x = p[0]; y = p[1];      /* 도착할 때는 학원 건물을 바라봄 */
+      if (brg === null) brg = dir; else brg += off(dir - brg) * (1 - Math.exp(-dt * (calm ? 60 : 5))); yaw = brg + view;
+      if (E) { o = P.zeb[E.i].o; x += (o[0] + o[2] * E.x - x) * k; y += (o[1] + o[3] * E.x - y) * k; yaw += off(Math.atan2(o[3], o[2]) * 180 / Math.PI + E.yaw - yaw) * k; z += (E.z - z) * k; lens.fov -= (tall ? 16 : 22) * k; at = [E.i, one]; }
+      if (T.up < 1) T.up = Math.min(1, T.up + dt / (calm ? 0.01 : 0.7));      /* 건물을 받으면 땅에서 서서히 올라옴 */
     }
-    flat(w, h, kh);
+    var see = [w, h, x, y, z, yaw, lens.fov, ph, which, T ? T.v + (T.up || 0) : -1, E && [E.x, E.z, E.yaw, E.van, E.mark, E.ghost, stage, car.t >= 1]].map(function (v) { return typeof v === 'number' ? v.toFixed(3) : v; }).join(); if (see === saw) return; saw = see;
+    if (dt > 0.045 && ++late === 12 && fine > 1.25) { fine = 1.25; setTimeout(size, 0); }      /* 그리는 속도가 느린 휴대폰에서는 해상도를 낮춤 */
+    var bob = 0.025 * Math.abs(Math.sin(Math.PI * ph)) * (1 - 0.4 * k), r = !T && E ? HG.eye(cx, w, h, Object.assign(lens, one, { x: E.x, z: z = E.z, yaw: E.yaw, fov: tall ? 44 : 50 })) : HG.stroll(cx, w, h, T || { bld: [], road: [], cell: [], walk: [{ way: [], zeb: [], mark: [] }], grid: [0, 0] }, Object.assign(lens, { k: T ? way() : 0, safe: which === 'safe', x: x, y: y, z: z + bob, yaw: yaw, at: at, grow: T ? 1 - Math.pow(1 - (T.up || 0), 3) : 1 })), t = E && k > 0.6 ? r.tag : null, left = E && (stage === 'tall' || stage === 'hide' || (stage === 'stop' && car.side < 0));
+    el.lv.textContent = '눈높이 ' + Math.round(z * 100) + 'cm'; el.lv.style.top = r.hy + 'px';
+    el.at.textContent = !t || t[0] < 10 || t[0] > w - 56 ? '' : stage === 'hide' && E.hid ? (E.ghost > 0.5 ? '가려진 차' : '') : car.t >= 1 ? '멈춘 차' : left || car.t >= 0 ? '오는 차' : ''; if (t) el.at.style.transform = 'translate(' + t[0].toFixed(1) + 'px,' + t[1].toFixed(1) + 'px) translate(-50%,-100%)';
+    var q = P && k < 0.3 && !done && R.name ? r.at([T.goal[0], T.goal[1], 2.4]) : null, far = P ? Math.round(real(L.len - g)) : 0, half = el.to.offsetWidth / 2 || 80, lo = half + 10, hi = w - half - 66;      /* 추천 학원이 있는 방향과 남은 거리. 화면 밖에 있으면 가장자리에 화살표로 */
+    var gx = P && !q && k < 0.3 && !done ? (off(Math.atan2(T.goal[1] - y, T.goal[0] - x) * 180 / Math.PI - yaw) < 0 ? -1e4 : 1e4) : q ? q[0] : 0, side = gx < lo ? '← ' : gx > hi ? '→ ' : '';
+    el.to.textContent = gx && far > 8 ? side + R.name + ' ' + HG.n(far) + 'm' : ''; el.to.dataset.side = side; if (gx) el.to.style.transform = 'translate(' + Math.max(lo, Math.min(hi, gx)).toFixed(1) + 'px,' + Math.max(r.hy - 74, Math.min(r.hy - 16, q ? q[1] : 1e4)).toFixed(1) + 'px) translate(-50%,-100%)';
+    if (P) plan([x, y], yaw);
   }
-  /* 지도가 준비되기 전: 원근법으로 그린 길 하나. 위험 구간과 횡단보도는 실제 거리에 맞춰 표시 */
+  /* 위에서 보기: 첫 화면과 같은 3D 지도에서 아이 뒤를 따라감 */
+  function aerial(w, h, kh) {
+    var f = g / L.len, k = 1 / L.len, here = K.along(pts, f, R.d.lat), a = K.along(pts, Math.max(0, f - 10 * k), R.d.lat), c = K.along(pts, Math.min(1, f + 22 * k), R.d.lat), kx = Math.cos(R.d.lat * Math.PI / 180);
+    var b = Math.atan2((c[0] - a[0]) * kx, c[1] - a[1]) * 180 / Math.PI; if (brg === null) brg = b; else brg += off(b - brg) * 0.07;
+    var t = (brg + view) * Math.PI / 180, ahead = 6 + 9 * Math.abs(view) / 62, zoom = 17.75 + 1.4 * close + Math.log2(Math.min(w, h * 0.6) / 390);
+    var see = [g, brg + view, zoom, w, h].map(function (v) { return v.toFixed(2); }).join();
+    if (see !== saw) { saw = see; m.jumpTo({ center: [here[0] + Math.sin(t) * ahead / (111320 * kx), here[1] + Math.cos(t) * ahead / 110540], bearing: brg + view, zoom: zoom, pitch: 62 - 15 * close, padding: { top: Math.round(h * 0.2), bottom: 0, left: 0, right: 0 } }); }
+    if (car && car.t !== car.was) { car.was = car.t; m.getSource('car').setData(carAt()); }
+    var q = m.project(here); kidAt(q.x, q.y, kh);
+  }
+  /* 학원 데이터를 받지 못했을 때: 원근법으로 그린 길 하나. 위험 구간과 횡단보도는 실제 거리에 맞춰 표시 */
   function flat(w, h, kh) {
     var W = Math.min(w, h * 0.75), H = h * 0.33, C = (h * 0.7 - H) * 9, F = W * 0.62, sx = w / 2 - Math.tan(view * Math.PI / 180) * F, s, y = function (z) { return H + C / z; };
     var slab = function (s0, s1, half, col) { var z0 = Math.max(2.2, s0 - g + 9), z1 = s1 - g + 9; if (z1 <= 2.2) return; var a = half * F / z0, b = half * F / z1; cx.fillStyle = col; cx.beginPath(); cx.moveTo(sx - a, y(z0)); cx.lineTo(sx + a, y(z0)); cx.lineTo(sx + b, y(z1)); cx.lineTo(sx - b, y(z1)); cx.fill(); };
@@ -2413,8 +2440,7 @@
   }
   function model(id) {
     var gate = pts[0], dest = pts[pts.length - 1], own;
-    try { own = m = K.map({ container: el.map, style: K.style(true), center: [gate[0], gate[1]], zoom: 17.5, pitch: 62, interactive: false, pixelRatio: Math.min(2, window.devicePixelRatio || 1) }); } catch (e) { return lost(); }
-    m.on('error', function () { if (id === turn && !ready) lost(); });
+    try { own = m = K.map({ container: el.map, style: K.style(true), center: [gate[0], gate[1]], zoom: 17.5, pitch: 62, interactive: false, pixelRatio: Math.min(2, window.devicePixelRatio || 1) }); } catch (e) { return above(false); }
     m.on('load', function () {
       if (id !== turn || m !== own) return;
       m.addSource('cells', { type: 'geojson', data: K.cells(R.d, { 3: 0.5, 2: 0.3 }, 2) });
@@ -2424,7 +2450,7 @@
         m.addLayer({ id: x[0], type: 'fill-extrusion', source: x[0], paint: Object.assign({ 'fill-extrusion-color': x[1], 'fill-extrusion-height': x[2] }, x[0] === 'car' ? { 'fill-extrusion-base': ['get', 'b'] } : {}) });
       });
       ['road-name', 'poi'].forEach(function (q) { if (m.getLayer(q)) m.setLayoutProperty(q, 'visibility', 'none'); });
-      K.sign(m, dest, HG.esc(R.name), 'dest'); K.sign(m, gate, HG.esc(R.gate), 'gate'); ready = true; layers(); dlg.classList.add('on');
+      K.sign(m, dest, HG.esc(R.name), 'dest'); K.sign(m, gate, HG.esc(R.gate), 'gate'); ready = true; layers();
     });
   }
 
@@ -2464,7 +2490,7 @@
      화면의 숫자(33%, 0%)와 ‘운전자에게도 아이가 보이지 않습니다’는 tests/eye_check.py에서 이 두 함수로 확인 */
 (function () {
   'use strict';
-  var HG = window.HG, $ = HG.$, SKY = '#c9cdd1', LAND = '#b4b9be', WALK = '#d4d6d8', ROAD = '#26282c', LINE = '#f4f4f0', EDGE = '#e0b800', SIGN = '#ffd400', GLASS = '#14161a', NEAR = 0.22, MAX = 130;
+  var HG = window.HG, $ = HG.$, SKY = '#c9cdd1', LAND = '#b4b9be', WALK = '#d4d6d8', ROAD = '#26282c', LINE = '#f4f4f0', EDGE = '#e0b800', SIGN = '#ffd400', TILE = '#c2c6ca', GLASS = '#14161a', NEAR = 0.22, MAX = 130;
   function mix(a, b, t) { var p = parseInt(a.slice(1), 16), q = parseInt(b.slice(1), 16), o = '#'; [16, 8, 0].forEach(function (s) { o += ('0' + Math.round(((p >> s) & 255) * (1 - t) + ((q >> s) & 255) * t).toString(16)).slice(-2); }); return o; }
   /* 자동차는 앞 범퍼에서부터의 거리(m)마다 자른 단면으로 만듦. 단면은 문턱, 허리, 어깨, 창 아래, 지붕 모서리, 지붕 가운데의 [폭의 절반, 높이].
      pane [거리의 칸, 단면의 칸]은 유리, lamp는 전조등, mouth는 공기 흡입구 */
@@ -2491,20 +2517,33 @@
     }
     function flat(x0, x1, y0, y1, col, z) { z = z || 0; poly([[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], col); }
 
-    /* 하늘, 땅, 차도와 노면 표시 */
-    cx.fillStyle = SKY; cx.fillRect(0, 0, w, h); cx.fillStyle = LAND; cx.fillRect(0, hy, w, h - hy);
-    flat(-6, 0, -300, 300, WALK); flat(W, W + 6, -300, 300, WALK); flat(0, W, -300, 300, ROAD);
-    [[-MAX, -2.4], [2.4, MAX]].forEach(function (y) { flat(0.35, 0.5, y[0], y[1], EDGE); flat(W - 0.5, W - 0.35, y[0], y[1], EDGE); });      /* 황색 실선: 주정차 금지 */
-    if (W >= 7) { flat(W / 2 - 0.08, W / 2 + 0.08, -MAX, -5, EDGE); flat(W / 2 - 0.08, W / 2 + 0.08, 5, MAX, EDGE); }
-    flat(0.6, W / 2 - 0.2, -5.1, -4.6, LINE); flat(W / 2 + 0.2, W - 0.6, 4.6, 5.1, LINE);      /* 정지선 */
-    for (var i = 0.35; i + 0.5 < W - 0.1; i += 0.95) flat(i, i + 0.5, -2.2, 2.2, LINE);
-    flat(-0.95, -0.35, -2.2, 2.2, SIGN); flat(W + 0.35, W + 0.95, -2.2, 2.2, SIGN);            /* 점자블록 */
+    /* 좌표의 기준을 잠시 바꾸어 그림. o는 새 기준의 원점과 x축의 방향 [x, y, 방향x, 방향y] */
+    function within(o, draw) { var k = [ex, ey, co, si], dx = ex - o[0], dy = ey - o[1]; ex = dx * o[2] + dy * o[3]; ey = dy * o[2] - dx * o[3]; co = k[2] * o[2] + k[3] * o[3]; si = k[3] * o[2] - k[2] * o[3]; draw(); ex = k[0]; ey = k[1]; co = k[2]; si = k[3]; }
 
-    (S.way || []).forEach(function (p, k, a) { var q = a[k + 1]; if (!q) return; var l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, u = -(q[1] - p[1]) / l * 1.6, v = (q[0] - p[0]) / l * 1.6; poly([[p[0] - u, p[1] - v, 0], [p[0] + u, p[1] + v, 0], [q[0] + u, q[1] + v, 0], [q[0] - u, q[1] - v, 0]], LINE); });      /* 건넌 뒤에 이어지는 경로 */
+    /* 차도와 노면 표시. W 횡단보도의 길이, far 좌우로 그릴 거리. only가 'road'이면 차도만, 'paint'이면 횡단보도와 정지선만 그림 */
+    function crossing(W, far, only) {
+      var m = Math.min(MAX, far), i; if (only !== 'paint') {
+      flat(0, W, -far, far, ROAD);
+      [[-m, -2.4], [2.4, m]].forEach(function (y) { flat(0.35, 0.5, y[0], y[1], EDGE); flat(W - 0.5, W - 0.35, y[0], y[1], EDGE); });      /* 황색 실선: 주정차 금지 */
+      if (W >= 7) { flat(W / 2 - 0.08, W / 2 + 0.08, -m, -5, EDGE); flat(W / 2 - 0.08, W / 2 + 0.08, 5, m, EDGE); }
+      } if (only === 'road') return;
+      flat(0.6, W / 2 - 0.2, -5.1, -4.6, LINE); flat(W / 2 + 0.2, W - 0.6, 4.6, 5.1, LINE);      /* 정지선 */
+      for (i = 0.35; i + 0.5 < W - 0.1; i += 0.95) flat(i, i + 0.5, -2.2, 2.2, LINE);
+      flat(-0.95, -0.35, -2.2, 2.2, SIGN); flat(W + 0.35, W + 0.95, -2.2, 2.2, SIGN);            /* 점자블록 */
+    }
+
+    /* 하늘과 땅 */
+    cx.fillStyle = SKY; cx.fillRect(0, 0, w, h); cx.fillStyle = S.ground ? TILE : LAND; cx.fillRect(0, hy, w, h - hy);
+    out.at = function (p) { var c = cam(p); return c[0] < 0.5 ? null : [hx + f * c[1] / c[0], hy - f * c[2] / c[0], c[0]]; };      /* 그 자리가 화면의 어디에 보이는지 [가로, 세로, 거리] */
+    if (S.ground) S.ground(poly, within, crossing);
+    else {
+      flat(-6, 0, -300, 300, WALK); flat(W, W + 6, -300, 300, WALK); crossing(W, 300);
+      (S.way || []).forEach(function (p, k, a) { var q = a[k + 1]; if (!q) return; var l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, u = -(q[1] - p[1]) / l * 1.6, v = (q[0] - p[0]) / l * 1.6; poly([[p[0] - u, p[1] - v, 0], [p[0] + u, p[1] + v, 0], [q[0] + u, q[1] + v, 0], [q[0] - u, q[1] - v, 0]], LINE); });      /* 건넌 뒤에 이어지는 경로 */
+    }
 
     /* 건물: 먼 것부터 보이는 벽만 그림. 한 층은 3.1m, 창은 3.4m마다 하나 */
     (S.bld || []).map(function (b) { var d = 1e9; b.p.forEach(function (p) { d = Math.min(d, Math.hypot(p[0] - ex, p[1] - ey)); }); return [d, b]; }).sort(function (p, q) { return q[0] - p[0]; }).forEach(function (o) {
-      var P = o[1].p, H = o[1].h, n = P.length, area = 0, F = [], k, u, v;
+      var P = o[1].p, H = o[1].h * (S.grow === undefined ? 1 : S.grow), n = P.length, area = 0, F = [], k, u, v, dark = o[1].goal ? '#a87f00' : '#9298a0', pale = o[1].goal ? '#ffdf4d' : '#f3f4f5';      /* goal: 추천 학원이 있는 건물은 노란색 */
       for (k = 0; k < n; k++) area += P[k][0] * P[(k + 1) % n][1] - P[(k + 1) % n][0] * P[k][1];
       for (k = 0; k < n; k++) {
         u = P[k]; v = P[(k + 1) % n]; var nx = v[1] - u[1], ny = u[0] - v[0], l = Math.hypot(nx, ny) * (area < 0 ? -1 : 1); if (Math.abs(l) < 0.3) continue; nx /= l; ny /= l; if ((ex - u[0]) * nx + (ey - u[1]) * ny <= 0) continue;
@@ -2512,7 +2551,7 @@
         F.push([Math.hypot((u[0] + v[0]) / 2 - ex, (u[1] + v[1]) / 2 - ey), u, v, 0.5 - 0.175 * nx - 0.47 * ny, Math.abs(l)]);
       }
       F.sort(function (p, q) { return q[0] - p[0]; }).forEach(function (e) {
-        var u = e[1], v = e[2], wall = mix(mix('#9298a0', '#f3f4f5', e[3]), SKY, Math.min(0.55, e[0] / 420)); poly([[u[0], u[1], 0], [v[0], v[1], 0], [v[0], v[1], H], [u[0], u[1], H]], wall); if (e[4] < 3 || e[0] > MAX) return;
+        var u = e[1], v = e[2], wall = mix(mix(dark, pale, e[3]), SKY, Math.min(o[1].goal ? 0.2 : 0.55, e[0] / 420)); poly([[u[0], u[1], 0], [v[0], v[1], 0], [v[0], v[1], H], [u[0], u[1], H]], wall); if (e[4] < 3 || e[0] > MAX) return;
         var bay = Math.max(1, Math.round(e[4] / 3.4)), pane = mix(wall, ROAD, 0.3 * (1 - Math.min(0.8, e[0] / 160))), at = function (t, z) { return [u[0] + (v[0] - u[0]) * t, u[1] + (v[1] - u[1]) * t, z]; };
         for (var q = 0; q < bay; q++) { var s = (q + 0.16) / bay, t = (q + 0.84) / bay, m = cam(at((s + t) / 2, 0)); if (m[0] < 1 || Math.abs(f * m[1] / m[0]) > w) continue; for (var z = 0; z + 3 <= H + 0.2 && f * (z - ez) / m[0] < hy + 40; z += 3.1) poly([at(s, z + 1), at(t, z + 1), at(t, z + 2.4), at(s, z + 2.4)], pane); }
       });
@@ -2555,9 +2594,13 @@
       P.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }); return P.length < 3 ? [] : half(P).concat(half(P.slice().reverse()));
     }
     function trace(P, k, width, dash) { if (!k || P.length < 3) return; cx.save(); cx.globalAlpha = k; cx.beginPath(); P.forEach(function (p, i) { cx[i ? 'lineTo' : 'moveTo'](p[0], p[1]); }); cx.closePath(); cx.lineJoin = 'round'; cx.lineWidth = width; cx.strokeStyle = SIGN; cx.setLineDash(dash || []); cx.stroke(); cx.restore(); }
-    var on = S.van !== undefined && S.van !== null, right = S.side > 0, vx = right ? Math.max(W / 2 + 1.3, W * 0.75) : lane(S), vy = right ? 4.9 + S.van : -4.9 - S.van, edge = on ? hull(vx, vy, right ? -1 : 1) : [];
-    trace(edge, S.mark, 7); if (on) car(VAN, vx, vy, right ? -1 : 1, '#fafafa'); if (S.gap) for (i = ROW.length - 1; i >= 0; i--) car(SEDAN, 1.12, -S.gap - i * 5.6, 1, ROW[i]); trace(edge, S.ghost, 3.5, [9, 7]);
-    if (edge.length) { var l = 1e9, r = -1e9, t = 1e9; edge.forEach(function (p) { l = Math.min(l, p[0]); r = Math.max(r, p[0]); t = Math.min(t, p[1]); }); out.tag = [(l + r) / 2, t]; }
+    /* 길가에 주차된 차와 오는 차. Q는 S와 같은 이름의 값(W, gap, van, side, mark, ghost) */
+    function cast(Q) {
+      var on = Q.van !== undefined && Q.van !== null, right = Q.side > 0, x = right ? Math.max(Q.W / 2 + 1.3, Q.W * 0.75) : lane(Q), y = right ? 4.9 + Q.van : -4.9 - Q.van, edge = on ? hull(x, y, right ? -1 : 1) : [], i, l = 1e9, r = -1e9, t = 1e9;
+      trace(edge, Q.mark, 7); if (on) car(VAN, x, y, right ? -1 : 1, '#fafafa'); if (Q.gap) for (i = ROW.length - 1; i >= 0; i--) car(SEDAN, 1.12, -Q.gap - i * 5.6, 1, ROW[i]); trace(edge, Q.ghost, 3.5, [9, 7]);
+      if (edge.length) { edge.forEach(function (p) { l = Math.min(l, p[0]); r = Math.max(r, p[0]); t = Math.min(t, p[1]); }); out.tag = [(l + r) / 2, t]; }
+    }
+    if (S.stand) S.stand(cast, within); else cast(S);
 
     if (S.tape) {      /* 키 재기 자. 지금 눈높이의 눈금이 지평선에 옴: 눈높이와 같은 높이에 있는 것은 모두 이 선에 놓임 */
       var rim = S.rim || 0, tw = 46 + rim, x0 = w - tw, e = ez * 100, Y = function (z) { return hy - (z - e) * S.tape; }, z;
@@ -2611,6 +2654,123 @@
       });
     });
     return S;
+  };
+
+  /* 경로 전체를 걸어 볼 수 있는 가상 공간(집에서 미리 걸어 보기 9). 경로에서 200m 안에 있는 실제 건물(모양, 높이)과 도로(종류)를 지도에서 읽고(OpenStreetMap), 50m 격자의 보행 위험도(GROV)와 경로, 횡단보도를 같은 좌표로 바꿈.
+     좌표는 정문이 원점이고 x는 북쪽, y는 동쪽, z는 위(m).
+     R 걸어 볼 경로 [[좌표, 그 경로의 값(data-road)]…](최단경로, 안전경로 순서) · d 학원 데이터(data/p: 학원의 위치와 격자) · box 지도를 잠시 둘 요소 · done(건물과 도로를 읽었는지). 읽지 못해도 경로, 횡단보도, 격자는 그릴 수 있음 */
+  var WIDE = { motorway: 22, trunk: 20, primary: 18, secondary: 14, tertiary: 10, busway: 7, minor: 6.5, service: 4.5, track: 3, path: 2.4 };      /* 도로 폭(m): 도로 종류에 따른 어림값 */
+  HG.town = function (R, d, box, done) {
+    var K = HG.mapkit, O = R[0][0][0], lat = d.lat, kx = 111320 * Math.cos(lat * Math.PI / 180), probe = [], lo = [1e9, 1e9], hi = [-1e9, -1e9];
+    var xy = function (q) { return [(q[1] - O[1]) * 110540, (q[0] - O[0]) * kx]; }, near = function (p, r) { return probe.some(function (q) { return Math.abs(p[0] - q[0]) < r && Math.hypot(p[0] - q[0], p[1] - q[1]) < r; }); };
+    var T = { bld: [], road: [], cell: [], walk: [], goal: xy([d.lon, d.lat]), grid: xy([d.lon - d.cx / kx, d.lat - d.cy / 110540]), v: 0 };      /* grid: 50m 격자의 기준점, v: 내용이 바뀔 때마다 1씩 늘어남 */
+    R.forEach(function (r) {
+      var L = r[1], raw = function (g) { return xy(K.along(r[0], Math.max(0, Math.min(1, g / L.len)), lat)); }, P = { way: [], zeb: [], mark: [], at: function (g) { var p = raw(g); P.zeb.forEach(function (z) { if (z.row) p = aside(z, p); }); return p; } }, s;
+      var dir = function (a, b) { var l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; }; T.walk.push(P);
+      HG.crossings(L).forEach(function (x, i) { var m = x[0] + x[1] / 2; P.zeb.push({ o: raw(x[0]).concat(dir(raw(m - 3), raw(m + 3))), W: Math.max(5.5, x[1]), row: i % 2 === 0 }); });      /* row: 왼쪽에 차가 주차된 횡단보도(9의 hold와 같은 순서) */
+      r[0].forEach(function (q) { for (var i = 0; i < 2; i++) { lo[i] = Math.min(lo[i], q[i]); hi[i] = Math.max(hi[i], q[i]); } });
+      for (s = 0; s < L.len + 1.5; s += 1.5) {      /* 1.5m마다 짚어 가며 꺾이는 곳만 남김 */
+        var p = P.at(s), w = P.way, a = w[w.length - 2], e; if (a && Math.abs(e[0] * (p[1] - a[1]) - e[1] * (p[0] - a[0])) < 0.06) w[w.length - 1] = p; else { if (w.length) e = dir(w[w.length - 1], p); w.push(p); }
+      }
+      for (s = 0; s < L.len + 40; s += 40) probe.push(P.at(s));
+      for (s = 1.5; s < L.len - 1; s += 2) P.mark.push(P.at(s).concat(dir(P.at(s - 0.6), P.at(s + 0.6))));
+    });
+    d.cells.forEach(function (c) { if (c[2] < 2) return; var a = [T.grid[0] + c[1] * 50, T.grid[1] + c[0] * 50]; if (near([a[0] + 25, a[1] + 25], 260)) T.cell.push([a[0], a[1], c[2]]); });
+    var lanes = []; T.walk.forEach(function (w) { w.zeb.forEach(function (z) { for (var b = -28; b <= 28; b += 4) (b < 0 ? [1.2, 3.5] : b ? [z.W * 0.75] : [1, z.W / 2, z.W - 1]).forEach(function (a) { lanes.push([z.o[0] + z.o[2] * a - z.o[3] * b, z.o[1] + z.o[3] * a + z.o[2] * b]); }); }); });
+    R.forEach(function (r, k) { for (var s = 12; s < r[1].len - 12; s += 4) lanes.push(T.walk[k].at(s)); });
+    var onRoad = function (P, c, r) { return lanes.some(function (q) { return Math.hypot(q[0] - c[0], q[1] - c[1]) < r + 1 && !gapTo(P, q); }); };      /* 연습용 자동차가 지나가는 차로나 걷는 길을 덮는 건물은 세우지 않음(지도의 도로와 건물이 조금 어긋난 곳, 건물 아래의 통로) */
+    K.load().then(function () {
+      var span = Math.max((hi[0] - lo[0]) * kx, (hi[1] - lo[1]) * 110540) + 440, had = {}, bad = 0;
+      var m = K.map({ container: box, interactive: false, center: [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2], zoom: Math.max(14, Math.min(15.6, Math.log2(40075017 * Math.cos(lat * Math.PI / 180) * 480 / 512 / span))),
+        style: { version: 8, sources: { omt: K.style(true).sources.omt }, layers: [{ id: 'b', type: 'fill', source: 'omt', 'source-layer': 'building', minzoom: 14 }, { id: 'r', type: 'line', source: 'omt', 'source-layer': 'transportation' }] } });
+      var end = function (ok) { if (!T.stop) return; T.stop(); T.v++; done(ok); };
+      T.stop = function () { T.stop = null; try { m.remove(); } catch (e) {} };
+      m.on('error', function () { if (!bad++) setTimeout(function () { end(T.bld.length + T.road.length > 0); }, 2500); });
+      m.on('idle', function () {
+        if (!T.stop) return; var B = [], W = [], best = 30; try { B = m.querySourceFeatures('omt', { sourceLayer: 'building' }); W = m.querySourceFeatures('omt', { sourceLayer: 'transportation' }); } catch (e) {}
+        B.forEach(function (f) {
+          (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : []).forEach(function (g) {
+            var P = g[0].slice(0, -1).map(xy), c = [0, 0], r = 0, id = P.length + ':' + Math.round(P[0][0]) + ':' + Math.round(P[0][1]); if (had[id]) return; had[id] = 1;      /* 지도 조각의 경계에서는 같은 건물이 두 번 나옴 */
+            P.forEach(function (p) { c[0] += p[0] / P.length; c[1] += p[1] / P.length; }); P.forEach(function (p) { r = Math.max(r, Math.hypot(p[0] - c[0], p[1] - c[1])); });
+            if (near(c, 200 + r) && !onRoad(P, c, r)) T.bld.push({ p: P, h: f.properties.render_height || 9, c: c, r: r });
+          });
+        });
+        W.forEach(function (f) {
+          var w = WIDE[f.properties['class']]; if (!w || f.properties.brunnel === 'tunnel') return;
+          (f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : []).forEach(function (g) {
+            g.map(xy).forEach(function (b, k, P) {
+              var a = P[k - 1], id = a && 'r' + [a, b].map(function (p) { return Math.round(p[0]) + ',' + Math.round(p[1]); }).sort().join(); if (!a || had[id]) return; had[id] = 1;
+              var c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], r = Math.hypot(a[0] - b[0], a[1] - b[1]) / 2; if (near(c, 190 + r)) T.road.push({ a: a, b: b, w: w, c: c, r: r });
+            });
+          });
+        });
+        T.road.sort(function (p, q) { return p.w - q.w; });
+        var home = null; T.bld.forEach(function (b) { var e = gapTo(b.p, T.goal); if (e < best) { best = e; home = b; } }); if (home) home.goal = T.home = true;      /* 추천 학원이 있는 건물: 학원의 위치를 품고 있거나 30m 안에서 가장 가까운 건물 */
+        end(T.bld.length + T.road.length > 0);
+      });
+    }).catch(function () { done(false); });
+    return T;
+  };
+  /* 주차된 차가 서 있는 자리를 지나는 경로는 보도 쪽으로 1.5m 비켜 걷게 함. z 횡단보도, p 경로 위의 점 */
+  function aside(z, p) {
+    var a = p[0] - z.o[0], b = p[1] - z.o[1], x = a * z.o[2] + b * z.o[3], y = b * z.o[2] - a * z.o[3]; if (x < -1.5 || x > 4 || y > -0.5 || y < -24) return p;
+    var k = Math.min(1, (-0.5 - y) / 2, (24 + y) / 4), m = (-1.5 - x) * k; return [p[0] + z.o[2] * m, p[1] + z.o[3] * m];
+  }
+  /* 점 q에서 다각형 P까지의 거리. 안에 있으면 0 */
+  function gapTo(P, q) {
+    var hit = false, d = 1e9; P.forEach(function (a, i) {
+      var b = P[(i + 1) % P.length], u = b[0] - a[0], v = b[1] - a[1], t = Math.max(0, Math.min(1, ((q[0] - a[0]) * u + (q[1] - a[1]) * v) / (u * u + v * v || 1))); d = Math.min(d, Math.hypot(a[0] + u * t - q[0], a[1] + v * t - q[1]));
+      if ((a[1] > q[1]) !== (b[1] > q[1]) && q[0] < (b[0] - a[0]) * (q[1] - a[1]) / (b[1] - a[1]) + a[0]) hit = !hit;
+    }); return hit ? 0 : d;
+  }
+  /* 두 점 사이를 건물이 가리는지 확인 */
+  function hidden(B, p, q) {
+    var side = function (a, b, c) { return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0; };
+    return B.some(function (b) { return b.p.some(function (a, i) { var e = b.p[(i + 1) % b.p.length]; return side(p, q, a) !== side(p, q, e) && side(a, e, p) !== side(a, e, q); }); });
+  }
+
+  /* 가상 공간을 눈의 위치(x, y, z)에서 yaw 방향(북쪽 0도, 동쪽 90도)으로 본 모습. 땅(도로, 횡단보도, 50m 위험 격자, 경로)을 먼저 그리고 그 위에 건물과 자동차를 세움.
+     T HG.town의 결과 · S.k 걷는 경로의 순서 · S.safe 안전경로인지(길을 노란색으로) · S.at 지금 서 있는 횡단보도의 순서와 그곳의 자동차 [순서, {W, gap, van, side, mark, ghost}] */
+  HG.stroll = function (cx, w, h, T, S) {
+    var a = S.yaw * Math.PI / 180, fx = Math.cos(a), fy = Math.sin(a), P = T.walk[S.k] || T.walk[0], me = [S.x, S.y];
+    var ahead = function (c, r, far) { var dx = c[0] - S.x, dy = c[1] - S.y, d = dx * fx + dy * fy; return d > -r - 4 && d < far + r && Math.abs(dy * fx - dx * fy) < (Math.max(0, d) + r) * 1.1 + r + 12; };
+    var bld = T.bld.filter(function (b) { return ahead(b.c, b.r, 190); });
+    return HG.eye(cx, w, h, Object.assign({}, S, { bld: bld, ground: function (poly, within, crossing) {
+      var strip = function (p, q, r, col) { var l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, u = -(q[1] - p[1]) / l * r, v = (q[0] - p[0]) / l * r; poly([[p[0] - u, p[1] - v, 0], [p[0] + u, p[1] + v, 0], [q[0] + u, q[1] + v, 0], [q[0] - u, q[1] - v, 0]], col); };
+      var disc = function (c, r, col) { for (var O = [], i = 0; i < 10; i++) O.push([c[0] + Math.cos(i * 0.2 * Math.PI) * r, c[1] + Math.sin(i * 0.2 * Math.PI) * r, 0]); poly(O, col); };
+      var road = T.road.filter(function (r) { return ahead(r.c, r.r + r.w, 170); }), far = 27, k, i, e;
+      for (k = Math.floor((S.x - far) / 1.5); k <= (S.x + far) / 1.5; k++) strip([k * 1.5, S.y - far], [k * 1.5, S.y + far], 0.012 + 0.0009 * Math.abs(k * 1.5 - S.x), '#b2b6ba');      /* 보도블록의 줄눈: 1.5m마다 */
+      for (k = Math.floor((S.y - far) / 1.5); k <= (S.y + far) / 1.5; k++) strip([S.x - far, k * 1.5], [S.x + far, k * 1.5], 0.012 + 0.0009 * Math.abs(k * 1.5 - S.y), '#b2b6ba');
+      road.forEach(function (r) { var q = r.w / 2 + (r.w > 4 ? 0.3 : 0.1), c = r.w > 4 ? LINE : '#e3e4e4'; strip(r.a, r.b, q, c); disc(r.a, q, c); disc(r.b, q, c); });      /* 연석 */
+      road.forEach(function (r) { var c = r.w > 4 ? ROAD : '#d9dbdc'; strip(r.a, r.b, r.w / 2, c); disc(r.a, r.w / 2, c); disc(r.b, r.w / 2, c); }); road.forEach(function (r) { if (r.w >= 10) strip(r.a, r.b, 0.1, EDGE); });
+      var zebra = function (only) { P.zeb.forEach(function (z) { if (ahead(z.o, 45, 110)) within(z.o, function () { crossing(z.W, 30, only); }); }); };
+      zebra('road');
+      T.cell.forEach(function (c) {      /* 50m 격자의 보행 위험도를 길 위에 겹침: 상위 3%는 빨간색, 상위 7%는 주황색 */
+        if (!ahead([c[0] + 25, c[1] + 25], 36, 220)) return; var hot = c[2] === 3; poly([[0, 0], [50, 0], [50, 50], [0, 50]].map(function (p) { return [c[0] + p[0], c[1] + p[1], 0]; }), hot ? 'rgba(222,32,22,.6)' : 'rgba(255,139,0,.6)');
+      });
+      zebra('paint');
+      for (k = -3; k <= 3; k++) { i = T.grid[0] + (Math.round((S.x - T.grid[0]) / 50) + k) * 50; e = T.grid[1] + (Math.round((S.y - T.grid[1]) / 50) + k) * 50; strip([i, S.y - 150], [i, S.y + 150], 0.09, 'rgba(255,255,255,.75)'); strip([S.x - 150, e], [S.x + 150, e], 0.09, 'rgba(255,255,255,.75)'); }      /* 50m 격자의 선 */
+      [[0.44, '#000'], [0.37, S.safe ? SIGN : LINE]].forEach(function (o) { P.way.forEach(function (q, i) { var p = P.way[i - 1], l = p && Math.hypot(q[0] - p[0], q[1] - p[1]); if (l > 0.05 && ahead([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], l / 2 + 2, 190)) { strip(p, q, o[0], o[1]); disc(q, o[0], o[1]); } }); });
+      P.mark.forEach(function (m) { if (!ahead(m, 0.5, 46)) return; poly([[0.24, 0], [-0.02, 0.25], [-0.2, 0.25], [0.06, 0], [-0.2, -0.25], [-0.02, -0.25]].map(function (q) { return [m[0] + m[2] * q[0] - m[3] * q[1], m[1] + m[3] * q[0] + m[2] * q[1], 0]; }), '#000'); });      /* 가는 방향을 알리는 꺾쇠: 2m마다 */
+    }, stand: function (cast, within) {
+      P.zeb.map(function (z, i) { return [Math.hypot(z.o[0] - S.x, z.o[1] - S.y), z, i]; }).sort(function (p, q) { return q[0] - p[0]; }).forEach(function (q) {
+        var z = q[1], now = S.at && S.at[0] === q[2] ? S.at[1] : null; if (!now && (!z.row || !ahead(z.o, 20, 75) || hidden(bld, me, [z.o[0] + z.o[3] * 5, z.o[1] - z.o[2] * 5]))) return;      /* 건물에 가려진 차는 그리지 않음 */
+        within(z.o, function () { cast(now || { W: z.W, gap: 2.6 }); });
+      });
+    } }));
+  };
+
+  /* 위에서 본 작은 지도: 가는 방향이 위쪽. 도로, 건물, 50m 위험 격자, 경로, 횡단보도와 지금 위치 */
+  HG.plan = function (cx, w, h, T, S) {
+    var a = S.yaw * Math.PI / 180, co = Math.cos(a), si = Math.sin(a), q = w / 190, P = T.walk[S.k] || T.walk[0], X = function (p) { var dx = p[0] - S.x, dy = p[1] - S.y; return [w / 2 + (dy * co - dx * si) * q, h * 0.66 - (dx * co + dy * si) * q]; };
+    var near = function (c, r) { return Math.hypot(c[0] - S.x, c[1] - S.y) < 170 + r; }, path = function (A, shut) { cx.beginPath(); A.forEach(function (p, i) { var c = X(p); cx[i ? 'lineTo' : 'moveTo'](c[0], c[1]); }); if (shut) cx.closePath(); }, line = function (A, r, col) { path(A); cx.lineWidth = r; cx.strokeStyle = col; cx.stroke(); };
+    cx.fillStyle = TILE; cx.fillRect(0, 0, w, h); cx.lineCap = cx.lineJoin = 'round';
+    T.bld.forEach(function (b) { if (!b.goal && near(b.c, b.r)) { path(b.p, 1); cx.fillStyle = '#9da3a9'; cx.fill(); } });
+    T.road.forEach(function (r) { if (near(r.c, r.r)) line([r.a, r.b], Math.max(1, r.w * q), r.w > 4 ? ROAD : '#dfe1e3'); });
+    T.cell.forEach(function (c) { if (!near([c[0] + 25, c[1] + 25], 36)) return; path([[c[0], c[1]], [c[0] + 50, c[1]], [c[0] + 50, c[1] + 50], [c[0], c[1] + 50]], 1); cx.fillStyle = c[2] === 3 ? 'rgba(222,32,22,.62)' : 'rgba(255,139,0,.55)'; cx.fill(); cx.lineWidth = 0.8; cx.strokeStyle = LINE; cx.stroke(); });
+    line(P.way, 7, '#000'); line(P.way, 4, S.safe ? SIGN : LINE);
+    T.bld.forEach(function (b) { if (b.goal) { path(b.p, 1); cx.fillStyle = SIGN; cx.fill(); cx.lineWidth = 2; cx.strokeStyle = '#000'; cx.stroke(); } });
+    var x = w / 2, y = h * 0.66; cx.beginPath(); [[0, -11], [8, 8], [0, 4], [-8, 8]].forEach(function (p, i) { cx[i ? 'lineTo' : 'moveTo'](x + p[0], y + p[1]); }); cx.closePath(); cx.lineWidth = 5; cx.strokeStyle = '#000'; cx.stroke(); cx.lineWidth = 2.4; cx.strokeStyle = '#fff'; cx.stroke(); cx.fillStyle = '#000'; cx.fill();      /* 지금 위치와 보는 방향 */
   };
 
   /* 횡단보도 한 곳을 사람의 눈으로 보여 주는 화면. 첫 화면의 #eye와, 저절로 눈높이가 낮아지는 화면(box) 두 곳에서 사용: 학원 페이지의 창, 공유한 링크로 열리는 /eye/
