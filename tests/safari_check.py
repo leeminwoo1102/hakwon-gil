@@ -51,7 +51,7 @@ def main():
     first = lambda d: sorted(x.name for x in (dist / d).iterdir() if x.is_dir())[0]
     place = re.search(r'href="[^"]*(/e/[^"#]+/)', (dist / f"s/{school[0]}/index.html").read_text(encoding="utf-8")).group(1)
     pages = [("첫 화면", "/"), ("학교", f"/s/{school[0]}/"), ("학원", place), ("AI에게 한 질문", f"/q/{first('q')}/"), ("질문 목록", "/q/"), ("지역", f"/r/{first('r')}/"), ("지역 목록", "/r/"),
-             ("과목", f"/c/{first('c')}/"), ("과목 목록", "/c/"), ("안전시설이 먼저 필요한 곳", "/spots/"), ("계산 방법", "/about/"), ("아이와 함께 걷기", "/go/")]
+             ("과목", f"/c/{first('c')}/"), ("과목 목록", "/c/"), ("안전시설이 먼저 필요한 곳", "/spots/"), ("계산 방법", "/about/"), ("아이 눈높이", "/eye/"), ("아이와 함께 걷기", "/go/")]
     base = serve(dist, a.base); rows = []; bad = 0
 
     def check(name, ok, got):
