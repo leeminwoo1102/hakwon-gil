@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% import "_m.html" as m %}{% import "_eye.html" as e %}
+{# 아이 눈높이(/eye/). ‘결과 공유하기’로 받은 링크와 영상 설명의 링크가 열리는 페이지: 첫 화면의 장면을 바로 보여 주고, 열면 저절로 아이 눈높이까지 낮아진 다음 ‘직접 확인하기’가 나옴(app.js 10).
+   횡단보도는 site/eye.json에 저장한 한 곳. 첫 화면의 예시 경로는 매주 바뀔 수 있으므로, 공유한 링크에서는 항상 같은 곳을 보여 줌. 스크립트가 없으면 글만 표시 #}
+{% block main %}
+<section id="eye" class="solo">
+  <div class="eye-road"><div class="eye-view">
+    <canvas aria-hidden="true"></canvas><b class="eye-tag" aria-hidden="true"></b><b class="eye-lv" aria-hidden="true"></b>
+    <h1>어른 눈에 보이는 차가<br>아이 눈에는 보이지 않습니다</h1>
+    <div class="board cross"><p role="status"><b>어른 눈에는 차가 보입니다</b> <span>어른 눈높이 150cm에서 본 모습입니다.</span></p></div>
+  </div></div>
+  <div class="eye-text">
+    {{ e.told() }}
+    {% if head.unsigSafe < head.unsigAll %}<div class="eye-side">{{ e.way(head) }}{{ e.bar(head) }}
+    <p><a class="btn" href="{{ base }}/#find">우리 아이 학교에서 안전경로 찾기</a></p></div>{% endif %}
+    {{ e.more() }}
+    {{ e.src(spot.school, spot.at, base) }}
+    {{ m.src(m.u('/r', '지역별 질문 ' ~ nQuestions ~ '개의 AI 답변, 지역 목록') ~ ' · 경로와 횟수는 이 사이트에서 계산') }}
+  </div>
+</section>
+<script type="application/json" id="eyedata">{{ spot|tojson }}</script>
+{% endblock %}

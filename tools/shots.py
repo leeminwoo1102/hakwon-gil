@@ -5,6 +5,7 @@
   python tools/shots.py --sheets   (휴대폰 화면은 다시 찍지 않고 docs/에 있는 이미지로 묶음만 다시 생성)
   python tools/shots.py --desk     (넓은 화면 이미지만: desk.jpg, widths.jpg, map.gif, eye.gif)
   python tools/shots.py --style    (지도 스타일 예시만: model-style.jpg. tools/map_style.py 다음에 실행)
+  python tools/shots.py --share    (/eye/의 공유 이미지만: site/eye-share.png)
 
 만드는 이미지
   docs/mobile-1-first.jpg … mobile-13-eye.jpg   390×844(배율 2) 휴대폰 화면 13장
@@ -213,6 +214,23 @@ def eye_phone(b, url, save):
     pg.goto(url + "/", wait_until="load"); pg.wait_for_timeout(900); pg.evaluate(EYE, 1); pg.wait_for_timeout(300); eye_test(pg); save(pg, "mobile-13-eye.jpg"); ctx.close()
 
 
+def eye_share(b, url):
+    """공유 이미지(1200×630) site/eye-share.png: 같은 횡단보도를 어른 눈높이와 1학년 눈높이에서 본 모습을 나란히 배치합니다. /eye/의 장면(HG.eye)을 그대로 그립니다."""
+    pg = b.new_page(viewport={"width": 1200, "height": 630}, locale="ko-KR"); pg.goto(url + "/eye/", wait_until="load"); pg.wait_for_timeout(900)
+    pg.evaluate("""() => {
+      const D = JSON.parse(document.querySelector('#eyedata').textContent), box = document.createElement('div'), css = (e, s) => { e.style.cssText = s; return e; }, add = (tag, s, html) => { const e = css(document.createElement(tag), s); if (html) e.innerHTML = html; box.appendChild(e); return e; };
+      css(box, 'position:fixed;inset:0;z-index:99;background:#f4f4f0;overflow:hidden;letter-spacing:-.04em');
+      [[1.5, 0, '#ffd400', '#000', '어른에게는', '7초 전부터 보입니다'], [1.1, 604, '#de2016', '#fff', '키 122cm인 1학년에게는', '1.2초 전에야 보입니다']].forEach(([z, left, bg, ink, a, b], i) => {
+        const c = add('canvas', `position:absolute;left:${left}px;top:0;width:596px;height:630px`); c.width = 1192; c.height = 1260; const x = c.getContext('2d'); x.scale(2, 2);
+        const o = HG.eye(x, 596, 630, { W: D.W, bld: D.bld, way: D.way, x: -.35, z, yaw: -70, side: -1, van: 8.2, gap: 2.6, mark: i ? 0 : 1, ghost: i, fov: 46, hx: .5, hy: .48 });
+        add('b', `position:absolute;left:${left + o.tag[0]}px;top:${o.tag[1] - 12}px;transform:translate(-50%,-100%);padding:4px 14px 6px;background:#ffd400;border:3px solid #000;color:#000;font-size:28px;font-weight:900;line-height:1.3;letter-spacing:-.04em;white-space:nowrap`, i ? '가려진 차' : '오는 차');
+        add('p', `position:absolute;left:${left}px;bottom:0;width:596px;height:142px;box-sizing:border-box;margin:0;padding:17px 28px;background:${bg};color:${ink};font-size:30px;font-weight:700;line-height:1.3;letter-spacing:-.04em;white-space:nowrap`, `${a}<br><b style="font-size:54px;font-weight:900;line-height:1.2;letter-spacing:-.05em">${b}</b>`);
+      });
+      add('p', 'position:absolute;left:28px;top:28px;margin:0;padding:12px 24px 16px;background:#000;color:#fff;font-size:50px;font-weight:900;line-height:1.25;letter-spacing:-.04em', '차가 보이면 바로 누르세요'); add('p', 'position:absolute;right:28px;top:28px;margin:0;padding:8px 16px 10px;background:#ffd400;color:#000;font-size:28px;font-weight:900;line-height:1.3;letter-spacing:-.04em', '학원 가는 길');
+      document.body.appendChild(box); }"""); pg.wait_for_timeout(300)
+    shot(pg).save(ROOT / "site/eye-share.png", optimize=True); pg.close(); print("saved site/eye-share.png")
+
+
 def style_sheet(b, url, size=(1000, 562), gap=10):
     """따로 저장한 지도 스타일이 이 사이트 밖에서도 작동하는지 확인합니다: 빈 화면에 이 파일만 넣어 네 곳을 표시합니다."""
     doc = (DOCS / "asphalt-model-style.json").read_text(encoding="utf-8"); S = Image.new("RGB", (size[0] * 2 + gap, size[1] * 2 + gap), BG)
@@ -329,6 +347,8 @@ def main():
     try:
         with sync_playwright() as p:
             b = p.chromium.launch(executable_path=exe, args=WEBGL)
+            if "--share" in sys.argv:      # /eye/의 공유 이미지만
+                eye_share(b, url); return
             style_sheet(b, url)
             if "--style" in sys.argv:
                 return

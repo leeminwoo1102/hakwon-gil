@@ -11,6 +11,7 @@
   - 우리 아이 키                키를 바꾸면 눈높이와 안내가 바뀌고, 다음에 방문했을 때도 그대로임
   - 직접 확인하기               차가 시속 30km로 오고, 누른 순간의 차 위치로 계산한 시간과 화면의 숫자가 같음. 보이기 전에 누르면 기록하지 않음. 결과 공유, 다시 해 보기, 키보드, 휴대폰을 내리는 동작
   - 학원 페이지                신호등 없는 횡단보도가 있는 경로마다 ‘아이 눈높이에서 보기’ 버튼이 있고, 누르면 그 경로의 횡단보도가 전체 화면으로 열림. 정문에서의 거리가 경로와 같고, ‘다음’, ‘이 길을 미리 걸어 보기’, ‘닫기’가 동작함
+  - 공유한 링크(/eye/)          ‘결과 공유하기’로 보낸 주소를 열면 저절로 아이 눈높이까지 낮아지고, 직접 확인하기와 ‘우리 아이 가는 길 확인하기’가 동작함. 공유 이미지가 있음
   - 횡단보도를 건너는 횟수        work/routes.json의 모든 경로에서 다시 더한 값과 화면의 숫자가 같음
   - 횡단보도와 건물              첫 화면 경로의 첫 번째 신호등 없는 횡단보도이고, 실제 건물이 차도를 가리지 않음
   - 스크립트가 없을 때            빈 칸 없이 제목과 글만 표시
@@ -107,7 +108,7 @@ def main():
             run(500); tap(); run(100); early = q.evaluate(SEE); run(round((39.4 - 8) / V * 1000) - 600); tap(); run(600); end = q.evaluate(SEE); press("#eye [data-told]"); run(50); sent = q.evaluate("window.__sent")
             check("직접 확인하기: 아이 눈높이", "아직 차가 보이지 않습니다" in early["sub"] and end["end"] and end["end"][0] == round(64 / V - 4.8, 1) and abs(end["end"][1] - 8 / V) < 0.11 and f"{end['end'][1]:.1f}초뿐" in end["board"], f"보이기 전에 누르면 ‘{early['sub'][:14]}’ · 8m 앞에서 누름 → ‘{end['board']}’(어른 {end['end'] and end['end'][0]}초)")
             press("#eye .eye-end [data-go]"); run(900); again = q.evaluate(SEE); press('#eye .eye-end a[href="#find"]'); time.sleep(.4); run(600); time.sleep(.2); run(200); find = q.evaluate("[location.hash, Math.round(document.querySelector('#find').getBoundingClientRect().top)]"); q.evaluate(TO, 1); time.sleep(.2); run(300); back = q.evaluate(SEE)      # 스크롤 알림은 실제 시간에 맞춰 오므로 잠깐 기다림
-            check("직접 확인하기: 결과 화면의 단추 세 개", len(sent) == 1 and sent[0]["url"].endswith(a.base + "/#eye") and f"아이 눈높이에서는 {end['end'][1]}초 전에" in sent[0]["text"] and "어른 눈높이" in again["sub"] and find[0] == "#find" and abs(find[1]) < 120 and back["set"] and back["hot"], f"‘{sent[0]['text'][:60] if sent else ''}…’ · ‘우리 아이 가는 길 확인하기’를 누르면 학교 검색으로 이동 · 돌아오면 처음 상태")
+            check("직접 확인하기: 결과 화면의 단추 세 개", len(sent) == 1 and sent[0]["url"].endswith(a.base + "/eye/") and f"아이 눈높이에서는 {end['end'][1]}초 전에" in sent[0]["text"] and "어른 눈높이" in again["sub"] and find[0] == "#find" and abs(find[1]) < 120 and back["set"] and back["hot"], f"‘{sent[0]['text'][:60] if sent else ''}…’ · ‘우리 아이 가는 길 확인하기’를 누르면 학교 검색으로 이동 · 돌아오면 처음 상태")
             ctx.close()
             kb = b.new_page(viewport={"width": 1440, "height": 900}); kb.on("pageerror", lambda e: errs.append(str(e)[:160])); kb.goto(url + "/", wait_until="load"); kb.wait_for_timeout(500); kb.evaluate(TO, 1); kb.wait_for_timeout(250)
             kb.click("#eye .eye-set [data-go]"); kb.wait_for_timeout(900); y0 = kb.evaluate("scrollY"); kb.keyboard.press("Space"); kb.wait_for_timeout(200); k1 = kb.evaluate(SEE); kb.click("#eye [data-down]"); kb.wait_for_timeout(1900); k2 = kb.evaluate(SEE); kb.close()
@@ -130,6 +131,14 @@ def main():
                     if w == 390: q.click("#eye [data-shut]"); q.wait_for_timeout(200); shut = q.evaluate("() => !document.querySelector('#eye').open && 'eye' in document.activeElement.dataset")
                     seen2.append(spot(0) in h1 and s1["lv"] == "눈높이 150cm" and "보입니다" in s1["board"] and s2["lv"] == "눈높이 110cm" and s2["hot"] and s2["set"] and (len(r["x"]) < 2 or spot(1) in h2)); ctx.close()
                 check("학원 페이지: 우리 아이가 가는 길의 횡단보도", all(seen2) and shut and not any(wide), f"‘{h1.replace(chr(10), ' ')}’ → ‘{h2.replace(chr(10), ' ')}’ · 열면 저절로 아이 눈높이까지 낮아짐 · 390, 320, 1440px에서 넘치는 글자 {sum(wide)}곳 · 닫으면 누른 버튼으로 돌아옴")
+            # ---- 공유한 링크로 열리는 페이지
+            solo = [];  page = (ROOT / "dist/eye/index.html").read_text(encoding="utf-8"); og = re.search(r'og:image" content="[^"]*(/og/[^"]+)"', page).group(1)
+            for w, h in ((390, 844), (320, 568), (1440, 900)):
+                ctx = b.new_context(viewport={"width": w, "height": h}, has_touch=w < 900, is_mobile=w < 900); q = ctx.new_page(); q.on("pageerror", lambda e: errs.append(str(e)[:160])); q.goto(url + "/eye/", wait_until="load"); q.wait_for_timeout(500); s1 = q.evaluate(SEE); q.wait_for_timeout(3400); s2 = q.evaluate(SEE)
+                box = q.evaluate("() => { const v = document.querySelector('.eye-view').getBoundingClientRect(), b = document.querySelector('#eye .board').getBoundingClientRect(); return [Math.round(v.bottom - innerHeight), Math.round(b.bottom - innerHeight), document.querySelector('#eye .eye-end a').getAttribute('href')]; }")
+                q.click("#eye .eye-set [data-go]"); q.wait_for_timeout(3000); q.keyboard.press("Space"); q.wait_for_timeout(200); s3 = q.evaluate(SEE); ctx.close()
+                solo.append(s1["lv"] == "눈높이 150cm" and s2["lv"] == "눈높이 110cm" and s2["set"] and s2["over"] <= 0 and abs(box[0]) <= 2 and box[1] <= 2 and box[2] == a.base + "/#find" and "초 전에 보았습니다" in s3["board"])
+            check("공유한 링크로 열리는 페이지(/eye/)", all(solo) and "1.2초" in page and "7초 전부터" in page, f"390, 320, 1440px에서 열면 저절로 아이 눈높이까지 낮아짐 · ‘{s3['board']}’ · 공유 이미지 {og}")
             over = {}
             for w, h in ((390, 844), (320, 568), (1440, 900)):
                 pg.set_viewport_size({"width": w, "height": h}); pg.wait_for_timeout(250); pg.evaluate(TO, 0.5); pg.wait_for_timeout(200); over[w] = pg.evaluate(SEE)["over"]

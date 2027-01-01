@@ -2613,7 +2613,7 @@
     return S;
   };
 
-  /* 횡단보도 한 곳을 사람의 눈으로 보여 주는 화면. 첫 화면의 #eye와 학원 페이지의 창(box)에서 사용
+  /* 횡단보도 한 곳을 사람의 눈으로 보여 주는 화면. 첫 화면의 #eye와, 저절로 눈높이가 낮아지는 화면(box) 두 곳에서 사용: 학원 페이지의 창, 공유한 링크로 열리는 /eye/
      1) 화면을 내리면 눈높이가 어른(150cm)에서 아이(키보다 12cm 낮은 높이)로 내려감. 가려진 차의 자리는 점선으로 표시. 우리 아이 키에 맞춰 눈높이를 바꿀 수 있음
      2) ‘차가 보이면 누르기’: 차가 실제 속도(시속 30km)로 달려오고, 보이는 순간 화면을 누르면 아이 앞까지 몇 초 남았는지 알려 줌.
         어른 눈높이에서 한 번 한 다음, 휴대폰을 아이 눈높이까지 내리면(동작 센서, 또는 버튼) 방금 본 차가 가려지고, 그 높이에서 한 번 더 함 */
@@ -2622,7 +2622,7 @@
     var ADULT = 1.5, V = 30 / 3.6, w = 0, h = 0, was = '', wait = 0, low = null, last = 0, T = null, lift = null, fine = 2, late = 0, born = 0, cm = Math.max(100, Math.min(150, +HG.store('hg.kid') || 122));
     var hand = window.matchMedia && matchMedia('(pointer:coarse)').matches && 'DeviceMotionEvent' in window, calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     board.insertAdjacentHTML('beforeend', '<div class="eye-set" hidden><label>우리 아이 키 <b></b><input type="range" min="100" max="150"></label><button type="button" class="btn" data-go>직접 확인하기</button></div>' +
-      '<button type="button" class="btn eye-down" data-down hidden>아이 눈높이로 낮추기</button><div class="eye-end" hidden><p class="eye-t"><span>어른 눈높이</span><i></i><b></b></p><p class="eye-t low"><span>아이 눈높이</span><i></i><b></b></p><div>' + (box ? '<button type="button" class="btn" data-walk>이 길을 미리 걸어 보기</button>' : '<a class="btn" href="#find">우리 아이 가는 길 확인하기</a>') + '<button type="button" class="btn" data-told>결과 공유하기</button><button type="button" class="btn" data-go>다시 해 보기</button></div></div>');
+      '<button type="button" class="btn eye-down" data-down hidden>아이 눈높이로 낮추기</button><div class="eye-end" hidden><p class="eye-t"><span>어른 눈높이</span><i></i><b></b></p><p class="eye-t low"><span>아이 눈높이</span><i></i><b></b></p><div>' + (box && box.next ? '<button type="button" class="btn" data-walk>이 길을 미리 걸어 보기</button>' : '<a class="btn" href="' + (box ? HG.B + '/' : '') + '#find">우리 아이 가는 길 확인하기</a>') + '<button type="button" class="btn" data-told>결과 공유하기</button><button type="button" class="btn" data-go>다시 해 보기</button></div></div>');
     var set = $('.eye-set', board), bar = $('input', set), down = $('.eye-down', board), end = $('.eye-end', board); bar.value = cm;
     sec.classList.add('on'); view.tabIndex = -1;
     function kid() { return (cm - 12) / 100; }
@@ -2643,7 +2643,7 @@
     function draw(now) {
       wait = 0; now = now || performance.now(); if (!born) born = now; var r = road.getBoundingClientRect(), span = Math.max(1, r.height - h), p = box ? Math.max(0.2, Math.min(0.7, 0.2 + (now - born - 1300) / (calm ? 1 : 3600))) : Math.max(0, Math.min(1, -r.top / span)), dt, z, d, mark = 1, ghost = 0; dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
       if (T && T.s === 'run' && dt > 0.045 && ++late === 10 && fine > 1.25) { fine = 1.25; setTimeout(size, 0); }      /* 그리는 속도가 느린 휴대폰에서는 해상도를 낮춰, 차가 끊기지 않고 움직이게 함 */
-      if (box && !sec.open) return; if (T && !box && (r.top > h / 2 || r.bottom < h / 2 || (T.s === 'end' && p < 0.5))) stop();      /* 다른 곳으로 내려가면 그만둠 */
+      if (sec.open === false) return; if (T && !box && (r.top > h / 2 || r.bottom < h / 2 || (T.s === 'end' && p < 0.5))) stop();      /* 다른 곳으로 내려가면 그만둠 */
       if (r.bottom < 0 || r.top > window.innerHeight || !w) return;
       if (box && !T && p < 0.7) soon();      /* 창에서는 화면을 내리는 대신 저절로 눈높이가 낮아짐 */
       if (T) {
@@ -2660,7 +2660,7 @@
       }
       var see = [w, h, z.toFixed(3), d.toFixed(2), mark.toFixed(2), ghost.toFixed(2), T ? T.yaw.toFixed(1) + ',' + T.zoom.toFixed(3) : ''].join(); if (T && (see !== was || T.s === 'run' || T.s === 'drop')) soon(); if (see === was) return; was = see;
       var up = h > w, wide = !up && w >= 1000;
-      var o = HG.eye(cx, w, h, { W: D.W, bld: D.bld, way: D.way, x: -0.35, z: z, yaw: T ? T.yaw : up ? -72 : -68, zoom: T ? T.zoom : 1, side: -1, van: d - 4.9, gap: 2.6, mark: mark, ghost: ghost, tape: Math.max(4, Math.min(6.4, h / 175)), bare: T && T.s === 'run', top: box ? 62 : 0, fov: up ? 40 : 46, hx: up ? 0.43 : wide ? 0.62 : 0.5, hy: up ? 0.46 : 0.47 });
+      var o = HG.eye(cx, w, h, { W: D.W, bld: D.bld, way: D.way, x: -0.35, z: z, yaw: T ? T.yaw : up ? -72 : -68, zoom: T ? T.zoom : 1, side: -1, van: d - 4.9, gap: 2.6, mark: mark, ghost: ghost, tape: Math.max(4, Math.min(6.4, h / 175)), bare: T && T.s === 'run', top: box ? box.top : 0, fov: up ? 40 : 46, hx: up ? 0.43 : wide ? 0.62 : 0.5, hy: up ? 0.46 : 0.47 });
       lv.textContent = T && T.s === 'run' ? '' : '눈높이 ' + Math.round(z * 100) + 'cm'; lv.style.top = o.hy + 'px';      /* 차를 찾는 동안에는 눈높이 선과 글자가 차를 가리지 않게 지움 */
       tag.textContent = ghost > 0.5 ? '가려진 차' : mark > 0.5 ? '오는 차' + (T ? ' ' + Math.round(d) + 'm' : '') : ''; if (o.tag) tag.style.transform = 'translate(' + Math.max(50, Math.min(w - 110, o.tag[0])).toFixed(1) + 'px,' + o.tag[1].toFixed(1) + 'px) translate(-50%,-100%)';
     }
@@ -2696,19 +2696,19 @@
     }
     function stop() { T = null; low = null; was = ''; }
     function send(b) {
-      var a = T ? T.got : [], url = location.origin + HG.B + '/#eye', text = '달려오는 차를 어른 눈높이에서는 ' + a[0] + '초 전에, 아이 눈높이에서는 ' + a[1] + '초 전에 발견했습니다. 주차된 차 때문에 아이에게는 이렇게 늦게 보입니다.';
+      var a = T ? T.got : [], url = location.origin + HG.B + '/eye/', text = '달려오는 차를 어른 눈높이에서는 ' + a[0] + '초 전에, 아이 눈높이에서는 ' + a[1] + '초 전에 발견했습니다. 주차된 차 때문에 아이에게는 이렇게 늦게 보입니다.';
       if (navigator.share) return navigator.share({ title: '차가 보이면 누르기', text: text, url: url }).catch(function () {});
       var done = function (ok) { b.textContent = ok ? '복사했습니다' : '복사하지 못했습니다'; setTimeout(function () { b.textContent = '결과 공유하기'; }, 2400); };
       (navigator.clipboard ? navigator.clipboard.writeText(text + ' ' + url) : Promise.reject()).then(function () { done(true); }, function () { done(false); });
     }
-    board.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; if ('go' in b.dataset) go(); else if ('down' in b.dataset) drop(); else if ('walk' in b.dataset) box(); else send(b); });
+    board.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; if ('go' in b.dataset) go(); else if ('down' in b.dataset) drop(); else if ('walk' in b.dataset) box.next(); else send(b); });
     bar.addEventListener('input', function () { cm = +bar.value; HG.store('hg.kid', cm); tall(); soon(); });
     view.addEventListener('pointerdown', function (e) { if (!e.target.closest('button,a,input,label')) tap(); });
     document.addEventListener('keydown', function (e) { if (T && T.s === 'run' && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); if (!e.repeat) tap(); } });
     window.addEventListener('scroll', soon, { passive: true }); window.addEventListener('resize', size); size();
     return { show: function (S, again) { D = S; was = ''; if (again) { T = null; low = null; born = 0; size(); } else soon(); }, off: stop };
   }
-  var sec = $('#eye'), raw = $('#eyedata'); if (sec && raw) watch(sec, JSON.parse(raw.textContent));
+  var sec = $('#eye'), raw = $('#eyedata'); if (sec && raw) watch(sec, JSON.parse(raw.textContent), sec.classList.contains('solo') && { top: 0 });      /* solo: 공유한 링크로 열리는 페이지(/eye/) */
 
   /* 학원 페이지의 ‘아이 눈높이에서 보기’(data-eye): 우리 아이가 가는 최단경로에 있는 신호등 없는 횡단보도를 전체 화면 창에서 같은 방식으로 보여 줌.
      횡단보도가 여러 곳이면 ‘다음’으로 넘김. 위치와 길이는 경로의 값이고, 주변 건물은 지도에서 읽음. 지도를 받지 못하면 건물 없이 보여 줌 */
@@ -2719,7 +2719,7 @@
     dlg.innerHTML = '<div class="eye-map" aria-hidden="true"></div><div class="eye-road"><div class="eye-view"><canvas aria-hidden="true"></canvas><b class="eye-tag" aria-hidden="true"></b><b class="eye-lv" aria-hidden="true"></b>' +
       '<div class="eye-top"><h2 id="eyeAt"></h2><button type="button" class="btn" data-more>다음</button><button type="button" class="btn" data-shut>닫기</button></div><div class="board cross"><p role="status"><b></b> <span></span></p></div></div></div>';
     document.body.appendChild(dlg);
-    scene = watch(dlg, { W: 9, bld: [], way: [] }, function () { var b = $('.feel', from.closest('.walk')); dlg.close(); b.click(); });      /* ‘이 길을 미리 걸어 보기’ */
+    scene = watch(dlg, { W: 9, bld: [], way: [] }, { top: 62, next: function () { var b = $('.feel', from.closest('.walk')); dlg.close(); b.click(); } });      /* next: ‘이 길을 미리 걸어 보기’ */
     $('[data-shut]', dlg).addEventListener('click', function () { dlg.close(); }); $('[data-more]', dlg).addEventListener('click', function () { look(at + 1); });
     dlg.addEventListener('close', function () { turn++; scene.off(); if (map) { try { map.remove(); } catch (e) {} map = null; } from.focus({ preventScroll: true }); });
   }

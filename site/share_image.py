@@ -8,6 +8,7 @@
   - 학원   가장 가까운 학교 정문에서 학원까지 가는 경로 그림을 가로로 눕힌 것(화면과 같은 값: site/roadpaint.py의 meta)
   - 학교   정문에서 AI 추천 학원까지 가는 모든 경로. 빨간색은 사고 위험 상위 3% 구간
   - 질문, 지역, 과목   위치가 확인된 학원 하나를 네모 하나로 표시하고, 학원 앞이 사고 위험 상위 3%인 곳을 빨간색으로 표시
+  - 아이 눈높이   어른과 아이의 눈으로 본 같은 횡단보도를 촬영한 이미지(site/eye-share.png. tools/shots.py에서 촬영)
   - 첫 화면   동네 모형 위에 선 두 경로를 촬영한 이미지(work/_stage.png). 없으면 경로 그림(work/_scene.png), 그것도 없으면 글만 사용
 그 밖의 페이지는 글만 넣습니다. 색과 글꼴은 화면과 같습니다(아스팔트, 보도, 스쿨존 노란색, 빨간색, Gothic A1).
 """
@@ -255,6 +256,8 @@ def home(b, week, art):
 def card(a, b, c, week, art=None):
     """글 세 줄과 그림 한 장을 배치합니다: a 제목, b 요약, c 주요 숫자"""
     art = art or {}
+    if art.get("file") and (ROOT / art["file"]).exists():      # 미리 촬영해 둔 이미지(아이 눈높이 /eye/)
+        return Image.open(ROOT / art["file"]).convert("RGB").convert("P", palette=Image.ADAPTIVE, colors=200)
     if "scene" in art:
         return home(b, week, art)
     im = Image.new("RGB", (W, H), ROAD); wide = WIDE

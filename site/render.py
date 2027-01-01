@@ -711,6 +711,8 @@ def main():
          street=street, ld=[site_ld], ex=ex, exr=exr, exq=ex["qs"][0], exn=len(schools.get(exr["school"], [])) if exr else 0, sample=sample, sampleSchool=sampleSchool,
          road=road, exloc=exloc, over=over, cutMore=roadpaint.more(head["cutExtra"]), nQuestions=len(snap["questions"]),
          regs=reg_rows, blocks=regionblocks.lay(reg_rows), quick=quick, newCount=sum(1 for p in places if p["new"]), churn=F["churn"], **facts_ctx)
+    emit("/eye/", "eye.html", M.eye(), [("학원 가는 길", "/"), ("아이 눈높이", "/eye/")], art={"file": "site/eye-share.png"},
+         spot=json.loads((ROOT / "site/eye.json").read_text(encoding="utf-8")), nQuestions=len(snap["questions"]))
     emit("/go/", "go.html", M.go(), [("학원 가는 길", "/"), ("아이와 함께 걷기", "/go/")], ex=ex, exr=exr)
     emit("/about/", "about.html", M.about(),
          [("학원 가는 길", "/"), ("계산 방법", "/about/")], stats=json.load(open(ROOT / "work/venues.json", encoding="utf-8"))["stats"], merged=F.get("merged"), ex=ex, exr=exr,
