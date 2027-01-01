@@ -2284,7 +2284,7 @@
   function hide() {
     taught = true; E.eye = CHILD; if (E.van === null) E.van = 10; E.hid = HG.eye.seen({ W: E.W, x: E.to, z: CHILD, van: 10, gap: 2.6 }) < 0.05;      /* 키가 137cm를 넘으면 주차된 차 위로 차가 보임 */
     if (E.hid) { HG.buzz([260, 90, 260], 420, 2); HG.speak('아이 눈에는 차가 보이지 않습니다. 한 걸음 나와서 다시 멈추세요.'); }
-    at('hide', E.hid ? 'hot' : 'cross', E.hid ? '아이 눈에는 보이지 않습니다' : '아이 눈에도 차가 조금 보입니다', E.hid ? '주차된 차에 가렸습니다. 한 걸음 나와서 다시 멈추세요.' : '주차된 차 위로 보입니다. 한 걸음 나와서 다시 확인하세요.', '한 걸음 나오기');
+    at('hide', E.hid ? 'hot' : 'cross', E.hid ? '아이 눈에는 보이지 않습니다' : '아이 눈에도 조금 보입니다', E.hid ? '주차된 차에 가렸습니다. 한 걸음 나와서 다시 멈추세요.' : '주차된 차 위로 보입니다. 한 걸음 나와서 다시 확인하세요.', '한 걸음 나오기');
   }
   function edge() { n++; E.to = 1.95; come(); at('stop', 'cross', '이제 보입니다. 기다리세요', '차가 멈출 때까지 건너지 않습니다. 연습용 자동차입니다.'); }
   function come() { car.t = 0; E.from = E.van === null ? 24 : E.van; HG.speak('차가 멈출 때까지 기다리세요.'); }
@@ -2339,7 +2339,7 @@
     var now = [w, h, E.x, E.z + bob, E.yaw, E.van, E.mark, E.ghost, stage].map(function (v) { return typeof v === 'number' ? v.toFixed(3) : v; }).join(); if (now === E.was) return; E.was = now;
     var o = HG.eye(ex, w, h, { W: E.W, bld: E.bld, way: E.way, x: E.x, z: E.z + bob, yaw: E.yaw, side: E.side, van: E.van, gap: E.gap, mark: E.mark, ghost: E.ghost, tape: tape, fov: tall ? 44 : 50, hx: tall ? 0.44 : 0.48, hy: tall ? 0.4 : 0.44, top: 74, rim: 10 }), t = o.tag;
     el.lv.textContent = '눈높이 ' + Math.round(E.z * 100) + 'cm'; el.lv.style.top = o.hy + 'px';
-    el.at.textContent = !t || t[0] < 10 || t[0] > w - 56 ? '' : stage === 'hide' ? (E.ghost > 0.5 ? '가려진 차' : '') : car.t >= 1 ? '멈춘 차' : left || car.t >= 0 ? '오는 차' : ''; if (t) el.at.style.transform = 'translate(' + t[0].toFixed(1) + 'px,' + t[1].toFixed(1) + 'px) translate(-50%,-100%)';
+    el.at.textContent = !t || t[0] < 10 || t[0] > w - 56 ? '' : stage === 'hide' && E.hid ? (E.ghost > 0.5 ? '가려진 차' : '') : car.t >= 1 ? '멈춘 차' : left || car.t >= 0 ? '오는 차' : ''; if (t) el.at.style.transform = 'translate(' + t[0].toFixed(1) + 'px,' + t[1].toFixed(1) + 'px) translate(-50%,-100%)';
   }
   function off(a) { return ((a % 360) + 540) % 360 - 180; }
   function end() {

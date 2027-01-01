@@ -7,14 +7,14 @@
   python tools/shots.py --style    (지도 스타일 예시만: model-style.jpg. tools/map_style.py 다음에 실행)
 
 만드는 이미지
-  docs/mobile-1-first.jpg … mobile-12-why.jpg   390×844(배율 2) 휴대폰 화면 12장
-  docs/phone.jpg    그중 5장을 나란히 배치: 첫 화면, 1번을 고른 뒤, 집에서 미리 걸어 보기(아이 눈높이에서 본 횡단보도), 안전경로가 필요한 이유, AI 답변 집계와 출처
+  docs/mobile-1-first.jpg … mobile-13-eye.jpg   390×844(배율 2) 휴대폰 화면 13장
+  docs/phone.jpg    그중 5장을 나란히 배치: 첫 화면, 1번을 고른 뒤, 아이 눈높이에서 본 횡단보도(‘직접 확인하기’의 결과), 안전경로가 필요한 이유, AI 답변 집계와 출처
   docs/desk.jpg     넓은 화면(1440×900) 4장: 첫 화면, 위험 구간을 걷는 화면, 이번 주 경로 전체, 지역으로 찾기
   docs/school-map.jpg   넓은 화면의 학교 페이지: 정문에서 걸어갈 수 있는 AI 추천 학원과 모든 경로
   docs/widths.jpg   폭 320, 768, 1280에서 연 첫 화면(320은 한 열, 720부터 두 열)
   docs/map.gif      넓은 화면에서 첫 화면을 사용하는 모습: 건물과 두 경로가 나타나고, 번호를 골라 답을 확인한 뒤 화면을 내려 걸어감.
                     브라우저 시계를 한 장에 0.1초씩 움직이며 촬영하므로, 컴퓨터가 느려도 움직임은 실제 속도와 같음
-  docs/eye.gif      첫 화면의 #eye: 화면을 내리면 눈높이가 150cm에서 110cm로 낮아지고, 보이던 차가 주차된 차에 가려지는 모습
+  docs/eye.gif      첫 화면의 #eye: 화면을 내리면 눈높이가 150cm에서 110cm로 낮아지고, 보이던 차가 주차된 차에 가려지는 모습. 이어서 ‘직접 확인하기’: 차가 보이는 순간 화면을 누름
   docs/model-style.jpg   docs/asphalt-model-style.json 하나로 표시한 네 곳(일산, 서울, 맨해튼, 파리)
   docs/demo.gif     휴대폰에서 첫 화면을 사용하는 모습(390×760): 갈림길까지 걸어가 1번을 고르고, 최단경로를 끝까지 걸은 뒤 안전경로로 다시 걸어감
 
@@ -49,7 +49,7 @@ def shot(pg):
 
 
 def phones(b, url):
-    """휴대폰 화면 12장을 서비스를 사용하는 순서대로 촬영합니다."""
+    """휴대폰 화면 13장을 서비스를 사용하는 순서대로 촬영합니다."""
     host = "http://" + url.split("/")[2]
     save = lambda pg, name: (shot(pg).save(DOCS / name, quality=76), print("saved", name))
     ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, locale="ko-KR")
@@ -86,7 +86,7 @@ def phones(b, url):
     pg.evaluate(f"document.getElementById('{sid}').scrollIntoView(); window.scrollBy(0,-12)"); pg.wait_for_timeout(500); save(pg, "mobile-6-place.jpg")
     art = pg.locator(f"#{sid}")
     art.locator(".sub", has_text="이렇게 준비해 보세요").scroll_into_view_if_needed(); pg.evaluate("window.scrollBy(0,250)"); pg.wait_for_timeout(300); save(pg, "mobile-7-next.jpg")
-    home_walk(b, url, save)
+    home_walk(b, url, save); eye_phone(b, url, save)
     pg.goto(url + "/go/", wait_until="load"); pg.wait_for_selector("#goDemo:not([disabled])"); pg.click("#goDemo")
     pg.wait_for_function("document.getElementById('goBoard').className.includes('hot')", timeout=60000); pg.wait_for_timeout(600); save(pg, "mobile-9-go.jpg")
     ctx.close()
@@ -168,18 +168,49 @@ def stage_gif(b, url, size=(800, 500), step=100):
     squeeze(DOCS / "map.gif")
 
 
-def eye_gif(b, url, size=(800, 450), step=100):
-    """같은 횡단보도를 어른 눈높이와 아이 눈높이에서 본 화면을 docs/eye.gif로 만듭니다. 첫 화면의 #eye를 조금씩 내리며 촬영합니다."""
-    ctx = b.new_context(viewport={"width": 1280, "height": 720}, locale="ko-KR"); pg = ctx.new_page(); pg.goto(url + "/", wait_until="load"); pg.wait_for_timeout(900); frames = []
-    for i in range(-10, 47):      # 어른 눈높이에서 1초, 3초 동안 내려간 뒤 아이 눈높이에서 1.6초
-        pg.evaluate("p => { const r = document.querySelector('.eye-road'); scrollTo({ top: r.getBoundingClientRect().top + scrollY + (r.offsetHeight - innerHeight) * p, behavior: 'instant' }); }", max(0, min(1, i / 30)))
-        pg.wait_for_timeout(60); frames.append(shot(pg).resize(size, Image.LANCZOS))
-    ctx.close(); seen = frames[::8]; mosaic = Image.new("RGB", (size[0], size[1] * len(seen)))
+EYE = """p => { const r = document.querySelector('.eye-road'); scrollTo({ top: r.getBoundingClientRect().top + scrollY + (r.offsetHeight - innerHeight) * p, behavior: 'instant' }); }"""
+
+
+def eye_test(pg, keep=lambda ms: None, grown=44, kid=6):
+    """첫 화면의 ‘직접 확인하기’를 차례대로 실행합니다. 차가 grown m 앞에 있을 때 어른 눈높이에서 한 번, kid m 앞에 있을 때 아이 눈높이에서 한 번 누릅니다.
+    (아이 눈높이에서는 9.8m 앞부터 보이므로 6m는 보이고 나서 0.45초 뒤) Math.random()을 0으로 고정해 두어야 합니다. 브라우저 시계를 0.1초씩 움직이며 keep(보여 줄 시간 ms)을 부릅니다."""
+    V = 30 / 3.6; now = lambda: pg.evaluate("document.querySelector('#eye .board span').textContent"); pg.clock.install(); pg.clock.pause_at(pg.evaluate("Date.now() + 100") / 1000)
+    press = lambda sel: pg.evaluate("s => document.querySelector(s).click()", sel); tap = lambda: pg.evaluate("document.querySelector('#eye canvas').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))")
+
+    def run(ms, show=True):
+        for _ in range(round(ms / 100)):
+            pg.clock.run_for(100)
+            if show: keep(100)
+    press("#eye .eye-set [data-go]"); run((64 - grown) / V * 1000); tap(); run(500); keep(1200)
+    press("#eye [data-down]"); run(1200); keep(1500); run(2200, False)
+    for _ in range(40):      # 아이 눈높이에서 차가 다시 출발할 때까지
+        if "아이 눈높이입니다" in now(): break
+        pg.clock.run_for(50)
+    run((34 - kid) / V * 1000); tap(); run(600); keep(3400)      # 34m: Math.random()이 0일 때 차가 출발하는 곳
+
+
+def eye_gif(b, url, size=(800, 450)):
+    """같은 횡단보도를 어른 눈높이와 아이 눈높이에서 본 화면을 docs/eye.gif로 만듭니다. 첫 화면의 #eye를 조금씩 내린 다음 ‘직접 확인하기’를 실행합니다."""
+    ctx = b.new_context(viewport={"width": 1280, "height": 720}, locale="ko-KR"); ctx.add_init_script("Math.random = () => 0"); pg = ctx.new_page(); pg.goto(url + "/", wait_until="load"); pg.wait_for_timeout(900); frames, time_ = [], []
+
+    def keep(ms):
+        frames.append(shot(pg).resize(size, Image.LANCZOS)); time_.append(ms)
+    for i in range(25):      # 어른 눈높이에서 1초, 2.4초 동안 내려간 뒤 아이 눈높이에서 1.4초
+        pg.evaluate(EYE, i / 24); pg.wait_for_timeout(60); keep(1000 if i == 0 else 1400 if i == 24 else 100)
+    eye_test(pg, keep); ctx.close(); seen = frames[::7] + frames[-1:]; mosaic = Image.new("RGB", (size[0], size[1] * (len(seen) + 1)))
     for i, f in enumerate(seen):
         mosaic.paste(f, (0, size[1] * i))
+    for i, c in enumerate(((255, 212, 0), (222, 32, 22), (38, 40, 44), (244, 244, 240), (0, 0, 0), (212, 214, 216))):      # 색 수를 줄여도 이 사이트의 색은 그대로 남게 함
+        mosaic.paste(c, (i * size[0] // 6, size[1] * len(seen), (i + 1) * size[0] // 6, size[1] * (len(seen) + 1)))
     pal = mosaic.quantize(colors=64, method=Image.MEDIANCUT); q = [f.quantize(palette=pal, dither=Image.NONE) for f in frames]
-    q[0].save(DOCS / "eye.gif", save_all=True, append_images=q[1:], duration=step, loop=0, optimize=False, disposal=1)
+    q[0].save(DOCS / "eye.gif", save_all=True, append_images=q[1:], duration=time_, loop=0, optimize=False, disposal=1)
     squeeze(DOCS / "eye.gif")
+
+
+def eye_phone(b, url, save):
+    """휴대폰에서 ‘직접 확인하기’를 끝까지 실행한 화면: 어른과 아이의 시간 차이."""
+    ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, locale="ko-KR"); ctx.add_init_script("Math.random = () => 0"); pg = ctx.new_page()
+    pg.goto(url + "/", wait_until="load"); pg.wait_for_timeout(900); pg.evaluate(EYE, 1); pg.wait_for_timeout(300); eye_test(pg); save(pg, "mobile-13-eye.jpg"); ctx.close()
 
 
 def style_sheet(b, url, size=(1000, 562), gap=10):
@@ -312,7 +343,7 @@ def main():
     m = lambda n: Image.open(DOCS / f"mobile-{n}.jpg").convert("RGB")
     asks = (DOCS / ".asks").exists() and (DOCS / ".asks").read_text() == "1"
     two = "② 1번을 고르면 위험 구간 표시" if asks else "② 화면을 내려 위험 구간 진입"
-    sheet([(m("1-first"), "① 첫 화면 390×844"), (m("2-walk"), two), (m("8-home"), "③ 아이 눈높이에서 본 횡단보도"), (m("12-why"), "④ 안전경로가 필요한 이유"), (m("4-facts"), "⑤ AI 답변 집계와 출처")], 844, DOCS / "phone.jpg")
+    sheet([(m("1-first"), "① 첫 화면 390×844"), (m("2-walk"), two), (m("13-eye"), "③ 차가 보이면 누르기: 어른과 아이"), (m("12-why"), "④ 안전경로가 필요한 이유"), (m("4-facts"), "⑤ AI 답변 집계와 출처")], 844, DOCS / "phone.jpg")
     sheet(wide, 600, DOCS / "widths.jpg")
 
 
