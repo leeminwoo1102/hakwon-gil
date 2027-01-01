@@ -42,7 +42,8 @@
    6. 아이와 함께 걷기   실제로 걸을 때 사고 위험 구간(보행 사고 위험 상위 3%) 30m 앞, 구간에 들어설 때, 신호등 없는 횡단보도 앞에서 진동과 음성으로 알림. 위치 권한 거부, 위치 부정확, 경로 이탈도 안내
    7. 경로 그림   정문에서 학원까지 가는 길을 위에서 아래로 펼친 그림. ‘어느 길로 보낼까요?’를 먼저 묻고, 고르면 최단경로의 위험 구간을 표시. 화면을 내리면 아이가 걸어가고 위험 구간에서 안내판이 붉어지며 진동. ‘자동 재생’
    8. 경로 전체   이번 주에 계산한 모든 최단경로를 한 점에 모아 그린 그림(첫 화면의 ‘최단경로 3개 중 2개는 사고 위험 구간을 지납니다’)
-   9. 집에서 미리 걸어 보기   휴대폰을 들고 제자리에서 걸으면 3D 지도 속 아이가 걸어감(동작 센서). 신호등 없는 횡단보도에서는 휴대폰이 아이의 눈이 됨: 아이 눈높이까지 내리면 보이던 차가 주차된 차에 가려지고, 좌우로 돌려 확인해야 건널 수 있음(방향 센서)
+   9. 집에서 미리 걸어 보기   자녀 보행로 체험 시뮬레이션. 실제 도로와 건물을 옮긴 3D 공간을 아이 눈높이에서 걸어감(제자리 걸음을 동작 센서로 인식). 길에는 50m 격자의 보행 위험도를 겹쳐 표시.
+                 신호등 없는 횡단보도에서는 휴대폰을 아이 눈높이까지 내리면 보이던 차가 주차된 차에 가려지고, 좌우로 돌려 확인해야 건널 수 있음(방향 센서)
    10. 아이 눈높이   횡단보도 앞에 선 사람의 눈으로 본 거리를 눈높이에 맞춰 원근법으로 그림. 시속 30km로 달려오는 차가 보이는 순간 화면을 누르면, 어른(150cm)과 아이가 몇 초나 차이 나는지 알려 줌.
                  학원 페이지에서는 그 경로에 있는 신호등 없는 횡단보도를 하나씩, 실제 건물과 함께 보여 줌
    11. Safari의 줄바꿈   문장 부호가 들어간 낱말이 두 줄로 나뉘지 않게 함(Safari에서만 실행) */
@@ -655,7 +656,7 @@
        지도에 필요한 값은 HTML 끝의 #locdata에 있고, 따로 받는 것은 지도 라이브러리와 지도 타일뿐임.
        길을 고르기 전에는 위험 격자를 숨김. 고르면 격자가 나타나고(상위 3% 빨간색, 7% 주황색), 경로 그림의 아이가 이동하는 만큼(hg:walk) 카메라가 따라감.
        넓은 화면에서는 왼쪽 전체, 좁은 화면에서는 경로 그림 아래에 배치. 라이브러리는 화면이 모두 표시된 뒤에 받음(좁은 화면은 지도 위치에 가까워지면).
-   나. 집에서 미리 걸어 보기(9): 전체 화면 지도에서 아이 뒤를 따라감. 여기의 스타일, 경로, 표지판을 함께 사용.
+   나. 집에서 미리 걸어 보기(9)의 ‘위에서 보기’: 전체 화면 지도에서 아이 뒤를 따라감. 여기의 스타일, 경로, 표지판을 함께 사용.
    다. 학교 페이지(.fanbox): 정문에서 가는 모든 경로와 AI 추천 학원. 약도를 먼저 보여 주고 지도가 준비되면 바꿈.
    라. 학원 페이지의 왼쪽(#pst, 넓은 화면): 펼친 경로를 표시하고 그림의 아이를 따라감. 아이와 함께 걷기(/go/)의 미리 보기에서도 사용.
    마. 목록 화면의 왼쪽(지역, 과목, 질문, 넓은 화면): 읽고 있는 항목의 지역으로 이동 */
@@ -2187,7 +2188,7 @@
   if (!window.HTMLDialogElement) { all.forEach(function (b) { b.hidden = true; }); return; }
   var PACE = 5, LOOK = 38, ADULT = 1.5, CHILD = 1.1 /* open()에서 우리 아이 키에 맞춤 */, HOT = '#de2016', PAVE = '#d4d6d8', ROAD = '#26282c', SIGN = '#ffd400';
   var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, hand = window.matchMedia && matchMedia('(pointer:coarse)').matches && 'DeviceMotionEvent' in window;
-  var dlg = null, el = {}, opener, from, SC, L, X, R, pts, which, m = null, ready = false, turn = 0, raf = 0, was = 0, hint = 0, cv, cx, mini, mx, fine = 2, late = 0;
+  var dlg = null, el = {}, opener, from, SC, L, X, R, pts, which, m = null, ready = false, turn = 0, raf = 0, was = 0, hint = 0, cv, cx, mini, mx, fine = 2, late = 0, wide = 160;
   var T = null /* 가상 공간 */, top = false /* 위에서 보기 */, saw, more, close, g, gs, G, n, ph, brg, view, xi, held, seenL, car, done, auto, next, kind, turned, turnBack, sense, head, base, E = null, stage = '', since = 0, taught;
   /* 뒤에서 본 아이. 경로 그림의 아이와 같은 노란 가방(30 표시), 검은 머리, 흰 신발 */
   var KID = '<svg viewBox="0 0 60 100"><defs><g id="rhk"><g class="f a"><rect x="17.5" y="60" width="11" height="28" rx="4" fill="#5b6472"/><rect x="15.5" y="83" width="14" height="9" rx="4.5" fill="#fff"/></g><g class="f b"><rect x="31.5" y="60" width="11" height="28" rx="4" fill="#5b6472"/><rect x="30.5" y="83" width="14" height="9" rx="4.5" fill="#fff"/></g>' +
@@ -2200,7 +2201,7 @@
     dlg.innerHTML = '<canvas aria-hidden="true"></canvas><div class="rh-src" aria-hidden="true"></div><div class="rh-map" aria-hidden="true"></div><div class="rh-kid" aria-hidden="true">' + KID + '<b></b></div>' +
       '<div class="rh-top"><div class="rh-pick" role="group" aria-label="경로 선택"><button type="button" data-r="short" aria-pressed="false">최단경로 <b></b></button><button type="button" data-r="safe" aria-pressed="false">안전경로 <b></b></button></div><button type="button" class="btn rh-x">닫기</button></div>' +
       '<button type="button" class="rh-plan"><canvas aria-hidden="true"></canvas><span>위에서 보기</span></button><b class="rh-to" aria-hidden="true"></b><b class="eye-tag" aria-hidden="true"></b><b class="eye-lv" aria-hidden="true"></b>' +
-      '<dl class="rh-key"><dt>GenRank.com API에서 받은 데이터</dt><dd>AI가 추천한 학원 <i class="g"></i></dd><dt>다른 곳에서 가져온 데이터</dt><dd>도로, 횡단보도, 건물 (OpenStreetMap)</dd><dt>직접 계산한 데이터</dt><dd>50m 격자의 보행 위험도, 안전경로<br><span><i class="r"></i>상위 3%</span> <span><i class="o"></i>상위 7%</span></dd></dl>' +
+      '<div class="rh-key"><h2>자녀 보행로 체험 시뮬레이션</h2><dl><dt>GenRank.com API에서 받은 데이터</dt><dd>AI가 추천한 학원 <i class="g"></i></dd><dt>다른 곳에서 가져온 데이터</dt><dd>도로, 횡단보도, 건물 (OpenStreetMap)</dd><dt>직접 계산한 데이터</dt><dd>50m 격자의 보행 위험도, 안전경로<br><span><i class="r"></i>상위 3%</span> <span><i class="o"></i>상위 7%</span></dd></dl></div>' +
       '<button type="button" class="btn rh-do" hidden></button><div class="rh-look" hidden><button type="button" data-l="-1"><i>←</i>왼쪽</button><button type="button" data-l="1"><i>→</i>오른쪽</button></div><div class="rh-end" hidden></div>' +
       '<div class="board idle"><p role="status"><b id="rhNow"></b> <span></span></p> <button type="button" class="btn" data-auto>자동 재생</button></div>';
     document.body.appendChild(dlg);
@@ -2224,7 +2225,11 @@
     if (!dlg || !dlg.open) return; var d = window.devicePixelRatio || 1, k = Math.min(fine, d), q = Math.min(2, d), c = mini.clientWidth || 116; saw = '';
     cv.width = dlg.clientWidth * k; cv.height = dlg.clientHeight * k; cx.setTransform(k, 0, 0, k, 0, 0); mini.width = mini.height = c * q; mx.setTransform(q, 0, 0, q, 0, 0); if (m) m.resize();
   }
-  function above(on) { top = on; $('span', el.plan).textContent = on ? '아이 눈높이로 보기' : '위에서 보기'; saw = ''; if (on && !m && R) model(turn); }
+  /* 위에서 보기와 아이 눈높이로 보기를 바꿈. 3D 지도는 처음 누를 때 받고, 8초 안에 받지 못하면 걷던 화면으로 돌아감 */
+  function above(on) {
+    top = on; $('span', el.plan).textContent = on ? '아이 눈높이로 보기' : '위에서 보기'; saw = ''; if (!on || m || !R) return;
+    var id = turn, back = function () { if (id === turn && top && !ready) above(false); }; setTimeout(back, 8000); K.load().then(function () { if (id === turn && top && !m) model(id); }, back);
+  }
 
   /* 누른 버튼 옆의 그림(.scene)에 있는 경로를 사용. 구간 위치는 그림의 값(data-road)에서, 좌표는 첫 화면이면 #locdata, 학원 페이지면 data/p/{학원}.json에서 읽음 */
   function open(btn) {
@@ -2237,7 +2242,7 @@
       : Promise.resolve().then(function () { var d = JSON.parse($('#locdata').textContent), b = $('#loc'); return { d: d, r: d, name: b.dataset.name, gate: b.dataset.gate }; }))
       .then(function (x) {
         if (id !== turn) return; R = x; pts = R.r[which] || R.r.short; var ks = ['short', 'safe'].filter(function (k) { return SC[k] && R.r[k]; });
-        T = HG.town(ks.map(function (k) { return [R.r[k], SC[k]]; }), R.d, el.src, function (ok) { if (id !== turn) return; T.up = 0; if (ok) dlg.classList.add('on'); else lost(); }); T.ks = ks;
+        T = HG.town(ks.map(function (k) { return [R.r[k], SC[k]]; }), R.d, el.src, function (ok) { if (id !== turn) return; T.up = 0; if (ok) dlg.classList.add('on'); else lost(); }); T.ks = ks; if (top) above(true);
       }).catch(function () { if (id === turn) { dlg.classList.add('plain'); lost(); } });
     if (hand) {
       var may = function (E) { return E && typeof E.requestPermission === 'function' ? E.requestPermission() : Promise.resolve('granted'); };   /* 아이폰은 권한을 요청해야 함 */
@@ -2367,7 +2372,7 @@
     if (x && g < x[0] + x[1]) return;
     a = HG.tellAt(L, g); if (a[0] === 'done' || a[0] === 'cross') return;
     if (a[0] !== kind) { if (a[0] === 'hot') HG.buzz([300, 120, 300], 880, 2); else if (a[0] === 'near') HG.buzz([200], 660, 1); if (a[3]) HG.speak(a[3]); kind = a[0]; }
-    if (el.now.textContent !== a[1]) say(a[0], a[1], a[2]);
+    if (el.now.textContent !== a[1] || el.sub.textContent !== a[2]) say(a[0], a[1], a[2]);
   }
   function kidAt(x, y, h) {
     var sw = Math.cos(Math.PI * ph), up = Math.abs(Math.sin(Math.PI * ph)), set = function (q, v) { HG.$$(q, el.svg).forEach(function (e) { e.setAttribute('transform', 'translate(0,' + v.toFixed(2) + ')'); }); };
@@ -2381,6 +2386,7 @@
     else walk(dt, w, h);
   }
   function way() { return Math.max(0, T.ks.indexOf(which)); }
+  function put(e, s) { if (e.textContent === s) return false; e.textContent = s; return true; }
   function plan(p, yaw) { HG.plan(mx, mini.clientWidth, mini.clientWidth, T, { k: way(), safe: which === 'safe', x: p[0], y: p[1], yaw: yaw }); }
   /* 아이 눈높이에서 걸어가며 보는 가상 공간(10의 HG.stroll). 횡단보도 앞에 서면(E) 그 자리에서 좌우를 살피는 시점으로 이어짐 */
   function walk(dt, w, h) {
@@ -2394,11 +2400,12 @@
     var see = [w, h, x, y, z, yaw, lens.fov, ph, which, T ? T.v + (T.up || 0) : -1, E && [E.x, E.z, E.yaw, E.van, E.mark, E.ghost, stage, car.t >= 1]].map(function (v) { return typeof v === 'number' ? v.toFixed(3) : v; }).join(); if (see === saw) return; saw = see;
     if (dt > 0.045 && ++late === 12 && fine > 1.25) { fine = 1.25; setTimeout(size, 0); }      /* 그리는 속도가 느린 휴대폰에서는 해상도를 낮춤 */
     var bob = 0.025 * Math.abs(Math.sin(Math.PI * ph)) * (1 - 0.4 * k), r = !T && E ? HG.eye(cx, w, h, Object.assign(lens, one, { x: E.x, z: z = E.z, yaw: E.yaw, fov: tall ? 44 : 50 })) : HG.stroll(cx, w, h, T || { bld: [], road: [], cell: [], walk: [{ way: [], zeb: [], mark: [] }], grid: [0, 0] }, Object.assign(lens, { k: T ? way() : 0, safe: which === 'safe', x: x, y: y, z: z + bob, yaw: yaw, at: at, grow: T ? 1 - Math.pow(1 - (T.up || 0), 3) : 1 })), t = E && k > 0.6 ? r.tag : null, left = E && (stage === 'tall' || stage === 'hide' || (stage === 'stop' && car.side < 0));
-    el.lv.textContent = '눈높이 ' + Math.round(z * 100) + 'cm'; el.lv.style.top = r.hy + 'px';
-    el.at.textContent = !t || t[0] < 10 || t[0] > w - 56 ? '' : stage === 'hide' && E.hid ? (E.ghost > 0.5 ? '가려진 차' : '') : car.t >= 1 ? '멈춘 차' : left || car.t >= 0 ? '오는 차' : ''; if (t) el.at.style.transform = 'translate(' + t[0].toFixed(1) + 'px,' + t[1].toFixed(1) + 'px) translate(-50%,-100%)';
-    var q = P && k < 0.3 && !done && R.name ? r.at([T.goal[0], T.goal[1], 2.4]) : null, far = P ? Math.round(real(L.len - g)) : 0, half = el.to.offsetWidth / 2 || 80, lo = half + 10, hi = w - half - 66;      /* 추천 학원이 있는 방향과 남은 거리. 화면 밖에 있으면 가장자리에 화살표로 */
-    var gx = P && !q && k < 0.3 && !done ? (off(Math.atan2(T.goal[1] - y, T.goal[0] - x) * 180 / Math.PI - yaw) < 0 ? -1e4 : 1e4) : q ? q[0] : 0, side = gx < lo ? '← ' : gx > hi ? '→ ' : '';
-    el.to.textContent = gx && far > 8 ? side + R.name + ' ' + HG.n(far) + 'm' : ''; el.to.dataset.side = side; if (gx) el.to.style.transform = 'translate(' + Math.max(lo, Math.min(hi, gx)).toFixed(1) + 'px,' + Math.max(r.hy - 74, Math.min(r.hy - 16, q ? q[1] : 1e4)).toFixed(1) + 'px) translate(-50%,-100%)';
+    put(el.lv, '눈높이 ' + Math.round(z * 100) + 'cm'); el.lv.style.top = r.hy + 'px';
+    put(el.at, !t || t[0] < 10 || t[0] > w - 56 ? '' : stage === 'hide' && E.hid ? (E.ghost > 0.5 ? '가려진 차' : '') : car.t >= 1 ? '멈춘 차' : left || car.t >= 0 ? '오는 차' : ''); if (t) el.at.style.transform = 'translate(' + t[0].toFixed(1) + 'px,' + t[1].toFixed(1) + 'px) translate(-50%,-100%)';
+    /* 추천 학원이 있는 방향과 남은 거리. 학원이 화면 밖에 있으면 그쪽 가장자리에 화살표와 함께 표시 */
+    var far = P ? Math.round(real(L.len - g)) : 0, q = P && k < 0.3 && !done && R.name && far > 8 ? r.at([T.goal[0], T.goal[1], 2.4]) || [off(Math.atan2(T.goal[1] - y, T.goal[0] - x) * 180 / Math.PI - yaw) < 0 ? -1e4 : 1e4, 1e4] : null, lo = wide / 2 + 10, hi = w - wide / 2 - 66;
+    if (put(el.to, q ? (q[0] < lo ? '← ' : q[0] > hi ? '→ ' : '') + R.name + ' ' + HG.n(far) + 'm' : '')) wide = el.to.offsetWidth || wide;
+    if (q) { el.to.dataset.side = q[0] < lo || q[0] > hi ? 1 : ''; el.to.style.transform = 'translate(' + Math.max(lo, Math.min(hi, q[0])).toFixed(1) + 'px,' + Math.max(r.hy - 74, Math.min(r.hy - 16, q[1])).toFixed(1) + 'px) translate(-50%,-100%)'; }
     if (P) plan([x, y], yaw);
   }
   /* 위에서 보기: 첫 화면과 같은 3D 지도에서 아이 뒤를 따라감 */

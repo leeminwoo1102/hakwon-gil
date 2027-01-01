@@ -706,7 +706,7 @@ def main():
     site_ld = {"@context": "https://schema.org", "@type": "WebSite", "name": "학원 가는 길", "url": SITE + "/", "inLanguage": "ko", "hasPart": [
         {"@type": "WebPage", "url": SITE + quote(u), "name": said_of[u][0], "description": said_of[u][1], "image": f"{SITE}/og/{og_id(u)}.png"} for u in parts if u in said_of]}
     emit("/", "home.html", M.home(head, len(models), SAID),
-         [("학원 가는 길", "/")], art={"scene": True, "cap": f'예시 경로: {exr["schoolName"]} 정문 → {ex["name"]}' if exr else "",
+         [("학원 가는 길", "/")], art={"file": "site/walk-share.png", "scene": True, "cap": f'예시 경로: {exr["schoolName"]} 정문 → {ex["name"]}' if exr else "",
               "ask": bool(exr and road and road["has"] and road["room"] and road["v"]["kind"] == "detour")},      # 먼저 묻는 경로이면 공유 이미지에도 질문을 표시(_walk.html의 scene과 같은 조건)
          street=street, ld=[site_ld], ex=ex, exr=exr, exq=ex["qs"][0], exn=len(schools.get(exr["school"], [])) if exr else 0, sample=sample, sampleSchool=sampleSchool,
          road=road, exloc=exloc, over=over, cutMore=roadpaint.more(head["cutExtra"]), nQuestions=len(snap["questions"]),

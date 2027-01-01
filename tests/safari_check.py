@@ -11,7 +11,7 @@
   - 줄바꿈               ‘64.8%’가 ‘64.’과 ‘8%’로, ‘203곳(54.3%)’이 ‘203곳(’과 ‘54.3%)’로 나뉘는 곳이 없는지(app.js 11).
                          가운뎃점으로 이어 쓴 목록은 가운뎃점 뒤에서 나뉘어도 되고, 긴 주소(URL)는 제외
   - 검색                 학교 이름을 입력하면 그 학교가 맨 위에 표시되고 지우기 버튼이 보이는지
-  - 집에서 미리 걸어 보기  지도가 멈춘 뒤에도 위험 구간과 경로가 화면에 남아 있는지(app.js 5의 mapOf). 세 번 열어 모두 확인
+  - 집에서 미리 걸어 보기  아이 눈높이에서 걷는 화면에 위험도가 겹쳐 보이는지, ‘위에서 보기’의 지도가 멈춘 뒤에도 위험 구간과 경로가 화면에 남아 있는지(app.js 5의 mapOf). 세 번 열어 모두 확인
   - 아이 눈높이            ‘직접 확인하기’에서 차가 보일 때 누르면 시간이 표시되고, 눈높이를 낮추면 같은 차가 가려지는지(app.js 10)
 """
 import argparse, datetime, io, json, pathlib, re, sys
@@ -85,9 +85,12 @@ def main():
         for _ in range(3):      # 지도의 마지막 화면이 그려지지 않는 문제는 열 때마다 달라질 수 있어 세 번 확인
             ctx = b.new_context(viewport={"width": 393, "height": 659}, device_scale_factor=2, is_mobile=True, has_touch=True, locale="ko-KR"); pg = ctx.new_page()
             pg.goto(base + "/", wait_until="load"); pg.evaluate("document.querySelector('#scene .plate[data-r=short]').click()"); pg.wait_for_timeout(500)
-            go = pg.locator('button:has-text("집에서 미리 걸어 보기")').first; go.scroll_into_view_if_needed(); go.tap(); pg.wait_for_timeout(9000)
-            im = Image.open(io.BytesIO(pg.screenshot())).convert("RGB").resize((393, 659)); px = [im.getpixel((x, y)) for x in range(0, 393, 2) for y in range(70, 540, 2)]
-            seen.append((sum(1 for r, g, c in px if r > 200 and g < 90 and c < 90), sum(1 for r, g, c in px if r > 220 and 110 < g < 175 and c < 60)))
+            go = pg.locator('button:has-text("집에서 미리 걸어 보기")').first; go.scroll_into_view_if_needed(); go.tap(); pg.wait_for_selector(".reh.on", timeout=40000); pg.wait_for_timeout(1500)
+            def dots():
+                im = Image.open(io.BytesIO(pg.screenshot())).convert("RGB").resize((393, 659)); px = [im.getpixel((x, y)) for x in range(0, 393, 2) for y in range(70, 540, 2)]
+                return sum(1 for r, g, c in px if r > 200 and g < 90 and c < 90), sum(1 for r, g, c in px if r > 210 and 110 < g < 190 and c < 110)
+            for _ in range(5): pg.touchscreen.tap(190, 400); pg.wait_for_timeout(300)      # 주의 구간(주황색 바닥)까지 걸어감
+            pg.wait_for_timeout(1500); walked = dots()[1]; pg.tap(".rh-plan"); pg.wait_for_selector(".reh.top", timeout=30000); pg.wait_for_timeout(5000); seen.append((walked, *dots()))
             ctx.close()
         ctx = b.new_context(viewport={"width": 393, "height": 659}, device_scale_factor=2, is_mobile=True, has_touch=True, locale="ko-KR"); pg = ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)[:120]))
         pg.goto(base + "/", wait_until="load"); pg.wait_for_timeout(700)
@@ -97,7 +100,7 @@ def main():
             pg.tap("#eye .eye-set [data-go]"); pg.wait_for_timeout(4200); pg.touchscreen.tap(150, 300); pg.wait_for_timeout(400); saw = say(); pg.tap("#eye [data-down]"); pg.wait_for_timeout(1900); gone = say()
             check("아이 눈높이", bool(re.match(r"[1-6]\.\d초 전에 보았습니다", saw)) and "보이지 않습니다" in gone and not errs, f"차가 보일 때 누름 → ‘{saw}’ · 눈높이를 낮춤 → ‘{gone}’")
         ctx.close(); b.close()
-    check("집에서 미리 걸어 보기", all(r > 150 and o > 150 for r, o in seen), "세 번 열어 확인 · 위험 구간(빨간색)과 주의 구간(주황색)의 점 " + ", ".join(f"{r}개·{o}개" for r, o in seen))
+    check("집에서 미리 걸어 보기", all(w > 2000 and r > 150 and o > 150 for w, r, o in seen), "세 번 열어 확인 · 아이 눈높이에서 걸을 때 바닥의 주황색 점 " + ", ".join(f"{w}개" for w, r, o in seen) + " · 위에서 보기의 위험 구간(빨간색)과 주의 구간(주황색) 점 " + ", ".join(f"{r}개·{o}개" for w, r, o in seen))
     today = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=9)).date().isoformat()
     (ROOT / "docs/safari-report.md").write_text(f"""# 아이폰 Safari 점검
 

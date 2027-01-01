@@ -15,9 +15,14 @@
 {% endfor %}{% if v.note %}<p class="gain note">{{ v.note }}{% if ". " in v.note %}.{% endif %}</p>{% endif %}
 {%- endmacro %}
 
-{# 아이를 혼자 보내기 전에 집에서 하는 연습(app.js 9): 휴대폰을 들고 제자리에서 걸으면 3D 지도 속 아이가 걸어가고, 신호등 없는 횡단보도에서는 휴대폰을 좌우로 돌려 확인해야 건널 수 있음 #}
+{# 자녀 보행로 체험 시뮬레이션(app.js 9): 아이를 혼자 보내기 전에 부모가 아이 눈높이에서 그 길을 먼저 걸어 봄. 실제 도로와 건물을 옮긴 3D 공간에 50m 격자 위험도가 겹쳐 있고, 휴대폰을 들고 제자리에서 걸으면 앞으로 나아감.
+   feel은 경로 그림과 본문의 버튼, sim은 첫 화면 맨 위의 그림 버튼(assets/walk.jpg는 실제 화면을 촬영한 것) #}
+{% macro more(v) %}{% if v.kind == 'detour' and v.extra >= 1 %} data-more="{{ v.extra }}"{% endif %}{% endmacro %}
 {% macro feel(v) -%}
-<button type="button" class="btn feel"{% if v.kind == 'detour' and v.extra >= 1 %} data-more="{{ v.extra }}"{% endif %}>집에서 미리 걸어 보기</button>
+<button type="button" class="btn feel"{{ more(v) }}>집에서 미리 걸어 보기</button>
+{%- endmacro %}
+{% macro sim(v) -%}
+<button type="button" class="feel sim"{{ more(v) }}><b>자녀 보행로 체험 시뮬레이션</b><span>아이 눈높이로<br>미리 걸어 보기</span></button>
 {%- endmacro %}
 
 {# 경로 그림과 아래에 고정되는 안내판. road = roadpaint.paint()의 결과. then='find'이면 끝까지 걸은 뒤 학교 검색으로 연결(첫 화면).
@@ -58,7 +63,7 @@
 {# 길을 고른 뒤 바로 이어서 할 수 있는 일(첫 화면): 집에서 미리 걸어 보기와 버튼 네 개. 자세한 내용은 아래 ‘이 학원에 보내기로 했다면’에 있음. 고르기 전에는 숨김(style.css) #}
 {% macro nexts(p, r, road, up=false) -%}
 <div class="nexts"><b>이 길로 보낸다면</b>
-  {{ feel(road.v) }} <p>휴대폰을 들고 제자리에서 걸으면 3D 지도 속 아이가 이 길을 걸어갑니다. 신호등 없는 횡단보도에서는 휴대폰을 좌우로 돌려 차가 멈췄는지 확인해야 건널 수 있습니다.</p>
+  {{ feel(road.v) }} <p>실제 도로와 건물을 옮긴 3D 공간을 아이 눈높이에서 걸어 봅니다. 휴대폰을 들고 제자리에서 걸으면 앞으로 나아가고, 횡단보도에서는 좌우를 살펴야 건널 수 있습니다.</p>
   {% if up %}<a class="btn" href="#eye">횡단보도를 아이 눈높이에서 보기</a>{% endif %}
   {% if r.hot %}<a class="btn" href="https://map.kakao.com/link/roadview/{{ r.hot[0].lat }},{{ r.hot[0].lon }}" rel="noopener">위험 구간 로드뷰 보기</a>{% endif %}
   <a class="btn" href="{{ base }}/go/?p={{ p.pid }}&amp;s={{ r.school }}">걸으면서 알림 받기</a>
@@ -73,7 +78,7 @@
 
 {# 음성 안내 설정: 화면에 하나만 표시(app.js 7의 data-say) #}
 {% macro sayopt() -%}
-<p class="opt"><label><input type="checkbox" data-say checked> 음성 안내 켜기</label> <small>‘자동 재생’을 누르면 실제로 걷는 속도의 16배로 재생됩니다. 위험 구간 30m 전, 위험 구간에 들어설 때, 신호등 없는 횡단보도 앞에서 진동과 음성으로 알려 줍니다.</small></p>
+<p class="opt"><label><input type="checkbox" data-say checked> 음성 안내 켜기</label> <small>위험 구간 30m 전, 위험 구간에 들어설 때, 신호등 없는 횡단보도 앞에서 진동과 음성으로 알려 줍니다.</small></p>
 {%- endmacro %}
 
 {# 최단경로와 안전경로 비교표 #}

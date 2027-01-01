@@ -73,3 +73,12 @@
 {% macro vs(a, b) -%}
 <span class="vs"><span class="nb">AI 추천 <b>{{ a if a is not none else '–' }}%</b></span> · <span class="nb">전체 {{ b if b is not none else '–' }}%</span></span>
 {%- endmacro %}
+
+{# 사용한 데이터를 셋으로 나누어 표시: GenRank.com API에서 받은 것, 다른 곳에서 가져온 것, 직접 계산한 것. 첫 화면(#try)과 계산 방법 화면에서 사용 #}
+{% macro split(n, models) -%}
+<dl class="split">
+  <div class="g"><dt>GenRank.com API에서 받은 데이터</dt><dd>지역별 학원 추천 질문 {{ n }}개에 대한 AI {{ models }}개의 답변. 추천한 학원 이름, 추천한 AI의 수, 답변 내용, 측정 주를 사용합니다.</dd></div>
+  <div class="o"><dt>다른 곳에서 가져온 데이터</dt><dd>도로와 보행로, 횡단보도, 건물은 OpenStreetMap, 학원 위치는 소상공인시장진흥공단 상가 정보, 학교 정문 위치는 행정안전부 자료입니다.</dd></div>
+  <div class="c"><dt>직접 계산한 데이터</dt><dd>전국을 50m 격자로 나눈 보행 위험도(GROV), 최단경로와 안전경로, 위험 구간의 길이입니다.</dd></div>
+</dl>
+{%- endmacro %}

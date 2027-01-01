@@ -2,7 +2,7 @@
 {% block main %}
 {# 왼쪽의 목차. 넓은 화면에서는 펼쳐 두고 지금 읽는 항목을 노란색으로 표시(app.js 1). 좁은 화면에서는 접어 둠 #}
 {% set toc = [("two", "최단경로와 안전경로"), ("data", "사용한 데이터"), ("genrank", "GenRank.com 데이터 사용 방식"), ("steps", "계산 순서"), ("grade", "위험 등급의 의미"), ("grov", "GROV 연구"), ("grov3d", "GROV-3D 화면"), ("find", "검색창에 입력할 수 있는 내용"),
-  ("said", "AI 답변 집계 방법") if said else none, ("numbers", "이번 주 데이터"), ("weeks", "지난주와 비교") if vs else none, ("zone", "보호구역 밖의 사고"), ("road", "경로 그림 보는 법"),
+  ("said", "AI 답변 집계 방법") if said else none, ("numbers", "이번 주 데이터"), ("weeks", "지난주와 비교") if vs else none, ("zone", "보호구역 밖의 사고"), ("road", "경로 그림 보는 법"), ("walk", "자녀 보행로 체험 시뮬레이션"),
   ("alert", "걸으면서 알림 받기"), ("limits", "한계"), ("film", "시연 영상"), ("made", "만든 사람과 도구")] %}
 <div class="side">
 {{ m.crumbsNav(crumbs) }}
@@ -27,12 +27,13 @@
 <p>안전경로는 사고가 나지 않는 길이라는 뜻이 아닙니다. 위험 등급은 모델이 추정한 값이며, 공사나 불법 주정차는 반영되지 않습니다. 혼자 보내기 전에 아이와 함께 걸어 보세요.</p>
 
 <h2 id="data">사용한 데이터</h2>
+{{ m.split(nQuestions, nModels) }}
 <table class="tbl stack long">
 <thead><tr><th scope="col">데이터</th><th scope="col">출처</th><th scope="col">이용 조건</th></tr></thead>
 <tbody>
 <tr><th scope="row">AI 답변과 추천 학원 이름</th><td><a href="https://www.genrank.com/data/api" rel="noopener">GenRank.com API v2</a> · <code>/regions</code>, <code>/questions/{slug}/results</code>. 지역별 질문 {{ nQuestions }}개(영어·수학·미술·음악학원, 태권도장)</td><td>출처: GenRank.com. 응답은 서버에서만 받아 저장하고, 새 측정 결과가 나오면 갱신합니다. 현재 화면은 {{ weekLabel }} 측정 결과입니다.</td></tr>
 <tr><th scope="row">보행 위험 등급</th><td>GROV 50m 격자(이민우). 전국 격자 3,098,375개에서 보행 사고가 자주 일어날 가능성을 추정해 상위 3% · 7% · <span class="nb">20%로 구분</span></td><td>제작자 본인의 연구 결과입니다. 등급만 공개하고 원자료는 공개하지 않습니다.</td></tr>
-<tr><th scope="row">보행로</th><td>OpenStreetMap 보행망(보도, 횡단보도, 골목, 계단)</td><td>© OpenStreetMap contributors, ODbL 1.0. 가공한 보행망은 저장소의 inputs/ped에 같은 조건으로 공개합니다.</td></tr>
+<tr><th scope="row">보행로 · 도로 · 건물</th><td>OpenStreetMap 보행망(보도, 횡단보도, 골목, 계단). 3D 공간과 지도에 세우는 도로와 건물은 OpenFreeMap이 제공하는 OpenStreetMap 벡터 타일</td><td>© OpenStreetMap contributors, ODbL 1.0. 가공한 보행망은 저장소의 inputs/ped에 같은 조건으로 공개합니다.</td></tr>
 <tr><th scope="row">학원 위치 · 학교 정문</th><td>소상공인시장진흥공단 <span class="nb">상가(상권)정보의</span> 교육 업종 187,341곳 · 행정안전부 위치정보요약DB에서 추출한 초등학교 정문 5,542개</td><td>공공데이터포털 공개 자료(상가 정보: 이용허락범위 제한 없음). 제공되는 파일을 내려받아 사용했으며, 웹 페이지를 크롤링하지 않았습니다.</td></tr>
 </tbody></table>
 
@@ -200,6 +201,15 @@
   <li><b>왼쪽의 곧은 길</b>이 최단경로, <b>오른쪽으로 갈라지는 길</b>이 안전경로입니다. 실제로 갈라지는 지점과 다시 만나는 지점을 거리에 맞춰 그렸습니다. 두 경로가 다른 구간이 68m 이하이면 하나로 그리고 따로 안내합니다.</li>
   <li><b>걸음 수</b>는 한 걸음을 50cm로 계산했습니다. 초등학교 저학년의 보폭을 어림한 값이므로 아이마다 다를 수 있습니다.</li>
   <li>화면을 아래로 내리면 아이가 걸어가고, 아래쪽 안내판에 다음 위험 구간까지 남은 거리가 표시됩니다. ‘자동 재생’을 누르면 실제로 걷는 속도의 16배로 학원까지 걸어가며 진동과 음성으로 알려 줍니다.</li>
+</ul>
+
+<h2 id="walk">자녀 보행로 체험 시뮬레이션</h2>
+<p>‘집에서 미리 걸어 보기’를 누르면 학교 정문에서 학원까지 가는 길을 3D 공간으로 옮겨, 아이 눈높이에서 걸어 볼 수 있습니다. 눈높이는 아이 키에서 12cm를 뺀 값이고, 처음에는 1학년 평균 키 122cm에 맞춰져 있습니다.</p>
+<ul class="tips">
+  <li><b>도로와 건물</b>은 경로에서 200m 안에 있는 것을 OpenStreetMap에서 읽어 세웁니다. 도로의 폭은 도로 종류에 따라 어림한 값이고, 높이 정보가 없는 건물은 9m로 그립니다. 노란 건물은 추천 학원이 있는 곳입니다.</li>
+  <li><b>바닥의 색</b>은 50m 격자의 보행 위험도입니다. 빨간색은 전국 상위 3%, 주황색은 상위 7%입니다. 흰색 길은 최단경로, 노란색 길은 안전경로입니다.</li>
+  <li><b>자동차</b>는 횡단보도 건너기를 연습하기 위한 것이며 실제 교통량이나 주차 상황이 아닙니다.</li>
+  <li>제자리에서 한 걸음 걸을 때마다 화면에서는 5m를 나아갑니다. 걸음과 방향은 휴대폰의 센서로 인식하며, 센서 값은 저장하거나 전송하지 않습니다.</li>
 </ul>
 
 <h2 id="view">아이 눈높이에서 본 횡단보도</h2>

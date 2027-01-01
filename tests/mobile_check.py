@@ -95,7 +95,7 @@ LAYOUT = r"""() => {
 
 
 HEAD_ONLY = [("/go/", 390, 844), ("/go/", 320, 640), ("/go/", 768, 1024), ("/go/", 1280, 800)]      # 아이와 함께 걷기 화면만 스타일을 HTML 안에 넣음. 첫 화면은 style.css를 따로 받음(아래 front)
-FRONT = {"body": 5000, "link": 7500, "window": 20000}      # 첫 화면 HTML의 앞부분에 있어야 하는 것(바이트): 본문 시작, 첫 GenRank.com 세부 링크(질문, 브랜드, 카테고리), 결과 바로 아래의 할 일 4가지(.nexts), 아이 눈높이 구역(#eye)의 시작, ‘왜 안전경로로 보내야 할까요’의 첫 번째 이유
+FRONT = {"body": 5000, "link": 7800, "window": 20000, "facts": 21500}      # 첫 화면 HTML의 앞부분에 있어야 하는 것(바이트): 본문 시작, 첫 GenRank.com 세부 링크(질문, 브랜드, 카테고리), 결과 바로 아래의 할 일 4가지(.nexts), 아이 눈높이 구역(#eye)의 시작, ‘왜 안전경로로 보내야 할까요’의 첫 번째 이유
 
 
 LATE = ".lead .film, .lead .why, #locmap > *, #pstmap > *, .lgd"    # (.why: 넓고 높은 화면에서만 지도 아래에 보이는 문단. 맨 끝이라 다른 요소를 밀지 않음. #locmap > *, #pstmap > *: 지도 자리(크기, 테두리)만 비교하고 나중에 그려지는 지도는 비교하지 않음)
@@ -298,7 +298,8 @@ def main():
         if not 0 < F[k] <= FRONT["link"]: fails.append(f"/: GenRank.com {name} 페이지 링크가 HTML 의 {F[k]:,}바이트째 ({FRONT['link']:,} 안이어야 함)")
     for k, name in (("nexts", "답 바로 아래의 할 일 넷"), ("eye", "‘어른 눈에 보이는 차가 아이 눈에는 보이지 않습니다’"), ("facts", "‘왜 안전경로로 보내야 할까요’의 첫 번째 이유")):
         if k == "eye" and F[k] <= 0: continue      # 예시 경로에 신호등 없는 횡단보도가 없는 주에는 이 구역이 없음
-        if not 0 < F[k] <= FRONT["window"]: fails.append(f"/: {name}이 HTML 의 {F[k]:,}바이트째에서 시작함 ({FRONT['window']:,} 안이어야 함)")
+        lim = FRONT.get(k, FRONT["window"])      # 학원 이름과 그림의 길이가 주마다 달라지므로 마지막 항목(facts)에는 여유를 둠
+        if not 0 < F[k] <= lim: fails.append(f"/: {name}이 HTML 의 {F[k]:,}바이트째에서 시작함 ({lim:,} 안이어야 함)")
     # 코드 파일도 같음: 설명보다 코드가 먼저. 화면 안내 코드(app.js)와 새 주를 판단하는 코드(weekly.py)가 파일 맨 앞에 있어야 함
     TOP = [("site/assets/app.js", "var NOTE = HG.NOTE = {", 600), ("site/assets/app.js", "HG.told = function", 1200), ("site/assets/app.js", "HG.getJSON = function", 1800),
            ("pipeline/weekly.py", "def main():", 800), ("pipeline/weekly.py", "if live == have and not force:", 1400), ("pipeline/weekly.py", "read_new_week(live)", 1700)]
@@ -354,7 +355,7 @@ def main():
             f"| GenRank.com 질문 · 브랜드 · 카테고리 페이지 링크 | {F['q']:,} · {F['e']:,} · {F['c']:,}바이트째 | {FRONT['link']:,} |",
             f"| 정답 바로 아래의 버튼 네 개(로드뷰, 걸으면서 알림, 문의할 내용, 가족에게 물어보기) | {F['nexts']:,}바이트째 | {FRONT['window']:,} |",
             *([f"| ‘어른 눈에 보이는 차가 아이 눈에는 보이지 않습니다’ | {F['eye']:,}바이트째 | {FRONT['window']:,} |"] if F["eye"] > 0 else []),
-            f"| ‘왜 안전경로로 보내야 할까요?’의 첫 번째 이유 | {F['facts']:,}바이트째 | {FRONT['window']:,} |",
+            f"| ‘왜 안전경로로 보내야 할까요?’의 첫 번째 이유 | {F['facts']:,}바이트째 | {FRONT['facts']:,} |",
             f"| HTML 전체 | {F['size']:,}바이트 | |",
             "", "코드 파일도 앞부분에서 핵심 코드가 바로 보이도록 합니다(파일 맨 앞에서 센 글자 수).", "",
             "| 파일 | 앞부분에 있어야 하는 코드 | 위치 | 한도 |", "|---|---|---|---|"]

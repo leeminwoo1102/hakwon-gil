@@ -17,7 +17,7 @@
 {% endif %}<meta property="og:type" content="website">
 <meta property="og:site_name" content="학원 가는 길">
 <meta property="og:locale" content="ko_KR">
-<meta property="og:description" content="{% if path == "/" %}{{ desc.split(". ")[:2]|join(". ") }}.{% else %}{{ desc }}{% endif %}">
+<meta property="og:description" content="{% if path == "/" %}{{ desc.split(". ")[0] }}.{% else %}{{ desc }}{% endif %}">
 <meta property="og:url" content="{{ site }}{{ path|urlencode }}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
