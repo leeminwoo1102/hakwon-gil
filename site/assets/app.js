@@ -2202,7 +2202,7 @@
     dlg.innerHTML = '<canvas aria-hidden="true"></canvas><div class="rh-src" aria-hidden="true"></div><div class="rh-map" aria-hidden="true"></div><div class="rh-kid" aria-hidden="true">' + KID + '<b></b></div>' +
       '<div class="rh-top"><div class="rh-pick" role="group" aria-label="경로 선택"><button type="button" data-r="short" aria-pressed="false">최단경로 <b></b></button><button type="button" data-r="safe" aria-pressed="false">안전경로 <b></b></button></div><button type="button" class="btn rh-x">닫기</button></div>' +
       '<button type="button" class="rh-plan"><canvas aria-hidden="true"></canvas><span>위에서 보기</span></button><b class="rh-to" aria-hidden="true"></b><b class="eye-tag" aria-hidden="true"></b><b class="eye-lv" aria-hidden="true"></b>' +
-      '<div class="rh-key"><h2>자녀 보행로 체험 시뮬레이션</h2><dl><dt>GenRank.com API에서 받은 데이터</dt><dd>AI가 추천한 학원 <i class="g"></i></dd><dt>다른 곳에서 가져온 데이터</dt><dd>도로, 횡단보도, 건물 (OpenStreetMap)</dd><dt>직접 계산한 데이터</dt><dd>50m 격자의 보행 위험도, 안전경로<br><span><i class="r"></i>사고 위험 상위 3%</span> <span><i class="o"></i>주의 상위 7%</span></dd></dl><label>우리 아이 키 <b></b><input type="range" min="100" max="150"></label></div>' +
+      '<div class="rh-key"><h2>자녀 보행로 체험 시뮬레이션</h2><dl><dt>GenRank.com API에서 받은 데이터 <em>(' + HG.day(HG.WEEK) + ' 주)</em></dt><dd>AI가 추천한 학원 <i class="g"></i><small></small></dd><dt>다른 곳에서 가져온 데이터</dt><dd>도로, 횡단보도, 건물 (OpenStreetMap)</dd><dt>직접 계산한 데이터</dt><dd>50m 격자의 보행 위험도, 안전경로<br><span><i class="r"></i>사고 위험 상위 3%</span> <span><i class="o"></i>주의 상위 7%</span></dd></dl><label>우리 아이 키 <b></b><input type="range" min="100" max="150"></label></div>' +
       '<button type="button" class="btn rh-do" hidden></button><div class="rh-look" hidden><button type="button" data-l="-1"><i>←</i>왼쪽</button><button type="button" data-l="1"><i>→</i>오른쪽</button></div><div class="rh-end" hidden></div>' +
       '<div class="board idle"><p role="status"><b id="rhNow"></b> <span></span></p> <button type="button" class="btn" data-auto>자동 재생</button></div>';
     document.body.appendChild(dlg);
@@ -2211,7 +2211,15 @@
     el.tag = $('b', el.kid); el.board = $('.board', dlg); el.now = $('b', el.board); el.sub = $('span', el.board); el.auto = $('[data-auto]', dlg); el.svg = $('svg', el.kid); cv = $('canvas', dlg); cx = cv.getContext('2d'); mini = $('canvas', el.plan); mx = mini.getContext('2d'); el.at = $('.eye-tag', dlg); el.lv = $('.eye-lv', dlg);
     $('.rh-x', dlg).addEventListener('click', function () { dlg.close(); });
     dlg.addEventListener('close', shut);
-    dlg.addEventListener('pointerdown', function (e) { if (!e.target.closest('button,a,label')) step(); });
+    /* 화면을 두드리면 한 걸음. 옆으로 밀면 걷지 않고 그쪽을 둘러보고, 손을 떼면 잠시 뒤 다시 앞을 봄. 횡단보도 앞에서는 밀어서 좌우를 확인할 수도 있음 */
+    var drag = null, angle = function (e) { var far = dlg.classList.contains('plain') ? 60 : 120; return Math.max(-far, Math.min(far, drag.from - (e.clientX - drag.x) * 0.3)) || 0.01; };
+    dlg.addEventListener('pointerdown', function (e) { if (e.target.closest('button,a,label') || e.button > 0) return; if (!e.isTrusted) return step(); drag = { id: e.pointerId, x: e.clientX, from: turned || 0, on: false }; });
+    dlg.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (!drag.on) { if (Math.abs(e.clientX - drag.x) < 12) return; drag.on = true; drag.x = e.clientX; try { dlg.setPointerCapture(e.pointerId); } catch (x) {} }
+      turned = angle(e); turnBack = performance.now() + 1e6;
+    });
+    ['pointerup', 'pointercancel'].forEach(function (k) { dlg.addEventListener(k, function (e) { if (!drag || e.pointerId !== drag.id) return; if (drag.on) turnBack = performance.now() + 1600; else if (k === 'pointerup') step(); drag = null; }); });
     dlg.addEventListener('keydown', function (e) {
       if (e.target === el.tall) return;      /* 키를 맞추는 막대에서는 화살표 키로 키를 바꿈 */
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); peek(e.key === 'ArrowLeft' ? -1 : 1); }
@@ -2239,14 +2247,14 @@
   /* 누른 버튼 옆의 그림(.scene)에 있는 경로를 사용. 구간 위치는 그림의 값(data-road)에서, 좌표는 첫 화면이면 #locdata, 학원 페이지면 data/p/{학원}.json에서 읽음 */
   function open(btn) {
     if (!dlg) build();
-    opener = btn; from = btn.closest('.scene') || $('.scene', btn.closest('.walk') || document); more = btn.dataset.more || ''; HG.buzz([10], 440, 0); SC = JSON.parse(from.dataset.road); R = T = pts = null; sense = taught = false; above(false); head = base = null; height();
+    opener = btn; from = btn.closest('.scene') || $('.scene', btn.closest('.walk') || document); more = btn.dataset.more || ''; HG.buzz([10], 440, 0); SC = JSON.parse(from.dataset.road); R = T = pts = null; $('.rh-key small', dlg).textContent = ''; sense = taught = false; above(false); head = base = null; height();
     HG.$$('[data-r]', el.pick).forEach(function (b) { var x = SC[b.dataset.r]; b.hidden = !x; if (x) $('b', b).textContent = HG.n(x.m) + 'm'; });
     dlg.classList.remove('on', 'off', 'plain', 'top'); el.to.textContent = ''; dlg.showModal(); dlg.focus(); size(); start('short');
     var id = ++turn, w = btn.closest('.walk'), pid = w && ($('#pst') || document.body).dataset.p, sid = w && w.id.slice(2);
     (w ? HG.getJSON(HG.B + '/data/p/' + pid + '.json').then(function (d) { var r = d.routes.filter(function (x) { return x.school === sid; })[0]; return { d: d, r: r, name: d.name, gate: r.name.replace(/등학교$/, '') + ' 정문' }; })
       : Promise.resolve().then(function () { var d = JSON.parse($('#locdata').textContent), b = $('#loc'); return { d: d, r: d, name: b.dataset.name, gate: b.dataset.gate }; }))
       .then(function (x) {
-        if (id !== turn) return; R = x; pts = R.r[which] || R.r.short; var ks = ['short', 'safe'].filter(function (k) { return SC[k] && R.r[k]; });
+        if (id !== turn) return; R = x; who(w ? $('#pst') : $('#loc')); pts = R.r[which] || R.r.short; var ks = ['short', 'safe'].filter(function (k) { return SC[k] && R.r[k]; });
         T = HG.town(ks.map(function (k) { return [R.r[k], SC[k]]; }), R.d, el.src, function (ok) { if (id !== turn) return; T.up = 0; if (ok) dlg.classList.add('on'); else lost(); }); T.ks = ks; if (top) above(true);
       }).catch(function () { if (id === turn) { dlg.classList.add('plain'); lost(); } });
     if (hand) {
@@ -2258,6 +2266,8 @@
       }, function () { tapOnly(id); });
     }
   }
+  /* 시작 화면의 ‘GenRank.com API에서 받은 데이터’: 걸어갈 학원의 이름과 이번 주 추천한 AI의 수 */
+  function who(e) { $('.rh-key small', dlg).textContent = R.name + (e && e.dataset.ai ? ', ' + e.dataset.ai : ''); }
   function lost() { if (dlg.classList.contains('off')) return; dlg.classList.add('off'); if (!n) el.sub.textContent = HG.NOTE.rehFail; }      /* 도로와 건물을 받지 못하면 경로와 위험도만 그리며 계속 진행 */
   function tapOnly(id) { if (id === turn && !n) say('idle', '화면을 두드리면 앞으로 걸어갑니다', '동작 센서를 허용하면 걸음을 자동으로 인식합니다.'); }
   function shut() {
@@ -2272,8 +2282,8 @@
     HG.$$('[data-r]', el.pick).forEach(function (b) { var on = b.dataset.r === which, x = SC[b.dataset.r]; b.setAttribute('aria-pressed', on); if (x) $('b', b).textContent = on ? '걷는 중' : HG.n(x.m) + 'm'; });
     el.look.hidden = el.end.hidden = true; dlg.dataset.k = 'idle'; if (ready) layers();
     var first = SC.safe ? (which === 'short' ? '먼저 최단경로입니다. ' : '이번에는 안전경로입니다. ') : '';
-    if (hand) say('idle', '휴대폰을 들고 제자리에서 걸어 보세요', first + '한 걸음 걸을 때마다 화면에서는 열 걸음을 갑니다. 화면을 두드려도 됩니다.');
-    else say('idle', '스페이스바를 누르면 앞으로 걸어갑니다', first + '한 번 누를 때마다 열 걸음을 갑니다. 화면을 클릭해도 됩니다.');
+    if (hand) say('idle', '휴대폰을 들고 제자리에서 걸어 보세요', first + '한 걸음 걸을 때마다 화면에서는 열 걸음을 갑니다. 화면을 두드려도 됩니다. 옆으로 밀면 주변이 보입니다.');
+    else say('idle', '스페이스바를 누르면 앞으로 걸어갑니다', first + '한 번 누를 때마다 열 걸음을 갑니다. 화면을 클릭해도 됩니다. 옆으로 끌면 주변이 보입니다.');
     if (!raf) raf = requestAnimationFrame(loop);
   }
   function self(on) { auto = on; next = 0; if (el.auto) el.auto.textContent = on ? '일시정지' : '자동 재생'; }
@@ -2338,7 +2348,7 @@
   function off(a) { return ((a % 360) + 540) % 360 - 180; }
   function end() {
     done = true; self(false); var two = SC.safe && SC.short, w = from.closest('.walk') || $('#example .walk'), a = w && $('a[href*="/go/"]', w), mine = $('form#find');      /* mine: 첫 화면의 예시 경로를 걸은 뒤에는 우리 아이 학교 검색으로 이어짐 */
-    HG.buzz([80, 60, 80], 880, 2); HG.speak('도착했습니다.'); say('done', '도착했습니다', HG.n(L.m) + 'm를 걸었습니다.');
+    HG.buzz([80, 60, 80], 880, 2); HG.speak('도착했습니다.'); say('done', '도착했습니다', (R && R.name ? R.name + '까지 ' : '') + HG.n(L.m) + 'm를 걸었습니다.');
     el.end.innerHTML = '<p class="verdict">' + (which === 'safe' ? '안전경로' : '최단경로') + '</p><p class="gain">사고 위험 구간 <b>' + L.l3 + 'm</b></p><p class="gain">신호등 없는 횡단보도 <b>' + L.x.length + '곳</b></p>' +
       (which === 'safe' && more ? '<p class="gain">최단경로보다 <b>' + (+more) + 'm</b> 더 걸었습니다</p>' : '') +
       (two ? '<button type="button" class="btn" data-r="' + (which === 'safe' ? 'short' : 'safe') + '">' + (which === 'safe' ? '최단경로로 걸어 보기' : '안전경로로 걸어 보기') + '</button>' : '') +

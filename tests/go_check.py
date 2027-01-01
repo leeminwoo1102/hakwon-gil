@@ -455,13 +455,17 @@ def main():
         SEE = """() => { const d = document.querySelector('.reh'), on = q => { const e = d.querySelector(q), s = getComputedStyle(e); return s.display === 'none' || s.opacity === '0' ? '' : e.innerText.replace(/\\s+/g, ' ').trim(); };
           return { key: on('.rh-key'), to: on('.rh-to'), lv: on('.eye-lv'), top: d.classList.contains('top'), kid: getComputedStyle(d.querySelector('.rh-kid')).display !== 'none' }; }"""
         TALL = "cm => { const i = document.querySelector('.rh-key input'); i.value = cm; i.dispatchEvent(new Event('input', { bubbles: true })); }"
-        v0 = pg.evaluate(SEE); pg.evaluate(TALL, 140); go_(pg, 300); vt = pg.evaluate(SEE); pg.evaluate(TALL, 122); go_(pg, 300); pg.keyboard.press("Space"); go_(pg, 1500); v1 = pg.evaluate(SEE); pg.evaluate("document.querySelector('.rh-plan').click()"); t0 = time.time()
+        v0 = pg.evaluate(SEE); pg.evaluate(TALL, 140); go_(pg, 300); vt = pg.evaluate(SEE); pg.evaluate(TALL, 122); go_(pg, 300); pg.keyboard.press("Space"); go_(pg, 1500); v1 = pg.evaluate(SEE)
+        # 옆으로 끌면 걷지 않고 주변을 둘러봄: 학원 이름이 화면의 가장자리로 밀려났다가, 손을 떼면 제자리로 돌아옴. 끌지 않고 누르면 한 걸음
+        AT = "() => +((document.querySelector('.rh-to').style.transform.match(/translate\\(([-\\d.]+)px/) || [0, 0])[1])"
+        x0 = pg.evaluate(AT); pg.mouse.move(800, 300); pg.mouse.down(); pg.mouse.move(500, 300, steps=10); go_(pg, 1200); x1, va = pg.evaluate(AT), pg.evaluate(SEE); pg.mouse.up(); go_(pg, 4500); x2 = pg.evaluate(AT); pg.mouse.click(800, 300); go_(pg, 1500); vb = pg.evaluate(SEE)
+        pg.evaluate("document.querySelector('.rh-plan').click()"); t0 = time.time()
         while time.time() - t0 < 25 and not pg.evaluate(SEE)["top"]: go_(pg, 100); time.sleep(0.05)
         v2 = pg.evaluate(SEE); pg.evaluate("document.querySelector('.rh-plan').click()"); go_(pg, 300); v3 = pg.evaluate(SEE); pg.evaluate("document.querySelector('.rh-pick [data-r=short]').click()"); go_(pg, 300)
         left = lambda v: int(re.sub(r"[^0-9]", "", v["to"].rsplit(" ", 1)[-1]) or 0)
         check("집에서 미리 걸어 보기: 아이 눈높이에서 걷는 가상 공간", all(w in v0["key"] for w in ("GenRank.com API에서 받은 데이터", "다른 곳에서 가져온 데이터", "OpenStreetMap", "직접 계산한 데이터", "50m 격자")) and not v1["key"] and v0["lv"] == "눈높이 110cm" and vt["lv"] == "눈높이 128cm" and not v0["top"] and not v0["kid"]
-              and straight and left(v0) - left(v1) == 5 and v2["top"] and v2["kid"] and not v3["top"] and v3["lv"] == v0["lv"],
-              f"시작 화면 ‘{v0['key']}’ · 걷기 시작하면 사라짐 · {v0['lv']}, 키를 140cm로 바꾸면 {vt['lv']} · ‘{v0['to']}’ → 한 걸음 뒤 ‘{v1['to']}’ · 작은 지도를 누르면 위에서 본 3D 지도로 바뀌고, 다시 누르면 돌아옴 · 주소 끝에 #walk를 붙이면 바로 시작")
+              and straight and left(v0) - left(v1) == 5 and abs(x1 - x0) > 150 and abs(x2 - x0) < 12 and left(va) == left(v1) and left(v1) - left(vb) == 5 and v2["top"] and v2["kid"] and not v3["top"] and v3["lv"] == v0["lv"],
+              f"시작 화면 ‘{v0['key']}’ · 걷기 시작하면 사라짐 · {v0['lv']}, 키를 140cm로 바꾸면 {vt['lv']} · ‘{v0['to']}’ → 한 걸음 뒤 ‘{v1['to']}’ · 옆으로 끌면 걷지 않고 주변을 둘러봄(학원 이름의 자리 {x0:.0f} → {x1:.0f}px, 손을 떼면 {x2:.0f}px) · 작은 지도를 누르면 위에서 본 3D 지도로 바뀌고, 다시 누르면 돌아옴 · 주소 끝에 #walk를 붙이면 바로 시작")
         w0 = {**w0, **{k: v for k, v in pg.evaluate(REH).items() if k != "model"}}
         for _ in range(5): pg.keyboard.press("Space"); go_(pg, 300)
         go_(pg, 2000); w1 = pg.evaluate(REH)
