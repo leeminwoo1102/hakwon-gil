@@ -2619,7 +2619,7 @@
         어른 눈높이에서 한 번 한 다음, 휴대폰을 아이 눈높이까지 내리면(동작 센서, 또는 버튼) 방금 본 차가 가려지고, 그 높이에서 한 번 더 함 */
   function watch(sec, D, box) {
     var road = $('.eye-road', sec), view = $('.eye-view', sec), cv = $('canvas', view), cx = cv.getContext('2d'), tag = $('.eye-tag', view), lv = $('.eye-lv', view), board = $('.board', view), big = $('b', board), small = $('span', board);
-    var ADULT = 1.5, V = 30 / 3.6, w = 0, h = 0, was = '', wait = 0, low = null, last = 0, T = null, lift = null, fine = 2, late = 0, born = 0, cm = Math.max(100, Math.min(150, +HG.store('hg.kid') || 122));
+    var ADULT = 1.5, V = 30 / 3.6, w = 0, h = 0, was = '', wait = 0, low = null, last = 0, T = null, lift = null, asked = false, fine = 2, late = 0, born = 0, cm = Math.max(100, Math.min(150, +HG.store('hg.kid') || 122));
     var hand = window.matchMedia && matchMedia('(pointer:coarse)').matches && 'DeviceMotionEvent' in window, calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     board.insertAdjacentHTML('beforeend', '<div class="eye-set" hidden><label>우리 아이 키 <b></b><input type="range" min="100" max="150"></label><button type="button" class="btn" data-go>직접 확인하기</button></div>' +
       '<button type="button" class="btn eye-down" data-down hidden>아이 눈높이로 낮추기</button><div class="eye-end" hidden><p class="eye-t"><span>어른 눈높이</span><i></i><b></b></p><p class="eye-t low"><span>아이 눈높이</span><i></i><b></b></p><div>' + (box && box.next ? '<button type="button" class="btn" data-walk>이 길을 미리 걸어 보기</button>' : '<a class="btn" href="' + (box ? HG.B + '/' : '') + '#find">우리 아이 가는 길 확인하기</a>') + '<button type="button" class="btn" data-told>결과 공유하기</button><button type="button" class="btn" data-go>다시 해 보기</button></div></div>');
@@ -2667,11 +2667,15 @@
     function soon() { if (!wait) wait = requestAnimationFrame(draw); }
 
     /* 차가 보이면 누르기 */
-    function go() {
+    function go() {      /* 아이폰은 동작 센서 권한을 물어봄. 차가 오는 동안 창이 뜨지 않도록, 처음 한 번은 대답을 받은 뒤에 시작(6초가 지나면 그냥 시작) */
+      var E = window.DeviceMotionEvent, once = false, begin = function () { if (!once) { once = true; start(); } }; if (!hand || lift || asked) return start(); asked = true;
+      if (typeof E.requestPermission !== 'function') { sense(); return start(); }
+      setTimeout(begin, 6000); E.requestPermission().then(function (s) { if (s === 'granted') sense(); begin(); }, begin);
+    }
+    function sense() { lift = HG.lift(); window.addEventListener('devicemotion', moved); }      /* 휴대폰을 내리는 동작을 인식할 수 있으면 사용 */
+    function start() {
       var top = road.getBoundingClientRect().top + window.pageYOffset + road.offsetHeight - h; if (!box && (window.pageYOffset > top || window.pageYOffset < top - h * 0.6)) window.scrollTo({ top: top, behavior: 'instant' });
       T = { z: T ? T.z : kid(), to: ADULT, d: 60, k: 0, got: [], mark: 0, ghost: 0, yaw: T ? T.yaw : h > w ? -72 : -68, zoom: T ? T.zoom : 1 }; view.focus({ preventScroll: true }); run();
-      if (!hand || lift) return;      /* 휴대폰을 내리는 동작을 인식할 수 있으면 사용. 아이폰은 권한을 요청해야 함 */
-      var E = window.DeviceMotionEvent; (typeof E.requestPermission === 'function' ? E.requestPermission() : Promise.resolve('granted')).then(function (s) { if (s === 'granted') { lift = HG.lift(); window.addEventListener('devicemotion', moved); } }, function () {});
     }
     function run() {
       T.s = 'run'; T.hid = T.told = late = 0; T.from = T.k ? 34 + 18 * Math.random() : 64; T.at = performance.now();
