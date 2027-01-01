@@ -50,6 +50,11 @@ def shot(pg):
     return Image.open(io.BytesIO(pg.screenshot())).convert("RGB")
 
 
+def freeze(pg):
+    """브라우저 시계를 멈춥니다. 이때부터는 run_for로 움직인 만큼만 시간이 흐릅니다(그냥 두면 촬영하는 동안에도 실제 시간이 흘러 움직임이 빨라짐)."""
+    pg.clock.pause_at(pg.evaluate("Date.now() + 3000") / 1000)
+
+
 def phones(b, url):
     """휴대폰 화면 14장을 서비스를 사용하는 순서대로 촬영합니다."""
     host = "http://" + url.split("/")[2]
@@ -152,6 +157,7 @@ def stage_gif(b, url, size=(800, 500), step=100):
         pg.clock.run_for(20); time.sleep(0.03)
         if "on" in (pg.get_attribute("#loc", "class") or "").split():
             break
+    freeze(pg)
     for _ in range(80):
         snap()
         if "opening" not in (pg.get_attribute("#loc", "class") or ""):
@@ -179,7 +185,7 @@ EYE = """p => { const r = document.querySelector('.eye-road'); scrollTo({ top: r
 def eye_test(pg, keep=lambda ms: None, grown=44, kid=6):
     """첫 화면의 ‘직접 확인하기’를 차례대로 실행합니다. 차가 grown m 앞에 있을 때 어른 눈높이에서 한 번, kid m 앞에 있을 때 아이 눈높이에서 한 번 누릅니다.
     (아이 눈높이에서는 9.8m 앞부터 보이므로 6m는 보이고 나서 0.45초 뒤) Math.random()을 0으로 고정해 두어야 합니다. 브라우저 시계를 0.1초씩 움직이며 keep(보여 줄 시간 ms)을 부릅니다."""
-    V = 30 / 3.6; now = lambda: pg.evaluate("document.querySelector('#eye .board span').textContent"); pg.clock.install(); pg.clock.pause_at(pg.evaluate("Date.now() + 100") / 1000)
+    V = 30 / 3.6; now = lambda: pg.evaluate("document.querySelector('#eye .board span').textContent"); pg.clock.install(); freeze(pg)
     press = lambda sel: pg.evaluate("s => document.querySelector(s).click()", sel); tap = lambda: pg.evaluate("document.querySelector('#eye canvas').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))")
 
     def run(ms, show=True):
@@ -218,6 +224,7 @@ def sim_gif(b, url, size=(800, 450), step=100):
     pg.goto(url + "/", wait_until="load"); pg.clock.run_for(900); js = pg.evaluate; js("document.querySelector('.sim').click()"); t = time.time()
     while time.time() - t < 60 and not js("document.querySelector('.reh').classList.contains('on')"):
         pg.clock.run_for(100); time.sleep(0.05)
+    freeze(pg)
     far = lambda: int(js("document.querySelector('.rh-to').textContent.replace(/[^0-9]/g, '')") or 0)
 
     def snap(ms, keep=True):
