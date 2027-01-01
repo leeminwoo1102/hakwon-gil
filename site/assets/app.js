@@ -2618,7 +2618,7 @@
         어른 눈높이에서 한 번 한 다음, 휴대폰을 아이 눈높이까지 내리면(동작 센서, 또는 버튼) 방금 본 차가 가려지고, 그 높이에서 한 번 더 함 */
   var sec = $('#eye'), raw = $('#eyedata'); if (!sec || !raw) return;
   var D = JSON.parse(raw.textContent), road = $('.eye-road', sec), view = $('.eye-view', sec), cv = $('canvas', view), cx = cv.getContext('2d'), tag = $('.eye-tag', view), lv = $('.eye-lv', view), board = $('.board', view), big = $('b', board), small = $('span', board);
-  var ADULT = 1.5, V = 30 / 3.6, w = 0, h = 0, was = '', wait = 0, low = null, last = 0, T = null, lift = null, cm = Math.max(100, Math.min(150, +HG.store('hg.kid') || 122));
+  var ADULT = 1.5, V = 30 / 3.6, w = 0, h = 0, was = '', wait = 0, low = null, last = 0, T = null, lift = null, fine = 2, late = 0, cm = Math.max(100, Math.min(150, +HG.store('hg.kid') || 122));
   var hand = window.matchMedia && matchMedia('(pointer:coarse)').matches && 'DeviceMotionEvent' in window;
   board.insertAdjacentHTML('beforeend', '<div class="eye-set" hidden><label>우리 아이 키 <b></b><input type="range" min="100" max="150"></label><button type="button" class="btn" data-go>직접 확인하기</button></div>' +
     '<button type="button" class="btn eye-down" data-down hidden>아이 눈높이로 낮추기</button><div class="eye-end" hidden><p class="eye-t"><span>어른 눈높이</span><i></i><b></b></p><p class="eye-t low"><span>아이 눈높이</span><i></i><b></b></p><div><a class="btn" href="#find">우리 아이 가는 길 확인하기</a><button type="button" class="btn" data-told>결과 공유하기</button><button type="button" class="btn" data-go>다시 해 보기</button></div></div>');
@@ -2628,7 +2628,7 @@
   function sec1(d) { return (Math.round(Math.max(0, d) / V * 10) / 10).toFixed(1); }      /* 거리(m) → 시속 30km로 달릴 때 걸리는 시간(초) */
   function at(z, d) { return { W: D.W, x: -0.35, z: z, van: d - 4.9, gap: 2.6 }; }
   function size() {
-    var out = Math.max(0, -sec.getBoundingClientRect().left), k = Math.min(2, window.devicePixelRatio || 1);      /* out: 스크롤 막대가 있는 컴퓨터에서 화면 밖으로 나간 폭. 그대로 두면 오른쪽 자의 숫자가 잘림 */
+    var out = Math.max(0, -sec.getBoundingClientRect().left), k = Math.min(fine, window.devicePixelRatio || 1);      /* out: 스크롤 막대가 있는 컴퓨터에서 화면 밖으로 나간 폭. 그대로 두면 오른쪽 자의 숫자가 잘림 */
     view.style.width = Math.min(sec.offsetWidth, document.documentElement.clientWidth) + 'px'; view.style.marginLeft = out + 'px'; view.style.setProperty('--out', out + 'px');
     w = view.clientWidth; h = view.clientHeight; cv.width = w * k; cv.height = h * k; cx.setTransform(k, 0, 0, k, 0, 0); was = ''; draw(); }
   function tell(k, a, b, part) {      /* 안내판: 색, 큰 글, 작은 글, 함께 보여 줄 것(set 키와 시작 버튼, down 낮추기 버튼, end 결과) */
@@ -2641,6 +2641,7 @@
   }
   function draw(now) {
     wait = 0; var r = road.getBoundingClientRect(), span = Math.max(1, r.height - h), p = Math.max(0, Math.min(1, -r.top / span)), dt, z, d, mark = 1, ghost = 0; now = now || performance.now(); dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    if (T && T.s === 'run' && dt > 0.045 && ++late === 10 && fine > 1.25) { fine = 1.25; setTimeout(size, 0); }      /* 그리는 속도가 느린 휴대폰에서는 해상도를 낮춰, 차가 끊기지 않고 움직이게 함 */
     if (T && (r.top > h / 2 || r.bottom < h / 2 || (T.s === 'end' && p < 0.5))) stop();      /* 다른 곳으로 내려가면 그만둠 */
     if (r.bottom < 0 || r.top > window.innerHeight || !w) return;
     if (T) {
@@ -2671,7 +2672,7 @@
     var E = window.DeviceMotionEvent; (typeof E.requestPermission === 'function' ? E.requestPermission() : Promise.resolve('granted')).then(function (s) { if (s === 'granted') { lift = HG.lift(); window.addEventListener('devicemotion', moved); } }, function () {});
   }
   function run() {
-    T.s = 'run'; T.hid = T.told = 0; T.from = T.k ? 34 + 18 * Math.random() : 64; T.at = performance.now();
+    T.s = 'run'; T.hid = T.told = late = 0; T.from = T.k ? 34 + 18 * Math.random() : 64; T.at = performance.now();
     tell('cross', '차가 보이면 바로 누르세요', T.k ? '아이 눈높이입니다. 차가 다시 시속 30km로 옵니다.' : '어른 눈높이입니다. 차가 시속 30km로 옵니다.'); soon();
   }
   function tap() {
@@ -2689,7 +2690,7 @@
   function result() {
     var a = T.got[0], b = T.got[1], most = Math.max(a, b, 0.1), t = HG.$$('.eye-t', end); T.s = 'end';
     [a, b].forEach(function (v, i) { $('b', t[i]).textContent = v.toFixed(1) + '초'; $('i', t[i]).style.width = Math.max(1, 100 * v / most) + '%'; });
-    tell('end', !b ? '차가 지나갈 때까지 누르지 못했습니다' : b < a * 0.6 ? '아이에게는 ' + b.toFixed(1) + '초뿐입니다' : '아이 눈높이에서도 차가 보였습니다', '차가 보인 뒤 아이 앞을 지날 때까지의 시간입니다.', end); soon();
+    tell('end', !b ? '차가 지나갈 때까지 누르지 못했습니다' : b < a * 0.6 ? '아이에게는 ' + b.toFixed(1) + '초뿐입니다' : '아이 눈높이에서도 차가 보였습니다', b ? '차가 보인 뒤 아이 앞을 지날 때까지의 시간입니다.' : FAR[cm - 100] < 60 ? '키 ' + cm + 'cm인 아이에게는 차가 지나가기 ' + sec1(FAR[cm - 100]) + '초 전에야 보입니다.' : '차가 보이면 화면을 바로 눌러 보세요.', end); soon();
   }
   function stop() { T = null; low = null; was = ''; }
   function send(b) {

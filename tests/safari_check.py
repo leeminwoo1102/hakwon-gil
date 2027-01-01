@@ -8,10 +8,11 @@
 하나라도 어긋나면 종료 코드 1입니다.
 
   - 화면                 스크립트 오류와 가로 넘침이 없는지
-  - 줄바꿈               ‘64.8%’가 ‘64.’과 ‘8%’로, ‘203곳(54.3%)’이 ‘203곳(’과 ‘54.3%)’로 나뉘는 곳이 없는지(app.js 10).
+  - 줄바꿈               ‘64.8%’가 ‘64.’과 ‘8%’로, ‘203곳(54.3%)’이 ‘203곳(’과 ‘54.3%)’로 나뉘는 곳이 없는지(app.js 11).
                          가운뎃점으로 이어 쓴 목록은 가운뎃점 뒤에서 나뉘어도 되고, 긴 주소(URL)는 제외
   - 검색                 학교 이름을 입력하면 그 학교가 맨 위에 표시되고 지우기 버튼이 보이는지
   - 집에서 미리 걸어 보기  지도가 멈춘 뒤에도 위험 구간과 경로가 화면에 남아 있는지(app.js 5의 mapOf). 세 번 열어 모두 확인
+  - 아이 눈높이            ‘직접 확인하기’에서 차가 보일 때 누르면 시간이 표시되고, 눈높이를 낮추면 같은 차가 가려지는지(app.js 10)
 """
 import argparse, datetime, io, json, pathlib, re, sys
 
@@ -88,7 +89,14 @@ def main():
             im = Image.open(io.BytesIO(pg.screenshot())).convert("RGB").resize((393, 659)); px = [im.getpixel((x, y)) for x in range(0, 393, 2) for y in range(70, 540, 2)]
             seen.append((sum(1 for r, g, c in px if r > 200 and g < 90 and c < 90), sum(1 for r, g, c in px if r > 220 and 110 < g < 175 and c < 60)))
             ctx.close()
-        b.close()
+        ctx = b.new_context(viewport={"width": 393, "height": 659}, device_scale_factor=2, is_mobile=True, has_touch=True, locale="ko-KR"); pg = ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)[:120]))
+        pg.goto(base + "/", wait_until="load"); pg.wait_for_timeout(700)
+        if pg.locator("#eye .eye-set").count():      # 예시 경로에 신호등 없는 횡단보도가 있는 주에만 나오는 장면
+            say = lambda: pg.inner_text("#eye .board b")
+            pg.evaluate("() => { const r = document.querySelector('.eye-road'); scrollTo({ top: r.getBoundingClientRect().top + scrollY + r.offsetHeight - innerHeight, behavior: 'instant' }); }"); pg.wait_for_timeout(500)
+            pg.tap("#eye .eye-set [data-go]"); pg.wait_for_timeout(4200); pg.touchscreen.tap(150, 300); pg.wait_for_timeout(400); saw = say(); pg.tap("#eye [data-down]"); pg.wait_for_timeout(1900); gone = say()
+            check("아이 눈높이", bool(re.match(r"[1-6]\.\d초 전에 보았습니다", saw)) and "보이지 않습니다" in gone and not errs, f"차가 보일 때 누름 → ‘{saw}’ · 눈높이를 낮춤 → ‘{gone}’")
+        ctx.close(); b.close()
     check("집에서 미리 걸어 보기", all(r > 150 and o > 150 for r, o in seen), "세 번 열어 확인 · 위험 구간(빨간색)과 주의 구간(주황색)의 점 " + ", ".join(f"{r}개·{o}개" for r, o in seen))
     today = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=9)).date().isoformat()
     (ROOT / "docs/safari-report.md").write_text(f"""# 아이폰 Safari 점검
