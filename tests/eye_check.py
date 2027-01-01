@@ -65,9 +65,9 @@ def main():
             check("눈높이별로 보이는 비율", all(x >= y for x, y in zip(v, v[1:])) and v[1] >= 25 and v[-1] == 0, " · ".join(f"{z}cm {x}%" for z, x in zip(H, v)))
             far = pg.evaluate("() => HG.eye.FAR.map((v, i) => [100 + i, v, HG.eye.far((88 + i) / 100)])"); F = {c: d for c, d, _ in far}
             check("키별로 차가 보이기 시작하는 거리", all(abs(a - b) < 0.06 for _, a, b in far), " · ".join(f"{c}cm {F[c]:g}m" for c in (110, 122, 130, 137)) + " · 139cm부터 60m 밖")
-            clear = pg.evaluate("HG.eye.far(1.1, 12.2)"); sight = [re.search(r, text) for r in (r"키 122cm인 1학년은 (\d+)m 앞까지 와야", r"시속 30km면 ([\d.]+)초 거리", r"키가 (\d+)cm를 넘는 4학년쯤", r"1학년도 ([\d.]+)초 전부터")]; tip = min(c for c in F if F[c] >= 60)
-            check("글에 적은 숫자", all(sight) and int(sight[0][1]) == round(F[122]) and float(sight[1][1]) == round(F[122] / V, 1) and int(sight[2][1]) == tip and float(sight[3][1]) == round(clear / V, 1),
-                  f"키 122cm {F[122]:g}m, {F[122] / V:.1f}초 · 멀리서부터 보이는 키 {tip}cm · 횡단보도에서 10m를 비우면 {clear:.1f}m, {clear / V:.1f}초")
+            clear = pg.evaluate("HG.eye.far(1.1, 12.2)"); sight = [re.search(r, text) for r in (r"키 122cm인 1학년은 차가 (\d+)m 앞까지 와야", r"그때 남은 시간은 ([\d.]+)초", r"키가 (\d+)cm를 넘는 4학년쯤", r"1학년도 ([\d.]+)초 전부터", r"시속 30km로 오는 차를 어른은 (\d+)초 전부터")]; tip = min(c for c in F if F[c] >= 60)
+            check("글에 적은 숫자", all(sight) and int(sight[0][1]) == round(F[122]) and float(sight[1][1]) == round(F[122] / V, 1) and int(sight[2][1]) == tip and float(sight[3][1]) == round(clear / V, 1) and F[150] >= 60 and int(sight[4][1]) == int(60 / V),
+                  f"키 122cm {F[122]:g}m, {F[122] / V:.1f}초 · 멀리서부터(60m, {60 / V:.1f}초) 보이는 키 {tip}cm · 횡단보도에서 10m를 비우면 {clear:.1f}m, {clear / V:.1f}초")
             about = (ROOT / "dist/about/index.html").read_text(encoding="utf-8"); part = about[about.index('id="view"'):about.index('id="alert"')]; told = re.findall(r'<th scope="row">키 (\d+)cm.*?</th><td>(\d+)cm</td><td[^>]*>([^<]+)</td><td[^>]*>([^<]+)</td>', part)
             want = lambda c: ("60m 밖", "7초 이상") if F.get(c, 60) >= 60 else (f"{F[c]:.1f}m", f"{F[c] / V:.1f}초")
             check("계산 방법 화면의 표", len(told) >= 5 and all(int(z) == int(c) - 12 and (m, t) == want(int(c)) for c, z, m, t in told), " · ".join(f"{c}cm {m} {t}" for c, z, m, t in told))
