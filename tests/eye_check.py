@@ -10,6 +10,7 @@
   - 화면을 내렸을 때             눈높이 표시가 150cm → 110cm, 안내판이 ‘보입니다’ → ‘보이지 않습니다’, 이름표가 ‘오는 차’ → ‘가려진 차’
   - 우리 아이 키                키를 바꾸면 눈높이와 안내가 바뀌고, 다음에 방문했을 때도 그대로임
   - 직접 확인하기               차가 시속 30km로 오고, 누른 순간의 차 위치로 계산한 시간과 화면의 숫자가 같음. 보이기 전에 누르면 기록하지 않음. 결과 공유, 다시 해 보기, 키보드, 휴대폰을 내리는 동작
+  - 학원 페이지                신호등 없는 횡단보도가 있는 경로마다 ‘아이 눈높이에서 보기’ 버튼이 있고, 누르면 그 경로의 횡단보도가 전체 화면으로 열림. 정문에서의 거리가 경로와 같고, ‘다음’, ‘이 길을 미리 걸어 보기’, ‘닫기’가 동작함
   - 횡단보도를 건너는 횟수        work/routes.json의 모든 경로에서 다시 더한 값과 화면의 숫자가 같음
   - 횡단보도와 건물              첫 화면 경로의 첫 번째 신호등 없는 횡단보도이고, 실제 건물이 차도를 가리지 않음
   - 스크립트가 없을 때            빈 칸 없이 제목과 글만 표시
@@ -111,6 +112,24 @@ def main():
             kb = b.new_page(viewport={"width": 1440, "height": 900}); kb.on("pageerror", lambda e: errs.append(str(e)[:160])); kb.goto(url + "/", wait_until="load"); kb.wait_for_timeout(500); kb.evaluate(TO, 1); kb.wait_for_timeout(250)
             kb.click("#eye .eye-set [data-go]"); kb.wait_for_timeout(900); y0 = kb.evaluate("scrollY"); kb.keyboard.press("Space"); kb.wait_for_timeout(200); k1 = kb.evaluate(SEE); kb.click("#eye [data-down]"); kb.wait_for_timeout(1900); k2 = kb.evaluate(SEE); kb.close()
             check("직접 확인하기: 키보드", "초 전에 보았습니다" in k1["board"] and k1["y"] == y0 and "아이 눈높이로 낮춰" in k1["sub"] and "보이지 않습니다" in k2["board"], f"스페이스바로 누름(화면은 움직이지 않음) → ‘{k1['board']}’ → ‘{k2['board']}’")
+            # ---- 학원 페이지: 우리 아이가 가는 길의 횡단보도
+            walks, best = 0, None
+            for f in sorted((ROOT / "dist/e").glob("*/index.html")):
+                page = f.read_text(encoding="utf-8")
+                for sid, part in re.findall(r'<details class="walk" id="(s-[^"]+)"(.*?)(?=<details class="walk"|</main>)', page, re.S):
+                    r = json.loads(re.search(r"data-road='([^']+)'", part).group(1))["short"]; n = len(r["x"]); walks += (n > 0) == ("data-eye" in part)
+                    if n and (best is None or len(best[2]["x"]) < 2 <= n): best = (f.parent.name, sid, r)
+            check("학원 페이지: 횡단보도가 있는 경로마다 버튼", walks == len(R) and best is not None, f"경로 {len(R):,}개 중 신호등 없는 횡단보도가 있는 {sum(1 for r in R if r['short']['unsig']):,}개")
+            if best:
+                slug, sid, r = best; spot = lambda k: f"정문에서 {round(r['x'][k][0] * r['m'] / r['len']):,}m 지점"; wide, seen2 = [], []
+                for w, h in ((390, 844), (320, 568), (1440, 900)):
+                    ctx = b.new_context(viewport={"width": w, "height": h}, has_touch=w < 900, is_mobile=w < 900); q = ctx.new_page(); q.on("pageerror", lambda e: errs.append(str(e)[:160])); q.goto(f"{url}/e/{slug}/#{sid}", wait_until="load"); q.wait_for_timeout(500)
+                    q.evaluate("s => document.querySelector(s).click()", f"#{sid} [data-eye]"); q.wait_for_timeout(400); head = lambda: q.inner_text("#eye h2"); h1, s1 = head(), q.evaluate(SEE); q.wait_for_timeout(3400); s2 = q.evaluate(SEE); h2 = h1
+                    wide.append(q.evaluate("() => [...document.querySelectorAll('#eye .eye-top *, #eye .board *')].filter(e => e.offsetWidth && (e.getBoundingClientRect().right > innerWidth + 1 || e.getBoundingClientRect().bottom > innerHeight + 1)).length + Math.max(0, document.querySelector('#eye h2').scrollHeight - 62)"))
+                    if len(r["x"]) > 1: q.click("#eye [data-more]"); q.wait_for_timeout(200); h2 = head()
+                    if w == 390: q.click("#eye [data-shut]"); q.wait_for_timeout(200); shut = q.evaluate("() => !document.querySelector('#eye').open && 'eye' in document.activeElement.dataset")
+                    seen2.append(spot(0) in h1 and s1["lv"] == "눈높이 150cm" and "보입니다" in s1["board"] and s2["lv"] == "눈높이 110cm" and s2["hot"] and s2["set"] and (len(r["x"]) < 2 or spot(1) in h2)); ctx.close()
+                check("학원 페이지: 우리 아이가 가는 길의 횡단보도", all(seen2) and shut and not any(wide), f"‘{h1.replace(chr(10), ' ')}’ → ‘{h2.replace(chr(10), ' ')}’ · 열면 저절로 아이 눈높이까지 낮아짐 · 390, 320, 1440px에서 넘치는 글자 {sum(wide)}곳 · 닫으면 누른 버튼으로 돌아옴")
             over = {}
             for w, h in ((390, 844), (320, 568), (1440, 900)):
                 pg.set_viewport_size({"width": w, "height": h}); pg.wait_for_timeout(250); pg.evaluate(TO, 0.5); pg.wait_for_timeout(200); over[w] = pg.evaluate(SEE)["over"]

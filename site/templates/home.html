@@ -32,7 +32,7 @@
     {# 자료 바로 뒤에 출처 표시: 이 질문과 학원이 나온 GenRank.com 페이지, 측정 주. 주소까지 적은 출처 줄(m.src)은 그림 아래에 한 번 더 표시 #}
     <p class="cap"><b>실제 예시</b> <a href="{{ base }}/q/{{ exq.slug }}/">“{{ exq.text }}”</a> 질문에 AI {{ exq.models|length }}개가 추천한 <a href="{{ ex.url }}#s-{{ exr.school }}">{{ ex.name }}</a> <span class="src">출처: <a href="{{ GR }}/q/{{ exq.slug }}" rel="noopener">GenRank.com 질문&nbsp;페이지</a> · <a href="{{ GR }}/e/{{ uq(exq.eslug) }}" rel="noopener">브랜드&nbsp;페이지</a> · <a href="{{ GR }}/c/{{ exq.slug.split('--')[0] }}" rel="noopener">카테고리&nbsp;페이지</a> · <span class="nb">{{ weekLabel }} 측정</span></span></p>
     {{ w.scene(road, id='scene', then='find', tag='h2', ask='now', gap=w.gapline(exq)|trim, late=true) }}
-    {{ w.nexts(ex, exr, road) }}
+    {{ w.nexts(ex, exr, road, street) }}
     {{ w.roadkey() }}
     {{ w.sayopt() }}
     <span id="locslot" hidden></span>{# 지도(#loc)의 위치: 좁은 화면에서는 여기에, 넓은 화면에서는 왼쪽 열에 표시 #}
@@ -122,6 +122,7 @@
     {% if head.unsigSafe < head.unsigAll %}<p class="eye-bar" role="img" aria-label="신호등 없는 횡단보도를 건너는 횟수는 최단경로 {{ '{:,}'.format(head.unsigAll) }}번, 안전경로 {{ '{:,}'.format(head.unsigSafe) }}번"><span>최단경로 <b>{{ '{:,}'.format(head.unsigAll) }}번</b></span><i></i><span>안전경로 <b>{{ '{:,}'.format(head.unsigSafe) }}번</b></span><i class="safe" style="width:{{ '%.1f'|format(100 * head.unsigSafe / head.unsigAll) }}%"></i></p>{% endif %}
     <p>횡단보도 바로 앞까지 승용차 세 대가 주차되어 있을 때의 계산입니다. 키가 139cm를 넘는 4학년쯤 되어야 주차된 차 위로 오는 차가 보이고, 운전자에게도 아이가 보이지 않습니다. 실제로 서울 초등학생 24명의 등하굣길 영상을 분석한 조사에서 아이의 시야를 가장 자주 가린 것은 주정차 차량<span class="nb">(45.8%)이었습니다.</span></p>
     <p>횡단보도에서 10m 안에는 차를 세울 수 없습니다. 이 10m만 비어 있으면 1학년도 3.8초 전부터 차를 볼 수 있습니다.</p>
+    <p>우리 아이 학교를 검색해 학원을 고르면, 가는 길에 있는 신호등 없는 횡단보도를 이렇게 하나씩 볼 수 있습니다.</p>
     <p class="src">화면은 {{ exr.schoolName }} {% if street.at < 10 %}정문 앞{% else %}정문에서 {{ street.at|round|int }}m 지점의{% endif %} 실제 횡단보도와 건물(© OpenStreetMap contributors), 자동차는 연습용 · 보이는 거리와 시간, 횡단보도를 건너는 횟수는 이 사이트에서 계산, <a href="{{ base }}/about/#view">계산 방법 보기</a> · 학년별 키는 교육부 2025년 학생 건강검사, <a href="https://www.segye.com/newsView/20260428510069" rel="noopener">세계일보 2026년 4월 28일 보도</a> · 시야 조사는 서울디지털재단 2020년 보고서, <a href="https://mediahub.seoul.go.kr/archives/1304265" rel="noopener">내 손안에 서울 2020년 12월 4일 보도</a> · 주정차 금지는 도로교통법 제32조, <a href="https://www.incheon.go.kr/traffic/TR06000401" rel="noopener">인천광역시 안내</a></p>
 </div>
 <script>(function(a,b){var s=a.querySelector('.eye-side'),k=b.querySelector('.eye-bar');if(s&&k)s.appendChild(k);while(b.firstElementChild)a.appendChild(b.firstElementChild);b.remove()})(document.querySelector('#eye .eye-text'),document.getElementById('eyemore'))</script>
@@ -141,7 +142,7 @@
 {% if exr %}
 <section id="example">
   <h2>이 학원에 보내기로 했다면</h2>
-  {{ w.doing(ex, exr, road) }}
+  {{ w.doing(ex, exr, road, street) }}
   <p class="fine"><a href="{{ exr.schoolUrl }}">{{ exr.schoolName }}에서 걸어갈 수 있는 AI 추천 학원 {{ exn }}곳 보기</a> · <a href="{{ ex.url }}#s-{{ exr.school }}">다른 학교에서 {{ ex.name }} 가는 길 보기</a></p>
   {{ m.src(m.u('/e/' ~ uq(exq.eslug), '브랜드 페이지') ~ ' · ' ~ m.u('/r/' ~ ex.region, ex.regionLabel ~ ' 지역 페이지') ~ ' · 경로, 걸음 수, 위험 등급은 이 사이트에서 계산') }}
 </section>

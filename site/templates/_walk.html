@@ -56,9 +56,10 @@
 {%- endmacro %}
 
 {# 길을 고른 뒤 바로 이어서 할 수 있는 일(첫 화면): 집에서 미리 걸어 보기와 버튼 네 개. 자세한 내용은 아래 ‘이 학원에 보내기로 했다면’에 있음. 고르기 전에는 숨김(style.css) #}
-{% macro nexts(p, r, road) -%}
+{% macro nexts(p, r, road, up=false) -%}
 <div class="nexts"><b>이 길로 보낸다면</b>
   {{ feel(road.v) }} <p>휴대폰을 들고 제자리에서 걸으면 3D 지도 속 아이가 이 길을 걸어갑니다. 신호등 없는 횡단보도에서는 휴대폰을 좌우로 돌려 차가 멈췄는지 확인해야 건널 수 있습니다.</p>
+  {% if up %}<a class="btn" href="#eye">횡단보도를 아이 눈높이에서 보기</a>{% endif %}
   {% if r.hot %}<a class="btn" href="https://map.kakao.com/link/roadview/{{ r.hot[0].lat }},{{ r.hot[0].lon }}" rel="noopener">위험 구간 로드뷰 보기</a>{% endif %}
   <a class="btn" href="{{ base }}/go/?p={{ p.pid }}&amp;s={{ r.school }}">걸으면서 알림 받기</a>
   <a class="btn" href="#example">학원에 문의할 내용</a>
@@ -113,11 +114,12 @@
 {%- endmacro %}
 
 {# 첫 화면: 그림은 위에 있으므로 여기에는 비교표, 로드뷰, 확인할 점, 준비하기, 체크리스트만 표시 #}
-{% macro doing(p, r, road) -%}
+{% macro doing(p, r, road, up=false) -%}
 <article class="walk plain" id="s-{{ r.school }}" data-url="{{ p.url }}#s-{{ r.school }}">
   {# 넓은 화면에서는 두 묶음을 나란히 배치: 왼쪽은 비교표와 위험 구간, 오른쪽은 확인할 점과 준비할 일 #}
   <div class="do-a">{{ cmp(road) }}
-  {{ hots(r, 'h3') }}</div>
+  {{ hots(r, 'h3') }}
+  {{ sight(r, road, 'h3', up) }}</div>
   <div class="do-b">{{ asks(p, r, 'h3') }}</div>
   {{ todo(p, r) }}
 </article>
@@ -126,6 +128,7 @@
 {# 소제목의 단계(h): 학원 페이지에서는 학교 이름(h3) 아래이므로 h4, 첫 화면에서는 구역 제목(h2) 바로 아래이므로 h3. 모양은 같음(.sub) #}
 {% macro after(p, r, h='h4') -%}
   {{ hots(r, h) }}
+  {{ sight(r, r.road, h) }}
   {{ asks(p, r, h) }}
   {{ todo(p, r) }}
 {%- endmacro %}
@@ -134,6 +137,12 @@
 {% macro hots(r, h='h4') -%}
   {% if r.hot %}<{{ h }} class="sub">위험 구간의 실제 모습</{{ h }}>
   <ul class="hots">{% for h in r.hot %}<li><span><i class="k l3"></i>정문에서 {{ h.at }}m 지점부터 <b>{{ h.len }}m</b> 구간</span> <a class="btn" href="https://map.kakao.com/link/roadview/{{ h.lat }},{{ h.lon }}" rel="noopener">로드뷰 보기</a></li> {% endfor %}</ul>{% endif %}
+{%- endmacro %}
+
+{# 신호등 없는 횡단보도를 우리 아이 눈높이에서 보기(app.js 10): 학원 페이지에서는 전체 화면 창을 열고, 첫 화면에서는 위에 있는 같은 장면(#eye)으로 이동(up) #}
+{% macro sight(r, road, h='h4', up=false) -%}
+  {% if road.meta.short.x %}<{{ h }} class="sub">아이 눈높이에서 본 횡단보도</{{ h }}>
+  <ul class="hots"><li><span>최단경로에 신호등 없는 횡단보도가 <b>{{ r.short.unsig }}곳</b> 있습니다. 바로 앞에 차가 주차되어 있으면, 오는 차가 아이에게는 보이지 않습니다.</span> {% if up %}<a class="btn" href="#eye">아이 눈높이에서 보기</a>{% else %}<button type="button" class="btn" data-eye>아이 눈높이에서 보기</button>{% endif %}</li></ul>{% endif %}
 {%- endmacro %}
 
 {# 보내기 전에 확인할 점, 준비할 일 네 가지 #}
