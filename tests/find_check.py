@@ -9,7 +9,7 @@
 
   - 처음 화면               안내 문구가 보이고, 검색창을 누르기 전에는 학교와 학원 목록을 받지 않음
   - 학교 이름               추천 학원이 가장 많은 학교의 이름 앞부분을 넣으면 그 학교가 맨 위에 표시
-  - 입력하는 중인 글자       학교 이름을 한 글자씩 입력하는 동안(“둔사”, “둔산ㅊ”) 결과가 사라지거나 ‘일치하는 학교가 없습니다’가 나오지 않음
+  - 입력하는 중인 글자       학교 이름을 한 글자씩 입력하는 동안(“둔사”, “둔산ㅊ”, “둔산초등”) 결과가 사라지거나 ‘일치하는 학교가 없습니다’가 나오지 않음
   - 학원 이름               AI 2개 이상이 추천한 학원 이름을 넣으면 그 학원 페이지로 가는 링크 표시
   - 엔터와 화살표            결과가 하나면 엔터로 바로 이동(목록을 받기 전에 눌러도 됨). 여러 개면 첫 결과로 초점을 옮기고, 화살표로 결과 사이를 이동
   - 이름이 같은 여러 지점    여러 지역에 있는 이름을 넣으면 지역별로 한 줄씩 표시
@@ -130,7 +130,7 @@ def main():
         check("학교 이름", bool(h) and h[0]["href"].endswith(f"/s/{top[0]}/") and f"{top[5]}곳" in h[0]["text"], f"‘{pg.input_value('#q')}’ → {h[0]['text'] if h else '없음'} · {st}")
         # 한 글자씩 입력: 두벌식 자판에서 지나가는 모양을 차례로 넣음
         seen = []
-        for w in typing(stem + "초"):
+        for w in typing(stem + "초등학교"):
             pg.evaluate("w => { const q = document.querySelector('#q'); q.value = w; q.dispatchEvent(new Event('input', { bubbles: true })); }", w); pg.wait_for_timeout(200); seen.append((w, any(x["href"].endswith(f"/s/{top[0]}/") for x in pg.evaluate(HITS)), pg.inner_text("#findState")))
         lost = [w for w, _, t in seen if "없습니다" in t] + [seen[-1][0]] * (not seen[-1][1])
         check("입력하는 중인 글자", not lost, f"{' → '.join(w for w, _, _ in seen)}: " + ("입력하는 동안 결과가 사라지지 않음" if not lost else "결과가 없는 글자 " + ", ".join(lost)))
