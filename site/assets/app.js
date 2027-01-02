@@ -2018,12 +2018,13 @@
     var bob = 0.025 * Math.abs(Math.sin(Math.PI * ph)) * (1 - 0.4 * k), r; if (W3 && P) W3.draw({ x: x, y: y, z: z + bob, yaw: yaw, fov: lens.fov, hx: lens.hx, hy: lens.hy, k: way(), at: at, dt: dt }); r = !T && E ? HG.eye(cx, w, h, Object.assign(lens, one, { x: E.x, z: z = E.z, yaw: E.yaw, fov: tall ? 44 : 50 })) : HG.stroll(cx, w, h, T || { bld: [], road: [], prop: [], cell: [], walk: [{ way: [], zeb: [], lit: [], big: [], mark: [] }], grid: [0, 0] }, Object.assign(lens, { k: T ? way() : 0, safe: which === 'safe', x: x, y: y, z: z + bob, yaw: yaw, at: at, over: !!W3, grow: T ? 1 - Math.pow(1 - (T.up || 0), 3) : 1 })); var t = E && k > 0.6 ? r.tag : null, left = E && (stage === 'tall' || stage === 'hide' || (stage === 'stop' && car.side < 0));
     put(el.lv, '눈높이 ' + Math.round(z * 100) + 'cm'); el.lv.style.top = r.hy + 'px';
     put(el.at, !t || t[0] < 10 || t[0] > w - 56 ? '' : stage === 'hide' && E.hid ? (E.ghost > 0.5 ? '가려진 차' : '') : car.t >= 1 ? '멈춘 차' : left || car.t >= 0 ? '오는 차' : ''); if (t) el.at.style.transform = 'translate(' + t[0].toFixed(1) + 'px,' + t[1].toFixed(1) + 'px) translate(-50%,-100%)';
-    /* 추천 학원이 있는 방향과 남은 거리. 학원이 화면 밖에 있으면 그쪽 가장자리에 화살표와 함께 표시. 넓은 화면에서는 왼쪽의 시작 안내에 가리지 않게 함 */
+    /* 추천 학원이 있는 방향과 남은 거리. 학원이 화면 밖에 있으면 그쪽 가장자리에 화살표와 함께 표시. 시작 안내(key)가 옆에 있는 넓은 화면에서는 안내에 가리지 않게 함 */
     var far = P ? Math.round(real(L.len - g)) : 0, q = P && k < 0.3 && !done && R.name && far > 8 ? r.at([T.goal[0], T.goal[1], 2.4]) || [off(Math.atan2(T.goal[1] - y, T.goal[0] - x) * 180 / Math.PI - yaw) < 0 ? -1e4 : 1e4, 1e4] : null;
     if (put(el.to, q ? R.name + ' ' + HG.n(far) + 'm' : '')) wide = el.to.offsetWidth || wide;
-    var lo = wide / 2 + 10 + (w >= 900 && dlg.dataset.k === 'idle' ? el.key.offsetLeft + el.key.offsetWidth : 0), hi = w - wide / 2 - 66;
     if (q) {
-      var tx = Math.max(lo, Math.min(hi, q[0])), ty = Math.max(r.hy - 78, Math.min(r.hy - 24, q[1])); if (ty - 36 < mapAt[2] && tx - wide / 2 < mapAt[1] + 8 && tx + wide / 2 > mapAt[0]) tx = Math.min(w - wide / 2 - 50, mapAt[1] + 8 + wide / 2);      /* ‘위에서 보기’ 지도와 겹치면 그 옆으로 */
+      var lo = wide / 2 + 10, hi = w - wide / 2 - 66, ty = Math.max(r.hy - 78, Math.min(r.hy - 24, q[1])), key = el.key, x0 = key.offsetLeft, x1 = x0 + key.offsetWidth;
+      if (dlg.dataset.k === 'idle' && key.offsetTop < ty && x1 - x0 < w * 0.7) { if (x0 < w - x1) lo += x1; else hi = Math.min(hi, x0 - wide / 2 - 10); }
+      var tx = Math.max(lo, Math.min(hi, q[0])); if (ty - 36 < mapAt[2] && tx - wide / 2 < mapAt[1] + 8 && tx + wide / 2 > mapAt[0]) tx = Math.min(w - wide / 2 - 50, mapAt[1] + 8 + wide / 2);      /* ‘위에서 보기’ 지도와 겹치면 그 옆으로 */
       el.to.dataset.side = q[0] < lo ? -1 : q[0] > hi ? 1 : ''; el.to.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px) translate(-50%,-100%)';
     }
     if (P) plan([x, y], yaw);
@@ -2681,7 +2682,7 @@
       '<button type="button" class="btn eye-down" data-down hidden>아이 눈높이로 낮추기</button><div class="eye-end" hidden><p class="eye-t"><span>어른 눈높이</span><i></i><b></b></p><p class="eye-t low"><span>아이 눈높이</span><i></i><b></b></p><div>' + (box && box.next ? '<button type="button" class="btn" data-walk>이 길을 미리 걸어 보기</button>' : '<a class="btn" href="' + (box ? HG.B + '/' : '') + '#find">우리 아이 가는 길 확인하기</a>') + '<button type="button" class="btn" data-told>결과 공유하기</button><button type="button" class="btn" data-go>다시 해 보기</button></div></div>');
     var set = $('.eye-set', board), bar = $('input', set), down = $('.eye-down', board), end = $('.eye-end', board); bar.value = cm;
     view.insertAdjacentHTML('beforeend', '<div class="eye-who" role="group" aria-label="보는 사람과 조건" hidden><button type="button" data-who="0" aria-pressed="true">아이 눈</button><button type="button" data-who="1" aria-pressed="false">운전자 눈</button><button type="button" data-who="2" aria-pressed="false">10m 비우면</button></div>');
-    var who = $('.eye-who', view); who.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) turnTo(+b.dataset.who); });
+    var under = 0, who = $('.eye-who', view); who.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) turnTo(+b.dataset.who); });
     sec.classList.add('on'); view.tabIndex = -1;
     function kid() { return (cm - 12) / 100; }
     function sec1(d) { return (Math.round(Math.max(0, d) / V * 10) / 10).toFixed(1); }      /* 거리(m) → 시속 30km로 달릴 때 걸리는 시간(초) */
@@ -2690,7 +2691,8 @@
     function size() {
       var out = Math.max(0, -sec.getBoundingClientRect().left), e = window.devicePixelRatio || 1, k = Math.min(Math.max(1, fine), e);      /* out: 스크롤 막대가 있는 컴퓨터에서 화면 밖으로 나간 폭. 그대로 두면 오른쪽 자의 숫자가 잘림 */
       view.style.width = Math.min(sec.offsetWidth, document.documentElement.clientWidth) + 'px'; view.style.marginLeft = out + 'px'; view.style.setProperty('--out', out + 'px');
-      who.style.top = (box && box.top ? box.top + 12 : h2 ? h2.offsetTop + h2.offsetHeight + 8 : 16) + 'px'; 
+      who.style.top = (box && box.top ? box.top + 12 : h2 ? h2.offsetTop + h2.offsetHeight - 34 : 16) + 'px';      /* 제목의 글자 바로 아래. 제목 아래쪽 46px은 글자를 읽기 쉽게 하는 그늘 */
+      under = parseFloat(who.style.top) + 84;      /* 차와 아이의 이름표를 올릴 수 있는 가장 높은 자리: 버튼(52px) 바로 아래 */
       w = view.clientWidth; h = view.clientHeight; cv.width = w * k; cv.height = h * k; cx.setTransform(k, 0, 0, k, 0, 0); if (real) real.size(w, h, Math.min(hand ? 1.75 : 2, e)); was = ''; draw(); }
     /* 3D로 바꿈. 준비되는 동안에는 같은 거리를 미리 그려 둔 그림(style.css의 eye.webp)을 보여 주고, 10초가 지나면 2D로 그린 거리를 먼저 보여 줌 */
     function wish(on) { hope = on; view.classList.toggle('wait', on); was = ''; soon(); }
@@ -2719,7 +2721,7 @@
       cam.d = run ? d : cam.d + (d - cam.d) * ease; aim = 90 + Math.atan2(HG.eye.seat.x(D.W) + 0.35, Math.max(0.6, cam.d)) * 180 / Math.PI - (run ? 8 * Math.min(1, cam.d / 20) : 1.5); cam.yaw += (aim - cam.yaw) * (run ? 1 - Math.exp(-dt * 9) : ease); cam.zoom += ((run ? 1.25 : T ? 2.6 : 3.6) - cam.zoom) * ease; hid = cam.d > spot;
       if (run || Math.abs(d - cam.d) > 0.02 || Math.abs(aim - cam.yaw) > 0.05) soon();
       var o = look({ W: D.W, bld: D.bld, way: [], x: HG.eye.seat.x(D.W), y: -cam.d, z: HG.eye.seat.z, yaw: cam.yaw, zoom: cam.zoom, fov: up ? 46 : 50, hx: up ? 0.5 : w >= 1000 ? 0.62 : 0.5, hy: vis < h ? 0.55 * vis / h : 0.47, gap: 2.6, kid: [cm / 100, hid && !run ? 0.6 : 0] });
-      if (h >= 480 && (run || vis > h * 0.66)) cabin(vis); lv.textContent = ''; tag.textContent = run ? '' : hid ? '가려진 아이' : '아이'; if (o.kid) tag.style.transform = 'translate(' + Math.max(50, Math.min(w - 60, o.kid[0])).toFixed(1) + 'px,' + (o.kid[1] - 4).toFixed(1) + 'px) translate(-50%,-100%)';
+      if (h >= 480 && (run || vis > h * 0.66)) cabin(vis); lv.textContent = ''; tag.textContent = run ? '' : hid ? '가려진 아이' : '아이'; if (o.kid) tag.style.transform = 'translate(' + Math.max(50, Math.min(w - 60, o.kid[0])).toFixed(1) + 'px,' + Math.max(who.hidden ? 0 : under, o.kid[1] - 4).toFixed(1) + 'px) translate(-50%,-100%)';
     }
     function cabin(y) {      /* 계기판과 핸들 */
       var r = Math.min(w * 0.3, 150), x = w > 1000 ? w * 0.62 : w * 0.34, t = y - r * 0.62, g = cx.createLinearGradient(0, t - 10, 0, t + r * 0.9), ring = function (d, wide, col) { cx.lineWidth = wide; cx.strokeStyle = col; cx.beginPath(); cx.arc(x, y + r * 0.45, d, Math.PI, 2 * Math.PI); cx.stroke(); };
@@ -2759,7 +2761,7 @@
       var up = h > w, wide = !up && w >= 1000;
       var o = look({ W: D.W, bld: D.bld, way: D.way, x: -0.35, z: z, yaw: T ? T.yaw : up ? -72 : -68, zoom: T ? T.zoom : 1, side: -1, van: d - 4.9, gap: gap, room: gap - 2.6, mark: mark, ghost: ghost, tape: Math.max(4, Math.min(6.4, h / 175)), bare: T && T.s === 'run', top: box ? box.top : 0, fov: up ? 40 : 46, hx: up ? 0.43 : wide ? 0.62 : 0.5, hy: up ? 0.46 : 0.47 });
       lv.textContent = T && T.s === 'run' ? '' : '눈높이 ' + Math.round(z * 100) + 'cm'; lv.style.top = o.hy + 'px';      /* 차를 찾는 동안에는 눈높이 선과 글자가 차를 가리지 않게 지움 */
-      tag.textContent = ghost > 0.5 ? '가려진 차' : mark > 0.5 ? '오는 차' + (T ? ' ' + Math.round(d) + 'm' : '') : ''; if (o.tag) tag.style.transform = 'translate(' + Math.max(50, Math.min(w - 110, o.tag[0])).toFixed(1) + 'px,' + o.tag[1].toFixed(1) + 'px) translate(-50%,-100%)';
+      tag.textContent = ghost > 0.5 ? '가려진 차' : mark > 0.5 ? '오는 차' + (T ? ' ' + Math.round(d) + 'm' : '') : ''; if (o.tag) tag.style.transform = 'translate(' + Math.max(50, Math.min(w - 110, o.tag[0])).toFixed(1) + 'px,' + Math.max(who.hidden ? 0 : under, o.tag[1]).toFixed(1) + 'px) translate(-50%,-100%)';
     }
     function soon() { if (!wait) wait = requestAnimationFrame(draw); }
 

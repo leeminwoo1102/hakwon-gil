@@ -52,6 +52,7 @@ html[data-view3d="home"] #hg-all, #hg-tool[hidden] { display: none !important; }
 #hg-state[data-kind="fail"], #hg-state[data-kind="none"] { background: #fdecea; }
 .hg-sub { color: var(--hg-ink2); }
 .hg-verdict { margin: 14px 0 6px !important; font-weight: 700; font-size: 20px; line-height: 1.4; letter-spacing: -.03em; color: var(--hg-safe); text-wrap: balance; }
+.hg-verdict.no { color: inherit; }
 .hg-verdict span { white-space: nowrap; }
 .hg-note, .hg-src { font-size: 13px; color: var(--hg-ink3); }
 .hg-q { font-size: 14px; }

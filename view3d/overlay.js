@@ -213,7 +213,7 @@
 
     if (route) {
       if (route.v) {      /* 학원 페이지와 같은 한 줄: 얼마나 더 걸으면 위험 구간을 피하는지. ‘103m → 0m’의 가운데에서 줄이 바뀌지 않게 함 */
-        var v = el('p', 'hg-verdict');
+        var v = el('p', 'hg-verdict' + (route.no ? ' no' : ''));      /* 초록은 피할 수 있거나 위험 구간이 없을 때만 */
         route.v.split(/(\S+ → \S+)/).forEach(function (w, i) { v.appendChild(i % 2 ? el('span', '', w) : document.createTextNode(w)); });
         body.appendChild(v);
       }

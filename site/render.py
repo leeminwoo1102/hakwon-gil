@@ -417,7 +417,7 @@ def main():
                                # 확인이 필요한 큰길의 위치 [정문에서 m, 끝나는 m]: 같은 화면의 큰길 알림에 사용
                                "b": [[[max(0, x[0]), x[0] + x[1]] for x in r[k]] if k in r else None for k in ("shortB", "safeB")],
                                # 결과 한 줄(얼마나 더 걸으면 위험 구간을 피할 수 있는지): GROV-3D 화면과 아이와 함께 걷기 화면에서 같은 문장을 사용
-                               "v": r["road"]["v"]["line"]} for r in p["routes"]],
+                               "v": r["road"]["v"]["line"], **({"no": 1} if r["road"]["v"]["kind"] in ("stuck", "cross") else {})} for r in p["routes"]],
                    # 아래는 GROV-3D 화면(view3d/overlay.js)에서 사용하는 부분: GenRank.com 주간 측정과 원본 링크
                    "week": week, "url": p["url"], "leaf": "·".join(p["leaves"]), "region": p["regionLabel"],
                    "qs": [{"q": q["slug"], "text": q["text"], "brand": q["eslug"], "w4": q["w4"]} for q in p["qs"]]},
