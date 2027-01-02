@@ -1,20 +1,20 @@
 # 다음 주 예행연습
 
-2027-01-01에 `python tools/rehearse_week.py`를 실행한 결과입니다. 저장해 둔 2026-12-20 주 응답을 조금씩 바꿔 가짜 2026-12-27 주를 만들고, 저장소를 임시 폴더에 복사해 계산 6단계, 지난주와 비교, 화면 생성, 배포 전 점검 여섯 가지를 실제 코드로 끝까지 실행했습니다. 실제 API와 키는 사용하지 않았으며, 가짜 응답은 저장소에 넣지 않습니다.
+2027-01-02에 `python tools/rehearse_week.py`를 실행한 결과입니다. 저장해 둔 2026-12-20 주 응답을 조금씩 바꿔 가짜 2026-12-27 주를 만들고, 저장소를 임시 폴더에 복사해 계산 6단계, 지난주와 비교, 화면 생성, 배포 전 점검 여섯 가지를 실제 코드로 끝까지 실행했습니다. 실제 API와 키는 사용하지 않았으며, 가짜 응답은 저장소에 넣지 않습니다.
 
 ## 가짜 다음 주에서 바꾼 것
 
 - 측정 주 2026-12-20 → 2026-12-27
-- 삭제한 질문 3개: `services-education-art--gwangju`, `services-fitness-martial-arts--chuncheon`, `services-fitness-martial-arts--yangsan`
-- AI 답변 1,030건 중 45건을 빈 답변으로 변경
-- 답변에 나온 이름 6,642개 중 2,241개를 빼고, 같은 질문에서 최근 4주에 나온 다른 이름 1,363개와 처음 나오는 이름 257개를 추가
+- 삭제한 질문 3개: `services-education-art--gg-namyangju`, `services-education-art--seoul-gangnam`, `services-education-music--gg-namyangju`
+- AI 답변 1,030건 중 47건을 빈 답변으로 변경
+- 답변에 나온 이름 6,638개 중 2,268개를 빼고, 같은 질문에서 최근 4주에 나온 다른 이름 1,340개와 처음 나오는 이름 252개를 추가
 
 ## 이번 주와 비교
 
 | | 이번 주 | 가짜 다음 주 | 없어진 페이지 | 새로 생긴 페이지 |
 |---|---|---|---|---|
-| 학교 페이지 `/s/` | 1,236 | 1,175 | 242 | 181 |
-| 학원 페이지 `/e/` | 2,210 | 1,900 | 1,292 | 983 |
+| 학교 페이지 `/s/` | 1,236 | 1,183 | 236 | 183 |
+| 학원 페이지 `/e/` | 2,210 | 1,865 | 1,295 | 950 |
 
 없어진 주소로 들어오거나 그 학교를 저장해 둔 사용자에게 보이는 화면은 `tests/find_check.py`에서 확인합니다(이번 주에 없는 학원·학교·질문 주소, 저장한 학교에 새로 추천된 학원, 저장한 학교의 페이지가 그 주에 없을 때).
 
@@ -30,18 +30,18 @@
 | 계산 `pipeline/build_snapshot.py` | 통과 | 1초 |  |
 | 계산 `pipeline/said.py` | 통과 | 0초 |  |
 | 계산 `pipeline/geocode.py` | 통과 | 5초 |  |
-| 계산 `pipeline/routes.py` | 통과 | 20초 |  |
+| 계산 `pipeline/routes.py` | 통과 | 148초 |  |
 | 계산 `pipeline/spots.py` | 통과 | 1초 |  |
-| 계산 `pipeline/facts.py` | 통과 | 2초 |  |
-| 계산 `pipeline/history.py` (지난주와 비교) | 통과 | 0초 |  |
-| 화면 `site/render.py` | 통과 | 16초 | pages=3316 places=1900 schools=1175 questions=172 regions=56 base='/hakwon-gil' type=1115자 164KB |
-| 화면 `view3d/assemble.py` | 통과 | 1초 | 3d: files=4028 size=60.3MB |
+| 계산 `pipeline/facts.py` | 통과 | 3초 |  |
+| 계산 `pipeline/history.py` (지난주와 비교) | 통과 | 1초 |  |
+| 화면 `site/render.py` | 통과 | 25초 | pages=3289 places=1865 schools=1183 questions=172 regions=56 base='/hakwon-gil' type=1062자 82+54KB |
+| 화면 `view3d/assemble.py` | 통과 | 1초 | 3d: files=4028 size=60.4MB |
 | 점검 출처 줄 `tests/source_check.py` | 통과 | 0초 | source_check: 전체 33개 항목 · 실패 0개 |
-| 점검 휴대폰 화면 `tests/mobile_check.py` | 통과 | 45초 | mobile_check: 33 screens, 0 failed |
-| 점검 첫 화면 검색창 `tests/find_check.py` | 통과 | 21초 | find_check: 31/31 통과 |
-| 점검 아이 눈높이 장면 `tests/eye_check.py` | 통과 | 71초 | eye_check: 23/23 통과 |
-| 점검 아이와 함께 걷기 `tests/go_check.py` | 통과 | 292초 | go_check: 48/48 통과 |
-| 점검 GROV-3D 화면 `tests/view3d_check.py` | 통과 | 53초 | view3d_check: 14/14 통과 |
+| 점검 휴대폰 화면 `tests/mobile_check.py` | 통과 | 55초 | mobile_check: 36 screens, 0 failed |
+| 점검 첫 화면 검색창 `tests/find_check.py` | 통과 | 25초 | find_check: 32/32 통과 |
+| 점검 아이 눈높이 장면 `tests/eye_check.py` | 통과 | 106초 | eye_check: 29/29 통과 |
+| 점검 아이와 함께 걷기 `tests/go_check.py` | 통과 | 169초 | go_check: 38/38 통과 |
+| 점검 GROV-3D 화면 `tests/view3d_check.py` | 통과 | 54초 | view3d_check: 14/14 통과 |
 
 ## 예행연습에서 찾아 고친 문제
 

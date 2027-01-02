@@ -1,0 +1,499 @@
+{
+  "version": 8,
+  "name": "hakwon-gil light model",
+  "metadata": {
+    "source": "https://github.com/leeminwoo1102/hakwon-gil (site/assets/app.js, style())",
+    "license": "MIT",
+    "tiles": "OpenFreeMap · © OpenMapTiles · data © OpenStreetMap contributors (keep the attribution control on)",
+    "labels": "name:ko first, then name — change the two text-field expressions for another language"
+  },
+  "glyphs": "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+  "sources": {
+    "omt": {
+      "type": "vector",
+      "url": "https://tiles.openfreemap.org/planet"
+    }
+  },
+  "layers": [
+    {
+      "id": "bg",
+      "type": "background",
+      "paint": {
+        "background-color": "#eceff0"
+      }
+    },
+    {
+      "id": "green",
+      "type": "fill",
+      "source": "omt",
+      "source-layer": "landcover",
+      "paint": {
+        "fill-color": "#cfdfbd"
+      }
+    },
+    {
+      "id": "park",
+      "type": "fill",
+      "source": "omt",
+      "source-layer": "park",
+      "paint": {
+        "fill-color": "#cfdfbd"
+      }
+    },
+    {
+      "id": "water",
+      "type": "fill",
+      "source": "omt",
+      "source-layer": "water",
+      "paint": {
+        "fill-color": "#bcd5e4"
+      }
+    },
+    {
+      "id": "road-case",
+      "type": "line",
+      "source": "omt",
+      "source-layer": "transportation",
+      "filter": [
+        "all",
+        [
+          "==",
+          [
+            "geometry-type"
+          ],
+          "LineString"
+        ],
+        [
+          "!",
+          [
+            "in",
+            [
+              "get",
+              "class"
+            ],
+            [
+              "literal",
+              [
+                "rail",
+                "transit",
+                "ferry"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": [
+          "match",
+          [
+            "get",
+            "class"
+          ],
+          [
+            "path",
+            "track"
+          ],
+          "#dfd5c2",
+          "#d3dade"
+        ],
+        "line-width": [
+          "interpolate",
+          [
+            "exponential",
+            1.6
+          ],
+          [
+            "zoom"
+          ],
+          12,
+          [
+            "match",
+            [
+              "get",
+              "class"
+            ],
+            [
+              "motorway",
+              "trunk",
+              "primary"
+            ],
+            2.088,
+            [
+              "secondary",
+              "tertiary"
+            ],
+            1.392,
+            [
+              "path",
+              "track"
+            ],
+            0.348,
+            0.58
+          ],
+          16,
+          [
+            "match",
+            [
+              "get",
+              "class"
+            ],
+            [
+              "motorway",
+              "trunk",
+              "primary"
+            ],
+            17.4,
+            [
+              "secondary",
+              "tertiary"
+            ],
+            11.6,
+            [
+              "path",
+              "track"
+            ],
+            2.088,
+            6.38
+          ],
+          18,
+          [
+            "match",
+            [
+              "get",
+              "class"
+            ],
+            [
+              "motorway",
+              "trunk",
+              "primary"
+            ],
+            51.04,
+            [
+              "secondary",
+              "tertiary"
+            ],
+            32.48,
+            [
+              "path",
+              "track"
+            ],
+            5.8,
+            17.4
+          ]
+        ]
+      }
+    },
+    {
+      "id": "road",
+      "type": "line",
+      "source": "omt",
+      "source-layer": "transportation",
+      "filter": [
+        "all",
+        [
+          "==",
+          [
+            "geometry-type"
+          ],
+          "LineString"
+        ],
+        [
+          "!",
+          [
+            "in",
+            [
+              "get",
+              "class"
+            ],
+            [
+              "literal",
+              [
+                "rail",
+                "transit",
+                "ferry"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": [
+          "match",
+          [
+            "get",
+            "class"
+          ],
+          [
+            "path",
+            "track"
+          ],
+          "#efe7d8",
+          "#ffffff"
+        ],
+        "line-width": [
+          "interpolate",
+          [
+            "exponential",
+            1.6
+          ],
+          [
+            "zoom"
+          ],
+          12,
+          [
+            "match",
+            [
+              "get",
+              "class"
+            ],
+            [
+              "motorway",
+              "trunk",
+              "primary"
+            ],
+            1.8,
+            [
+              "secondary",
+              "tertiary"
+            ],
+            1.2,
+            [
+              "path",
+              "track"
+            ],
+            0.3,
+            0.5
+          ],
+          16,
+          [
+            "match",
+            [
+              "get",
+              "class"
+            ],
+            [
+              "motorway",
+              "trunk",
+              "primary"
+            ],
+            15,
+            [
+              "secondary",
+              "tertiary"
+            ],
+            10,
+            [
+              "path",
+              "track"
+            ],
+            1.8,
+            5.5
+          ],
+          18,
+          [
+            "match",
+            [
+              "get",
+              "class"
+            ],
+            [
+              "motorway",
+              "trunk",
+              "primary"
+            ],
+            44,
+            [
+              "secondary",
+              "tertiary"
+            ],
+            28,
+            [
+              "path",
+              "track"
+            ],
+            5,
+            15
+          ]
+        ]
+      }
+    },
+    {
+      "id": "bld-shade",
+      "type": "fill",
+      "source": "omt",
+      "source-layer": "building",
+      "minzoom": 14,
+      "paint": {
+        "fill-color": "#7d8d99",
+        "fill-opacity": 0.42,
+        "fill-translate-anchor": "map",
+        "fill-translate": [
+          "interpolate",
+          [
+            "exponential",
+            2
+          ],
+          [
+            "zoom"
+          ],
+          14,
+          [
+            "literal",
+            [
+              1,
+              1.3
+            ]
+          ],
+          16,
+          [
+            "literal",
+            [
+              4,
+              5.2
+            ]
+          ],
+          18,
+          [
+            "literal",
+            [
+              16,
+              21
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "id": "bld",
+      "type": "fill-extrusion",
+      "source": "omt",
+      "source-layer": "building",
+      "minzoom": 14,
+      "paint": {
+        "fill-extrusion-color": "#ffffff",
+        "fill-extrusion-height": [
+          "*",
+          0.4,
+          [
+            "coalesce",
+            [
+              "get",
+              "render_height"
+            ],
+            9
+          ]
+        ],
+        "fill-extrusion-base": [
+          "*",
+          0.4,
+          [
+            "coalesce",
+            [
+              "get",
+              "render_min_height"
+            ],
+            0
+          ]
+        ],
+        "fill-extrusion-vertical-gradient": true
+      }
+    },
+    {
+      "id": "road-name",
+      "type": "symbol",
+      "source": "omt",
+      "source-layer": "transportation_name",
+      "minzoom": 15,
+      "layout": {
+        "symbol-placement": "line",
+        "text-field": [
+          "coalesce",
+          [
+            "get",
+            "name:ko"
+          ],
+          [
+            "get",
+            "name"
+          ]
+        ],
+        "text-font": [
+          "Noto Sans Regular"
+        ],
+        "text-size": 12.5
+      },
+      "paint": {
+        "text-color": "#56636e",
+        "text-halo-color": "#ffffff",
+        "text-halo-width": 1.6
+      }
+    },
+    {
+      "id": "poi",
+      "type": "symbol",
+      "source": "omt",
+      "source-layer": "poi",
+      "minzoom": 15.2,
+      "filter": [
+        "in",
+        [
+          "get",
+          "class"
+        ],
+        [
+          "literal",
+          [
+            "school",
+            "park",
+            "railway",
+            "hospital",
+            "town_hall",
+            "library",
+            "college"
+          ]
+        ]
+      ],
+      "layout": {
+        "text-field": [
+          "coalesce",
+          [
+            "get",
+            "name:ko"
+          ],
+          [
+            "get",
+            "name"
+          ]
+        ],
+        "text-font": [
+          "Noto Sans Regular"
+        ],
+        "text-size": 11.5,
+        "text-max-width": 7
+      },
+      "paint": {
+        "text-color": "#4c6a4a",
+        "text-halo-color": "#ffffff",
+        "text-halo-width": 1.5
+      }
+    }
+  ],
+  "light": {
+    "anchor": "map",
+    "color": "#fff8ec",
+    "intensity": 0.3,
+    "position": [
+      1.3,
+      300,
+      40
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 # 주간 갱신 자동 점검
 
-2027-01-01에 `python tests/weekly_check.py`를 실행한 결과입니다. `pipeline/weekly.py`를 로컬의 가짜 GenRank.com API에 연결해 실제로 실행했습니다. 실제 API와 키는 사용하지 않습니다. 배포 전에 GitHub Actions에서도 실행하며, 하나라도 실패하면 배포하지 않습니다.
+2027-01-02에 `python tests/weekly_check.py`를 실행한 결과입니다. `pipeline/weekly.py`를 로컬의 가짜 GenRank.com API에 연결해 실제로 실행했습니다. 실제 API와 키는 사용하지 않습니다. 배포 전에 GitHub Actions에서도 실행하며, 하나라도 실패하면 배포하지 않습니다.
 
 - 예약: `.github/workflows/site.yml`의 `cron: "10 1 * * *"` → 매일 10:10(한국 시간)에 `pipeline/weekly.py` 실행
 - 저장해 둔 주 `2026-12-20`, 가짜 API의 새 측정 주 `2026-12-27`, 질문 175개(이번 주 목록 그대로)
