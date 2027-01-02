@@ -158,8 +158,8 @@ export async function Street(canvas, base, opt = {}) {
     });
     /* 공원과 숲: 면적에 맞춰 나무를 심고, 사이사이에 떨기나무를 놓음 */
     land.forEach((l, i) => { if (l.k !== 'grass' && l.k !== 'wood') return; const r = random(i * 97 + Math.round(l.p[0][0])), X = l.p.map(q => q[0]), Y = l.p.map(q => q[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), N = Math.min(90, (x1 - x0) * (y1 - y0) / (l.k === 'wood' ? 42 : 95)); for (let k = 0; k < N; k++) { const q = [x0 + r() * (x1 - x0), y0 + r() * (y1 - y0)]; if (!within(l.p, q) || l.h.some(h => within(h, q))) continue; if (r() < .62) { if (free(q, 1.6) && !green.some(g => span(g[0][0] - q[0], g[0][1] - q[1]) < 3.6)) green.push([q, .7 + r() * .45]); } else if (free(q, .7)) low1.push([q, 1, r() * 6.28, .8 + r() * .7]); } });
-    /* 좁은 길(7m 미만)은 보도가 있는지 지도에 나와 있지 않으므로 보도와 턱을 그리지 않고, 길가에 흰 선만 그음. 아이는 선 바깥쪽 길 가장자리로 걸음 */
-    const thin = r => r.w < 7 && !r.big && !r.one;
+    /* 좁은 길(foot가 아닌 길)은 보도가 있는지 지도에 나와 있지 않으므로 보도와 턱을 그리지 않고, 길가에 흰 선만 그음. 아이는 선 바깥쪽 길 가장자리로 걸음 */
+    const thin = r => !r.foot && !r.big;
     cars.forEach(r => { const p = r.w / 2 + (r.w > 8 ? 4.5 : 2.2), c = r.w / 2 + .2; (thin(r) ? [['asphalt', r.w / 2 + .35]] : [['paver', p], ['curb', c], ['asphalt', r.w / 2]]).forEach(([k, q]) => { strip(k, r.a, r.b, q); disc(k, r.a, q); disc(k, r.b, q); }); });
     road.filter(r => r.w <= 4).forEach(r => strip('paver', r.a, r.b, r.w / 2));
     zs.forEach(z => { const n = z.row === undefined ? 9 : 24; if (bare(z)) { rect('paver', z.o, -2.4, z.W + 2.4, -n, n); rect('curb', z.o, -.2, z.W + .2, -n, n); rect('asphalt', z.o, 0, z.W, -n, n); } });      /* 지도에 도로가 없는 횡단보도에는 짧은 차도를 깖 */

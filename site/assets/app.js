@@ -2443,11 +2443,11 @@
         });
         T.land.sort(function (a, b) { return LAY.indexOf(a.k) - LAY.indexOf(b.k); });
         var row = []; W.forEach(function (f) {
-          var kind = f.properties['class'], ramp = f.properties.ramp, one = !!f.properties.oneway, big = !ramp && /^(trunk|primary|secondary)$/.test(kind), w = ramp ? 6 : WIDE[kind] * (one && WIDE[kind] >= 10 ? 0.62 : 1), row2 = big || w >= 10, gap = row2 ? 8 : 32;      /* ramp: 우회전 차로 같은 연결로 */ if (!w || f.properties.brunnel === 'tunnel') return;
+          var kind = f.properties['class'], ramp = f.properties.ramp, one = !!f.properties.oneway, big = !ramp && /^(trunk|primary|secondary)$/.test(kind), w = ramp ? 6 : WIDE[kind] * (one && WIDE[kind] >= 10 ? 0.62 : 1), row2 = big || w >= 10, gap = row2 ? 8 : 32;      /* ramp: 우회전 차로 같은 연결로. foot: 보도를 그리고 그 위를 걷는 길(왕복 2차로 이상). 그보다 좁은 길은 보도가 있는지 알 수 없어 길 가장자리로 걸음 */ if (!w || f.properties.brunnel === 'tunnel') return;
           (f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : []).forEach(function (g) {
             var left = gap / 2; g.map(xy).forEach(function (b, k, P) {
               var a = P[k - 1], id = a && 'r' + [a, b].map(function (p) { return Math.round(p[0]) + ',' + Math.round(p[1]); }).sort().join(); if (!a || had[id]) return; had[id] = 1;
-              var c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], r = Math.hypot(a[0] - b[0], a[1] - b[1]) / 2; if (!near(c, 190 + r)) return; T.road.push({ a: a, b: b, w: w, c: c, r: r, up: f.properties.brunnel === 'bridge', big: big, one: one });
+              var c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], r = Math.hypot(a[0] - b[0], a[1] - b[1]) / 2; if (!near(c, 190 + r)) return; T.road.push({ a: a, b: b, w: w, c: c, r: r, up: f.properties.brunnel === 'bridge', big: big, one: one, foot: big || w >= 7 || kind === 'tertiary' });
               if (w > 6 && !f.properties.brunnel) { for (; left < r * 2; left += gap) [-1, 1].forEach(function (k) { if (!row2 && k < 0) return; var q = (w / 2 + (row2 ? 1.3 : 0.45)) * k / (r * 2), t = left / (r * 2); row.push([a[0] + (b[0] - a[0]) * t - (b[1] - a[1]) * q, a[1] + (b[1] - a[1]) * t + (b[0] - a[0]) * q, row2 ? 'tree' : 'pole']); }); left -= r * 2; }
             });
           });
@@ -2481,7 +2481,7 @@
     var a = p[0] - z.o[0], b = p[1] - z.o[1], x = a * z.o[2] + b * z.o[3], y = b * z.o[2] - a * z.o[3]; if (x < -1.5 || x > 4 || y > -0.5 || y < -24) return p;
     var k = Math.min(1, (-0.5 - y) / 2, (24 + y) / 4), m = (-1.5 - x) * k; return [p[0] + z.o[2] * m, p[1] + z.o[3] * m];
   }
-  /* 지도에 보도가 따로 없는 길에서는 경로가 차도 한가운데를 지나므로, 걷는 자리를 길가로 옮김. 넓은 길(10m 이상)은 보도로, 좁은 길은 길 가장자리로 옮기고, 횡단보도에서는 원래 자리를 그대로 걸음.
+  /* 지도에 보도가 따로 없는 길에서는 경로가 차도 한가운데를 지나므로, 걷는 자리를 길가로 옮김. 보도를 그리는 길(foot)은 보도로, 좁은 길은 길 가장자리로 옮기고, 횡단보도에서는 원래 자리를 그대로 걸음.
      큰길에서는 경로 계산(pipeline/routes.py의 major)에서 고른 쪽(L.e)만 걷고, 건너는 곳(turn)에서는 큰길을 곧게 가로지름.
      1.5m마다 왼쪽과 오른쪽의 자리를 비교해(건물이나 다른 차도와 겹치는지, 위험 격자의 색이 달라지는지, 길을 얼마나 자주 건너는지) 전체 값이 가장 작은 순서를 고름. 돌려주는 값은 1.5m마다의 자리 */
   function curb(T, P, L, raw) {
@@ -2502,9 +2502,9 @@
       if (on) {
         var r = on[0], e = on[1], mid = (r.a[0] - p[0]) * -e[1] + (r.a[1] - p[1]) * e[0]; if (u[0] * e[0] + u[1] * e[1] < 0) mid = -mid;      /* 길의 가운데가 오른쪽으로 몇 m 떨어져 있는지 */
         var v = T.level(p), h = r.big ? side(s) || (Math.abs(mid) > 3 ? (mid > 0 ? -1 : 1) : 0) : 0, far = mid * h + r.w / 2;      /* 계산에서 정한 쪽이 없으면 경로의 선이 있는 쪽 */
-        O = (r.w < 10 && !r.big ? [r.w / 2 - 0.8] : [r.w / 2 + 1.1, r.w / 2 - 0.8]).reduce(function (o, d) { return o.concat([mid - d, mid + d]); }, [0]);
+        O = (r.foot ? [r.w / 2 + 1.1, r.w / 2 - 0.8] : [r.w / 2 - 0.8]).reduce(function (o, d) { return o.concat([mid - d, mid + d]); }, [0]);
         if (h) { wide.forEach(function (o) { var g = across(o, p, u); if (g !== null && Math.abs(g - mid) < 34) far = Math.max(far, g * h + o.w / 2); }); O = [1.1, 1.1, 1.1, 2.6, -0.8].map(function (d) { return h * (far + d); }); }      /* 중앙분리대로 나뉜 길은 두 줄이므로 바깥쪽 줄의 보도로 */
-        C = O.map(function (d, k) { var q = [p[0] - u[1] * d, p[1] + u[0] * d]; if (!k) return h ? 60 : 6; return ((r.big || r.w >= 10) && k > 2 ? 2 : 0) + (T.level(q) === v ? 0 : T.level(q) > 2 || v > 2 ? 6 : 3) + (T.bld.some(function (b) { return Math.hypot(q[0] - b.c[0], q[1] - b.c[1]) < b.r + 1 && gapTo(b.p, q) < 0.7; }) ? 60 : 0) + (here.some(function (o) { return o !== r && o.w >= 6 && toLine(o.a, o.b, q) < o.w / 2 - (r.w < 10 ? 1 : 0) && toLine(o.a, o.b, p) > o.w / 2; }) ? 4 : 0); });
+        C = O.map(function (d, k) { var q = [p[0] - u[1] * d, p[1] + u[0] * d]; if (!k) return h ? 60 : 6; return (r.foot && k > 2 ? 2 : 0) + (T.level(q) === v ? 0 : T.level(q) > 2 || v > 2 ? 6 : 3) + (T.bld.some(function (b) { return Math.hypot(q[0] - b.c[0], q[1] - b.c[1]) < b.r + 1 && gapTo(b.p, q) < 0.7; }) ? 60 : 0) + (here.some(function (o) { return o !== r && o.w >= 6 && toLine(o.a, o.b, q) < o.w / 2 - (r.w < 10 ? 1 : 0) && toLine(o.a, o.b, p) > o.w / 2; }) ? 4 : 0); });
         var to = end ? (i < 2 ? yard(p, u) : (T.goal[1] - p[1]) * u[0] - (T.goal[0] - p[0]) * u[1]) : 0; if (to) C = C.map(function (c, k) { return c + (O[k] * to < 0 ? 5 : 0); });      /* 정문에서는 학교 쪽, 도착할 때는 학원 쪽 길가를 먼저 고름 */
       }
       N.push({ p: p, u: u, O: O, C: C, pin: pin, part: part(s) }); best.push([]); from.push([]);
