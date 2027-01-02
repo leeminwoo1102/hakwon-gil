@@ -10,12 +10,13 @@
 확인하는 것 (하나라도 어긋나면 종료 코드 1, 결과는 docs/source-report.md)
   첫 화면
     1. 예시 문장 안에 질문 /q/ 링크, 학원 /e/ 링크, 측정 주가 함께 있음
-    2. 경로 그림(.trip) 안에 주소까지 적은 출처 줄이 있음(/q/와 /e/)
+    2. 경로 비교(.trip)의 첫 문단 끝에 출처 줄이 있고, 질문 /q/, 브랜드 /e/, 카테고리 /c/ 페이지와 측정 주가 모두 있음
+    2-1. ‘AI의 추천이 안전경로가 되기까지’의 네 단계마다 어디에서 온 데이터인지 적혀 있음(GenRank.com API, 공공데이터, 직접 계산). 첫 단계에는 질문 /q/ 링크와 측정 주
     3. ‘이 학원에 보내기로 했다면’의 맨 끝이 출처 줄
     4. AI 답변 표 바로 다음(문단 하나 이내)이 출처 줄
     5. 인용한 AI 답변 아래에 질문 /q/ 링크와 측정 주가 있음
     6. 데이터로 확인한 사실 바로 다음이 출처 줄이고, 카테고리 /c/ 링크가 과목 수만큼 있음
-    6-1. ‘왜 안전경로로 보내야 할까요?’의 항목마다 맨 끝이 출처 줄(외부 통계는 기관, 기간, 기사 주소)
+    6-1. ‘왜 안전경로로 보내야 할까요?’의 항목마다 글의 맨 끝이 출처 줄(외부 통계는 기관, 기간, 기사 주소)
     7. ‘다음 측정 결과’의 숫자 문단 바로 다음이 출처 줄
     8. ‘지역으로 찾기’에 /r 링크가 있는 출처 줄이 있음
     9. 출처 줄의 수가 위 항목과 같음(모든 항목이 있는 주에는 8개)
@@ -151,10 +152,14 @@ def main():
         ps = gr_paths(cap)
         check("1. 예시 문장 안에 질문·브랜드 링크와 측정 주", has(ps, "/q/") and has(ps, "/e/") and label in cap.text() and "출처:" in cap.text(),
               " ".join(urllib.parse.unquote(p) for p in ps))
-        trip = one(lambda n: "trip" in n.cls)
-        full = [n for n in trip.els() if n.tag == "p" and is_src(n)]
-        check("2. 경로 그림 아래에 주소까지 적은 출처 줄", bool(full) and has(gr_paths(full[0]), "/q/") and has(gr_paths(full[0]), "/e/") and "genrank.com/ko-kr/q/" in full[0].text(),
-              full[0].text()[:90] if full else "없음")
+        full = cap.find(lambda n: "src" in n.cls)
+        check("2. 경로 비교의 첫 문단 끝이 출처 줄(질문, 브랜드, 카테고리 페이지와 측정 주)", bool(full) and full[-1] is cap.els()[-1] and all(has(gr_paths(full[-1]), k) for k in ("/q/", "/e/", "/c/")) and label in full[-1].text(),
+              re.sub(r"\s+", " ", full[-1].text())[:90] if full else "없음")
+        how = one(lambda n: n.a.get("id") == "how")
+        if how is not None:
+            steps = how.find(lambda n: n.tag == "li" and "data-s" in n.a); by = [(li.find(lambda n: "by" in n.cls) or [None])[0] for li in steps]
+            check("2-1. ‘AI의 추천이 안전경로가 되기까지’의 단계마다 데이터의 출처", len(steps) == 4 and all(by) and "GenRank.com API" in by[0].text() and "공공데이터" in by[1].text() and all("직접 계산" in b.text() for b in by[2:])
+                  and has(gr_paths(steps[0]), "/q/") and label in steps[0].text(), " / ".join(b.text() if b else "없음" for b in by))
         ex = one(lambda n: n.a.get("id") == "example")
         last = ex.els()[-1] if ex else None
         check("3. ‘이 학원에 보내기로 했다면’의 끝이 출처 줄", is_src(last) and has(gr_paths(last), "/e/"), last.text()[:90] if last else "없음")
@@ -177,7 +182,7 @@ def main():
     cats = [p for p in (gr_paths(after) if after else []) if p.startswith("/c/")]
     leafs = {p.name for p in (DIST / "c").iterdir() if p.is_dir()}
     check("6. 데이터로 확인한 사실 다음이 출처 줄, 카테고리 링크가 과목 수만큼", is_src(after) and {c[3:] for c in cats} == leafs and label in after.text(), f"카테고리 링크 {len(cats)}개 / 과목 {len(leafs)}개")
-    whys = [li.els()[-1] for li in (facts.find(lambda n: n.tag == "ol" and "whys" in n.cls) or [None])[0].els() if li.els()]
+    whys = [li.els()[0].els()[-1] for li in (facts.find(lambda n: n.tag == "ol" and "whys" in n.cls) or [None])[0].els() if li.els() and li.els()[0].els()]      # 항목마다 왼쪽이 글, 오른쪽이 그림
     check("6-1. ‘왜 안전경로로 보내야 할까요?’의 항목마다 끝이 출처 줄", len(whys) >= 2 and all("src" in p.cls and p.find(lambda n: n.tag == "a" and n.a.get("href", "").startswith("https://")) for p in whys), " / ".join(p.text()[:44] for p in whys))
     why = one(lambda n: n.tag == "p" and "why" in n.cls)      # 넓은 화면에서 경로 그림 옆에 보이는 문단(횡단보도나 신호등을 언급한 AI 답변 수)
     if why is not None:

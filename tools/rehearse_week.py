@@ -26,7 +26,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "pipeline"))
 import weekly                                           # noqa: E402  계산 단계의 순서를 그대로 사용(weekly.STEPS)
 
-CHECKS = [("출처 줄", "source_check.py", []), ("휴대폰 화면", "mobile_check.py", []), ("첫 화면 검색창", "find_check.py", []), ("아이 눈높이 장면", "eye_check.py", []), ("아이와 함께 걷기", "go_check.py", []),
+CHECKS = [("출처 줄", "source_check.py", []), ("휴대폰 화면", "mobile_check.py", []), ("첫 화면 검색창", "find_check.py", []), ("아이 눈높이 장면", "eye_check.py", []), ("3D 거리", "street_check.py", []), ("아이와 함께 걷기", "go_check.py", []),
           ("GROV-3D 화면", "view3d_check.py", ["--shot", "dist/3d/preview.jpg"])]
 DROP, EMPTY, FRESH, GONE = 0.35, 0.04, 0.25, 3
 

@@ -8,7 +8,10 @@
   - 경로 표시                        경로 수가 데이터와 같음(안전경로가 있으면 2개)
   - 옆 패널의 출처                    GenRank.com /ko-kr/q/…, /ko-kr/e/… 링크와 ‘측정 주’
   - 학원 페이지와 같은 숫자            옆 패널의 걷는 거리 = data/p/{학원}.json의 값
+  - 이름표                           정문과 학원, 두 경로의 이름표가 서로 겹치지 않음
+  - 학원 페이지와의 연결               학원 페이지의 지도에서 ‘GROV-3D로 크게 보기’를 누르면 보고 있던 학교의 경로가 열림
   - 전국 화면의 점                    data/3d.json의 학원 수만큼 좌표를 읽음
+  - 버튼                             ‘평면으로 보기’를 누르면 기둥이 눕고, ‘전국 보기’를 누르면 전국 화면으로 돌아감
   - 학교 화면(안전시설이 먼저 필요한 곳)  경로 수와 위험 지점 수가 data/s/{학교}.json과 같음
   - 없는 주소                        이번 주 AI 답변에 나오지 않은 학원이라는 안내
   - 누르는 요소는 높이 44px 이상
@@ -46,9 +49,9 @@ def serve(dist, base):
 
 
 def pick(dist):
-    """볼 길 하나: 첫 화면의 ‘이번 주 실제 길 하나’(안전경로가 있으면), 없으면 data/3d.json 순서로 처음 나오는 곳."""
+    """확인할 경로 하나: 계산 방법 페이지의 GROV-3D 그림에 연결된 경로(첫 화면의 예시와 같음), 없으면 data/3d.json에서 안전경로가 있는 첫 번째 경로"""
     idx = json.load(open(dist / "data/3d.json", encoding="utf-8"))
-    home = re.search(r'/3d/\?p=([0-9a-f]+)&amp;s=(\w+)', (dist / "index.html").read_text(encoding="utf-8"))
+    home = re.search(r'/3d/\?p=([0-9a-f]+)&amp;s=(\w+)', (dist / "about/index.html").read_text(encoding="utf-8"))
     first = [[home.group(1), "", 0, 0, 0, "", home.group(2)]] if home else []
     for pid, name, lat, lon, ai, leaf, sid in first + idx["places"]:
         if not sid:
@@ -105,7 +108,9 @@ def main():
         check("걷는 거리가 학원 페이지와 같음", f"{m[0]['len']}m" in w["text"] and f"{m[1]['len']}m" in w["text"], f"{m[0]['len']}m / {m[1]['len']}m")
         check("GenRank.com 원본 링크", w["q"] >= 1 and w["e"] >= 1, f"질문 {w['q']}개, 브랜드 {w['e']}개")
         check("측정 주와 출처 표기", "측정 주" in w["text"] and "출처: GenRank.com" in w["text"], "측정 주 · 출처: GenRank.com")
-        check("이름표", len(w["chips"]) == 2, " / ".join(w["chips"]))
+        over = pg.evaluate("""() => { const b = [...document.querySelectorAll('.hg-chip')].filter(c => !c.hidden).map(c => c.getBoundingClientRect());
+            return b.some((p, i) => b.some((q, j) => j > i && p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom)); }""")
+        check("이름표", {f"{route['name']} 정문", place["name"]} <= set(w["chips"]) and not over, " / ".join(w["chips"]) + (" · 겹침" if over else " · 겹치지 않음"))
         check("누르는 요소의 높이", (w["minTap"] or 0) >= 44, f"가장 낮은 것 {w['minTap']}px")
         if a.shot:                                   # 미리보기 이미지: 같은 경로를 1440×810으로 촬영해 1200×675로 줄임
             from PIL import Image
@@ -125,7 +130,7 @@ def main():
         h = pg.evaluate(PANEL)
         n = len(idx["places"])
         check("전국 화면의 점", f"{n:,}곳" in h["text"], f"학원 {n:,}곳")
-        check("전국 화면 링크", len([1 for _ in h["chips"]]) == 0 and "우리 아이 학교 검색하기" in h["text"], "학교 찾기로 가는 버튼")
+        check("전국 화면 링크", not h["chips"] and "우리 아이 학교 검색하기" in h["text"], "학교 찾기로 가는 버튼")
 
         # 2-1. 학교 화면: 안전시설이 먼저 필요한 곳
         sj = json.load(open(dist / f"data/s/{sid}.json", encoding="utf-8"))
@@ -141,6 +146,17 @@ def main():
             raw = pathlib.Path(tempfile.mkdtemp()) / "school.png"
             pg.screenshot(path=str(raw))
             Image.open(raw).convert("RGB").resize((1200, 675), Image.LANCZOS).save(str(pathlib.Path(a.shot).with_name("preview-school.jpg")), quality=82)
+
+        # 2-2. 왼쪽 위의 버튼
+        pg.click("#hg-flat"); pg.wait_for_timeout(1200); flat = pg.evaluate("window.__GROV__.flat.on"), pg.inner_text("#hg-flat")
+        pg.click("#hg-flat"); pg.click("#hg-all"); pg.wait_for_function("document.documentElement.dataset.view3d === 'home'", timeout=30000)
+        check("평면으로 보기, 전국 보기", flat == (True, "기둥으로 보기") and "s=" not in pg.url and not pg.is_visible("#hg-all"), f"평면으로 바뀜 {flat[0]}, 전국 화면으로 돌아감")
+
+        # 2-3. 학원 페이지의 지도에서 연결. 가장 가까운 학교가 아닌 학교를 펼친 경우
+        other = (place["routes"][1:] or [route])[0]["school"]
+        pg.goto(f"{root.rstrip('/')}{place['url'][len(a.base):] if place['url'].startswith(a.base) else place['url']}#s-{other}", wait_until="load"); pg.wait_for_timeout(1500)
+        to = pg.get_attribute("#pst .grov", "href") or ""
+        check("학원 페이지의 ‘GROV-3D로 크게 보기’", to.endswith(f"/3d/?p={pid}&s={other}") and pg.is_visible("#pst .grov"), to)
 
         # 3. 없는 주소
         pg.goto(f"{root}/3d/?p=0000000000", wait_until="domcontentloaded")

@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """지도 스타일을 파일로 저장합니다(MapLibre GL JS 스타일 문서, OpenFreeMap 벡터 타일).
 
-  docs/asphalt-model-style.json   사이트에서 사용하는 스타일. 아스팔트 바탕에 건물을 흰 모형처럼 세움: style(true)
-  docs/asphalt-style.json         같은 바탕에 건물은 윤곽만 표시: style()
+  docs/light-model-style.json   사이트에서 사용하는 스타일. 밝은 바탕에 건물을 흰 모형처럼 세움: style(true)
+  docs/light-style.json         같은 바탕에 건물은 평면으로 표시: style()
+
+  docs/asphalt-model-style.json과 asphalt-style.json은 2026년 12월까지 사이트에서 사용한 어두운 스타일입니다. 다른 지도에서 쓸 수 있도록 그대로 남겨 두었고, 이 도구로 다시 만들지 않습니다.
 
   python tools/map_style.py            (site/render.py 다음에 실행) 첫 화면을 열어 HG.mapkit.style()의 결과를 그대로 저장
   python tools/map_style.py --check    저장된 파일이 현재 코드와 같은지만 확인. 다르면 종료 코드 1
@@ -12,7 +14,7 @@
 import functools, http.server, json, os, pathlib, sys, tempfile, threading
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-OUTS = [(False, "asphalt", ROOT / "docs/asphalt-style.json"), (True, "asphalt model", ROOT / "docs/asphalt-model-style.json")]
+OUTS = [(False, "light", ROOT / "docs/light-style.json"), (True, "light model", ROOT / "docs/light-model-style.json")]
 CHROME = [os.environ.get("CHROME", ""), "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"]
 BASE = "/hakwon-gil"
 NOTE = {"source": "https://github.com/leeminwoo1102/hakwon-gil (site/assets/app.js, style())", "license": "MIT",

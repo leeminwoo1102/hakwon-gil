@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""3D 거리 자동 점검: 블렌더로 만든 부품으로 세운 3D 거리가 어떤 기기에서도 빠지지 않고 나오는지 실제 브라우저에서 확인하고 docs/street-report.md에 기록합니다.
+
+  python tests/street_check.py --base /hakwon-gil          (site/render.py 다음에 실행. 배포 전에 GitHub Actions에서도 실행)
+
+확인하는 것 (하나라도 어긋나면 종료 코드 1 → 배포하지 않음)
+  - 준비하는 동안            시뮬레이션을 열면 준비 중이라고 알리고, 2D로 그린 거리가 잠깐이라도 나오지 않음. 준비가 끝나면 3D로 바뀌고 학원 이름과 눈높이가 나타남
+  - 느린 기기               한 장을 그리는 데 0.1초가 넘게 걸려도 걷는 내내 3D를 유지. 움직이는 동안에는 화소를 줄이고, 멈추면 선명하게 다시 그림
+  - 받지 못한 파일            3D 파일 두 개를 두 번씩 받지 못해도 다시 받아서 3D로 바뀜
+  - 그래픽이 끊겼을 때        화면을 그리던 그래픽 연결이 끊겨도(webglcontextlost) 다시 준비해서 3D로 돌아옴
+  - 시뮬레이션을 닫은 뒤       뒤에 있던 횡단보도 장면이 다시 3D로 바뀜
+  - 지도를 받지 못했을 때      도로와 건물이 없어도 경로와 위험도를 3D로 보여 줌
+  - 그래픽 장치가 없는 컴퓨터   화면을 내리면 나오는 횡단보도 장면을 CPU의 속도에 맞춰 3D나 2D로 그림. 어느 쪽이든 준비 화면에서 멈추지 않음
+  - WebGL 2가 없는 브라우저    2D로 그린 거리에서 바로 걸을 수 있음
+  - 3D 파일을 받지 못했을 때    기다리기만 하지 않고 2D로 그린 거리에서 걷게 함
+  - 스크립트 오류             0
+브라우저가 없으면 건너뜁니다(종료 코드 0). 점검하는 컴퓨터에는 그래픽 장치가 없어 모두 CPU로 그립니다(느린 기기와 같은 조건).
+"""
+import argparse, datetime, os, pathlib, sys, time
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tests"))
+import mobile_check as M  # noqa: E402  (같은 방식으로 dist/를 제공)
+
+ARGS = ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]
+MUTE = "try { SpeechSynthesis.prototype.speak = function () {}; } catch (e) {}"
+OPEN = "() => [...document.querySelectorAll('.feel')].find(e => e.offsetParent).click()"
+STEP = "() => document.querySelector('.reh').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))"
+# ink: 2D 그림판에 칠한 점의 비율(%). 3D 위에서는 눈높이 선과 자만 그리므로 적고, 2D로 그린 거리에서는 거의 100
+SEE = """() => { const d = document.querySelector('.reh'), c = d.querySelector(':scope>canvas:not(.gl)'), g = d.querySelector('.gl'), q = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0, k = 0;
+  for (let i = 3; i < q.length; i += 4 * 97) { k++; if (q[i] > 200) n++; }
+  return { real: d.classList.contains('real'), wait: d.classList.contains('wait'), told: d.querySelector('.rh-wait').checkVisibility(), ink: Math.round(100 * n / k), to: d.querySelector('.rh-to').textContent, lv: d.querySelector('.eye-lv').textContent, px: g ? g.width * g.height : 0, full: innerWidth * innerHeight }; }"""
+LOSE = "s => { const g = document.querySelector(s + ' .gl').getContext('webgl2'); g.getExtension('WEBGL_lose_context').loseContext(); }"
+
+
+def main():
+    ap = argparse.ArgumentParser(); ap.add_argument("--base", default="/hakwon-gil"); a = ap.parse_args()
+    exe = next((c for c in M.CHROME if c and os.path.exists(c)), None)
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        exe = None
+    if not exe:
+        print("street_check: skipped (no browser)"); return 0
+    rows, fails, errs = [], [], []
+
+    def check(name, ok, got):
+        rows.append((name, "통과" if ok else "실패", got)); print(("통과" if ok else "실패"), name, "·", got, flush=True)
+        if not ok:
+            fails.append(name)
+
+    srv, url, _top = M.serve(str(ROOT / "dist"), a.base); px = os.environ.get("HTTPS_PROXY")
+    try:
+        with sync_playwright() as p:
+            b = p.chromium.launch(executable_path=exe, args=ARGS, proxy={"server": px, "bypass": "localhost,127.0.0.1"} if px else None)
+
+            def page(w=960, h=600, init="", path="/"):
+                pg = b.new_page(viewport={"width": w, "height": h}, ignore_https_errors=False); pg.on("pageerror", lambda e: errs.append(str(e)[:160])); pg.add_init_script(MUTE + init)
+                pg.goto(url + path, wait_until="load"); pg.wait_for_timeout(500); return pg
+
+            def until(pg, want, limit=90, js=SEE):
+                """want를 만족할 때까지 본 화면을 모두 돌려줍니다."""
+                t0, seen = time.time(), []
+                while True:
+                    v = pg.evaluate(js); seen.append(v)
+                    if want(v) or time.time() - t0 > limit: return seen, time.time() - t0
+                    pg.wait_for_timeout(60)
+
+            # 준비하는 동안과 바뀐 뒤
+            pg = page(); pg.evaluate(OPEN); seen, sec = until(pg, lambda v: v["real"]); pg.wait_for_timeout(900); v = pg.evaluate(SEE); wait = [s for s in seen if s["wait"]]
+            check("준비하는 동안: 준비 중이라고 알리고 2D로 그린 거리가 나오지 않음", v["real"] and not v["wait"] and wait and all(s["told"] for s in wait) and max(s["ink"] for s in seen) < 30,
+                  f"{sec:.1f}초 동안 {len(seen)}번 확인. 준비 화면 {len(wait)}번, 2D 그림이 차지한 넓이 {max(s['ink'] for s in seen)}%")
+            check("3D로 바뀐 뒤", v["ink"] < 30 and "m" in v["to"] and "cm" in v["lv"], f"‘{v['to']}’, ‘{v['lv']}’, 2D로 그린 것은 눈높이 선과 자뿐({v['ink']}%)")
+            # 느린 기기: 40걸음을 이어서 걷는 동안
+            low, kept, t0 = 9e9, True, time.time()
+            for _ in range(40):
+                pg.evaluate(STEP); pg.wait_for_timeout(120); s = pg.evaluate(SEE); low = min(low, s["px"]); kept = kept and s["real"] and s["ink"] < 30
+            pg.wait_for_timeout(2500); s = pg.evaluate(SEE)
+            check("느린 기기: 걷는 내내 3D를 유지", kept and s["real"] and low < s["px"], f"40걸음 {time.time() - t0:.0f}초. 움직이는 동안 {low / 1e4:.0f}만 화소, 멈추면 {s['px'] / 1e4:.0f}만 화소")
+            # 그래픽이 끊겼을 때
+            pg.evaluate(LOSE, ".reh"); lost, _ = until(pg, lambda v: not v["real"], 10); back, sec = until(pg, lambda v: v["real"])
+            check("그래픽이 끊겼을 때: 다시 준비해서 3D로 돌아옴", not lost[-1]["real"] and back[-1]["real"] and max(s["ink"] for s in back) < 30, f"{sec:.1f}초 뒤에 3D로 돌아옴. 그동안 준비 화면을 표시"); pg.close()
+            # 받지 못한 파일
+            bad = {}
+            pg = b.new_page(viewport={"width": 960, "height": 600}); pg.on("pageerror", lambda e: errs.append(str(e)[:160])); pg.add_init_script(MUTE)
+
+            def fail(r):
+                n = r.request.url.rsplit("/", 1)[1]; bad[n] = bad.get(n, 0) + 1
+                r.abort() if bad[n] < 3 else r.continue_()
+            for f in ("facade.webp", "van.glb"): pg.route("**/assets/street/" + f, fail)
+            pg.goto(url + "/", wait_until="load"); pg.wait_for_timeout(400); pg.evaluate(OPEN); seen, sec = until(pg, lambda v: v["real"])
+            check("받지 못한 파일: 다시 받아서 3D로 바뀜", seen[-1]["real"] and all(v == 3 for v in bad.values()) and len(bad) == 2, f"외벽 그림과 승합차를 두 번씩 받지 못함 → 세 번째에 받아 {sec:.1f}초 만에 3D로"); pg.close()
+            # 지도를 받지 못했을 때
+            pg = b.new_page(viewport={"width": 960, "height": 600}); pg.on("pageerror", lambda e: errs.append(str(e)[:160])); pg.add_init_script(MUTE); pg.route("**/*openfreemap*/**", lambda r: r.abort())
+            pg.goto(url + "/", wait_until="load"); pg.wait_for_timeout(400); pg.evaluate(OPEN); seen, sec = until(pg, lambda v: v["real"]); pg.wait_for_timeout(600); pg.evaluate(STEP); pg.wait_for_timeout(1200); v = pg.evaluate(SEE)
+            check("지도를 받지 못했을 때: 경로와 위험도를 3D로", v["real"] and v["ink"] < 30 and "m" in v["to"], f"도로와 건물 없이 {sec:.1f}초 만에 3D로. ‘{v['to']}’"); pg.close()
+            # 시뮬레이션을 닫은 뒤: 뒤에 있던 횡단보도 장면
+            eye = "() => { const v = document.querySelector('.eye-view'); return v.classList.contains('real') }"
+            pg = page(init="window.HG_GL = 1;")
+            if pg.query_selector("#eye"):
+                pg.evaluate("() => { const r = document.querySelector('.eye-road'); scrollTo({ top: r.getBoundingClientRect().top + scrollY + 4, behavior: 'instant' }); }"); one, _ = until(pg, bool, 120, eye)
+                pg.evaluate(OPEN); sim, _ = until(pg, lambda v: v["real"], 120); taken = pg.evaluate(eye); pg.evaluate("() => document.querySelector('.rh-x').click()"); two, sec = until(pg, bool, 120, eye)
+                check("시뮬레이션을 닫은 뒤: 횡단보도 장면이 다시 3D로", one[-1] and sim[-1]["real"] and not taken and two[-1], f"횡단보도 장면 3D → 시뮬레이션 3D → 닫고 {sec:.1f}초 뒤 횡단보도 장면 3D")
+            pg.close()
+            # 그래픽 장치가 없는 컴퓨터: 화면을 내리면 나오는 장면
+            pg = page()
+            if pg.query_selector("#eye"):
+                pg.evaluate("() => { const r = document.querySelector('.eye-road'); scrollTo({ top: r.getBoundingClientRect().top + scrollY + 4, behavior: 'instant' }); }")
+                seen, sec = until(pg, lambda v: "wait" not in v["cls"] and "cm" in v["lv"], 40, "() => { const e = document.querySelector('.eye-view'); return { cls: e.className, lv: e.querySelector('.eye-lv').textContent }; }"); v = seen[-1]
+                check("그래픽 장치가 없는 컴퓨터: 횡단보도 장면", "wait" not in v["cls"] and "cm" in v["lv"] and sec < 12, f"{sec:.1f}초 만에 {'3D' if 'real' in v['cls'] else '2D'}로 표시(‘{v['lv']}’)")
+            pg.close()
+            # WebGL 2가 없는 브라우저
+            pg = page(init="const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, o) { return k === 'webgl2' ? null : get.call(this, k, o); };")
+            pg.evaluate(OPEN); pg.wait_for_timeout(500); v = pg.evaluate(SEE); pg.evaluate(STEP); pg.wait_for_timeout(900); n = pg.evaluate("() => document.querySelector('.reh .board b').textContent")
+            check("WebGL 2가 없는 브라우저: 2D로 그린 거리에서 바로 걸음", not v["wait"] and not v["real"] and v["ink"] > 90 and "누르면" not in n, f"기다리지 않고 2D로 표시(넓이 {v['ink']}%) → 한 걸음 뒤 ‘{n}’"); pg.close()
+            # 3D 파일을 하나도 받지 못했을 때
+            pg = b.new_page(viewport={"width": 960, "height": 600}); pg.on("pageerror", lambda e: errs.append(str(e)[:160])); pg.add_init_script(MUTE); pg.route("**/assets/street/*.glb", lambda r: r.abort())
+            pg.goto(url + "/", wait_until="load"); pg.wait_for_timeout(400); pg.evaluate(OPEN); seen, sec = until(pg, lambda v: not v["wait"], 40); pg.wait_for_timeout(700); v = pg.evaluate(SEE)
+            check("3D 파일을 받지 못했을 때: 2D로 그린 거리에서 걷게 함", not v["wait"] and not v["real"] and v["ink"] > 90 and sec < 20, f"{sec:.0f}초 기다린 뒤 2D로 표시(넓이 {v['ink']}%)"); pg.close()
+            b.close()
+        check("스크립트 오류", not errs, "0건" if not errs else " / ".join(errs[:3]))
+    finally:
+        srv.shutdown()
+    day = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime("%Y-%m-%d")
+    (ROOT / "docs/street-report.md").write_text(f"# 3D 거리 점검\n\n{day}에 `python tests/street_check.py`를 실행한 결과입니다. 그래픽 장치가 없는 컴퓨터의 Chrome에서 시뮬레이션과 횡단보도 장면을 열어 확인했습니다. 배포 전에 GitHub Actions에서도 실행하며, 하나라도 어긋나면 배포하지 않습니다.\n\n"
+        + "| 확인한 것 | 결과 | 측정값 |\n|---|---|---|\n" + "".join(f"| {n} | {r} | {g} |\n" for n, r, g in rows), encoding="utf-8")
+    print(f"street_check: {len(rows) - len(fails)}/{len(rows)} 통과" + (" · 실패: " + ", ".join(fails) if fails else "")); return 1 if fails else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

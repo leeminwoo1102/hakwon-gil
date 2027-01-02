@@ -27,6 +27,7 @@
   - 이번 주에 없는 학원 주소  이번 주 답변에 없다는 안내와 그 지역의 이번 주 목록 표시
   - 이번 주에 없는 학교 주소  학교 이름과 이유, 추천 학원이 있는 가까운 학교 표시. 이번 주에 측정하지 않은 질문이면 질문 전체와 그 지역 표시
   - 다시 방문한 사용자       지난 측정 주에 저장한 학교에 새로 추천된 학원 수와 이름 표시. 그 학교 페이지가 이번 주에 없으면 이유와 가까운 학교 표시(끊어진 링크 없음)
+  - 첫 화면의 학교 저장하기   누르고 다시 열면 그 학교와 이번 주 결과가 검색창보다 위에 나옴. 한 번 더 누르면 취소
   - 스크립트 오류 0건
 브라우저가 없으면 건너뜁니다(종료 코드 0).
 """
@@ -34,7 +35,7 @@ import argparse, collections, datetime, json, math, os, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tests"))
-from go_check import CHROME, serve      # noqa: E402  같은 방식으로 dist/를 제공
+from go_check import CHROME, flat as plain, serve      # noqa: E402  같은 방식으로 dist/를 제공
 
 HITS = """() => [...document.querySelectorAll('#hits li a')].map(a => ({href: a.getAttribute('href'), text: a.innerText.replace(/\\s+/g, ' ')}))"""
 
@@ -97,7 +98,7 @@ def main():
         rows.append(f"| {name} | {'통과' if ok else '**실패**'} | {got} |")
 
     with sync_playwright() as pw:
-        b = pw.chromium.launch(executable_path=chrome, args=["--no-sandbox"])
+        b = plain(pw.chromium.launch(executable_path=chrome, args=["--no-sandbox"]))
         errs = []; got = []
         ctx = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, permissions=["geolocation", "clipboard-read", "clipboard-write"],
                             geolocation={"latitude": top[3], "longitude": top[4]})
@@ -289,6 +290,15 @@ def main():
         check("저장한 학교의 페이지가 이번 주에 없을 때", empty[1] in st and "3곳이 있었습니다" in st and links and all(re.search(r"/s/([^/]+)/$", l[0]) and re.search(r"/s/([^/]+)/$", l[0]).group(1) in has for l in links) and "그대로 붙여넣어도" in hint,
               f"{empty[1]}를 저장해 둔 사람 → {st} [{' / '.join(l[1] for l in links)}] · 죽은 링크 {sum(1 for l in links if empty[0] in l[0])}개")
         ctx.close()
+        # ---- 첫 화면의 ‘학교 저장하기’: 저장하고 다시 열면 그 학교가 검색창보다 위에 나옴. 한 번 더 누르면 저장을 취소
+        if (dist / "index.html").read_text(encoding="utf-8").count("data-keep="):
+            c4 = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, locale="ko-KR"); p4 = c4.new_page(); p4.on("pageerror", lambda e: errs.append(str(e)))
+            p4.goto(f"{base}/", wait_until="load"); keep = p4.locator("[data-keep]"); sid = keep.get_attribute("data-keep"); fresh4 = p4.locator(".weekly h3").inner_text()
+            keep.click(); p4.wait_for_function("document.querySelector('[data-keep]').textContent.includes('저장했습니다')", timeout=10000); p4.reload(wait_until="load")
+            p4.wait_for_function("/곳입니다|없습니다/.test((document.querySelector('#svState') || {}).textContent || '')", timeout=10000)
+            first4 = p4.inner_text("#saved"); above = p4.evaluate("document.querySelector('#saved').getBoundingClientRect().bottom <= document.querySelector('#q').getBoundingClientRect().top"); on = keep.get_attribute("aria-pressed")
+            keep.click(); gone4 = p4.evaluate("localStorage.getItem('hg.school')") is None; c4.close(); name4 = next((s[1] for s in S if s[0] == sid), "")
+            check("첫 화면에서 학교 저장", name4 and name4 in first4 and above and on == "true" and gone4, f"‘{fresh4}’ 아래의 ‘학교 저장하기’ → 다시 열면 검색창보다 위에 {first4.split(chr(10))[0]} · 한 번 더 누르면 저장 취소")
         check("스크립트 오류", not errs, f"{len(errs)}건")
         b.close()
 

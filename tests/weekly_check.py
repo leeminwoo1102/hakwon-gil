@@ -23,7 +23,7 @@
   3-3. 이 단계가 실패해도 새 주로 갱신하는 작업은 끝까지 진행
   + 모든 호출이 Authorization 헤더로 키를 보내고, 주소에는 키가 없음
 """
-import datetime, functools, http.server, json, os, pathlib, shutil, subprocess, sys, tempfile, threading
+import datetime, http.server, json, os, pathlib, shutil, subprocess, sys, tempfile, threading
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 KEY = "weekly-check-not-a-real-key"
@@ -203,13 +203,13 @@ def main():
     check("7-1. 받은 응답이 남은 폴더에서 다시 실행", f"API {len(api.calls)}건(확인 1 + 지역 목록 1 + 남은 질문 {n - 60}) · 종료 코드 {rc}",
           rc == 0 and len(api.calls) == n - 60 + 2 and week() == NEW and got(NEW) == n and status()["ok"],
           f"이미 받은 60개는 건너뜀, 응답 {got(NEW)}개, 저장한 주 {week()}")
-    check("키를 보내는 방법", f"요청마다 `Authorization: Bearer …` 헤더", api.bad_auth == 0 and api.key_in_url == 0, f"헤더 없는 요청 {api.bad_auth}건 · 주소에 키가 포함된 요청 {api.key_in_url}건")
+    check("키를 보내는 방법", "요청마다 `Authorization: Bearer …` 헤더", api.bad_auth == 0 and api.key_in_url == 0, f"헤더 없는 요청 {api.bad_auth}건 · 주소에 키가 포함된 요청 {api.key_in_url}건")
     srv.shutdown(); shutil.rmtree(top, ignore_errors=True)
 
     out = ["# 주간 갱신 자동 점검", "",
            f"{datetime.date.today()}에 `python tests/weekly_check.py`를 실행한 결과입니다. `pipeline/weekly.py`를 로컬의 가짜 GenRank.com API에 연결해 실제로 실행했습니다. "
            "실제 API와 키는 사용하지 않습니다. 배포 전에 GitHub Actions에서도 실행하며, 하나라도 실패하면 배포하지 않습니다.", "",
-           f"- 예약: `.github/workflows/site.yml`의 `cron: \"10 1 * * *\"` → 매일 10:10(한국 시간)에 `pipeline/weekly.py` 실행",
+           "- 예약: `.github/workflows/site.yml`의 `cron: \"10 1 * * *\"` → 매일 10:10(한국 시간)에 `pipeline/weekly.py` 실행",
            f"- 저장해 둔 주 `{OLD}`, 가짜 API의 새 측정 주 `{NEW}`, 질문 {n}개(이번 주 목록 그대로)",
            "- 종료 코드: 0 새 주로 갱신 · 2 응답 실패(저장한 주 유지, 화면에 안내) · 3 같은 주 · 4 일요일이라 연기 · 5 안내 해제", "",
            "| 상황 | weekly.py의 동작 | 저장된 값 | 결과 |", "|---|---|---|---|"] + rows

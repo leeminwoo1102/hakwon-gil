@@ -1,10 +1,10 @@
 name: site
 # push           -> 저장해 둔 주의 데이터로 화면을 다시 만들어 배포합니다(GenRank.com API를 호출하지 않음)
 # 매일 10:10 KST -> pipeline/weekly.py: 요청 1건으로 새 측정 결과가 나왔는지 확인합니다.
-#                   나왔으면 지역별 질문 175개를 다시 받아 학원 위치, 경로, AI 답변 집계를 계산하고 work/*.json을 커밋한 뒤 배포합니다.
+#                   나왔으면 지역별 질문 175개를 다시 받아 학원 위치, 경로, AI 답변 집계를 계산하고 work/*.json과 새로 받은 지도(inputs/bigroads.npz)를 커밋한 뒤 배포합니다.
 #                   (받은 기록은 work/weeks.json, 지난주와 비교한 값은 work/history.json)
 #                   API 키는 저장소 Secret GENRANK_API_KEY에서만 읽습니다. 키가 없으면 저장된 주를 유지합니다.
-# 배포 전 점검   -> 주간 갱신(가짜 API), 출처 줄, 휴대폰 화면, 첫 화면 검색창, 아이와 함께 걷기, GROV-3D 화면. 하나라도 실패하면 배포하지 않습니다.
+# 배포 전 점검   -> 주간 갱신(가짜 API), 출처 줄, 휴대폰 화면, 첫 화면 검색창, 3D 거리, 아이와 함께 걷기, GROV-3D 화면. 하나라도 실패하면 배포하지 않습니다.
 # 배포 후 점검   -> 새 버전이 실제 주소에 보일 때까지 기다린 뒤(sitemap.xml의 build 표시) 학원, 질문, 과목, 지역, 학교 페이지를 열어 봅니다.
 #                   새 측정 결과를 배포한 경우에는 바뀐 주소를 검색엔진에 알립니다(IndexNow).
 on:
@@ -35,6 +35,8 @@ jobs:
       - run: pip install -r requirements.txt
       - name: 주간 갱신 점검 (가짜 API로 같은 주, 새 주, AI 답변 다시 집계, 일요일, 실패, 복구, 호출 한도 초과 후 재실행)
         run: python tests/weekly_check.py
+      - name: 큰길을 건너는 곳 찾기 점검 (곧게 건널 때, 같은 쪽으로 나올 때, 중앙분리대로 나뉜 길, 갈라지는 큰길의 어귀, 육교 등 15가지)
+        run: python tests/cross_check.py
       - name: 배포 후 점검 도구의 자체 점검 (이전 버전이 잠시 남아 있는 경우, 끝까지 바뀌지 않는 경우, 새 주소가 늦게 열리는 경우)
         run: python tests/live_check.py --selftest
       - name: 새 측정 결과 확인 (GenRank.com API)
@@ -51,7 +53,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           set +e; python pipeline/weekly.py; rc=$?; set -e
           case $rc in
-            0) git add work/status.json work/snapshot.json work/said.json work/venues.json work/routes.json work/spots.json work/facts.json work/weeks.json work/history.json
+            0) git add work/status.json work/snapshot.json work/said.json work/venues.json work/routes.json work/spots.json work/facts.json work/weeks.json work/history.json inputs/bigroads.npz
                git commit -m "data: GenRank.com week $(python -c "import json;print(json.load(open('work/snapshot.json'))['week'])")" || true
                git pull --rebase origin main      # 그사이 main에 새 커밋이 있어도 데이터 커밋을 그 위에 추가
                git push; echo "deploy=true" >> "$GITHUB_OUTPUT" ;;
@@ -82,29 +84,32 @@ jobs:
       - name: 출처 줄 점검 (GenRank.com 데이터 바로 아래에 출처, 측정 주, 질문·브랜드·카테고리·지역 페이지 링크가 있는지)
         if: steps.week.outputs.deploy == 'true'
         run: python tests/source_check.py
-      - name: 휴대폰 화면 점검 (폭 390, 360, 320px과 1280px 두 열 배치, 그라데이션·그림자·이모지가 없는지, 글꼴에 없는 글자가 없는지)
+      - name: 화면 점검 (휴대폰 폭 390, 360, 320px과 노트북 크기, 가로 넘침, 누르는 요소의 높이, 동네 모형이 첫 화면에 보이는지, 보라·파랑 그라데이션·유리 효과·한쪽 색 띠·이모지가 없는지, 글꼴에 없는 글자)
         if: steps.week.outputs.deploy == 'true'
         run: |
           pip install -q playwright
           python tests/mobile_check.py --base /${{ github.event.repository.name }}
-      - name: 첫 화면 검색창 점검 (학교와 학원 이름, 지역과 함께 입력한 학교 이름, 붙여넣은 AI 답변, 검색 결과 없음, 내 위치, 질문, 과목, 목록을 받지 못한 경우 등 30가지)
+      - name: 첫 화면 검색창 점검 (학교와 학원 이름, 지역과 함께 입력한 학교 이름, 붙여넣은 AI 답변, 검색 결과 없음, 내 위치, 질문, 과목, 목록을 받지 못한 경우 등 32가지)
         if: steps.week.outputs.deploy == 'true'
         run: python tests/find_check.py --base /${{ github.event.repository.name }}
       - name: 아이 눈높이 장면 점검 (눈높이별로 보이는 비율과 화면의 숫자, 화면을 내리면 눈높이와 안내가 바뀌는지, 스크립트가 없을 때의 화면)
         if: steps.week.outputs.deploy == 'true'
         run: python tests/eye_check.py --base /${{ github.event.repository.name }}
-      - name: 아이와 함께 걷기와 경로 그림 점검 (가짜 위치로 걸으며 알림 확인, 화면을 내리면 아이가 걸어가는지, 공유 이미지에 넣을 화면 촬영)
+      - name: 3D 거리 점검 (준비하는 동안 2D가 나오지 않는지, 느린 기기, 받지 못한 파일, 그래픽이 끊겼을 때, 시뮬레이션을 닫은 뒤, WebGL 2가 없는 브라우저)
+        if: steps.week.outputs.deploy == 'true'
+        # 실행 환경에 그래픽 장치가 없어 CPU로 그립니다. 다른 작업과 겹쳐 느려진 경우를 구분하기 위해, 실패하면 한 번만 다시 확인합니다.
+        run: |
+          check() { python tests/street_check.py --base /${{ github.event.repository.name }}; }
+          check || { echo "::warning::통과하지 못한 항목이 있어 한 번 더 확인합니다"; check; }
+      - name: 아이와 함께 걷기, 경로 비교, 시뮬레이션 점검 (가짜 위치로 걸으며 알림 확인, 막대가 계산값과 같은지, 가짜 센서 값으로 정문부터 학원까지 걷기, A4 한 장 인쇄)
         if: steps.week.outputs.deploy == 'true'
         # 실행 환경이 느려 시간을 맞추지 못한 경우를 구분하기 위해, 실패하면 한 번만 다시 확인합니다. 두 번 모두 실패하면 배포하지 않습니다.
         run: |
-          check() { python tests/go_check.py --base /${{ github.event.repository.name }} --shot work/_scene.png; }
+          check() { python tests/go_check.py --base /${{ github.event.repository.name }}; }
           check || { echo "::warning::통과하지 못한 항목이 있어 한 번 더 확인합니다"; check; }
-      - name: GROV-3D 화면 점검 (경로 표시, 원본 링크, 미리보기 이미지 촬영)
+      - name: GROV-3D 화면 점검 (경로와 이름표, 원본 링크, 학원 페이지에서 연결, 미리보기 이미지 촬영)
         if: steps.week.outputs.deploy == 'true'
         run: python tests/view3d_check.py --base /${{ github.event.repository.name }} --shot dist/3d/preview.jpg
-      - name: 첫 화면의 공유 이미지를 방금 촬영한 화면으로 다시 생성
-        if: steps.week.outputs.deploy == 'true'
-        run: python site/share_image.py --home
       - uses: actions/upload-pages-artifact@v3
         if: steps.week.outputs.deploy == 'true'
         with:
