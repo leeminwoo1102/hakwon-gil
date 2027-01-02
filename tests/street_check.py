@@ -9,7 +9,9 @@
   - 받지 못한 파일            3D 파일 두 개를 두 번씩 받지 못해도 다시 받아서 3D로 바뀜
   - 그래픽이 끊겼을 때        화면을 그리던 그래픽 연결이 끊겨도(webglcontextlost) 다시 준비해서 3D로 돌아옴
   - 시뮬레이션을 닫은 뒤       뒤에 있던 횡단보도 장면이 다시 3D로 바뀜
-  - 지도를 받지 못했을 때      도로와 건물이 없어도 경로와 위험도를 3D로 보여 줌
+  - 연결이 잠깐 끊겼을 때     모든 파일을 한 번씩 받지 못해도 다시 받아서, 첫 화면과 도로, 건물이 있는 3D 거리가 그대로 나옴
+  - 지도 서버가 응답하지 않을 때  첫 화면의 예시는 사이트에 함께 넣어 둔 지도(inputs/omt)로 그대로 걸어 볼 수 있음
+  - 지도를 받지 못했을 때      도로와 건물이 없어도 경로와 위험도를 3D로 보여 주고, 걷는 동안 연결되면 도로와 건물을 세움
   - 그래픽 장치가 없는 컴퓨터   화면을 내리면 나오는 횡단보도 장면을 CPU의 속도에 맞춰 3D나 2D로 그림. 어느 쪽이든 준비 화면에서 멈추지 않음
   - WebGL 2가 없는 브라우저    2D로 그린 거리에서 바로 걸을 수 있음
   - 3D 파일을 받지 못했을 때    기다리기만 하지 않고 2D로 그린 거리에서 걷게 함
@@ -17,7 +19,7 @@
   - 스크립트 오류             0
 브라우저가 없으면 건너뜁니다(종료 코드 0). 점검하는 컴퓨터에는 그래픽 장치가 없어 모두 CPU로 그립니다(느린 기기와 같은 조건).
 """
-import argparse, datetime, json, os, pathlib, sys, time
+import argparse, datetime, json, os, pathlib, re, sys, time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tests"))
@@ -25,13 +27,14 @@ import mobile_check as M  # noqa: E402  (같은 방식으로 dist/를 제공)
 
 ARGS = ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]
 MUTE = "try { SpeechSynthesis.prototype.speak = function () {}; } catch (e) {}"
+MAP = re.compile(r"openfreemap|/assets/omt/")      # 도로와 건물을 받는 주소: 지도 서버와, 첫 화면 예시의 동네만 사이트에 함께 넣어 둔 지도
 KEEP = "window.HG_GL = 2;"      # 점검하는 컴퓨터의 CPU가 느려도 화소만 줄이고 3D를 유지(site/assets/app.js의 HG.world)
 OPEN = "() => [...document.querySelectorAll('.feel')].find(e => e.offsetParent).click()"
 STEP = "() => document.querySelector('.reh').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))"
 # ink: 2D 그림판에 칠한 점의 비율(%). 3D 위에서는 눈높이 선과 자만 그리므로 적고, 2D로 그린 거리에서는 거의 100
 SEE = """() => { const d = document.querySelector('.reh'), c = d.querySelector(':scope>canvas:not(.gl)'), g = d.querySelector('.gl'), q = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0, k = 0;
   for (let i = 3; i < q.length; i += 4 * 97) { k++; if (q[i] > 200) n++; }
-  return { real: d.classList.contains('real'), wait: d.classList.contains('wait'), told: d.querySelector('.rh-wait').checkVisibility(), ink: Math.round(100 * n / k), to: d.querySelector('.rh-to').textContent, lv: d.querySelector('.eye-lv').textContent, px: g ? g.width * g.height : 0, full: innerWidth * innerHeight }; }"""
+  return { real: d.classList.contains('real'), town: d.classList.contains('on'), wait: d.classList.contains('wait'), told: d.querySelector('.rh-wait').checkVisibility(), ink: Math.round(100 * n / k), to: d.querySelector('.rh-to').textContent, lv: d.querySelector('.eye-lv').textContent, px: g ? g.width * g.height : 0, full: innerWidth * innerHeight }; }"""
 LOSE = "s => { const g = document.querySelector(s + ' .gl').getContext('webgl2'); g.getExtension('WEBGL_lose_context').loseContext(); }"
 # 학원 p까지 학교 s에서 가는 길의 거리를 세우고 [이름, 건물 수, 노란 건물 수, 건물 안을 걷는 거리(m), 두 겹으로 선 건물 수]를 돌려줌
 TOWN = """async ([p, s]) => { const d = await (await fetch(HG.B + '/data/p/' + p + '.json')).json(), r = d.routes.find(r => r.school === s), h = new DOMParser().parseFromString(await (await fetch(d.url)).text(), 'text/html'), C = JSON.parse(h.querySelector('#s-' + s + ' .scene').dataset.road), box = document.createElement('div');
@@ -99,10 +102,27 @@ def main():
             for f in ("facade.webp", "van.glb"): pg.route("**/assets/street/" + f, fail)
             pg.goto(url + "/", wait_until="load"); pg.wait_for_timeout(400); pg.evaluate(OPEN); seen, sec = until(pg, lambda v: v["real"])
             check("받지 못한 파일: 다시 받아서 3D로 바뀜", seen[-1]["real"] and all(v == 3 for v in bad.values()) and len(bad) == 2, f"외벽 그림과 승합차를 두 번씩 받지 못함 → 세 번째에 받아 {sec:.1f}초 만에 3D로"); pg.close()
+            # 연결이 잠깐 끊겼을 때: 모든 파일을 처음 한 번은 받지 못함
+            cut = {}
+            pg = b.new_page(viewport={"width": 960, "height": 600}); pg.on("pageerror", lambda e: errs.append(str(e)[:160])); pg.add_init_script(MUTE + KEEP)
+
+            def drop(r):
+                u = r.request.url; cut[u] = cut.get(u, 0) + 1
+                r.abort() if cut[u] <= (r.request.resource_type != "document") else r.continue_()
+            pg.route("**/*", drop)
+            pg.goto(url + "/", wait_until="load"); pg.wait_for_timeout(4000)
+            home = pg.evaluate("() => getComputedStyle(document.querySelector('.hero')).display === 'grid' && [...document.querySelectorAll('.hero img')].every(i => i.naturalWidth) && !!window.HG")
+            pg.evaluate(OPEN); seen, sec = until(pg, lambda v: v["real"]); v = seen[-1]; n = sum(k > 1 for k in cut.values()); far = sum(bool(MAP.search(u)) for u in cut)
+            check("연결이 잠깐 끊겼을 때: 받지 못한 것을 다시 받음", home and v["real"] and v["town"] and far > 1 and n > 15, f"스타일, 스크립트, 그림, 지도 자료를 모두 한 번씩 받지 못함 → {n}개를 다시 받아 첫 화면이 그대로 나오고, 시뮬레이션은 {sec:.1f}초 만에 도로와 건물이 있는 3D로"); pg.close()
+            # 지도 서버가 응답하지 않을 때: 첫 화면의 예시는 사이트에 넣어 둔 지도로
+            pg = b.new_page(viewport={"width": 960, "height": 600}); pg.on("pageerror", lambda e: errs.append(str(e)[:160])); pg.add_init_script(MUTE + KEEP); off = []; pg.route("**/*openfreemap*/**", lambda r: (off.append(r.request.url), r.abort()))
+            pg.goto(url + "/", wait_until="load"); pg.wait_for_timeout(400); pg.evaluate(OPEN); seen, sec = until(pg, lambda v: v["real"]); v = seen[-1]
+            check("지도 서버가 응답하지 않을 때: 첫 화면의 예시는 그대로", v["real"] and v["town"] and v["ink"] < 30 and not off, f"사이트에 함께 넣어 둔 지도로 {sec:.1f}초 만에 도로와 건물이 있는 3D로. 지도 서버에 보낸 요청 {len(off)}건"); pg.close()
             # 지도를 받지 못했을 때
-            pg = b.new_page(viewport={"width": 960, "height": 600}); pg.on("pageerror", lambda e: errs.append(str(e)[:160])); pg.add_init_script(MUTE + KEEP); pg.route("**/*openfreemap*/**", lambda r: r.abort())
+            pg = b.new_page(viewport={"width": 960, "height": 600}); pg.on("pageerror", lambda e: errs.append(str(e)[:160])); pg.add_init_script(MUTE + KEEP); pg.route(MAP, lambda r: r.abort())
             pg.goto(url + "/", wait_until="load"); pg.wait_for_timeout(400); pg.evaluate(OPEN); seen, sec = until(pg, lambda v: v["real"]); pg.wait_for_timeout(600); pg.evaluate(STEP); pg.wait_for_timeout(1200); v = pg.evaluate(SEE)
-            check("지도를 받지 못했을 때: 경로와 위험도를 3D로", v["real"] and v["ink"] < 30 and "m" in v["to"], f"도로와 건물 없이 {sec:.1f}초 만에 3D로. ‘{v['to']}’"); pg.close()
+            pg.unroute(MAP); back, wait = until(pg, lambda v: v["town"] and v["real"], 40)
+            check("지도를 받지 못했을 때: 경로와 위험도를 3D로, 연결되면 도로와 건물까지", v["real"] and not v["town"] and v["ink"] < 30 and "m" in v["to"] and back[-1]["town"] and back[-1]["real"], f"도로와 건물 없이 {sec:.1f}초 만에 3D로(‘{v['to']}’) → 다시 연결되고 {wait:.0f}초 뒤에 도로와 건물을 세움"); pg.close()
             # 시뮬레이션을 닫은 뒤: 뒤에 있던 횡단보도 장면
             eye = "() => { const v = document.querySelector('.eye-view'); return v.classList.contains('real') }"
             pg = page(init="window.HG_GL = 1;")
@@ -129,8 +149,8 @@ def main():
             # 전국의 동네
             pg = page(init="window.HG_GL = 0;", path="/about/"); ways = [(f.stem, r["school"]) for f in sorted((ROOT / "dist/data/p").glob("*.json")) for r in json.loads(f.read_text(encoding="utf-8"))["routes"]]
             got = [pg.evaluate(TOWN, ways[(2 * i + 1) * len(ways) // 24]) for i in range(12)]
-            seen = [g for g in got if g[1]]; pg.close()
-            check("전국의 동네: 노란 학원 건물이 있고, 걷는 길이 건물을 지나지 않고, 건물이 두 겹으로 서지 않음", len(seen) > 6 and all(g[2] and not g[3] and not g[4] for g in seen), f"학원 {len(seen)}곳의 가는 길에서 건물 {sum(g[1] for g in seen):,}채 확인" + "".join(f" · {g[0]} {g[1:]}" for g in seen if not g[2] or g[3] or g[4]))
+            seen = [g for g in got if g[1]]; pg.close(); less = "" if len(seen) > 6 else f"지도 서버가 나머지 {len(got) - len(seen)}곳의 요청에 응답하지 않아 "      # 점검하는 컴퓨터의 요청을 지도 서버가 막을 때가 있음. 응답한 곳만 확인
+            check("전국의 동네: 노란 학원 건물이 있고, 걷는 길이 건물을 지나지 않고, 건물이 두 겹으로 서지 않음", all(g[2] and not g[3] and not g[4] for g in seen), f"{less}학원 {len(seen)}곳의 가는 길에서 건물 {sum(g[1] for g in seen):,}채 확인" + "".join(f" · {g[0]} {g[1:]}" for g in seen if not g[2] or g[3] or g[4]))
             b.close()
         check("스크립트 오류", not errs, "0건" if not errs else " / ".join(errs[:3]))
     finally:

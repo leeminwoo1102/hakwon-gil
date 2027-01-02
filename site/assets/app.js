@@ -20,9 +20,9 @@
       throw e;
     });
   };
-  HG.getJSON = function (url, ms) {      /* 15초 제한 fetch: 지연과 실패를 화면에 안내하기 위해 사용 */
-    var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, ms || 15000);
-    return fetch(url, { signal: ctl.signal }).then(function (r) {
+  HG.getJSON = function (url, ms) {      /* 15초 제한 fetch: 지연과 실패를 화면에 안내하기 위해 사용. 연결이 잠깐 끊긴 것이면 0.7초 뒤에 한 번 더 받음 */
+    var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, ms || 15000), ask = function () { return fetch(url, { signal: ctl.signal }); };
+    return ask().catch(function (e) { if (ctl.signal.aborted) throw e; return new Promise(function (ok) { setTimeout(ok, 700); }).then(ask); }).then(function (r) {
       clearTimeout(t);
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
@@ -585,13 +585,17 @@
 
     } else if (b.hasAttribute('data-share')) send(b, b.dataset.share, url);            /* 4. 공유하기 */
     else {                                                 /* 4. 이 경로만 인쇄 */
-      var sec = art.closest('section'), shape = $('details.shape', art), was = shape && shape.open;
+      var sec = art.closest('section'), shape = $('details.shape', art), ways = ['pointerdown', 'keydown'];
       if (shape) shape.open = true;                          /* 인쇄할 때는 접혀 있는 비교 표를 펼쳐서 출력 */
       art.dataset.head = line(art);      /* A4 한 장: 맨 위에 경로와 결과(첫 화면), 맨 아래에 주소와 출처 */
       art.dataset.foot = decodeURI(url) + '\n학원 추천: GenRank.com · 보행로: © OpenStreetMap contributors · 경로와 위험 구간은 이 사이트에서 계산';
       document.body.classList.add('printing'); art.classList.add('print-me'); if (sec) sec.classList.add('print-sec');
       window.print();
-      setTimeout(function () { document.body.classList.remove('printing'); art.classList.remove('print-me'); if (sec) sec.classList.remove('print-sec'); if (shape) shape.open = was; }, 500);
+      ways.forEach(function (w) { addEventListener(w, back, true); });      /* 휴대폰은 인쇄 미리보기가 늦게 만들어지므로, 화면을 다시 누를 때 원래대로 돌림 */
+      function back() {
+        document.body.classList.remove('printing'); art.classList.remove('print-me'); if (sec) sec.classList.remove('print-sec');
+        ways.forEach(function (w) { removeEventListener(w, back, true); });
+      }
     }
   });
 
@@ -698,19 +702,47 @@
   /* 화면을 처음 만지거나 내리거나 글자판을 누를 때 한 번만 실행 */
   function touched(f) { var ev = ['pointerdown', 'touchstart', 'keydown', 'scroll', 'mousemove'], once = function () { ev.forEach(function (n) { window.removeEventListener(n, once); }); f(); }; ev.forEach(function (n) { window.addEventListener(n, once, { passive: true }); }); }
   function soon(f) { if (window.requestIdleCallback) window.requestIdleCallback(function () { f(); }, { timeout: 900 }); else setTimeout(f, 300); }
+  /* 도로와 건물(OpenFreeMap): 하나라도 받지 못하면 지도와 3D 거리가 통째로 빠지므로, 직접 받아서 MapLibre에 건네줌(mapOf의 transformRequest가 주소의 앞부분을 ofm으로 바꾸면 serve를 부름)
+     - 첫 화면 예시의 동네(<footer data-omt>)는 사이트에 함께 넣어 둔 타일(inputs/omt)을 먼저 사용. 지도 서버가 응답하지 않아도 예시는 그대로 걸어 볼 수 있음
+     - 연결이 잠깐 끊기면 0.6초 뒤와 2초 뒤에 다시 받음. 지명의 글꼴을 받지 못하면 지명만 빼고 지도를 그림 */
+  var OFM = 'https://tiles.openfreemap.org/', plan = null;
+  function get(url, signal, json) {
+    var wait = [600, 2000];
+    return new Promise(function (ok, no) {
+      (function go() {
+        fetch(url, { signal: signal }).then(function (r) {
+          if (r.status === 404 && !json) return new ArrayBuffer(0);      /* 바다처럼 내용이 없는 타일 */
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return json ? r.json() : r.arrayBuffer();
+        }).then(ok, function (e) { if ((signal && signal.aborted) || !wait.length) no(e); else setTimeout(go, wait.shift()); });
+      })();
+    });
+  }
+  function planet() { return plan || (plan = get(OFM + 'planet', undefined, true).then(function (d) { return d.tiles[0]; }, function (e) { plan = null; throw e; })); }      /* 이번 주 지도의 타일 주소 */
+  function own(at) {
+    var list = $('[data-omt]'); if (!list || list.dataset.omt.split(' ').indexOf(at) < 0 || !window.DecompressionStream) return Promise.reject();
+    return fetch(B + '/assets/omt/' + at + '.bin').then(function (r) { if (!r.ok) throw 0; return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); });
+  }
+  function serve(q, stop) {
+    var p = q.url.split('.org/')[1], t = p.split('/');
+    if (p === 'planet') return Promise.resolve({ data: { tiles: [OFM + 'tile/{z}/{x}/{y}'], minzoom: 0, maxzoom: 14 } });
+    return (t[0] === 'tile' ? own(t.slice(1).join('-')).catch(function () { return planet().then(function (u) { return get(u.replace('{z}', t[1]).replace('{x}', t[2]).replace('{y}', t[3]), stop.signal); }); })
+      : get(OFM + p, stop.signal).catch(function () { return new ArrayBuffer(0); }))
+      .then(function (d) { return { data: d }; }, function (e) { throw stop.signal.aborted ? new Error('AbortError') : e; });
+  }
   function loadLib() {
     if (window.maplibregl) return Promise.resolve();
     if (lib) return lib;
-    /* 지도 라이브러리(MapLibre GL JS 4.7.1): 함께 배포한 파일(<body data-ml>, site/render.py의 vendor_map)을 사용. 없거나 받지 못하면 unpkg에서 받음 */
+    /* 지도 라이브러리(MapLibre GL JS 4.7.1): 함께 배포한 파일(<body data-ml>, site/render.py의 vendor_map)을 사용. 두 번 받지 못하거나 파일이 없으면 unpkg에서 받음 */
     lib = new Promise(function (ok, no) {
       var cdn = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl', own = document.body.dataset.ml ? B + '/assets/vendor/maplibre-gl' : '';
       var from = function (u, bad) {
-        var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = u + '.css'; document.head.appendChild(l);
+        var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = u + '.css'; l.onerror = function () { l.onerror = null; l.href = u + '.css'; }; document.head.appendChild(l);
         var s = document.createElement('script'); s.src = u + '.js';
-        s.onload = function () { ok(); }; s.onerror = function () { l.remove(); s.remove(); bad(); }; document.head.appendChild(s);
+        s.onload = function () { maplibregl.addProtocol('ofm', serve); ok(); }; s.onerror = function () { l.remove(); s.remove(); bad(); }; document.head.appendChild(s);
       };
       var give = function () { lib = null; no(new Error('lib')); };
-      if (own) from(own, function () { from(cdn, give); }); else from(cdn, give);
+      if (own) from(own, function () { setTimeout(function () { from(own, function () { from(cdn, give); }); }, 800); }); else from(cdn, give);
     });
     return lib;
   }
@@ -720,7 +752,7 @@
   var KO = { 'CooperativeGesturesHandler.MobileHelpText': '두 손가락으로 지도를 움직이세요', 'CooperativeGesturesHandler.WindowsHelpText': 'Ctrl 키를 누른 채 스크롤하면 지도를 확대할 수 있습니다', 'CooperativeGesturesHandler.MacHelpText': '⌘ 키를 누른 채 스크롤하면 지도를 확대할 수 있습니다',
     'NavigationControl.ZoomIn': '지도 확대', 'NavigationControl.ZoomOut': '지도 축소', 'NavigationControl.ResetBearing': '북쪽을 위로', 'AttributionControl.ToggleAttribution': '지도 출처', 'Map.Title': '지도', 'Marker.Title': '표시', 'Popup.Close': '닫기' };
   function mapOf(o) {
-    var m = new maplibregl.Map(Object.assign({ antialias: FINE, attributionControl: false, maxPitch: 70, cooperativeGestures: TOUCH, scrollZoom: TOUCH, locale: KO,
+    var m = new maplibregl.Map(Object.assign({ antialias: FINE, attributionControl: false, maxPitch: 70, cooperativeGestures: TOUCH, scrollZoom: TOUCH, locale: KO, transformRequest: function (u) { return { url: u.indexOf(OFM) ? u : 'ofm' + u.slice(5) }; },
       localIdeographFontFamily: '"HG Sans","Apple SD Gothic Neo","Malgun Gothic",sans-serif' }, o)), late = 0;
     /* Safari에서는 경로나 위험 구간을 지도에 넣은 뒤 마지막 화면이 그려지지 않을 때가 있어, 데이터가 다 들어오면 한 번 더 그림 */
     m.on('sourcedata', function () { clearTimeout(late); late = setTimeout(function () { m.triggerRepaint(); }, 350); });
@@ -1811,7 +1843,8 @@
       : Promise.resolve().then(function () { var d = JSON.parse($('#locdata').textContent), b = $('#loc'); return { d: d, r: d, name: b.dataset.name, gate: b.dataset.gate }; }))
       .then(function (x) {
         if (id !== turn) return; R = x; who(w ? $('#pst') : $('#loc')); pts = R.r[which] || R.r.short; var ks = ['short', 'safe'].filter(function (k) { return SC[k] && R.r[k]; });
-        T = HG.town(ks.map(function (k) { return [R.r[k], SC[k]]; }), R.d, el.src, function (ok) { if (id !== turn) return; T.up = 0; ahead3(0.2); if (ok) dlg.classList.add('on'); else lost(); join(); }); T.ks = ks; ahead3(0.1); if (top) above(true);
+        var ways = ks.map(function (k) { return [R.r[k], SC[k]]; });
+        T = HG.town(ways, R.d, el.src, function (ok) { if (id !== turn) return; T.up = 0; ahead3(0.2); if (ok) dlg.classList.add('on'); else { lost(); mend(id, ways, 3); } join(); }); T.ks = ks; ahead3(0.1); if (top) above(true);
       }).catch(function () { if (id === turn) { dlg.classList.add('plain'); await3(false); lost(); } });
     setTimeout(function () { if (id === turn && soon) await3(false); }, 12000);
     if (hand) {
@@ -1834,6 +1867,15 @@
   }
   /* 시작 화면의 ‘GenRank.com API에서 받은 데이터’: 걸어갈 학원의 이름과 이번 주 추천한 AI의 수 */
   function who(e) { $('.rh-key small', dlg).textContent = R.name + (e && e.dataset.ai ? ', ' + e.dataset.ai : ''); }
+  /* 도로와 건물을 받지 못했으면 걷는 동안 6초마다 세 번까지 다시 받음. 받으면 걷던 자리에 거리를 세움 */
+  function mend(id, ways, left) {
+    setTimeout(function () {
+      if (id !== turn) return; var U = HG.town(ways, R.d, el.src, function (ok) {
+        if (id !== turn) return; if (!ok) { if (left > 1) mend(id, ways, left - 1); return; }
+        U.ks = T.ks; U.up = 0; T = U; dlg.classList.remove('off'); dlg.classList.add('on'); if (leave3) leave3.swap(T); if (!n) start(which);
+      });
+    }, 6000);
+  }
   function lost() { if (dlg.classList.contains('off')) return; dlg.classList.add('off'); if (!n) el.sub.textContent = HG.NOTE.rehFail; }      /* 도로와 건물을 받지 못하면 경로와 위험도만 그리며 계속 진행 */
   function tapOnly(id) { if (id === turn && !n) say('idle', '화면을 두드리면 앞으로 걸어갑니다', '동작 센서를 허용하면 걸음을 자동으로 인식합니다.'); }
   function shut() {

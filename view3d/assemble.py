@@ -30,6 +30,10 @@ HEAD = f"""    <meta name="description" content="{DESC}" />
     <link rel="stylesheet" href="./overlay.css" />
 """
 
+# 지도의 주소 목록이나 격자 파일을 하나라도 받지 못하면 화면이 빈 채로 남으므로, 연결이 잠깐 끊긴 경우 두 번까지 다시 받음(엔진보다 먼저 실행)
+AGAIN = """
+    <script>(function (get) { window.fetch = function (q, o) { var n = 0, off = (o && o.signal) || (q && q.signal); return (function go() { return get(q, o).catch(function (e) { if ((off && off.aborted) || ++n > 2) throw e; return new Promise(function (ok) { setTimeout(ok, 700 * n); }).then(go); }); })(); }; })(window.fetch);</script>"""
+
 BODY = """    <header class="hg-band">
       <a class="hg-logo" href="../"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M6 20.5V11a4 4 0 0 1 4-4h9.5" stroke="#007a50" stroke-width="4.4" stroke-linecap="round"/><circle cx="6" cy="20" r="4.6" fill="#14202b"/><path d="M15.6 2.6h8.2v8.2h-8.2z" fill="#14202b"/></svg>학원 가는 길</a>
       <nav aria-label="주 메뉴"><a href="../#find">학교 찾기</a><a href="../r/">지역</a><a href="../c/">과목</a><a href="../about/">계산 방법</a></nav>
@@ -94,7 +98,7 @@ def main():
     unpack("buildings.tar.gz", OUT / "data")
     html = (OUT / "index.html").read_text(encoding="utf-8")
     a, b = html.index('<meta name="description"'), html.index("</title>") + len("</title>")
-    html = html[:a] + HEAD.strip() + html[b:]
+    html = html[:a] + HEAD.strip() + AGAIN + html[b:]
     html, n = re.subn(r'<link\s+rel="icon"[^>]*/>', '<link rel="icon" href="../assets/icon.svg" type="image/svg+xml" />', html)      # 아이콘과 주소창의 색도 사이트와 같게
     html, k = re.subn(r'(<meta name="theme-color" content=")[^"]*', r'\g<1>#ffffff', html)
     assert n == 1 and k == 1

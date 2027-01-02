@@ -279,7 +279,7 @@ def main():
             ctx = b.new_context(viewport=size, has_touch=touch, is_mobile=touch); ctx.add_init_script(SPEECH)
             ctx.add_init_script("window.__sent = []; navigator.canShare = () => true; navigator.share = function (d) { const f = (d.files || [])[0]; window.__sent.push(f ? { text: d.text, type: f.type, size: f.size } : d); return Promise.resolve(); };")
             pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e))); pg.clock.install()
-            if block: pg.route(re.compile(r"openfreemap\.org"), lambda r: r.abort())
+            if block: pg.route(re.compile(r"openfreemap\.org|/assets/omt/"), lambda r: r.abort())
             pg.goto(f"{base}/", wait_until="load"); pg.clock.run_for(700)
             pg.evaluate("[...document.querySelectorAll('.feel')].find(e => e.offsetParent).click()"); t0 = time.time()
             while time.time() - t0 < 25 and not pg.evaluate(REH)["model"]:
@@ -399,7 +399,7 @@ def main():
             who = pg.inner_text(f"#s-{far} summary h3").split(" 정문")[0]
             pg.click(f"#s-{far} [data-copy]"); pg.wait_for_timeout(300); sent = pg.inner_text(f"#s-{far} .sent")
             check("학원에 보낼 문의 글: 그 학교 이름과 질문 네 개, 그 경로의 주소", ("안녕하세요. " + who) in sent and sent.count("?") >= 4 and sent.rstrip().endswith(f"#s-{far}"), sent.replace("\n", " ")[:150])
-            pg.evaluate("() => { window.print = () => {}; const t = window.setTimeout; window.setTimeout = (f, ms) => ms === 500 ? 0 : t(f, ms); }")      # 인쇄용으로 바뀐 화면을 그대로 둠
+            pg.evaluate("() => { window.print = () => {}; }")
             pg.click(f"#s-{far} [data-print]"); sheets = len(re.findall(rb"/Type\s*/Page[^s]", pg.pdf(format="A4", prefer_css_page_size=True)))
             check("이 경로만 인쇄: A4 한 장", sheets == 1, f"{sheets}장 · 맨 아래 {pg.get_attribute(f'#s-{far}', 'data-foot').splitlines()[1]}")
             ctx.close()
