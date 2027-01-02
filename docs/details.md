@@ -2,7 +2,7 @@
 
 [README](../README.md)에 다 적지 못한 내용을 정리한 문서입니다. 숫자는 저장소의 주간 데이터와 자동 점검 결과에서 가져왔습니다.
 
-서비스 https://leeminwoo1102.github.io/hakwon-gil/ · 시연 영상(30초) https://youtu.be/7ePaJnXef9U · 기능을 하나씩 보여 주는 영상(44초) https://youtu.be/J6qZOIcI5HY
+서비스 https://leeminwoo1102.github.io/hakwon-gil/ · 시연 영상(31초) https://youtu.be/7SgTaQN-rhI · 기능을 하나씩 보여 주는 영상(44초) https://youtu.be/J6qZOIcI5HY
 
 ![첫 화면: 실제 동네 모형 위에 50m 격자의 보행 위험도와 최단경로, 안전경로](desk.jpg)
 
@@ -236,7 +236,7 @@ mkdir -p /tmp/srv && ln -sfn "$PWD/dist" /tmp/srv/hakwon-gil && python -m http.s
 
 라이브러리: numpy, pyproj, Jinja2, Pillow, fontTools, Brotli, MapLibre GL JS, three.js · 글꼴: Pretendard(길형진, SIL OFL 1.1) · 아이콘: Phosphor Icons(MIT) · 노면 재질과 하늘: Poly Haven(CC0) · 시연 영상의 음악과 효과음은 외부 음원 없이 코드로 만들었습니다.
 
-시연 영상은 1월 2일에 디자인을 새로 만들기 전에 촬영했습니다. 화면의 모양은 지금과 다르지만 기능과 계산 방법은 같습니다.
+기능을 하나씩 보여 주는 영상(44초)은 1월 2일에 디자인을 새로 만들기 전에 촬영했습니다. 화면의 모양은 지금과 다르지만 기능과 계산 방법은 같습니다.
 
 | 첫 화면 | 두 경로 비교 | 50m 격자의 위험도 | 왜 안전경로인가 | 이번 주 경로 전체 | AI 답변 집계 |
 |---|---|---|---|---|---|

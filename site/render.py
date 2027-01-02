@@ -105,7 +105,7 @@ def vendor_map():
     except Exception as e:
         print(f"vendor: maplibre-gl {ver}을 받지 못했습니다({type(e).__name__}: {e}). 화면에서는 unpkg를 사용합니다")
         return False
-VIDEO, VIDEO_LEN = "https://youtu.be/7ePaJnXef9U", "30초"      # 시연 영상(세로, 공모전 제출 영상): 어른 눈높이와 아이 눈높이 비교, 아이 눈높이로 걸어 보기, 50m 격자의 위험도, 횡단보도 건너기, 두 경로 비교, 학교 검색. 원본 파일은 저장소에 없습니다. 첫 화면의 영상 그림은 site/assets/film.jpg
+VIDEO, VIDEO_LEN = "https://youtu.be/7SgTaQN-rhI", "31초"      # 시연 영상(세로, 공모전 제출 영상): 전국을 50m 칸으로 나눈 위험 구역, 이번 주 AI가 추천한 학원(GenRank.com API), 최단경로와 안전경로 비교, 아이 눈높이로 걸어 보기, 학교 검색. 원본 파일은 저장소에 없습니다
 VIDEO_NEW, VIDEO_NEW_LEN = "https://youtu.be/J6qZOIcI5HY", "44초"      # 기능을 차례로 보여 주는 영상(세로): 3D 지도에서 두 경로 비교, 집에서 미리 걸어 보기, 학교 검색, AI 답변 붙여넣기, 걸으면서 알림 받기
 LEVEL = M.LEVEL
 SIDO_SHORT = {"서울특별시": "서울", "부산광역시": "부산", "대구광역시": "대구", "인천광역시": "인천", "광주광역시": "광주",

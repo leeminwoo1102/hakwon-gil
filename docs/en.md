@@ -10,7 +10,7 @@ It is a static site on GitHub Pages, rebuilt by GitHub Actions when a new weekly
 
 ![The first screen on a desktop: a search box and the two routes compared on the left, and on the right a Blender model of the real neighbourhood. 50 m risk cells stand on it in red and orange. The shortest route runs through the red cells; the safer one goes around them.](desk.jpg)
 
-[Live site](https://leeminwoo1102.github.io/hakwon-gil/) · [30-second demo video](https://youtu.be/7ePaJnXef9U) · [44-second film of every feature](https://youtu.be/J6qZOIcI5HY) · [README in Korean](../README.md)
+[Live site](https://leeminwoo1102.github.io/hakwon-gil/) · [31-second demo video](https://youtu.be/7SgTaQN-rhI) · [44-second film of every feature](https://youtu.be/J6qZOIcI5HY) · [README in Korean](../README.md)
 
 The site is in Korean. This page is for developers who want to see how it is built or reuse a part of it.
 
