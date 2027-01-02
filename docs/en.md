@@ -127,7 +127,7 @@ The safer route is offered only when it is worth it (`worth()` in `pipeline/rout
 
 What the week of 2026-12-27 showed:
 
-- 2,970 of the 4,581 shortest routes (64.8%) cross a top-3% stretch. For half of those, 1,443 routes, walking 30 m more (median) takes 84 m (median) off that stretch.
+- 3,506 of the 5,477 shortest routes (64%) cross a top-3% stretch. For 43.8% of those, 1,534 routes, walking 35 m more (median) takes 77 m (median) off that stretch.
 - The more AI services name the same academy, the more often its door is within 75 m of a top-3% cell: 41.0% when one service names it, 59.6% when four or more do. Across all 129,176 academies in the same districts and subjects it is 40.6%.
 - 292 of the 1,049 answers mention a shuttle or vehicle. 2 mention a crosswalk, a signal or a school zone.
 
