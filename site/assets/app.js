@@ -1047,8 +1047,6 @@
         var at = $('.maplibregl-ctrl-attrib', el); if (at) at.classList.remove('maplibregl-compact-show');
         filter();
         fig.classList.add('live');
-        var cap = $('figcaption', fig);
-        if (cap && !$('.osm', cap)) { var sp = document.createElement('span'); sp.className = 'osm'; sp.textContent = '점이 클수록 더 많은 AI가 추천한 학원입니다 · 지도 © OpenStreetMap contributors · OpenFreeMap'; cap.appendChild(sp); }
         m.resize(); var cam = st && enclose(el, all, [[gate, tag]], padS, view.bearing, view.pitch, 17); if (cam) move(m, cam); else m.fitBounds(b, { padding: padS, pitch: view.pitch, bearing: view.bearing, maxZoom: 17, animate: false });
       });
     }

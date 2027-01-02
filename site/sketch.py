@@ -22,9 +22,10 @@ def mini(place, route, longest):
             f'aria-label="최단경로 {a["len"]:,}m 중 사고 위험 상위 3% 구간 {a["l3"]}m">{a["bar"]}</span>')
 
 
-def fan(rows, spot=None, w=340, h=236):
+def fan(rows, spot=None, w=340, h=320):
     """Inline SVG of every shortest walk from one school gate: the gate, each academy as a dot that links to its row in the list below,
-    the top-3 % stretches in red, the 300 m circle, and the 50 m cell where most walks overlap. rows = [(place, route)], nearest first."""
+    the top-3 % stretches in red, the 300 m circle, and the 50 m cell where most walks overlap. rows = [(place, route)], nearest first.
+    지도로 바뀔 때 화면이 밀리지 않도록 그림의 비율을 휴대폰에 나오는 지도와 같게 하고, 점도 지도처럼 추천한 AI가 많을수록 크게 그립니다."""
     lon0, lat0 = rows[0][1]["shortLine"][0][0], rows[0][1]["shortLine"][0][1]          # 정문: 경로의 첫 점
     kx = 111320.0 * math.cos(math.radians(lat0)); ky = 110540.0
     lines = [[((q[0] - lon0) * kx, (q[1] - lat0) * ky, q[2]) for q in r["shortLine"]] for _, r in rows]
@@ -54,7 +55,7 @@ def fan(rows, spot=None, w=340, h=236):
         out.append(f'<rect class="spot" x="{round(X(cx) - side / 2, 1)}" y="{round(Y(cy) - side / 2, 1)}" width="{side}" height="{side}"><title>경로 {spot["n"]}개가 겹치는 사고 위험 상위 3% 지점</title></rect>')
     for (p, r), ln in zip(rows, lines):
         ex, ey = ln[-1][0], ln[-1][1]
-        out.append(f'<a href="#p-{p["pid"]}"><circle class="door" cx="{X(ex)}" cy="{Y(ey)}" r="4"><title>{p["name"]} · {r["short"]["len"]:,}m</title></circle></a>')
+        out.append(f'<a href="#p-{p["pid"]}"><circle class="door" cx="{X(ex)}" cy="{Y(ey)}" r="{round(3.6 + 0.9 * len(p["models"]), 1)}"><title>{p["name"]} · {r["short"]["len"]:,}m</title></circle></a>')
     out.append(f'<circle class="gate" cx="{X(0)}" cy="{Y(0)}" r="5"/><text x="{X(0) + 9}" y="{Y(0) - 7}">정문</text>')
     unit = 200 if 200 * s <= w * 0.45 else 100
     out.append(f'<path class="scale" d="M10,{h - 10}h{round(unit * s, 1)}"/><text class="sc" x="10" y="{h - 14}">{unit}m</text></svg>')
