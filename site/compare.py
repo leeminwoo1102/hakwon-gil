@@ -5,6 +5,7 @@
 import math
 
 STEP_M = 0.5        # 아이 한 걸음(m). 초등학교 저학년의 보폭을 어림한 값
+DOOR_M = 5      # 위험 구간이 이 거리(m) 안에서 시작하면 ‘0m 지점부터’ 대신 ‘정문 앞부터’라고 적음
 CROSS_MAX = 30.0    # 횡단보도 하나의 최대 길이(m). OpenStreetMap에는 긴 구간 전체가 횡단보도로 기록된 곳이 있어(전체의 5%가 60m 초과), 이런 곳은 시작 위치부터 30m까지만 사용. 횟수는 한 곳으로 계산
 CROSS_MIN = 5.5     # 횡단보도 하나의 최소 길이(m)
 
@@ -76,7 +77,7 @@ def verdict(route):
         return {"kind": "cross", "head": ["위험 구간이", "없습니다"], "gain": [], "cost": [],
                 "note": f'신호등 없는 횡단보도 {a["unsig"]}곳은 다른 길로 가도 피할 수 없습니다. 멈춰서 좌우를 살피는 연습을 해 두세요',
                 "line": f'위험 구간은 없지만 신호등 없는 횡단보도 {a["unsig"]}곳을 건넙니다', "extra": 0}
-    return {"kind": "stuck", "head": [f'위험 구간 {a["l3"]}m', "함께 걸어 주세요"], "gain": [], "cost": [],
+    return {"kind": "stuck", "head": [f'위험 구간 {a["l3"]}m는', "함께 걸어 주세요"], "gain": [], "cost": [],
             "note": "다른 길로 가도 위험 구간이 줄지 않습니다" + (f' · 신호등 없는 횡단보도 {a["unsig"]}곳' if a["unsig"] else ""),
             "line": f'다른 길로 가도 피할 수 없는 위험 구간 {a["l3"]}m' + (f', 신호등 없는 횡단보도 {a["unsig"]}곳' if a["unsig"] else ""), "extra": 0}
 
@@ -131,6 +132,22 @@ def _slim(v):
     return [_slim(x) for x in v] if isinstance(v, (list, tuple)) else {k: _slim(x) for k, x in v.items()} if isinstance(v, dict) else int(v) if isinstance(v, float) and v == int(v) else v
 
 
+def _hot(a):
+    """최단경로의 위험 구간을 정문에서부터 차례로 적은 문장"""
+    if not a["parts"]:
+        return "사고 위험 상위 3% 구간은 없습니다."
+    at = ["정문 앞부터" if s < DOOR_M else f'{"" if i and a["parts"][0][0] >= DOOR_M else "정문에서 "}{s}m 지점부터' for i, (s, _) in enumerate(a["parts"][:4])]
+    return ", ".join(f"{w} {n}m" for w, (_, n) in zip(at, a["parts"])) + " 구간이 사고 위험 상위 3%입니다" + (f'(모두 {a["l3"]}m).' if len(a["parts"]) > 1 else ".")
+
+
+def _cross(a):
+    """최단경로에서 건너는 횡단보도의 수와 신호등을 적은 문장"""
+    n, dark = a["cross"], a["unsig"]
+    if not n:
+        return "횡단보도는 없습니다."
+    return f'횡단보도 {n}곳{"에는" if n == 1 else "에는 모두"} 신호등이 있습니다.' if not dark else f"신호등 없는 횡단보도를 {n}곳 건넙니다." if dark == n else f"횡단보도 {n}곳 중 {dark}곳에는 신호등이 없습니다."
+
+
 def lanes(place, route):
     """경로 하나(학교 정문 → 학원)를 견주는 데 필요한 값.
     돌려주는 값: v(결과 한 줄), rows(비교할 숫자와 막대), meta(app.js에서 사용하는 값: 위험 구간, 횡단보도의 자리), say(막대를 설명하는 문장), has(안전경로가 따로 있는지)"""
@@ -149,11 +166,12 @@ def lanes(place, route):
                      "parts": list(zip((round(a) for a, _ in hot), fit([b - a for a, b in hot], m["l3"]))), "w": round(100 * m["len"] / longest, 1), "bar": seg})
     v = verdict(route); a = rows[0]; b = rows[1] if len(rows) > 1 else None
     say = f'{route.get("schoolName", "학교")} 정문에서 {place["name"]}까지 최단경로는 {a["len"]:,}m입니다. '
-    say += ("정문에서 " + ", ".join(f"{s}m 지점부터 {n}m" for s, n in a["parts"][:4]) + f' 구간이 사고 위험 상위 3%이고(총 {a["l3"]}m), ' if a["parts"] else "사고 위험 상위 3% 구간은 없고, ")
-    say += f'횡단보도는 {a["cross"]}곳입니다' + (f'(신호등 없는 곳 {a["unsig"]}곳).' if a["cross"] else ".")
+    say += _hot(a) + " " + _cross(a)
     if b:
-        far = b["len"] - a["len"]
-        say += f' 안전경로는 {b["len"]:,}m로 {f"{far}m 더 걷고" if far >= 1 else "거리가 같고"}, 사고 위험 구간은 {b["l3"]}m, 신호등 없는 횡단보도는 {b["unsig"]}곳입니다.'
+        far = b["len"] - a["len"]; none = [w for w, k in (("사고 위험 구간", "l3"), ("신호등 없는 횡단보도", "unsig")) if b[k] == 0]
+        say += f' 안전경로는 {b["len"]:,}m로 {f"{far}m 더 걷고" if far >= 1 else "거리가 같고"}, '
+        say += ("사고 위험 구간과 신호등 없는 횡단보도가 없습니다." if len(none) == 2 else f'사고 위험 구간은 없고 신호등 없는 횡단보도는 {b["unsig"]}곳입니다.' if b["l3"] == 0 else
+                f'사고 위험 구간은 {b["l3"]}m' + ("이고 신호등 없는 횡단보도는 없습니다." if none else f', 신호등 없는 횡단보도는 {b["unsig"]}곳입니다.'))
     if a["big"] or (b and b["big"]):
         say += f' {BIG}은 최단경로에 {a["big"]}곳' + (f', 안전경로에 {b["big"]}곳' if b else "") + " 있습니다."
     return {"v": v, "rows": rows, "meta": _slim(meta), "say": say, "has": b is not None}

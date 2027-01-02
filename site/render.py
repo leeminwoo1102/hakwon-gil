@@ -134,9 +134,9 @@ def eul(word):
 
 
 def school_where(addr):
-    """학교 주소에서 시·군·구까지만 돌려줍니다: ‘대전광역시 서구’, ‘경기도 수원시 장안구’."""
+    """학교 주소에서 시·군·구까지만 돌려줍니다: ‘대전광역시 서구’, ‘경기도 수원시 장안구’, ‘세종특별자치시’."""
     t = (addr or "").split()
-    return " ".join(t[:3] if len(t) > 2 and t[2][-1:] in "구군" else t[:2])
+    return " ".join(t[:3]) if len(t) > 2 and t[2][-1:] in "구군" else school_city(addr)
 
 
 def school_city(addr):
@@ -246,7 +246,7 @@ def main():
     sid_xy = {}
     for x, y, f in zip(gates["x"].tolist(), gates["y"].tolist(), gates["facility"].tolist()):
         sid_xy.setdefault(schools_all[str(f)]["id"], (x, y))
-    sch_meta = {v["id"]: v for v in schools_all.values()}
+    sch_meta = {v["id"]: dict(v, address=re.sub("^(강원도|전라북도) ", lambda m: {"강원도": "강원특별자치도 ", "전라북도": "전북특별자치도 "}[m[1]], v["address"] or "")) for v in schools_all.values()}      # 자료마다 다르게 적힌 도 이름을 지금 이름으로 맞춤
 
     # ---- places
     q_text = {q["slug"]: q["text"] for q in snap["questions"]}
@@ -270,7 +270,7 @@ def main():
                  m4=max(v["m4"] for v in p["venues"]), t4=max(v["t4"] for v in p["venues"]),
                  url=f"{BASE}/e/{uq(slug)}/")
         toks = (v0["addr"] or "").split()
-        p["dong"] = next((t for t in toks[2:5] if t[-1:] in "동읍면가리"), "")
+        p["dong"] = next((t for t in toks[1:5] if t[-1:] in "동읍면가리"), "")
         p["qs"] = [{"slug": v["question"], "text": q_text[v["question"]], "leafKo": v["leafKo"], "models": v["models"],
                     "m4": v["m4"], "t4": v["t4"], "eslug": v["slug"], "ename": v["name"],
                     # 최근 4주 동안 AI별로 이 학원을 추천한 주 수(GenRank.com API의 cells_4w): [AI 이름, 추천한 주, 측정한 주, 이번 주에도 추천했는지]
@@ -343,6 +343,8 @@ def main():
     shutil.copytree(ROOT / "site/assets", DIST / "assets")
     with tarfile.open(ROOT / "typeface/pretendard.tar.gz") as tar:          # 화면에 없는 글자(검색창에 입력하는 글자)를 위한 글꼴 조각: typeface/README.md
         tar.extractall(DIST / "assets/fonts", filter="data")
+    shutil.copytree(ROOT / "inputs/omt", DIST / "assets/omt")               # 첫 화면 예시 동네의 지도 타일(tools/town_tiles.py) → <footer data-omt>
+    env.globals.update(omt=" ".join(sorted(f.stem for f in (ROOT / "inputs/omt").glob("*.bin"))))
     env.globals.update(maplib=vendor_map())                                # 지도 라이브러리를 함께 배포했는지 → <body data-ml>
     pages, ogs = [], []
 

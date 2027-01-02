@@ -91,9 +91,9 @@
 {% macro after(p, r, h='h4', up=false) -%}
   {% if r.hot or r.bigs or r.road.meta.short.x %}<{{ h }} class="sub">최단경로에서 살펴볼 곳</{{ h }}>
   <ul class="look">
-  {% for g in r.hot %}<li><i class="k l3"></i><p>정문에서 {{ g.at }}m 지점부터 <b>{{ g.len }}m</b>는 사고 위험 구간입니다.</p> <a class="btn" href="https://map.kakao.com/link/roadview/{{ g.lat }},{{ g.lon }}" rel="noopener">로드뷰 보기</a></li>
+  {% for g in r.hot %}<li><i class="k l3"></i><p>{% if g.at < 5 %}정문 앞부터{% else %}정문에서 {{ g.at }}m 지점부터{% endif %} <b>{{ g.len }}m</b>는 사고 위험 구간입니다.</p> <a class="btn" href="https://map.kakao.com/link/roadview/{{ g.lat }},{{ g.lon }}" rel="noopener">로드뷰 보기</a></li>
   {% endfor %}{% if r.road.meta.short.x %}<li><i class="k ft"></i><p>신호등 없는 횡단보도가 <b>{{ r.short.unsig }}곳</b> 있습니다. 바로 앞에 차가 주차되어 있으면, 오는 차가 아이에게는 보이지 않습니다.</p> {% if up %}<a class="btn" href="#eye">아이 눈으로 보기</a>{% else %}<button type="button" class="btn" data-eye>아이 눈으로 보기</button>{% endif %}</li>
-  {% endif %}{% for g in r.bigs %}<li><i class="k big"></i><p>정문에서 <b>{{ g.at }}m</b> 지점에서 큰길을 건넙니다. {% if g.seen %}횡단보도는 있지만, 신호등이 있는지는 지도에 나와 있지 않습니다.{% else %}지도에 횡단보도가 나와 있지 않습니다.{% endif %}</p> <a class="btn" href="https://map.kakao.com/link/roadview/{{ g.lat }},{{ g.lon }}" rel="noopener">로드뷰에서 확인</a></li>
+  {% endif %}{% for g in r.bigs %}<li><i class="k big"></i><p>{% if g.at < 5 %}정문 바로 앞에서{% else %}정문에서 <b>{{ g.at }}m</b> 걸으면{% endif %} 큰길을 건넙니다. {% if g.seen %}횡단보도는 있지만, 신호등이 있는지는 지도에 나와 있지 않습니다.{% else %}지도에 횡단보도가 나와 있지 않습니다.{% endif %}</p> <a class="btn" href="https://map.kakao.com/link/roadview/{{ g.lat }},{{ g.lon }}" rel="noopener">로드뷰에서 확인</a></li>
   {% endfor %}</ul>{% endif %}
   <{{ h }} class="sub">보내기 전에 확인할 점</{{ h }}>
   <ul class="tips">{% for t in r.tips %}<li>{{ t }}</li> {% endfor %}</ul>

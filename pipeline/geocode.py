@@ -62,6 +62,7 @@ def load_stores():
                 continue
             for k in ("name", "branch", "sub", "sido", "sigungu", "dong", "addr"):
                 r[k] = unicodedata.normalize("NFC", r[k] or "")
+            r["addr"] = re.sub(r"^(\S+) \1 ", r"\1 ", r["addr"])      # 세종시는 시도와 시군구의 이름이 같아 원본 주소에 두 번 적혀 있음
             by_sido[r["sido"]].append(r)
     return by_sido
 

@@ -487,7 +487,7 @@
     if (sch.spots.length) {
       var ol = el('ul', 'hg-list');
       sch.spots.forEach(function (t, i) {
-        var li = el('li'), b = el('a', '', (i + 1) + '. 정문에서 ' + t.gate + 'm, 경로 ' + s.walks + '개 중 ' + t.n + '개가 지나는 곳');
+        var li = el('li'), b = el('a', '', (i + 1) + '. 정문에서 ' + t.gate + 'm, 경로 ' + s.walks + (t.n === s.walks ? '개가 모두' : '개 중 ' + t.n + '개가') + ' 지나는 곳');
         b.href = '#'; b.onclick = function (ev) { ev.preventDefault(); flySpot(t); };
         li.appendChild(b);
         li.appendChild(el('small', '', i ? '위 지점까지 합치면 경로 ' + t.cum + '개가 해당' : '안전시설을 설치한다면 가장 먼저 검토할 만한 곳'));

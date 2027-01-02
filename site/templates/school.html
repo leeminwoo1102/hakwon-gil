@@ -45,7 +45,7 @@
 <h2>이 학교에서 가는 길의 특징</h2>
 <div class="pair">
   <div><b class="num">{{ w.zoneNum }}</b> <span>{{ w.zoneText }} 어린이보호구역은 보통 정문에서 {{ zone.m }}m(최대 500m) 이내에 지정됩니다.</span></div>
-  {% if zs and zs[0] >= 100 and zs[2] >= 100 %}<div><b class="num">{{ pct(zs[1], zs[0]) }}% → {{ pct(zs[3], zs[2]) }}%</b> <span>최단경로에서 사고 위험 구간이 차지하는 비율입니다. 앞은 정문에서 {{ zone.m }}m 이내, 뒤는 {{ zone.m }}m 밖입니다. 전국 평균은 {{ zone.inShare }}% → {{ zone.outShare }}%입니다.</span></div>{% endif %}
+  {% if zs and zs[0] >= 100 and zs[2] >= 100 %}<div>{% if zs[1] or zs[3] %}<b class="num">{{ pct(zs[1], zs[0]) }}% → {{ pct(zs[3], zs[2]) }}%</b> <span>최단경로에서 사고 위험 구간이 차지하는 비율입니다. 앞은 정문에서 {{ zone.m }}m 이내, 뒤는 {{ zone.m }}m 밖입니다. 전국 평균은 {{ zone.inShare }}% → {{ zone.outShare }}%입니다.</span>{% else %}<b class="num">0%</b> <span>최단경로에서 사고 위험 구간이 차지하는 비율입니다. 전국 평균은 정문에서 {{ zone.m }}m 이내가 {{ zone.inShare }}%, {{ zone.m }}m 밖이 {{ zone.outShare }}%입니다.</span>{% endif %}</div>{% endif %}
 </div>
 </section>
 {% if spots %}
@@ -55,8 +55,8 @@
   <ol class="rows spotlist">
   {% for t in spots.spots %}
     <li>
-      <b class="nm">정문에서 {{ t.gate }}m · 경로 {{ spots.walks }}개 중 {{ t.n }}개가 지나는 곳</b>
-      <span class="st">{% for p in t.places %}<a href="{{ p.url }}#s-{{ s.id }}">{{ p.name }}</a>{{ ", " if not loop.last }}{% endfor %}{% if t.n > t.places|length %} 등{% endif %} 가는 길이 이곳을 지납니다.{% if not loop.first %} 위의 지점까지 합치면 경로 {{ t.cum }}개가 해당합니다.{% endif %}</span>
+      <b class="nm">정문에서 {{ t.gate }}m · 경로 {{ spots.walks }}개{% if t.n == spots.walks %}가 모두{% else %} 중 {{ t.n }}개가{% endif %} 지나는 곳</b>
+      <span class="st">{% for p in t.places %}<a href="{{ p.url }}#s-{{ s.id }}">{{ p.name }}</a>{{ ", " if not loop.last }}{% endfor %}{% if t.n > t.places|length %} 등으로{% endif %} 가는 길이 이곳을 지납니다.{% if not loop.first %} 위의 지점까지 합치면 경로 {{ t.cum }}개가 해당합니다.{% endif %}</span>
       <span class="act"><a class="btn" href="https://map.kakao.com/link/map/{{ uq(s.name ~ ' 안전시설이 먼저 필요한 곳 ' ~ loop.index) }},{{ t.lat }},{{ t.lon }}" rel="noopener">카카오맵에서 위치 보기</a> <button type="button" class="btn" data-copy-text="{{ t.ask }}">민원 문구 복사</button></span>
     </li>
   {% endfor %}
