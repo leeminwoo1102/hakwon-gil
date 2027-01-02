@@ -46,7 +46,7 @@
     {% for k, t in (('safe', '안전경로'), ('short', '최단경로')) if town.names[k] %}<b class="tag {{ town.names[k][2] }} of-{{ k }}" style="left:{{ town.names[k][0] }}%;top:{{ town.names[k][1] }}%">{{ t }}</b>{% endfor %}
     <figcaption class="lay"><b>50m 격자의 보행 위험도</b><span><i class="c"></i>사고 위험 상위 3%</span><span><i class="c w"></i>주의 상위 7%</span></figcaption>
     <button type="button" class="pip feel"{{ w.more(road.v) }}><img src="{{ base }}/assets/walk-s.webp" srcset="{{ base }}/assets/walk-xs.webp 260w, {{ base }}/assets/walk-s.webp 480w" sizes="(min-width:900px) 240px, 130px" width="480" height="300" alt="" loading="lazy"><span>{{ m.i('walk') }}아이 눈높이로 걷기</span></button>
-  </figure>{% else %}{# 모형 안에 이번 주 추천 학원이 없는 주: 예시 경로를 아이 눈높이에서 본 그림 #}<button type="button" class="shot feel"{{ w.more(road.v) }}><picture><source media="(max-width:640px)" srcset="{{ base }}/assets/walk-m.webp"><img src="{{ base }}/assets/walk.webp" width="1800" height="900" alt="아이 눈높이 110cm에서 본 길. 사고 위험 구간이 빨간 벽으로 둘러싸여 보입니다" fetchpriority="high"></picture><span class="btn pri big">{{ m.i('walk') }}아이 눈높이로 걸어 보기</span></button>{% endif %}
+  </figure>{% else %}{# 모형 안에 이번 주 추천 학원이 없는 주: 예시 경로를 아이 눈높이에서 본 그림 #}<button type="button" class="shot feel"{{ w.more(road.v) }}><picture><source media="(max-width:640px)" srcset="{{ base }}/assets/walk-m.webp" width="780" height="900"><img src="{{ base }}/assets/walk.webp" width="1800" height="900" alt="아이 눈높이 110cm에서 본 길. 사고 위험 구간이 빨간 벽으로 둘러싸여 보입니다" fetchpriority="high"></picture><span class="btn pri big">{{ m.i('walk') }}아이 눈높이로 걸어 보기</span></button>{% endif %}
   {% endif %}
 </section>
 
@@ -90,7 +90,7 @@
 <section id="try" class="zone">
   <div class="z-h"><h2>보내기 전에, <span class="nb">아이 눈높이로</span> 먼저 걸어 보세요</h2>
   <p class="lede">자녀 보행로 체험 시뮬레이션입니다. 실제 도로와 건물, 횡단보도를 옮긴 3D 공간에서, 휴대폰을 들고 제자리에서 걸으면 학원까지 걸어갑니다. 눈높이는 우리 아이 키에 맞출 수 있습니다.</p></div>
-  <button type="button" class="shot feel"{{ w.more(road.v) }}><picture><source media="(max-width:640px)" srcset="{{ base }}/assets/walk-m.webp"><img src="{{ base }}/assets/walk.webp" width="1800" height="900" loading="lazy" alt="아이 눈높이 110cm에서 본 길. 사고 위험 구간이 빨간 벽으로 둘러싸여 보입니다"></picture><b class="tag risk">50m 격자: 사고 위험 상위 3%</b><span class="btn pri big">{{ m.i('walk') }}아이 눈높이로 걸어 보기</span></button>
+  <button type="button" class="shot feel"{{ w.more(road.v) }}><picture><source media="(max-width:640px)" srcset="{{ base }}/assets/walk-m.webp" width="780" height="900"><img src="{{ base }}/assets/walk.webp" width="1800" height="900" loading="lazy" alt="아이 눈높이 110cm에서 본 길. 사고 위험 구간이 빨간 벽으로 둘러싸여 보입니다"></picture><b class="tag risk">50m 격자: 사고 위험 상위 3%</b><span class="btn pri big">{{ m.i('walk') }}아이 눈높이로 걸어 보기</span></button>
   <ol class="steps">
     <li><h3>제자리에서 걸으면 앞으로 나아갑니다</h3><p>휴대폰이 걸음을 인식합니다. 화면을 두드리거나 스페이스바를 눌러도 걸을 수 있습니다.</p></li>
     <li><h3>위험한 길이 바닥에 보입니다</h3><p>50m 격자로 계산한 보행 위험도를 길 위에 겹쳤습니다. 사고 위험 구간에 들어서면 바닥이 빨갛게 바뀌고 휴대폰이 진동합니다.</p></li>

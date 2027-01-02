@@ -10,6 +10,7 @@
   - 첫 화면: 서비스 설명 바로 아래에 학교 검색창이 있고(화면 높이의 60% 안), 그 아래에 50m 격자와 두 경로를 겹친 동네 모형이 이어짐.
             390px 휴대폰과 노트북(1366×657, 1440×771, 1280×800)에서는 모형, 두 경로, ‘아이 눈높이로 걷기’가 스크롤하지 않아도 모두 보임
   - 모형 위의 이름표와 ‘아이 눈높이로 걷기’, 범례가 서로 겹치지 않음. 지도 위의 범례와 출처도 겹치지 않음
+  - 그림이나 지도가 늦게 나타나도 아래 내용이 밀리지 않음: 그림마다 미리 비워 둔 자리의 비율이 실제 그림과 같고, 학교 페이지의 약도와 지도는 높이가 같음(390px)
   - 넓은 화면: 첫 화면은 왼쪽에 검색과 경로 비교, 오른쪽에 모형. 학원 페이지는 왼쪽에 경로 비교, 오른쪽에 고정된 지도
   - 화면의 모든 글자가 그 화면이 먼저 받는 사이트 글꼴(assets/type.css, 필요한 화면은 type-more.css까지)에 있고, 글꼴 파일을 따로 받지 않음(site/typecut.py가 빠뜨린 글자가 있는지 확인)
     (검색창에 화면에 없는 글자를 입력하면 그때 그 글자의 글꼴 조각을 받는지도 첫 화면에서 한 번 확인)
@@ -25,6 +26,22 @@ sys.path.insert(0, str(ROOT / "site"))
 SIZES = [(390, 844, "iPhone 14 크기"), (360, 740, "갤럭시 S 크기"), (320, 640, "작은 휴대폰")]
 WIDE = [(1024, 768, "태블릿(가로)"), (1366, 657, "노트북(1366×768)의 브라우저 안쪽"), (1440, 771, "노트북(1440×900)의 브라우저 안쪽"), (1280, 800, "노트북")]
 CHROME = [os.environ.get("CHROME", ""), "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"]
+
+STILL = r"""async () => {
+  const bad = []; let n = 0;
+  for (const i of document.querySelectorAll('main img')) {
+    i.loading = 'eager'; try { await i.decode(); } catch (x) {}
+    if (!i.naturalWidth || getComputedStyle(i).objectFit !== 'fill') continue;      /* 자리의 크기를 스타일로 정해 둔 그림은 밀리지 않음 */
+    const r = /([\d.]+) \/ ([\d.]+)/.exec(getComputedStyle(i).aspectRatio) || [0, 0, 1]; n++;      /* 그림을 받기 전에 비워 두는 자리의 비율: width·height 속성이나 aspect-ratio */
+    if (Math.abs(r[1] / r[2] / (i.naturalWidth / i.naturalHeight) - 1) > 0.02) bad.push(`${i.currentSrc.split('/').pop()} 자리 ${r[1]}:${r[2]}, 그림 ${i.naturalWidth}×${i.naturalHeight}`);
+  }
+  const f = document.querySelector('.fanbox');
+  if (f) {
+    const on = f.classList.contains('live'), tall = () => Math.round(f.getBoundingClientRect().height), a = tall(); f.classList.toggle('live', !on); const b = tall(); f.classList.toggle('live', on);
+    if (Math.abs(a - b) > 1) bad.push(`학교 페이지의 약도와 지도의 높이 ${a}px, ${b}px`);
+  }
+  return [n, bad];
+}"""
 
 MEASURE = r"""() => {
   const vis = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && !e.closest('[hidden]'); };
@@ -198,7 +215,7 @@ def main():
     first = typecut.loaded(pathlib.Path(a.dist)); have = first | typecut.loaded(pathlib.Path(a.dist), "type-more.css")      # 모든 화면이 먼저 받는 글자, 사이트 글꼴 전체의 글자
     absent = set(json.loads((pathlib.Path(a.dist) / "assets/type.json").read_text(encoding="utf-8"))["notInFont"])   # 글꼴에 없는 글자(한자 몇 자)
     srv, url, top = serve(a.dist, a.base)
-    rows, fails, trace, typed, style, wide_style, lay = [], [], [], None, [], [], {}
+    rows, fails, trace, typed, style, wide_style, lay, pics = [], [], [], None, [], [], {}, 0
     # 지도 위에서 휠을 움직여도 화면이 그대로 스크롤되어야 함: 지도는 모두 app.js의 mapOf로 생성(마우스에서는 cooperativeGestures를 사용하지 않음. 사용하면 지도가 어두워지고 영어 안내가 나옴)
     js = (pathlib.Path(a.dist) / "assets/app.js").read_text(encoding="utf-8")
     if js.count("new maplibregl.Map(") != 1 or "cooperativeGestures: TOUCH, scrollZoom: TOUCH" not in js:
@@ -251,6 +268,8 @@ def main():
                     if hit: bad.append("모형 위의 이름표가 겹침: " + ", ".join(hit))
                     if w == 390: lay[390] = L
                 if w == 390:                                          # 장식 요소 집계: 화면 종류마다 한 번
+                    n, moved = pg.evaluate(STILL); pics += n
+                    if moved: bad.append("그림이나 지도가 나타날 때 아래 내용이 밀림: " + "; ".join(moved[:3]))
                     st = pg.evaluate(STYLE); st.update(page=name); style.append(st); deco(st, f"390px {name} {path}")
                 if bad: fails.append(f"{w}px {name} {path}: " + "; ".join(bad))
                 if name == "첫 화면" and w == 390:
@@ -326,6 +345,7 @@ def main():
            "`tests/mobile_check.py`를 실행한 결과입니다. 만든 화면을 Chrome에서 휴대폰 크기로 열어 측정했습니다. 배포 전에 GitHub Actions에서도 실행하며, 하나라도 실패하면 배포하지 않습니다.", "",
            f"- 점검한 날: {datetime.date.today().isoformat()} · {week} 주 데이터로 만든 화면",
            f"- 결과: **{'모두 통과' if not fails else str(len(fails)) + '건 실패'}** (휴대폰 화면 {len(rows)}개, 노트북 크기 {len(WIDE)}가지의 첫 화면, 학원 페이지의 두 열 배치, 첫 화면 HTML의 앞부분 위치, <head>의 스타일만 적용한 아이와 함께 걷기 화면 {len(heads)}가지)",
+           f"- 그림이나 지도가 늦게 나타나도 아래 내용이 밀리지 않습니다. 390px 화면의 그림 {pics}장은 미리 비워 둔 자리의 비율이 실제 그림과 같고, 학교 페이지의 약도와 지도는 높이가 같습니다.",
            f"- 글꼴: 사이트 글꼴에 들어 있는 글자는 {len(have):,}자입니다. 모든 화면이 {len(first):,}자(`assets/type.css`)를 먼저 받고, 이름에 나머지 글자가 있는 화면은 `type-more.css`도 함께 받습니다. 화면마다 여기에 없는 글자가 있는지, 글꼴 파일을 따로 받는지 확인합니다. "
            f"검색창에 화면에 없는 글자(‘뷁’)를 입력했을 때 받은 글꼴 조각: {typed}개", "",
            "| 폭 | 화면 | 가로 넘침 | 누르는 요소(개수 · 최소 높이) | 본문 글자 · 줄 간격 | 가장 작은 글자 | 한 줄 글자 수 | 좌우 여백 | 글꼴에 없는 글자 · 따로 받은 글꼴 파일 |",
