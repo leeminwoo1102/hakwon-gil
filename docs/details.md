@@ -34,7 +34,7 @@
 | 항목 | 화면 | 코드와 자동 점검 |
 |---|---|---|
 | 최단경로와 안전경로 비교 | 첫 화면, 학원 페이지, 학교 페이지, `/go/`, `/3d/` | `site/compare.py`, `site/town.py`, `site/assets/app.js` 7 · `tests/eye_check.py`(29개 항목) |
-| 자녀 보행로 체험 시뮬레이션 | 첫 화면, 학원 페이지 | `street3d/street.js`, `app.js` 9·10, `blender/` · `tests/go_check.py`(39개 항목), `tests/street_check.py`(11개 항목) |
+| 자녀 보행로 체험 시뮬레이션 | 첫 화면, 학원 페이지 | `street3d/street.js`, `app.js` 9·10, `blender/` · `tests/go_check.py`(39개 항목), `tests/street_check.py`(12개 항목) |
 | 아이 눈높이에서 본 횡단보도 | 첫 화면, 학원 페이지, `/eye/`, 시뮬레이션 | `app.js` 9·10, `site/streetview.py` · `tests/eye_check.py`(29개 항목) |
 | GenRank.com 답변과 다른 데이터 결합 | AI 추천 학원 + 상가 위치 + 학교 정문 + 보행망 + 위험 격자 | `pipeline/geocode.py`, `pipeline/routes.py` |
 | API 응답으로 만든 결과 | 학원 이름, ‘AI 6개 중 N개 추천’, ‘4주 중 N주’, 측정 주 | `pipeline/build_snapshot.py` → `work/snapshot.json` |

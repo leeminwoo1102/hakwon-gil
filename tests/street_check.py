@@ -13,10 +13,11 @@
   - 그래픽 장치가 없는 컴퓨터   화면을 내리면 나오는 횡단보도 장면을 CPU의 속도에 맞춰 3D나 2D로 그림. 어느 쪽이든 준비 화면에서 멈추지 않음
   - WebGL 2가 없는 브라우저    2D로 그린 거리에서 바로 걸을 수 있음
   - 3D 파일을 받지 못했을 때    기다리기만 하지 않고 2D로 그린 거리에서 걷게 함
+  - 전국의 동네              학원 열두 곳의 가는 길을 세워 봄. 노란 학원 건물이 모두 있고, 걷는 길이 건물을 지나지 않고, 같은 건물이 두 겹으로 서지 않음
   - 스크립트 오류             0
 브라우저가 없으면 건너뜁니다(종료 코드 0). 점검하는 컴퓨터에는 그래픽 장치가 없어 모두 CPU로 그립니다(느린 기기와 같은 조건).
 """
-import argparse, datetime, os, pathlib, sys, time
+import argparse, datetime, json, os, pathlib, sys, time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tests"))
@@ -32,6 +33,12 @@ SEE = """() => { const d = document.querySelector('.reh'), c = d.querySelector('
   for (let i = 3; i < q.length; i += 4 * 97) { k++; if (q[i] > 200) n++; }
   return { real: d.classList.contains('real'), wait: d.classList.contains('wait'), told: d.querySelector('.rh-wait').checkVisibility(), ink: Math.round(100 * n / k), to: d.querySelector('.rh-to').textContent, lv: d.querySelector('.eye-lv').textContent, px: g ? g.width * g.height : 0, full: innerWidth * innerHeight }; }"""
 LOSE = "s => { const g = document.querySelector(s + ' .gl').getContext('webgl2'); g.getExtension('WEBGL_lose_context').loseContext(); }"
+# 학원 p까지 학교 s에서 가는 길의 거리를 세우고 [이름, 건물 수, 노란 건물 수, 건물 안을 걷는 거리(m), 두 겹으로 선 건물 수]를 돌려줌
+TOWN = """async ([p, s]) => { const d = await (await fetch(HG.B + '/data/p/' + p + '.json')).json(), r = d.routes.find(r => r.school === s), h = new DOMParser().parseFromString(await (await fetch(d.url)).text(), 'text/html'), C = JSON.parse(h.querySelector('#s-' + s + ' .scene').dataset.road), box = document.createElement('div');
+  box.style.cssText = 'position:fixed;left:0;top:0;width:480px;height:480px;opacity:.01'; document.body.appendChild(box); let T; await new Promise(ok => { T = HG.town(['short', 'safe'].filter(k => C[k] && r[k]).map(k => [r[k], C[k]]), d, box, () => setTimeout(ok)); setTimeout(ok, 20000); }); box.remove();
+  const gap = (P, q) => { let hit = false, m = 1e9; P.forEach((a, i) => { const b = P[(i + 1) % P.length], u = b[0] - a[0], v = b[1] - a[1], t = Math.max(0, Math.min(1, ((q[0] - a[0]) * u + (q[1] - a[1]) * v) / (u * u + v * v || 1))); m = Math.min(m, Math.hypot(a[0] + u * t - q[0], a[1] + v * t - q[1])); if ((a[1] > q[1]) !== (b[1] > q[1]) && q[0] < (b[0] - a[0]) * (q[1] - a[1]) / (b[1] - a[1]) + a[0]) hit = !hit; }); return hit ? 0 : m; };
+  const near = (b, q) => Math.hypot(b.c[0] - q[0], b.c[1] - q[1]) < b.r + 1; let inside = 0; T.walk.forEach(w => { for (let g = 3; g < w.len - 3; g += 3) { const q = w.at(g); if (T.bld.some(b => near(b, q) && !gap(b.p, q))) inside += 3; } });
+  return [r.name + ' → ' + d.name, T.bld.length, T.bld.filter(b => b.goal).length, inside, T.bld.filter(a => T.bld.some(b => b !== a && a.h <= b.h && near(b, a.c) && a.p.every(q => gap(b.p, q) < .5))).length]; }"""
 
 
 def main():
@@ -119,6 +126,11 @@ def main():
             pg = b.new_page(viewport={"width": 960, "height": 600}); pg.on("pageerror", lambda e: errs.append(str(e)[:160])); pg.add_init_script(MUTE + KEEP); pg.route("**/assets/street/*.glb", lambda r: r.abort())
             pg.goto(url + "/", wait_until="load"); pg.wait_for_timeout(400); pg.evaluate(OPEN); seen, sec = until(pg, lambda v: not v["wait"], 40); pg.wait_for_timeout(700); v = pg.evaluate(SEE)
             check("3D 파일을 받지 못했을 때: 2D로 그린 거리에서 걷게 함", not v["wait"] and not v["real"] and v["ink"] > 90 and sec < 20, f"{sec:.0f}초 기다린 뒤 2D로 표시(넓이 {v['ink']}%)"); pg.close()
+            # 전국의 동네
+            pg = page(init="window.HG_GL = 0;", path="/about/"); ways = [(f.stem, r["school"]) for f in sorted((ROOT / "dist/data/p").glob("*.json")) for r in json.loads(f.read_text(encoding="utf-8"))["routes"]]
+            got = [pg.evaluate(TOWN, ways[(2 * i + 1) * len(ways) // 24]) for i in range(12)]
+            seen = [g for g in got if g[1]]; pg.close()
+            check("전국의 동네: 노란 학원 건물이 있고, 걷는 길이 건물을 지나지 않고, 건물이 두 겹으로 서지 않음", len(seen) > 6 and all(g[2] and not g[3] and not g[4] for g in seen), f"학원 {len(seen)}곳의 가는 길에서 건물 {sum(g[1] for g in seen):,}채 확인" + "".join(f" · {g[0]} {g[1:]}" for g in seen if not g[2] or g[3] or g[4]))
             b.close()
         check("스크립트 오류", not errs, "0건" if not errs else " / ".join(errs[:3]))
     finally:

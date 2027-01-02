@@ -220,7 +220,7 @@ export async function Street(canvas, base, opt = {}) {
     const box = (c, o, e, a, b, z0, z1, tone) => { const Q = [[-a, -b], [a, -b], [a, b], [-a, b]].map(q => [o[0] + e[0] * q[0] - e[1] * q[1], o[1] + e[1] * q[0] + e[0] * q[1]]); Q.forEach((u, k) => { const v = Q[(k + 1) % 4], l = span(v[0] - u[0], v[1] - u[1]); quad(c, 'aptside', v, u, z0, z1, (v[1] - u[1]) / l, (u[0] - v[0]) / l, 1, 1, tone); }); lid(Q, z1); };
     const PAINT = [[.58, .68, .70], [.82, .64, .50], [.56, .62, .76], [.74, .71, .58], [.66, .72, .60]];
     busy.forEach(b => {
-      const P = b.p, n = P.length, h = b.h, r = random(Math.round(P[0][0] * 31 + P[0][1] * 17) + n * 7); let area = 0; for (let k = 0; k < n; k++) area += P[k][0] * P[(k + 1) % n][1] - P[(k + 1) % n][0] * P[k][1]; if (Math.abs(area) < 8) return;
+      const P = b.p, n = P.length, h = b.h, r = random(b.k || Math.round(P[0][0] * 31 + P[0][1] * 17) + n * 7); let area = 0; for (let k = 0; k < n; k++) area += P[k][0] * P[(k + 1) % n][1] - P[(k + 1) % n][0] * P[k][1]; if (Math.abs(area) < 8) return;
       const Q = area < 0 ? P.slice().reverse() : P, floors = Math.max(1, Math.round(h / 3.1)), fh = h / floors, tall = !b.goal && h > 30, st = b.goal ? 'paint2' : tall ? 'apt' : ['tile', 'brick', 'paint1', 'paint2', 'stone', 'tile'][Math.floor(r() * 6)], side = st === 'tile' ? 'tile1' : st === 'brick' ? 'brick1' : st, mix = st === 'tile' ? 'tile2' : st === 'brick' ? 'brick2' : side;
       const lit = .9 + r() * .14, hue = (r() - .5) * .05, tone = b.goal ? [1.5, 1.02, .12] : [lit + hue, lit, lit - hue], c = sets[b.goal ? 1 : 0];      /* 건물마다 색을 조금씩 다르게. 추천 학원이 있는 건물은 노란색 */
       let E = [1, 0], best = 0; for (let k = 0; k < n; k++) { const u = Q[k], v = Q[(k + 1) % n], l = span(v[0] - u[0], v[1] - u[1]); if (l > best) { best = l; E = [(v[0] - u[0]) / l, (v[1] - u[1]) / l]; } }
@@ -253,7 +253,8 @@ export async function Street(canvas, base, opt = {}) {
     const posts = T.prop.filter(q => q[2] === 'pole').map(q => { let b = 1e9, e = [1, 0]; cars.forEach(r => { const d = toLine(r.a, r.b, q); if (d < b) { b = d; const l = r.r * 2 || 1; e = [(r.b[0] - r.a[0]) / l, (r.b[1] - r.a[1]) / l]; } }); return { q, e }; }), wire = [];
     posts.forEach((p, i) => { stand('post', p.q[0], p.q[1], Math.atan2(-p.e[0], p.e[1]) + Math.PI / 2); posts.forEach((o, j) => { if (j <= i) return; const d = [o.q[0] - p.q[0], o.q[1] - p.q[1]], l = span(...d); if (l < 20 || l > 42 || Math.abs(d[0] * p.e[0] + d[1] * p.e[1]) < l * .93) return; [[-.8, 9.1], [.4, 9.1], [.8, 9.1], [-.6, 8.4], [0, 6.2]].forEach(([s, z]) => { const a = V(p.q[0] - p.e[1] * s, p.q[1] + p.e[0] * s, z), b = V(o.q[0] - p.e[1] * s, o.q[1] + p.e[0] * s, z); let w = a; for (let k = 1; k <= 12; k++) { const t = k / 12, q = a.clone().lerp(b, t); q.y -= Math.sin(Math.PI * t) * .5; wire.push(w, q); w = q; } }); }); });
     if (wire.length) own(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(wire), wireM));
-    const lit = {}; walks.forEach(w => w.lit.forEach(z => { const key = z.o.slice(0, 2).map(v => Math.round(v / 3)).join(); if (lit[key]) return; lit[key] = 1; const a = Math.atan2(z.o[3], z.o[2]); [[z.W + .9, -2.9, 0], [z.W + .9, 2.9, 0], [-.9, -2.9, Math.PI], [-.9, 2.9, Math.PI]].forEach(([x, y, t]) => { const q = local(z.o, x, y); stand('lamp', q[0], q[1], -a + t); }); }));
+    const lit = {}, foot = q => walks.some(w => w.at.some(p => span(p[0] - q[0], p[1] - q[1]) < 1.15));      /* 횡단보도를 건너 곧바로 꺾이는 경로에서는 신호등이 걷는 길 위에 서지 않게 옆으로 옮김 */
+    walks.forEach(w => w.lit.forEach(z => { const key = z.o.slice(0, 2).map(v => Math.round(v / 3)).join(); if (lit[key]) return; lit[key] = 1; const a = Math.atan2(z.o[3], z.o[2]); [[z.W + .9, -2.9, 0], [z.W + .9, 2.9, 0], [-.9, -2.9, Math.PI], [-.9, 2.9, Math.PI]].forEach(([x, y, t]) => { const q = [1, 1.45, 1.9].map(k => local(z.o, x, y * k)).find(q => !foot(q)); if (q) stand('lamp', q[0], q[1], -a + t); }); }));
     [[post, spots.post], [lamp, spots.lamp]].forEach(([g, A]) => { if (!A.length) return; const I = new THREE.InstancedMesh(g, solidM, A.length); A.forEach((m, i) => I.setMatrixAt(i, m)); I.castShadow = I.receiveShadow = true; I.frustumCulled = false; root.add(I); });
     /* 길가에 주차된 차: row인 횡단보도마다 세 대. 지금 서 있는 횡단보도의 차는 now가 대신 그림 */
     walks.forEach((w, k) => w.zeb.forEach((z, i) => { if (!z.row) return; const g = new THREE.Group(); far.forEach((c, n) => { const o = c.clone(true); place(o, z.o, 1.12, -2.6 - n * 5.6); g.add(o); }); g.userData.at = [k, i, z.o]; root.add(g); rows.push(g); }));
@@ -261,13 +262,14 @@ export async function Street(canvas, base, opt = {}) {
   }
   /* 지도에 건물이 하나도 그려지지 않은 주택가가 있음. 좁은 길이 촘촘한데(반경 90m 안에 260m 넘게) 주변에 건물이 거의 없는 곳에는 길을 따라 3~5층 건물을 채움. 실제 건물이 아니므로 시작 화면에 밝힘 */
   function infill(land, lane, steps, clear) {
-    const out = [], lots = lane.filter(e => e.w >= 6 && e.w < 7.5 && !e.up), grid = (q, d) => lots.reduce((m, e) => m + (span(e.c[0] - q[0], e.c[1] - q[1]) < d ? e.r * 2 : 0), 0);
+    const ends = T.walk.map(w => w.at(w.len)), out = [], lots = lane.filter(e => e.w >= 6 && e.w < 7.5 && !e.up), grid = (q, d) => lots.reduce((m, e) => m + (span(e.c[0] - q[0], e.c[1] - q[1]) < d ? e.r * 2 : 0), 0);
     lots.forEach(e => {
       const l = e.r * 2, u = [(e.b[0] - e.a[0]) / (l || 1), (e.b[1] - e.a[1]) / (l || 1)], r = random(Math.round(e.c[0] * 9 + e.c[1] * 5)); if (l < 8 || out.length > 260) return;
       [1, -1].forEach(k => {
         const d0 = e.w / 2 + 3.1, at = (t, d) => [e.a[0] + u[0] * t - u[1] * k * d, e.a[1] + u[1] * t + u[0] * k * d];
         for (let t = 1.5; t < l - 7;) {
           const W = Math.min(l - t - 1, 8.5 + r() * 5), D = 8.5 + r() * 3.5, c = at(t + W / 2, d0 + D / 2), P = [at(t, d0), at(t + W, d0), at(t + W, d0 + D), at(t, d0 + D)], t0 = t; t += W + 1.3 + r() * 1.4; if (W < 7) continue;
+          if (ends.some(e => toLine(e, T.goal, c) < span(W, D) / 2 + 2)) continue;      /* 도착해서 학원을 바라보는 자리는 비움 */
           if (T.bld.reduce((n, b) => n + (span(b.c[0] - c[0], b.c[1] - c[1]) < 50 + b.r * .5 ? b.h > 30 ? 3 : 1 : 0), 0) > 2 || grid(c, 90) < 260) continue;
           const Q = P.concat([c, at(t0 + W / 2, d0), at(t0 + W / 2, d0 + D), at(t0, d0 + D / 2), at(t0 + W, d0 + D / 2)]);
           if (!clear(P[0]) || !clear(P[1]) || Q.some(q => lane.some(o => span(q[0] - o.c[0], q[1] - o.c[1]) < o.r + o.w / 2 + 4 && toLine(o.a, o.b, q) < o.w / 2 + (o.w > 4 ? 2.9 : .6)) || land.some(g => within(g.p, q)) || T.bld.some(b => span(q[0] - b.c[0], q[1] - b.c[1]) < b.r + 2 && gapTo(b.p, q) < 1.5) || out.some(b => span(q[0] - b.c[0], q[1] - b.c[1]) < b.r + 1 && gapTo(b.p, q) < 1)) || steps.some(a => span(a[0] - c[0], a[1] - c[1]) < 12 && gapTo(P, a) < 1.2)) continue;
