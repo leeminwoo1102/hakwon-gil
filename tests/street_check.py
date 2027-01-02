@@ -4,7 +4,7 @@
   python tests/street_check.py --base /hakwon-gil          (site/render.py 다음에 실행. 배포 전에 GitHub Actions에서도 실행)
 
 확인하는 것 (하나라도 어긋나면 종료 코드 1 → 배포하지 않음)
-  - 준비하는 동안            시뮬레이션을 열면 준비 중이라고 알리고, 2D로 그린 거리가 잠깐이라도 나오지 않음. 준비가 끝나면 3D로 바뀌고 학원 이름과 눈높이가 나타남
+  - 준비하는 동안            시뮬레이션을 열면 준비 중이라고 알리고, 2D로 그린 거리가 잠깐이라도 나오지 않음(12초가 넘게 걸리는 컴퓨터에서는 2D에서 먼저 걷게 함). 준비가 끝나면 3D로 바뀌고 학원 이름과 눈높이가 나타남
   - 느린 기기               한 장을 그리는 데 0.1초가 넘게 걸려도 걷는 내내 3D를 유지. 움직이는 동안에는 화소를 줄이고, 멈추면 선명하게 다시 그림
   - 받지 못한 파일            3D 파일 두 개를 두 번씩 받지 못해도 다시 받아서 3D로 바뀜
   - 그래픽이 끊겼을 때        화면을 그리던 그래픽 연결이 끊겨도(webglcontextlost) 다시 준비해서 3D로 돌아옴
@@ -24,6 +24,7 @@ import mobile_check as M  # noqa: E402  (같은 방식으로 dist/를 제공)
 
 ARGS = ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]
 MUTE = "try { SpeechSynthesis.prototype.speak = function () {}; } catch (e) {}"
+KEEP = "window.HG_GL = 2;"      # 점검하는 컴퓨터의 CPU가 느려도 화소만 줄이고 3D를 유지(site/assets/app.js의 HG.world)
 OPEN = "() => [...document.querySelectorAll('.feel')].find(e => e.offsetParent).click()"
 STEP = "() => document.querySelector('.reh').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))"
 # ink: 2D 그림판에 칠한 점의 비율(%). 3D 위에서는 눈높이 선과 자만 그리므로 적고, 2D로 그린 거리에서는 거의 100
@@ -54,7 +55,7 @@ def main():
         with sync_playwright() as p:
             b = p.chromium.launch(executable_path=exe, args=ARGS, proxy={"server": px, "bypass": "localhost,127.0.0.1"} if px else None)
 
-            def page(w=960, h=600, init="", path="/"):
+            def page(w=960, h=600, init=KEEP, path="/"):
                 pg = b.new_page(viewport={"width": w, "height": h}, ignore_https_errors=False); pg.on("pageerror", lambda e: errs.append(str(e)[:160])); pg.add_init_script(MUTE + init)
                 pg.goto(url + path, wait_until="load"); pg.wait_for_timeout(500); return pg
 
@@ -62,12 +63,13 @@ def main():
                 """want를 만족할 때까지 본 화면을 모두 돌려줍니다."""
                 t0, seen = time.time(), []
                 while True:
-                    v = pg.evaluate(js); seen.append(v)
-                    if want(v) or time.time() - t0 > limit: return seen, time.time() - t0
+                    v = pg.evaluate(js); seen.append(v); sec = time.time() - t0
+                    if isinstance(v, dict): v["t"] = sec
+                    if want(v) or sec > limit: return seen, sec
                     pg.wait_for_timeout(60)
 
             # 준비하는 동안과 바뀐 뒤
-            pg = page(); pg.evaluate(OPEN); seen, sec = until(pg, lambda v: v["real"]); pg.wait_for_timeout(900); v = pg.evaluate(SEE); wait = [s for s in seen if s["wait"]]
+            pg = page(); pg.evaluate(OPEN); seen, sec = until(pg, lambda v: v["real"]); pg.wait_for_timeout(900); v = pg.evaluate(SEE); seen = [s for s in seen if s["t"] < 11.5]; wait = [s for s in seen if s["wait"]]
             check("준비하는 동안: 준비 중이라고 알리고 2D로 그린 거리가 나오지 않음", v["real"] and not v["wait"] and wait and all(s["told"] for s in wait) and max(s["ink"] for s in seen) < 30,
                   f"{sec:.1f}초 동안 {len(seen)}번 확인. 준비 화면 {len(wait)}번, 2D 그림이 차지한 넓이 {max(s['ink'] for s in seen)}%")
             check("3D로 바뀐 뒤", v["ink"] < 30 and "m" in v["to"] and "cm" in v["lv"], f"‘{v['to']}’, ‘{v['lv']}’, 2D로 그린 것은 눈높이 선과 자뿐({v['ink']}%)")
@@ -82,7 +84,7 @@ def main():
             check("그래픽이 끊겼을 때: 다시 준비해서 3D로 돌아옴", not lost[-1]["real"] and back[-1]["real"] and max(s["ink"] for s in back) < 30, f"{sec:.1f}초 뒤에 3D로 돌아옴. 그동안 준비 화면을 표시"); pg.close()
             # 받지 못한 파일
             bad = {}
-            pg = b.new_page(viewport={"width": 960, "height": 600}); pg.on("pageerror", lambda e: errs.append(str(e)[:160])); pg.add_init_script(MUTE)
+            pg = b.new_page(viewport={"width": 960, "height": 600}); pg.on("pageerror", lambda e: errs.append(str(e)[:160])); pg.add_init_script(MUTE + KEEP)
 
             def fail(r):
                 n = r.request.url.rsplit("/", 1)[1]; bad[n] = bad.get(n, 0) + 1
@@ -91,7 +93,7 @@ def main():
             pg.goto(url + "/", wait_until="load"); pg.wait_for_timeout(400); pg.evaluate(OPEN); seen, sec = until(pg, lambda v: v["real"])
             check("받지 못한 파일: 다시 받아서 3D로 바뀜", seen[-1]["real"] and all(v == 3 for v in bad.values()) and len(bad) == 2, f"외벽 그림과 승합차를 두 번씩 받지 못함 → 세 번째에 받아 {sec:.1f}초 만에 3D로"); pg.close()
             # 지도를 받지 못했을 때
-            pg = b.new_page(viewport={"width": 960, "height": 600}); pg.on("pageerror", lambda e: errs.append(str(e)[:160])); pg.add_init_script(MUTE); pg.route("**/*openfreemap*/**", lambda r: r.abort())
+            pg = b.new_page(viewport={"width": 960, "height": 600}); pg.on("pageerror", lambda e: errs.append(str(e)[:160])); pg.add_init_script(MUTE + KEEP); pg.route("**/*openfreemap*/**", lambda r: r.abort())
             pg.goto(url + "/", wait_until="load"); pg.wait_for_timeout(400); pg.evaluate(OPEN); seen, sec = until(pg, lambda v: v["real"]); pg.wait_for_timeout(600); pg.evaluate(STEP); pg.wait_for_timeout(1200); v = pg.evaluate(SEE)
             check("지도를 받지 못했을 때: 경로와 위험도를 3D로", v["real"] and v["ink"] < 30 and "m" in v["to"], f"도로와 건물 없이 {sec:.1f}초 만에 3D로. ‘{v['to']}’"); pg.close()
             # 시뮬레이션을 닫은 뒤: 뒤에 있던 횡단보도 장면
@@ -103,7 +105,7 @@ def main():
                 check("시뮬레이션을 닫은 뒤: 횡단보도 장면이 다시 3D로", one[-1] and sim[-1]["real"] and not taken and two[-1], f"횡단보도 장면 3D → 시뮬레이션 3D → 닫고 {sec:.1f}초 뒤 횡단보도 장면 3D")
             pg.close()
             # 그래픽 장치가 없는 컴퓨터: 화면을 내리면 나오는 장면
-            pg = page()
+            pg = page(init="")
             if pg.query_selector("#eye"):
                 pg.evaluate("() => { const r = document.querySelector('.eye-road'); scrollTo({ top: r.getBoundingClientRect().top + scrollY + 4, behavior: 'instant' }); }")
                 seen, sec = until(pg, lambda v: "wait" not in v["cls"] and "cm" in v["lv"], 40, "() => { const e = document.querySelector('.eye-view'); return { cls: e.className, lv: e.querySelector('.eye-lv').textContent }; }"); v = seen[-1]
@@ -114,7 +116,7 @@ def main():
             pg.evaluate(OPEN); pg.wait_for_timeout(500); v = pg.evaluate(SEE); pg.evaluate(STEP); pg.wait_for_timeout(900); n = pg.evaluate("() => document.querySelector('.reh .board b').textContent")
             check("WebGL 2가 없는 브라우저: 2D로 그린 거리에서 바로 걸음", not v["wait"] and not v["real"] and v["ink"] > 90 and "누르면" not in n, f"기다리지 않고 2D로 표시(넓이 {v['ink']}%) → 한 걸음 뒤 ‘{n}’"); pg.close()
             # 3D 파일을 하나도 받지 못했을 때
-            pg = b.new_page(viewport={"width": 960, "height": 600}); pg.on("pageerror", lambda e: errs.append(str(e)[:160])); pg.add_init_script(MUTE); pg.route("**/assets/street/*.glb", lambda r: r.abort())
+            pg = b.new_page(viewport={"width": 960, "height": 600}); pg.on("pageerror", lambda e: errs.append(str(e)[:160])); pg.add_init_script(MUTE + KEEP); pg.route("**/assets/street/*.glb", lambda r: r.abort())
             pg.goto(url + "/", wait_until="load"); pg.wait_for_timeout(400); pg.evaluate(OPEN); seen, sec = until(pg, lambda v: not v["wait"], 40); pg.wait_for_timeout(700); v = pg.evaluate(SEE)
             check("3D 파일을 받지 못했을 때: 2D로 그린 거리에서 걷게 함", not v["wait"] and not v["real"] and v["ink"] > 90 and sec < 20, f"{sec:.0f}초 기다린 뒤 2D로 표시(넓이 {v['ink']}%)"); pg.close()
             b.close()

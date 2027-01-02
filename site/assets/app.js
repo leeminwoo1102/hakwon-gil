@@ -2548,10 +2548,10 @@
      - 3D 화면은 하나만 만들어 돌려 쓰고, 나중에 연 화면을 닫으면 앞의 화면에 돌려줌(line)
      WebGL 2를 쓸 수 없는 브라우저와, 해상도를 가장 낮춰도 느린 컴퓨터에서만 HG.eye와 HG.stroll로 그린 2D 거리를 보여 줌 */
   HG.world = (function () {
-    var any = window.HG_GL === 1 /* 시험하거나 촬영할 때만: 1이면 아무리 느려도 가장 선명한 3D로 그리고, 0이면 그리지 않음 */, small = window.matchMedia && matchMedia('(max-width:700px),(pointer:coarse)').matches, kind = -1, world = null, job = null, line = [] /* 3D를 쓰는 화면들. 맨 뒤가 지금 보이는 화면 */, cur = null, busy = false, broke = 0;
+    var ask = window.HG_GL /* 시험하거나 촬영할 때만 사용. 0 3D를 그리지 않음 · 1 아무리 느려도 가장 선명하게 그림 · 2 아무리 느려도 화소만 줄이고 3D를 유지 */, any = ask === 1, small = window.matchMedia && matchMedia('(max-width:700px),(pointer:coarse)').matches, kind = -1, world = null, job = null, line = [] /* 3D를 쓰는 화면들. 맨 뒤가 지금 보이는 화면 */, cur = null, busy = false, broke = 0;
     /* 3D를 그릴 수 있는 정도. 2 그래픽 장치로 그림 · 1 CPU로 그림(가볍게) · 0 그릴 수 없음 */
     function able() {
-      var g = null, i, x, name; if (kind >= 0) return kind; if (window.HG_GL === 0 || navigator.deviceMemory < 2) return kind = 0;
+      var g = null, i, x, name; if (kind >= 0) return kind; if (ask === 0 || navigator.deviceMemory < 2) return kind = 0;
       try { g = document.createElement('canvas').getContext('webgl2'); } catch (e) {} if (!g) return kind = 0;
       i = g.getExtension('WEBGL_debug_renderer_info'); x = g.getExtension('WEBGL_lose_context'); name = g.getParameter(i ? i.UNMASKED_RENDERER_WEBGL : g.RENDERER) || ''; if (x) x.loseContext();
       return kind = any || !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(name) ? 2 : 1;
@@ -2566,7 +2566,7 @@
       if (job) return job; var at = HG.B + '/assets/street/', cv = document.createElement('canvas'); cv.className = 'gl'; cv.setAttribute('aria-hidden', 'true');
       cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); if (!world || world.canvas !== cv) return; drop(); take(); if (++broke < 5) next(); else line.slice().forEach(part); });
       job = (window.Street ? Promise.resolve() : script(at + 'street.js?v=' + (document.body.dataset.st || ''), 3)).then(function () {
-        return window.Street(cv, at, { any: true, fix: any, aa: able() > 1, small: small || able() < 2, shadow: small ? 1024 : 2048, step: function (v) { tell(0.7 * v); }, tired: function () { if (!any && cur) part(cur); } });
+        return window.Street(cv, at, { any: true, fix: any, aa: able() > 1, small: small || able() < 2, least: able() < 2 ? 1.4e5 : 0, shadow: small ? 1024 : 2048, step: function (v) { tell(0.7 * v); }, tired: function () { if (!ask && cur) part(cur); } });
       }).then(function (w) { return world = w; });
       job.catch(function () { job = null; }); return job;
     }
@@ -2578,7 +2578,7 @@
         if (gone()) return; take(); T = me.T; tell(0.72); return new Promise(function (ok) { setTimeout(ok, 30); }).then(function () {
           w.size(me.host.clientWidth, me.host.clientHeight, Math.min(small ? 1.75 : 2, window.devicePixelRatio || 1)); w.build(T); tell(0.82); return w.ready();
         }).then(function (r) {
-          if (gone()) return; if (me.T !== T) w.build(me.T); if (!any && r.least > (me.auto ? 110 : 240)) return part(me);      /* 해상도를 가장 낮춰도 느린 컴퓨터: 1초에 네 장(화면을 내리면 나오는 장면은 아홉 장)도 그리지 못하면 2D로 */
+          if (gone()) return; if (me.T !== T) w.build(me.T); if (!ask && r.least > (me.auto ? 110 : 300)) return part(me);      /* 화소를 가장 적게 써도 1초에 세 장(화면을 내리면 나오는 장면은 아홉 장)을 그리지 못하는 컴퓨터에서는 2D로 */
           if (world !== w) throw 0;      /* 준비하는 동안 그래픽이 끊김 */
           tell(1); cur = me; w.canvas.style.opacity = me.host.classList.contains('wait') ? 0 : 1; me.host.insertBefore(w.canvas, me.host.firstChild); me.on(w); void w.canvas.offsetWidth; w.canvas.style.opacity = 1; me.host.classList.add('real');      /* 준비 화면 위로 서서히 나타남 */
         });

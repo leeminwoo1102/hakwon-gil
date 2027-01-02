@@ -25,7 +25,9 @@ const within = (P, q) => { let hit = false; for (let i = 0, j = P.length - 1; i 
 const gapTo = (P, q) => { if (within(P, q)) return 0; let d = 1e9; for (let i = 0; i < P.length; i++) d = Math.min(d, toLine(P[i], P[(i + 1) % P.length], q)); return d; };
 
 export async function Street(canvas, base, opt = {}) {
-  const gl = new THREE.WebGLRenderer({ canvas, antialias: opt.aa !== false, stencil: true, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: !opt.any, preserveDrawingBuffer: !!opt.keep });
+  /* alpha: false. 겹쳐 칠한 노면 표시의 투명도가 화면에 남아 뒤쪽 배경이 비치는 것을 막음 */
+  const made = { alpha: false, antialias: opt.aa !== false, stencil: true, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: !opt.any, preserveDrawingBuffer: !!opt.keep }, context = canvas.getContext('webgl2', made); if (!context) throw new Error('WebGL 2');
+  const gl = new THREE.WebGLRenderer(Object.assign({ canvas, context }, made));
   gl.outputColorSpace = THREE.SRGBColorSpace; gl.toneMapping = THREE.NeutralToneMapping; gl.toneMappingExposure = 1.22; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; gl.shadowMap.autoUpdate = false;
   const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(46, 1, .08, 700), pics = new THREE.TextureLoader(), parts = new GLTFLoader(), aniso = Math.min(8, gl.capabilities.getMaxAnisotropy());
   /* 파일 하나가 늦거나 끊겨도 3D가 통째로 빠지지 않도록, 받지 못한 파일은 잠시 뒤에 세 번까지 다시 받음 */
@@ -289,7 +291,7 @@ export async function Street(canvas, base, opt = {}) {
   /* ---- 기기에 맞추기 ----
      움직이는 동안에는 기기가 1초에 30장 넘게 그릴 수 있는 만큼만 화소를 쓰고(budget), 멈추면 곧바로 한 장을 선명하게 다시 그림. 느려지면 화소를 줄일 뿐 3D를 끄지는 않음 */
   let w = 1, h = 1, full = 1, budget = 4.6e6, top = 4.6e6, speed = 0 /* 백만 화소를 그리는 데 걸리는 시간(ms) */, slow = 0, good = 0, worst = 0, skip = 0, idle = 0, last = null;
-  const LEAST = 3.2e5, MOST = 4.6e6, ratio = px => Math.min(full, Math.sqrt(px / (w * h))), fit = r => { const c = gl.getSize(new THREE.Vector2()); if (c.x !== w || c.y !== h || Math.abs(gl.getPixelRatio() - r) > .02) gl.setDrawingBufferSize(w, h, r); };
+  const LEAST = opt.least || 3.2e5, MOST = 4.6e6, ratio = px => Math.min(full, Math.sqrt(px / (w * h))), fit = r => { const c = gl.getSize(new THREE.Vector2()); if (c.x !== w || c.y !== h || Math.abs(gl.getPixelRatio() - r) > .02) gl.setDrawingBufferSize(w, h, r); };
   const clear = () => Math.min(5.2e6, speed ? 400 / speed * 1e6 : 5.2e6);      /* 멈췄을 때 한 장에 쓸 화소. 아무리 느려도 0.4초 안에 그림 */
   function pace(dt) {
     if (opt.fix || skip-- > 0) return; worst = budget <= LEAST && dt > .3 ? worst + 1 : 0; if (worst > 12 && opt.tired) { worst = 0; return opt.tired(); } slow = Math.max(0, slow + (dt > .045 ? 1 : dt < .03 ? -.5 : 0)); good = dt < .022 ? good + 1 : 0;
