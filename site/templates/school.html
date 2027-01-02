@@ -16,26 +16,28 @@
 <p id="since" class="saved" role="status" hidden></p>
 {# 목록이 밀리지 않도록 필터와 ‘성인 대상’ 항목은 스크립트가 만들 모습 그대로 HTML에 포함 #}
 <noscript><style>#filters,#count{display:none}#rows li[hidden]{display:grid!important}</style></noscript>
+{# 성인 대상으로 보이는 학원밖에 없는 학교에서는 제외하지 않고 보여 줌 #}
+{% set nAdult = rows|selectattr('0.adult')|list|length %}{% set skip = 0 < nAdult < rows|length %}
 <div class="filters" id="filters">
   <div class="chips" role="group" aria-label="과목"><button type="button" class="chip on" data-leaf="">전체</button>{% for l in leafs %} <button type="button" class="chip" data-leaf="{{ l }}">{{ l }}</button>{% endfor %}{% if nNew %} <button type="button" class="chip" data-leaf="@new">새로 추천된 곳</button>{% endif %}{% if nSteady %} <button type="button" class="chip" data-leaf="@steady">4주 연속 추천된 곳</button>{% endif %}</div>
   <label>AI <select id="ai"><option value="">전체 {{ nModels }}개</option> {% for id in askedOf %}{% set maker = {'openai': 'OpenAI', 'anthropic': 'Anthropic', 'google': 'Google'}.get(id.split('/')[0]) %}<option value="{{ id }}" data-name="{{ models[id] }}">{{ models[id] }}{% if maker %} · {{ maker }}{% endif %}</option> {% endfor %}</select></label>
   <label>정렬 <select id="sort"><option value="len">가까운 순</option> <option value="l3">위험 구간이 짧은 순</option> <option value="ai">AI 추천이 많은 순</option></select></label>
-  <label><input type="checkbox" id="adult" checked> 성인 대상으로 보이는 학원 제외</label>
+  <label><input type="checkbox" id="adult"{% if nAdult < rows|length %} checked{% endif %}> 성인 대상으로 보이는 학원 제외</label>
 </div>
-{% set shown = rows|rejectattr('0.adult')|list|length %}<p id="count" class="state" role="status">{% if shown %}학원 {{ shown }}곳이 있습니다.{% else %}선택한 조건에 맞는 학원이 없습니다. 과목과 AI를 ‘전체’로 바꾸거나 ‘성인 대상’ 제외를 해제해 보세요.{% endif %}</p>
+<p id="count" class="state" role="status">{% if skip %}학원 {{ rows|length - nAdult }}곳이 있습니다. 성인 대상으로 보이는 {{ nAdult }}곳은 제외했습니다.{% elif nAdult %}학원 {{ rows|length }}곳이 있습니다. 모두 성인 대상으로 보입니다.{% else %}학원 {{ rows|length }}곳이 있습니다.{% endif %}</p>
 <p class="legend"><span><i class="k l3"></i>사고 위험 구간(상위 3%)</span> <span><i class="k l2"></i>주의 구간(상위 7%)</span> <span><i class="k ft"></i>신호등 없는 횡단보도</span> <span><i class="k big"></i>확인이 필요한 큰길</span> <span>막대가 길수록 먼 거리</span></p>
 <ol class="rows" id="rows">
 {# 같은 건물의 학원들은 경로가 같으므로, 바로 위 학원과 경로가 같으면(.same) 막대와 설명을 반복하지 않고 ‘위 학원과 같은 길’로 표시. 필터나 정렬을 바꾸면 app.js 4가 다시 계산 #}
 {% set ns = namespace(prev='') %}
 {% for p, r in rows %}
-  <li id="p-{{ p.pid }}"{% if not p.adult and r.sig == ns.prev %} class="same"{% endif %} data-sig="{{ r.sig }}" data-leaf="{{ p.leaves|join(' ') }}" data-len="{{ r.short.len }}" data-l3="{{ r.short.l3 }}" data-ai="{{ p.models|length }}" data-m="{{ p.models|join(' ') }}" data-adult="{{ 1 if p.adult else 0 }}" data-pid="{{ p.pid }}" data-new="{{ 1 if p.new else 0 }}" data-steady="{{ 1 if p.steady else 0 }}" data-key="{{ p.pid }}.{{ s.id }}"{% if p.adult %} hidden{% endif %}>
+  {% set off = p.adult and skip %}<li id="p-{{ p.pid }}"{% if not off and r.sig == ns.prev %} class="same"{% endif %} data-sig="{{ r.sig }}" data-leaf="{{ p.leaves|join(' ') }}" data-len="{{ r.short.len }}" data-l3="{{ r.short.l3 }}" data-ai="{{ p.models|length }}" data-m="{{ p.models|join(' ') }}" data-adult="{{ 1 if p.adult else 0 }}" data-pid="{{ p.pid }}" data-new="{{ 1 if p.new else 0 }}" data-steady="{{ 1 if p.steady else 0 }}" data-key="{{ p.pid }}.{{ s.id }}"{% if off %} hidden{% endif %}>
     <a class="nm" href="{{ p.url }}#s-{{ s.id }}">{{ p.name }}</a>
     {{ mini(p, r, longest)|safe }}
     {# 결과 한 줄(site/compare.py의 verdict): 얼마나 더 걸으면 위험 구간을 피할 수 있는지. 안전경로가 따로 없으면 그 내용을 표시 #}
     <span class="st"><em{% if r.road.v.kind in ('stuck', 'cross') %} class="no"{% endif %}>{{ r.road.v.line }}</em></span>
     <span class="meta">최단경로 {{ r.short.min }}분 · {{ r.short.len|n }}m · 위험 구간 <b class="{{ 'bad' if r.short.l3 >= 100 else '' }}">{{ r.short.l3 }}m</b> · {{ p.leaves|join(' · ') }} · AI {{ nModels }}개 중 {{ p.models|length }}개 추천{% if p.new %} · 이번 주 새로 추천{% endif %}{% if p.steady %} · AI {{ p.steady }}개가 4주 연속 추천{% endif %}{% if p.adult %} · 성인 대상으로 보임{% endif %} · {{ m.brand(p.venues[0].slug) }}<small>({{ week|day }} 주 측정)</small></span>
   </li>
-  {% if not p.adult %}{% set ns.prev = r.sig %}{% endif %}
+  {% if not off %}{% set ns.prev = r.sig %}{% endif %}
 {% endfor %}
 </ol>
 {{ m.src(m.region(region.slug, region.label) ~ ' · 거리와 비율은 이 사이트에서 계산') }}

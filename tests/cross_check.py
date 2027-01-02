@@ -23,7 +23,7 @@ class Town:
                 i, j = self.names.index(u), self.names.index(v); gap = (twins or {}).get((u, v)) or -(twins or {}).get((v, u), 0)
                 self.arms.setdefault(i, []).append((math.atan2(self.yl[j] - self.yl[i], self.xl[j] - self.xl[i]), j, (lamps or {}).get(u, NONE), gap))
         for v in self.arms.values(): v.sort()
-        self.points = self.roads = self
+        self.points = self.roads = self; self.alias, self.n0 = {}, len(self.names)
 
     def is_big(self, a): return self.kinds[a] == "big"
     def beyond(self, n, th): return 6.0

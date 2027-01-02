@@ -39,7 +39,7 @@
 | GenRank.com 답변과 다른 데이터 결합 | AI 추천 학원 + 상가 위치 + 학교 정문 + 보행망 + 위험 격자 | `pipeline/geocode.py`, `pipeline/routes.py` |
 | API 응답으로 만든 결과 | 학원 이름, ‘AI 6개 중 N개 추천’, ‘4주 중 N주’, 측정 주 | `pipeline/build_snapshot.py` → `work/snapshot.json` |
 | 데이터 분석 | 첫 화면의 ‘왜 안전경로로 보내야 할까요?’와 ‘이번 주 데이터에서 추가로 확인한 사실’, `/about/`, `/spots/` | `pipeline/routes.py`, `said.py`, `facts.py`, `spots.py` |
-| 검색 | 학교 이름, 학원 이름, AI에게 한 질문, 지역, 과목, 현재 위치, 붙여넣은 AI 답변 | `app.js` 2 · `tests/find_check.py`(33개 항목) |
+| 검색 | 학교 이름, 학원 이름, AI에게 한 질문, 지역, 과목, 현재 위치, 붙여넣은 AI 답변 | `app.js` 2 · `tests/find_check.py`(34개 항목) |
 | 재방문 | 저장한 학교에 새로 추천된 학원, 지난번에 걸은 길, 캘린더 파일(`next.ics`) | `app.js` 2 |
 | 출처 표시 | 자료마다 측정 주와 GenRank.com 질문·브랜드·카테고리·지역 페이지 링크 | `site/templates/_m.html` · `tests/source_check.py`(33개 항목) |
 | 주간 갱신 | `/about/`의 측정 주 기록 | `pipeline/weekly.py`, `.github/workflows/site.yml` · `tests/weekly_check.py`(12개 항목) |
@@ -86,6 +86,12 @@
 최단경로 4,581개를 모두 한 번씩 걸으면 신호등 없는 횡단보도를 2,323번 건넙니다. 안전경로가 있는 곳을 안전경로로 바꾸면 796번입니다(2026-12-27 주, `pipeline/facts.py`의 `unsigTimes`, `unsigTimesSafe`). 지도와 공공데이터에 신호등이 있다고 나와 있지 않은 횡단보도를 센 값이므로, 실제로는 신호등이 있는 곳이 포함될 수 있습니다.
 
 `tests/eye_check.py`에서 화면에 적은 숫자가 계산값과 같은지, 키를 바꾸거나 화면을 누를 때 안내가 맞게 바뀌는지 확인합니다([결과](eye-report.md)).
+
+## 경로의 출발점과 도착점
+
+경로는 학교 정문 앞의 길에서 시작해 학원 앞의 길에서 끝납니다. 학원이 건물의 어느 쪽으로 드나드는지는 자료에 없으므로, 가장 가까운 길과의 거리 차이가 10m 이내인 길을 세 곳까지 후보로 두고 경로가 가장 짧은 곳을 고릅니다(`pipeline/routes.py`의 `doors()`). 단지 안에서 끊어진 길은 후보에서 제외합니다. 최단경로와 안전경로는 같은 곳에서 시작하고 끝나므로 거리를 그대로 비교할 수 있습니다.
+
+`tests/ends_check.py`에서 세종시의 실제 보행로에 학원의 위치를 임의로 정해 보고, 이번 주 경로 전체가 학원 앞에서 끝나는지 확인합니다(7개 항목).
 
 ## 안전경로 기준
 
@@ -186,7 +192,7 @@ mkdir -p /tmp/srv && ln -sfn "$PWD/dist" /tmp/srv/hakwon-gil && python -m http.s
 | GenRank.com API를 모두 받지 못한 주 | 모든 화면 위에: 2026-12-28에 GenRank.com에서 새 데이터를 받지 못했습니다(요청 175건 중 60건 응답, 마지막 응답 HTTP 429). 지난번에 저장한 측정 결과를 보여 드립니다. |
 | 측정 결과가 9일 넘게 갱신되지 않음 | 현재 표시된 AI 답변은 2026-12-20 주 측정 결과입니다. 새 측정 결과는 아직 반영되지 않았습니다. |
 
-`tests/find_check.py`(33개 항목)와 `tests/go_check.py`(39개 항목)에서 이런 상황을 직접 만들어 확인합니다.
+`tests/find_check.py`(34개 항목)와 `tests/go_check.py`(39개 항목)에서 이런 상황을 직접 만들어 확인합니다.
 
 ## 데이터로 확인한 사실 (2026-12-27 주 측정)
 

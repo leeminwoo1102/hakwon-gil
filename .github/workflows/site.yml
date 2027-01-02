@@ -37,6 +37,8 @@ jobs:
         run: python tests/weekly_check.py
       - name: 큰길을 건너는 곳 찾기 점검 (곧게 건널 때, 같은 쪽으로 나올 때, 중앙분리대로 나뉜 길, 갈라지는 큰길의 어귀, 육교 등 15가지)
         run: python tests/cross_check.py
+      - name: 경로의 양 끝 점검 (정문 앞에서 시작해 학원 앞에서 끝나는지, 점을 추가해도 다른 경로가 그대로인지, 최단경로와 안전경로의 출발점과 도착점이 같은지)
+        run: python tests/ends_check.py
       - name: 배포 후 점검 도구의 자체 점검 (이전 버전이 잠시 남아 있는 경우, 끝까지 바뀌지 않는 경우, 새 주소가 늦게 열리는 경우)
         run: python tests/live_check.py --selftest
       - name: 새 측정 결과 확인 (GenRank.com API)
@@ -89,7 +91,7 @@ jobs:
         run: |
           pip install -q playwright
           python tests/mobile_check.py --base /${{ github.event.repository.name }}
-      - name: 첫 화면 검색창 점검 (학교와 학원 이름, 지역과 함께 입력한 학교 이름, 붙여넣은 AI 답변, 검색 결과 없음, 내 위치, 질문, 과목, 목록을 받지 못한 경우 등 32가지)
+      - name: 첫 화면 검색창 점검 (학교와 학원 이름, 지역과 함께 입력한 학교 이름, 붙여넣은 AI 답변, 검색 결과 없음, 내 위치, 질문, 과목, 목록을 받지 못한 경우, 학교 페이지의 학원 목록 등 34가지)
         if: steps.week.outputs.deploy == 'true'
         run: python tests/find_check.py --base /${{ github.event.repository.name }}
       - name: 아이 눈높이 장면 점검 (눈높이별로 보이는 비율과 화면의 숫자, 화면을 내리면 눈높이와 안내가 바뀌는지, 스크립트가 없을 때의 화면)

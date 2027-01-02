@@ -55,7 +55,7 @@ class Walk:
         k = i if way > 0 else i - 1
         if not 0 <= k < len(self.arcs) or not self.g.is_big(self.arcs[k]):
             return None
-        m = self.nodes[i + way]; near = [j for j, a in enumerate(arms) if a[1] == m]
+        n, m = self.nodes[i], self.nodes[i + way]; m = self.g.alias.get((n, m), m); near = [j for j, a in enumerate(arms) if a[1] == m]      # alias: 학원이나 정문 때문에 선분 중간에 추가한 점이면 그 선분의 끝
         return near[0] if near else None
 
     def striped(self, k):
@@ -125,7 +125,7 @@ class Walk:
                 for first in (a, b) if i0 == i1 and any(m[0] == i0 for m in road["mouth"]) else (a,):      # 교차로에서는 큰길을 먼저 건널 수도, 어귀를 먼저 건널 수도 있음
                     at = lambda i, i0=i0, first=first: a if i < i0 else first if i == i0 else b
                     drawn = any(self.striped(c["i"] - 1) or self.striped(c["i"]) for c in q)
-                    way = (price([kind(q)] + [m[2][2] for m in mouths(at)]), not drawn, min(group.index(q), len(group) - 1 - group.index(q)), i0)
+                    way = (price([kind(q)] + [m[2][2] for m in mouths(at)]), kind(q) == NONE and any(self.nodes[c["i"]] >= self.g.n0 for c in q), not drawn, min(group.index(q), len(group) - 1 - group.index(q)), i0)      # 횡단보도 정보가 없으면 길 중간보다 교차점에서
                     if best is None or way < best[0]: best = (way, q, at)
         else:
             for s in (a or b,) if a or b else (1, -1) if road["mouth"] else (0,):

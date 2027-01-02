@@ -633,16 +633,18 @@
   var mine = HG.store('hg.ai');                              /* 지난번에 고른 AI가 이 학교 주변에서도 학원을 추천했을 때만 다시 적용 */
   if (mine && $$('option', ai).some(function (o) { return o.value === mine; })) ai.value = mine;
   function apply() {
-    var key = $('#sort').value, hide = $('#adult').checked, who = ai.value, n = 0;
+    var key = $('#sort').value, hide = $('#adult').checked, who = ai.value, n = 0, off = 0;
     items.sort(function (a, b) { return key === 'ai' ? b.dataset.ai - a.dataset.ai || a.dataset.len - b.dataset.len : a.dataset[key] - b.dataset[key] || a.dataset.len - b.dataset.len; });
     items.forEach(function (li) {
-      var ok = (!leaf || (leaf === '@new' ? li.dataset.new === '1' : leaf === '@steady' ? li.dataset.steady === '1' : li.dataset.leaf.split(' ').indexOf(leaf) >= 0)) && !(hide && li.dataset.adult === '1')
+      var ok = (!leaf || (leaf === '@new' ? li.dataset.new === '1' : leaf === '@steady' ? li.dataset.steady === '1' : li.dataset.leaf.split(' ').indexOf(leaf) >= 0))
         && (!who || li.dataset.m.split(' ').indexOf(who) >= 0);
+      if (ok && hide && li.dataset.adult === '1') { ok = false; off++; }
       li.hidden = !ok; if (ok) n++; rows.appendChild(li);
     });
     count.className = 'state';
-    if (!n) count.textContent = HG.NOTE.filter;
-    else count.textContent = (who ? '이번 주 ‘' + ai.options[ai.selectedIndex].dataset.name + '’ 추천 ' : '') + '학원 ' + n + '곳이 있습니다.';
+    if (!n) count.textContent = off ? '조건에 맞는 학원 ' + off + '곳은 모두 성인 대상으로 보입니다. ‘성인 대상’ 제외를 해제하면 볼 수 있습니다.' : HG.NOTE.filter;
+    else count.textContent = (who ? '이번 주 ‘' + ai.options[ai.selectedIndex].dataset.name + '’ 추천 ' : '') + '학원 ' + n + '곳이 있습니다.'
+      + (off ? ' 성인 대상으로 보이는 ' + off + '곳은 제외했습니다.' : !hide && n === items.length && items.every(function (li) { return li.dataset.adult === '1'; }) ? ' 모두 성인 대상으로 보입니다.' : '');
     var prev = '';                                           /* 바로 위의 학원과 경로가 같으면 막대와 설명을 생략(같은 건물의 학원) */
     items.forEach(function (li) { if (li.hidden) return; li.classList.toggle('same', !!li.dataset.sig && li.dataset.sig === prev); prev = li.dataset.sig || ''; });
     try { document.dispatchEvent(new CustomEvent('hg:rows')); } catch (e) {}   /* 학교 페이지의 지도(5 다)에 목록이 바뀌었음을 알림 */
@@ -2517,7 +2519,7 @@
     T.walk.forEach(function (w) { for (var s = 0; s <= w.len; s += 1.5) { var p = w.at(s); if (by(p, 0)) feet.push(p); } });
     var l = e ? e.r * 2 || 1 : 1, u = e ? [(e.b[0] - e.a[0]) / l, (e.b[1] - e.a[1]) / l] : [1, 0], n = [-u[1], u[0]]; if (e && (g[0] - e.a[0]) * n[0] + (g[1] - e.a[1]) * n[1] < 0) n = [-n[0], -n[1]];
     [[13, 10], [11, 8], [8, 7], [6, 6]].some(function (z) {
-      return [0, 1.5, 3, 4.5, 6, 8, 10].some(function (k) {
+      return [0, 1.5, 3, 4.5, 6, 8, 10, -5, -7, -9, 13, 16, -12, -15, 20].some(function (k) {
         var c = [g[0] + n[0] * k, g[1] + n[1] * k], at = function (i, j) { return [c[0] + u[0] * z[0] * i + n[0] * z[1] * j, c[1] + u[1] * z[0] * i + n[1] * z[1] * j]; }, P = [at(-0.5, -0.5), at(0.5, -0.5), at(0.5, 0.5), at(-0.5, 0.5)];
         var Q = P.concat([c, at(0, -0.5), at(0, 0.5), at(-0.5, 0), at(0.5, 0)]);
         if (Q.some(function (q) { return road.some(function (r) { return toLine(r.a, r.b, q) < r.w / 2 + 1; }) || bld.some(function (b) { return gapTo(b.p, q) < 0.6; }); }) || feet.some(function (p) { return gapTo(P, p) < 1.2; }) || bld.some(function (b) { return b.p.some(function (q) { return gapTo(P, q) < 0.6; }); })) return false;

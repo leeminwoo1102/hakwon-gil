@@ -319,6 +319,19 @@ def main():
             first4 = p4.inner_text("#saved"); above = p4.evaluate("document.querySelector('#saved').getBoundingClientRect().bottom <= document.querySelector('#q').getBoundingClientRect().top"); on = keep.get_attribute("aria-pressed")
             keep.click(); gone4 = p4.evaluate("localStorage.getItem('hg.school')") is None; c4.close(); name4 = next((s[1] for s in S if s[0] == sid), "")
             check("첫 화면에서 학교 저장", name4 and name4 in first4 and above and on == "true" and gone4, f"‘{fresh4}’ 아래의 ‘학교 저장하기’ → 다시 열면 검색창보다 위에 {first4.split(chr(10))[0]} · 한 번 더 누르면 저장 취소")
+        # ---- 학교 페이지의 목록: 안내한 학원의 수가 보이는 수와 같은지. 성인 대상으로 보이는 학원을 제외했으면 그 수도 안내하고, 모두 성인 대상이면 처음부터 보여 줌
+        kinds = {}
+        for f in sorted((dist / "s").glob("*/index.html")):
+            a = re.findall(r'data-adult="(\d)"', f.read_text(encoding="utf-8")); kinds.setdefault("없음" if "1" not in a else "모두" if "0" not in a else "일부", (f.parent.name, len(a), a.count("1")))
+            if len(kinds) == 3: break
+        c5 = b.new_context(viewport={"width": 390, "height": 844}); p5 = c5.new_page(); p5.on("pageerror", lambda e: errs.append(str(e))); told, ok5 = [], True
+        look = "() => [document.querySelector('#count').innerText, [...document.querySelectorAll('#rows li')].filter(e => e.offsetParent).length]"
+        for kind, (sid, n, adult) in kinds.items():
+            p5.goto(f"{base}/s/{sid}/", wait_until="load"); st, seen = p5.evaluate(look); want = n - adult if kind == "일부" else n
+            ok5 &= seen == want and f"학원 {want}곳이 있습니다" in st and ((f"{adult}곳은 제외했습니다" in st) if kind == "일부" else ("모두 성인 대상" in st) == (kind == "모두")); told.append(f"{seen}곳 표시 ‘{st}’")
+            if kind != "없음":
+                p5.click("#adult"); st2, seen2 = p5.evaluate(look); ok5 &= (seen2 == n and "제외" not in st2) if kind == "일부" else (seen2 == 0 and "해제하면 볼 수 있습니다" in st2)
+        c5.close(); check("학교 페이지의 학원 목록", ok5, " · ".join(told))
         check("스크립트 오류", not errs, f"{len(errs)}건")
         b.close()
 
