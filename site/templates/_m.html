@@ -2,6 +2,10 @@
    GenRank.com 데이터가 나오는 곳마다 해당 GenRank.com 페이지로 연결되는 링크를 표시:
    학원 이름 → brand()   질문 → question()   과목 → category()   지역 → region()   과목×지역 → rank()
    src()는 “출처: GenRank.com · 측정 주 · 원본 링크” 한 줄. u()는 주소를 그대로 보여 주는 링크 #}
+{# 아이콘: Phosphor Icons(MIT). 그림은 base.html 맨 끝의 모음에서 가져옴 #}
+{% macro i(name) -%}
+<svg class="i" aria-hidden="true"><use href="#i-{{ name }}"/></svg>
+{%- endmacro %}
 {% macro brand(slug, name=None) -%}
 <a href="{{ GR }}/e/{{ uq(slug) }}" rel="noopener">GenRank.com {% if name %}‘{{ name }}’ {% endif %}브랜드 페이지</a>
 {%- endmacro %}
@@ -27,7 +31,7 @@
 {% macro src(links) -%}
 <p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ links }}</p>
 {%- endmacro %}
-{# AI 답변에서 가는 길을 언급한 단어를 집계한 표(pipeline/said.py). 첫 화면과 계산 방법 화면에서 사용. 횡단보도 등이 0건이면 노란색으로 표시 #}
+{# AI 답변에서 가는 길을 언급한 단어를 집계한 표(pipeline/said.py). 첫 화면과 계산 방법 화면에서 사용. 횡단보도 등이 0건이면 빨간색으로 표시 #}
 {% macro saidtable() -%}
 {% set A = said.all %}<table class="tbl said">
     <caption>AI별로 학원 가는 길을 언급한 답변 수입니다({{ weekLabel }} 측정). 한 답변이 여러 항목에 해당하면 각각 집계했습니다. ‘횡단보도 등’은 횡단보도, 신호등, 건널목, 보호구역, 육교를 언급한 답변입니다.</caption>
@@ -47,18 +51,18 @@
 {% macro ai(ms) -%}
 {% for m in ms %}{{ models[m] }}{% if not loop.last %}, {% endif %}{% endfor %}
 {%- endmacro %}
-{# 목록 화면의 지도(app.js 5 마): 넓은 화면(1100px 이상)에서 왼쪽에 고정되고, 읽고 있는 항목의 위치로 이동. 좁은 화면에서는 숨김 #}
+{# 목록 화면의 지도(app.js 5 마): 넓은 화면(1000px 이상)에서 오른쪽에 고정되고, 읽고 있는 항목의 위치로 이동. 좁은 화면에서는 숨김 #}
 {% macro stage(attrs, label) -%}
 <div class="pst" id="dst" {{ attrs|safe }}>
   <div id="dstmap" role="img" aria-label="{{ label }}"></div>
-  <p class="lgd" hidden><span><i class="k way"></i>학교 정문에서 AI 추천 학원까지 가는 길</span> <span><i class="k l3"></i>사고 위험 구간</span></p>
+  <p class="lgd" hidden><span><i class="k way w"></i>학교 정문에서 AI 추천 학원까지 가는 길</span> <span><i class="k l3"></i>사고 위험 구간</span></p>
   <p class="src">지도 © <span class="nb">OpenStreetMap contributors</span> · OpenFreeMap</p>
 </div>
 {%- endmacro %}
 {# 지역으로 찾기: 지역 하나가 네모 하나. 위치는 site/regionblocks.py에서 정함. 아래쪽 빨간 막대의 길이 = 학원 앞 75m 이내에 사고 위험 상위 3% 지점이 있는 학원의 비율.
    넓은 화면에서 지역을 가리키면 숫자가 .b-now에 나옴(app.js 1) #}
 {% macro regionblocks(blocks, on='') -%}
-<nav class="blocks" aria-label="지역 {{ blocks|length }}곳">{% for b in blocks %}<a href="{{ base }}/r/{{ b.slug }}/" style="--c:{{ b.col }};--r:{{ b.row }}"{% if b.slug == on or b.short|length > 3 %} class="{{ 'on' if b.slug == on }}{{ ' l4' if b.short|length > 3 }}"{% endif %} data-v="{{ b.n }}|{{ b.top3 if b.top3 is not none else '–' }}|{{ b.base if b.base is not none else '–' }}">{% if b.pre %}<span class="vh">{{ b.pre }} </span>{% endif %}{% if b.short|length > 3 %}<span>{{ b.short[:2] }}<wbr>{{ b.short[2:] }}</span>{% else %}{{ b.short }}{% endif %}<i style="width:{{ b.top3 or 0 }}%"></i></a> {% endfor %}</nav>
+<nav class="blocks" style="--n:{{ blocks|map(attribute='col')|max }}" aria-label="지역 {{ blocks|length }}곳">{% for b in blocks %}<a href="{{ base }}/r/{{ b.slug }}/" style="--c:{{ b.col }};--r:{{ b.row }};--v:{{ ((b.top3 or 0) * 0.78)|round|int }}%"{% if b.slug == on or b.short|length > 3 %} class="{{ 'on' if b.slug == on }}{{ ' l4' if b.short|length > 3 }}"{% endif %} data-v="{{ b.n }}|{{ b.top3 if b.top3 is not none else '–' }}|{{ b.base if b.base is not none else '–' }}">{% if b.pre %}<span class="vh">{{ b.pre }} </span>{% endif %}{% if b.short|length > 3 %}<span>{{ b.short[:2] }}<wbr>{{ b.short[2:] }}</span>{% else %}{{ b.short }}{% endif %}<i style="width:{{ b.top3 or 0 }}%"></i></a> {% endfor %}</nav>
 {%- endmacro %}
 {# ‘학원 앞 75m 이내에 사고 위험 상위 3% 격자가 있는지’ 확인하는 방법을 설명하는 그림: 50m 격자, 학원, 반경 75m 원. 중심이 원 안에 있는 격자(밝은 칸)만 확인(pipeline/routes.py의 cells.around(x, y, 75)) #}
 {% macro doorfig() -%}

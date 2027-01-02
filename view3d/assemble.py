@@ -5,11 +5,11 @@ site/render.py 다음에 실행합니다.
   1. view3d/pack/engine.tar.gz   GROV-3D 엔진(빌드 파일)을 dist/3d/에 풉니다.
   2. view3d/pack/grid.tar.gz     격자 위치와 등급, 행정구역 이름  -> dist/3d/data/
      view3d/pack/tiles-ped.tar.gz, buildings.tar.gz   OpenStreetMap으로 만든 보행로와 건물 타일(ODbL)
-  3. 엔진의 index.html에 제목과 설명, 옆 패널(view3d/overlay.js, overlay.css)을 넣습니다.
+  3. 엔진의 index.html에 제목과 설명, 사이트의 머리말과 옆 패널(view3d/overlay.js, overlay.css)을 넣습니다.
 GenRank.com 측정값은 여기서 다루지 않습니다. 화면이 열린 뒤 overlay.js가 site/render.py에서 만든
 dist/data/p/{학원}.json과 dist/data/3d.json을 읽습니다. API 키도 여기서 사용하지 않습니다.
 """
-import pathlib, shutil, tarfile
+import pathlib, re, shutil, tarfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "view3d"
@@ -26,13 +26,20 @@ HEAD = f"""    <meta name="description" content="{DESC}" />
     <meta property="og:description" content="{DESC}" />
     <meta property="og:image" content="{SITE}/3d/preview.jpg" />
     <link rel="stylesheet" href="../assets/type.css" />
+    <link rel="stylesheet" href="../assets/type-more.css" />
     <link rel="stylesheet" href="./overlay.css" />
 """
 
-BODY = """    <canvas id="hg-dots" aria-hidden="true"></canvas>
+BODY = """    <header class="hg-band">
+      <a class="hg-logo" href="../"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M6 20.5V11a4 4 0 0 1 4-4h9.5" stroke="#007a50" stroke-width="4.4" stroke-linecap="round"/><circle cx="6" cy="20" r="4.6" fill="#14202b"/><path d="M15.6 2.6h8.2v8.2h-8.2z" fill="#14202b"/></svg>학원 가는 길</a>
+      <nav aria-label="주 메뉴"><a href="../#find">학교 찾기</a><a href="../r/">지역</a><a href="../c/">과목</a><a href="../about/">계산 방법</a></nav>
+    </header>
+    <canvas id="hg-dots" aria-hidden="true"></canvas>
     <div id="hg-chips" aria-hidden="true"></div>
-    <aside id="hg-panel" aria-label="학원 가는 길">
-      <p class="hg-back"><a href="../">← 학원 가는 길</a></p>
+    <div id="hg-tool" hidden><button type="button" class="hg-btn" id="hg-all">전국 보기</button><button type="button" class="hg-btn" id="hg-flat">평면으로 보기</button></div>
+    <div id="hg-key"><b>50m 격자의 보행 위험도</b><span><i class="c g1"></i>사고 위험 상위 3%</span><span><i class="c g2"></i>주의 상위 7%</span><span><i class="c g3"></i>상위 20%</span><span><i class="c dot"></i>AI가 추천한 학원</span></div>
+    <aside id="hg-panel" aria-label="경로 비교">
+      <p class="hg-crumb"><a href="../">학원 가는 길</a> › GROV-3D</p>
       <h1 id="hg-title">AI 추천 학원까지 가는 길을 3D로 보기</h1>
       <p id="hg-state" role="status">3D 화면을 불러오는 중입니다. 처음에는 10~20초 정도 걸립니다.</p>
       <div id="hg-body">
@@ -59,10 +66,10 @@ def unpack(name, dest):
         tar.extractall(dest)
 
 
-# 엔진의 색 중 두 가지를 사이트의 색으로 변경(빌드 파일에서 색 이름을 찾아 값만 바꿈. 엔진의 원본은 그대로 유지):
-#   안전경로: 자홍색 → 노란색, 아파트 건물의 윤곽: 보라색 → 흰색. 사이트의 다른 지도(app.js 5)와 같은 색을 사용.
+# 엔진의 색 중 세 가지를 사이트에 맞게 변경(빌드 파일에서 색 이름을 찾아 값만 바꿈. 엔진의 원본은 그대로 유지):
+#   안전경로: 자홍색 → 초록색(사이트의 다른 지도와 같음), 아파트와 학교 건물의 윤곽: 보라색 → 회색, 밝은 노란색 → 탁한 노란색(위험 격자와 경로가 먼저 보이도록)
 #   빌드 파일이 바뀌어 색 이름을 찾지 못하면 중단(이전 색으로 배포되지 않도록)
-TINT = [("safest:`#ff2fd2`", "safest:`#ffd400`"), ("HT=`#d16bff`,UT=`#f6dcff`", "HT=`#d9dbde`,UT=`#ffffff`")]
+TINT = [("safest:`#ff2fd2`", "safest:`#35d07f`"), ("HT=`#d16bff`,UT=`#f6dcff`", "HT=`#5f6f7d`,UT=`#8c9aa6`"), ("school:`#fff4b8`", "school:`#b8a86a`")]
 
 
 def tint():
@@ -88,6 +95,9 @@ def main():
     html = (OUT / "index.html").read_text(encoding="utf-8")
     a, b = html.index('<meta name="description"'), html.index("</title>") + len("</title>")
     html = html[:a] + HEAD.strip() + html[b:]
+    html, n = re.subn(r'<link\s+rel="icon"[^>]*/>', '<link rel="icon" href="../assets/icon.svg" type="image/svg+xml" />', html)      # 아이콘과 주소창의 색도 사이트와 같게
+    html, k = re.subn(r'(<meta name="theme-color" content=")[^"]*', r'\g<1>#ffffff', html)
+    assert n == 1 and k == 1
     html = html.replace("</body>", BODY + "  </body>", 1)
     assert "overlay.js" in html and "overlay.css" in html
     (OUT / "index.html").write_text(html, encoding="utf-8")

@@ -1,843 +1,349 @@
-/* 학원 가는 길 스타일. 색과 모양은 학교 앞 도로에서 가져왔습니다: 아스팔트, 도로의 흰색과 노란색 표시, 붉은 미끄럼 방지 포장, 노란 발자국.
-   배경    두 가지. 아스팔트 #26282c에는 길과 데이터(3D 지도, 경로 그림, 분석 결과, 푸터)를, 보도 #d4d6d8에는 읽고 누르는 요소(목록, 표, 준비할 일)를 배치. 흰색은 배경이 아니라 표, 입력창, 버튼에만 사용
-   색      흰색 #f4f4f0, 스쿨존 노란색 #ffd400(헤더, 학교 검색창, 발자국). 빨간색 #de2016은 사고 위험 상위 3% 구간과 오류 안내에만, 주황색 #ff8b00은 상위 7%에만 사용. 글자는 검은색 #000000
-   글꼴    Gothic A1 하나, 굵기 400·700·900. 화면에 나오는 글자만 담음(site/typecut.py). 경로 그림의 큰 글자는 도로 글씨처럼 세로로 1.3배 늘림
-   크기    첫 화면 제목 34(휴대폰)·36~50(태블릿)·43~52(PC), 서비스 설명 16.5~19, 경로 그림의 큰 글자 34(그림 폭의 9.5%), 소제목 23(PC 23~52), 본문 17(휴대폰 16.5)에 줄 간격 1.7, 입력창 19, 가장 작은 글자 13(그림의 걸음 수 11.5)
-   여백    4·8·12·16·24·48 여섯 단계. 묶음 사이는 48, 구분선은 4px 검은 선
-   첫 화면  휴대폰 390×844에서 위에서부터 제목(y 76), 시뮬레이션 그림 버튼 358×144(y 253), 학교 검색창 240×52(y 452), 경로 그림 358×1082(y 650), 아래에 고정된 안내판 390×63(y 781)
-   경로 그림  폭 358 기준(휴대폰 390에서 좌우 여백 16), 1m = 1.1~2px, 보도 폭 88, 5m마다 줄눈, 100m마다 눈금과 걸음 수(한 걸음 50cm)
-   폭      320부터 한 열. 720부터 첫 화면은 두 열(왼쪽은 고정, 오른쪽 경로 그림이 스크롤). 1100부터는 모든 화면에서 왼쪽이 아스팔트(화면 높이로 고정된 3D 지도나 제목), 오른쪽이 보도(내용)
-   누르는 요소는 높이 44 이상, 학교 검색창은 52
-   장식으로 사용하지 않는 것: 그라데이션, 그림자, 유리(흐림) 효과, 둥근 카드, 한쪽 색 띠 카드, 이모지 */
+/* 학원 가는 길: 화면의 모양
+   1 기본 값  2 글과 링크  3 머리말과 꼬리말  4 버튼과 입력칸  5 경로 비교(구간 막대)  6 첫 화면  7 아이 눈높이 장면
+   8 이유와 그림  9 학원 · 학교 · 목록 페이지  10 지도  11 자녀 보행로 체험 시뮬레이션  12 실제로 걸을 때(/go/)  13 인쇄
 
-/* one stylesheet, written phone-first:
-   1. Tokens          2. Base type         3. Header band and footer
-   4. First screen: search, then the walk painted on the road        5. Facts and tables
-   6. Lists of academies                   7. A walk: band, sketch, comparison, next steps
-   8. Map              9. Phone-only rules (<= 520px)   10. Wide screens (>= 760px)   11. Print */
+   색은 안전색(KS S ISO 3864)의 뜻을 그대로 따릅니다. 초록은 안전경로와 누르는 버튼, 빨강은 사고 위험 구간과 오류, 주황은 주의 구간에만 씁니다.
+   나머지는 흰 바탕에 먹색 글자이고, 그림은 블렌더로 만든 동네 모형과 거리입니다. */
 
-/* 1. Tokens ------------------------------------------------------------------------------- */
+/* ===== 1. 기본 값 ===== */
 :root{
-  --paper:#d4d6d8; --ink:#000000; --mute:#44484e; --rule:#a4a8ac; --field:#c4c7ca;   /* the ground of every reading screen is pavement; white is paint (tables, fields, buttons) */
-  --road:#26282c;            /* asphalt: the ground of the first screen, the dark blocks */
-  --pave:#d4d6d8;            /* the pavement a child walks on */
-  --paint:#f4f4f0;           /* white road paint: letters and lines on asphalt */
-  --sign:#ffd400;            /* school-zone yellow */
-  --hot:#de2016;             /* top 3 % risk and error notices, nothing else */
-  --warm:#ff8b00;            /* top 7 % risk */
-  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:48px;   /* spacing scale */
-  --tap:44px;                /* smallest thing a thumb has to hit */
-  --col:744px;               /* reading column */
-  --edge:max(var(--s4),calc(50vw - 372px));   /* left and right edge of the column, for the full-width bands */
+  --ink:#14202b;--ink2:#45525e;--ink3:#5f6c77;                 /* 글자: 제목과 본문, 설명, 출처 */
+  --line:#dfe5e9;--line2:#c3cdd4;--fog:#f3f6f7;--paper:#fff;
+  --safe:#007a50;--safe-d:#00613f;--safe-t:#e8f4ee;            /* 안전경로 */
+  --hot:#d92d20;--hot-d:#b8231a;--hot-t:#fdecea;--warm:#ef8d17;--warm-t:#fff3e3;   /* 사고 위험 구간(상위 3%), 주의 구간(상위 7%) */
+  --way:#8996a1;--short:#3b4854;                               /* 최단경로 */
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:40px;--s7:64px;--s8:112px;
+  --r1:6px;--r2:10px;--r3:16px;--up:0 12px 32px rgba(20,32,43,.14),0 1px 3px rgba(20,32,43,.10);
+  --pad:20px;--page:1240px;--head:60px
 }
-*{box-sizing:border-box}
-html.type-wait body{visibility:hidden}   /* set by the script in <head> for the few milliseconds it takes to unpack the typeface in type.css,
-                                            so boxes are not painted once with stand-in letter widths and then moved */
+*,::before,::after{box-sizing:border-box}
+html{scroll-padding-top:calc(var(--head) + 16px);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html.type-wait body{visibility:hidden}
+html,body{overflow-x:clip}      /* 100vw에는 스크롤 막대의 폭이 들어 있어, 화면 끝까지 펼친 그림이 옆으로 넘칠 수 있음 */
+body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.7 "HG Sans","Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.012em;word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}
+  /* 첫 화면을 열면 위험 칸이 동네 위로 내려앉고, 이어서 경로와 이름표가 나타남 */
+  .hero #t-cell>g{animation:land .9s cubic-bezier(.2,.75,.25,1) both;animation-delay:calc(.25s + var(--i)*45ms)}.hero #t-net{animation:show .8s .1s both}.hero .town :is(.way,.tag,.pip){animation:show .5s 1.25s backwards}
+  @keyframes land{from{opacity:0;transform:translateY(-120px)}60%{opacity:1}}@keyframes show{from{opacity:0}}}
+img,svg,video,canvas{max-width:100%}img{display:block;height:auto}
+button,input,select{font:inherit;letter-spacing:inherit;color:inherit}
+:focus-visible{outline:3px solid rgba(0,122,80,.5);outline-offset:2px;border-radius:4px}
 [hidden]{display:none!important}
-html{-webkit-text-size-adjust:100%}
-
-/* 2. Base type: 17px body, 1.7 leading, Korean words never split mid-word ----------------- */
-body{margin:0;background:var(--paper);color:var(--ink);
-  font:400 17px/1.7 "Gothic A1","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
-  word-break:keep-all;overflow-wrap:anywhere}
-a{color:inherit;text-decoration-thickness:1px;text-underline-offset:3px}
-a:hover{text-decoration-thickness:3px;text-decoration-color:var(--sign)}
-b,strong,th{font-weight:700}
-small{font-size:13px}                      /* nothing on screen goes below 13px */
-:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-.quote :focus-visible,footer :focus-visible{outline-color:var(--sign)}
-h1{font-size:clamp(28px,6.8vw,46px);line-height:1.16;letter-spacing:-.045em;margin:var(--s2) 0 var(--s4);font-weight:900;text-wrap:balance}
-h2{font-size:23px;line-height:1.3;letter-spacing:-.03em;margin:var(--s6) 0 var(--s3);padding-top:14px;border-top:4px solid var(--ink);font-weight:900;text-wrap:balance}
-.nb,bdi{white-space:nowrap}   /* a quoted word and its particle stay on one line: ‘횡단보도’는 */
-h3{font-size:19px;letter-spacing:-.02em;margin:0 0 var(--s2);font-weight:900}
-h4,.sub{font-size:15px;margin:20px 0 var(--s1);font-weight:700;letter-spacing:0;line-height:1.7}
-p{margin:0 0 var(--s3)}
-.lede{font-size:19px;max-width:34em}
-
-.crumbs{font-size:14px;color:var(--mute)}.crumbs a{color:var(--mute)}
-.fine{font-size:14px;color:var(--mute)}
-.src{font-size:13.5px;color:var(--mute);margin:10px 0 14px}
-.src a{overflow-wrap:anywhere}
-.state{font-size:15px;color:var(--mute);min-height:1.6em}
-.state.err{color:var(--ink);font-weight:700}.state.err::before{content:"";display:inline-block;width:11px;height:11px;margin-right:7px;background:var(--hot)}   /* red is a mark here, not the letters: red letters on pavement are too faint to read */
-code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em;background:var(--field);padding:0 4px}
-.skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;background:#fff;padding:6px 10px;z-index:9}
-
-/* 3. Header band and footer --------------------------------------------------------------- */
-.band{background:var(--sign);border-bottom:4px solid var(--ink);display:flex;flex-wrap:wrap;align-items:center;gap:0 22px;
-  padding:6px var(--edge)}
-.logo{font-weight:900;font-size:22px;letter-spacing:-.04em;text-decoration:none;min-height:var(--tap);display:inline-flex;align-items:center}
-.band nav{display:flex;flex-wrap:wrap;gap:0 var(--s4);font-size:15px;font-weight:700}
-.band nav a{text-decoration:none;min-height:var(--tap);display:inline-flex;align-items:center;border-bottom:3px solid transparent}
-.band nav a:hover,.band nav a[aria-current]{border-color:var(--ink)}
-.notice{margin:0;padding:10px var(--edge);background:var(--hot);color:#fff;font-size:15px;font-weight:700}
-main{max-width:var(--col);margin:0 auto;padding:28px var(--s4) 64px}
-footer{background:var(--road);color:#d9dbdf;font-size:13.5px;line-height:1.75;border-top:6px solid var(--paint);
-  padding:26px var(--edge) calc(40px + env(safe-area-inset-bottom))}
-footer a{color:#fff}
-
-/* buttons: square, 2px ink line, at least 44px tall */
-.btn,button.chip{font:inherit;font-size:15px;font-weight:700;padding:10px 14px;border:2px solid var(--ink);background:#fff;color:var(--ink);
-  cursor:pointer;text-decoration:none;border-radius:0;line-height:1.3;min-height:var(--tap);display:inline-flex;align-items:center;justify-content:center}
-.btn:hover{background:var(--sign)}
-.btn.pri{background:var(--ink);color:#fff}.btn.pri:hover{background:var(--ink);color:var(--sign)}
-.act{display:flex;flex-wrap:wrap;gap:var(--s2);margin:14px 0}
-
-/* 4. Search: the first thing on the first screen — a yellow sign with one question on it --- */
-.find{margin:var(--s5) 0 var(--s2);padding:18px var(--s4) var(--s4);background:var(--sign);border:3px solid var(--ink)}
-.find label{display:block;font-weight:900;font-size:18px;margin-bottom:6px}
-.find .row{display:flex;flex-wrap:wrap;gap:var(--s2)}
-.find input{flex:1 1 150px;font:inherit;font-size:19px;padding:var(--s3);border:2px solid var(--ink);border-radius:0;background:#fff;min-width:0;min-height:52px}
-.find .state{color:var(--ink);margin-top:6px}
-.find input::placeholder{text-overflow:ellipsis}
-#near{flex:0 0 auto}
-/* the browser's own clear button is blue; draw it in ink so the yellow sign keeps to its three colours */
-.find input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;width:24px;height:24px;margin-left:8px;cursor:pointer;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 5l14 14M19 5L5 19' stroke='%23000' stroke-width='3'/%3E%3C/svg%3E") center/18px no-repeat;-webkit-mask:none;mask:none}   /* Safari: drop its own icon mask too, or it cuts the cross into pieces */
-.hits{list-style:none;margin:0;padding:0;background:#fff}
-.hits li{border-top:1px solid var(--ink)}
-.hits li:first-child{border-top:2px solid var(--ink)}
-.hits a{display:flex;justify-content:space-between;gap:var(--s3);padding:var(--s3) 10px;text-decoration:none;min-height:var(--tap)}
-.hits a:hover,.hits a:focus{background:var(--ink);color:#fff}
-.hits a:hover small,.hits a:focus small{color:#fff}
-.hits small{color:var(--mute);white-space:nowrap}
-.order{margin:var(--s3) 0}                                   /* a pasted AI answer, re-ordered by the walk from the child's school */
-.order .oh{margin:0 0 var(--s2)}.order .oh b{font-size:18px;font-weight:900}
-.order .regs{align-items:center}.order .regs>b{flex:1 1 100%;font-size:15px}
-.order .regs button.on{background:var(--ink);color:#fff}.order .regs button.on small{color:#fff}
-.hits.ord{margin-top:var(--s2)}.hits.ord a{display:block}.hits.ord a>span{display:grid;gap:2px}
-.hits.ord small{white-space:normal}.hits.ord small b{color:var(--hot)}
-.hits.ord a:hover small b,.hits.ord a:focus small b{color:#fff}
-.hits.ord .off{background:var(--field)}.hits.ord .off b{font-weight:700}
-.order .src{color:var(--ink);margin:var(--s2) 0 0}
-.quick{margin:var(--s4) 0 0;font-size:15px}
-.quick b{display:block;font-size:14px;margin-bottom:6px}
-.saved{border:2px solid var(--ink);padding:var(--s3) 14px;margin:14px 0;background:#fff}
-.saved p{margin:var(--s2) 0 0}
-#saved{display:none}
-.back #saved{display:block;min-height:92px;margin:var(--s4) 0 0;border-width:3px}   /* someone who has been here before: their school comes before the search. */
-.back-s #saved{min-height:316px}                                                     /* The <head> script sets .back before the first paint and these heights hold the room, so nothing moves when the box fills */
-#saved .state{min-height:5.1em}#saved .act{margin:10px 0 0}
-#saved .last{font-size:15px}
-.rows .fresh{background:var(--sign);padding:0 4px}
-.regs{display:flex;flex-wrap:wrap;gap:6px}
-.regs a{border:2px solid var(--ink);padding:5px 10px;text-decoration:none;background:#fff;font-size:15px;min-height:var(--tap);display:inline-flex;flex-wrap:wrap;align-items:center;gap:0 6px;word-break:keep-all}
-.regs a:hover{background:var(--ink);color:#fff}
-.regs button{font:inherit;font-size:15px;font-weight:700;border:2px solid var(--ink);border-radius:0;padding:5px 10px;background:var(--sign);color:var(--ink);min-height:var(--tap);cursor:pointer;word-break:keep-all}
-.regs button:hover{background:var(--ink);color:#fff}.regs a:hover small{color:#fff}.regs small{color:var(--mute)}
-.jump{margin:var(--s4) 0 0;font-size:15px}.jump b{display:block;margin-bottom:6px}
-.regs a.mine{background:var(--sign)}.regs a.mine small{color:var(--ink)}          /* the school this visitor saved */
-
-/* the first screen is a road seen from above: white letters on asphalt, the yellow sign that asks for the school, then the walk itself */
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.home{overflow-x:clip}
-.home main{padding-top:0;padding-bottom:0}
-.hero{--bleed:max(var(--s4),calc(50vw - 356px));--inset:var(--bleed);margin:0 calc(-1*var(--bleed));padding:16px var(--inset) 28px;background:var(--road);color:var(--paint)}   /* --bleed: out to the edge of the screen · --inset: where the words start */
-.hook{margin:0 0 8px;font-size:clamp(26px,8.6vw,46px);line-height:1.16;letter-spacing:-.06em;font-weight:900;color:var(--paint)}   /* the promise to the parent, in the size of road lettering; the h1 under it says how */
-.hero h1{margin:0 0 14px;font-size:16.5px;line-height:1.55;letter-spacing:-.02em;font-weight:400;text-wrap:pretty}
-.hero .find{margin:0;padding:12px 12px 10px;color:var(--ink)}
-.hero .find label{font-size:16px;line-height:1.3}
-.hero .find input{min-height:48px;padding:8px var(--s3)}
-.hero .find .state{margin-bottom:0;font-size:13.5px;line-height:1.5;min-height:0}
-.hero .saved{color:var(--ink)}
-.hero :focus-visible{outline-color:var(--sign)}.hero .find :focus-visible,.hero .saved :focus-visible{outline-color:var(--ink)}
-.trip .cap{font-size:14px;line-height:1.5;margin:14px 0 8px;color:#d6d8db}
-.trip .cap b{color:var(--sign);margin-right:4px}
-.trip .cap a{color:var(--paint)}
-.scene{max-width:440px;margin:0 auto}
-.sheet{position:relative;container-type:inline-size}
-/* the picture (site/roadpaint.py): pavement, red paving, orange edge lines, crossings, footprints, the gate and the academy */
-.rp{display:block;width:100%;height:auto;overflow:visible}
-.rp path{fill:none}
-.rp-walk,.rp-hot,.rp-j{stroke-width:88}.rp-walk{stroke:var(--pave)}.rp-hot{stroke:var(--hot)}.rp-cut{stroke:var(--road);stroke-width:90}
-.rp-edge{stroke:var(--warm);stroke-width:5}
-.rp-kerb{stroke:var(--paint);stroke-width:1.5;opacity:.75}
-.rp-j{stroke:#000;stroke-opacity:.07}.rp-j25{stroke-opacity:.2}.rp-j100{stroke-opacity:.42}   /* paving joints: the lane drawn again as a dashed line across its width (roadpaint.py) */
-.rp-zebra{fill:var(--paint)}.rp-mask{fill:var(--road)}
-.rp-lamp rect{fill:#111;stroke:var(--paint);stroke-width:1}
-.rp-sole path,.rp-sole ellipse{fill:var(--sign);stroke:#000;stroke-width:1}   /* on the sole itself: the second foot is a <use> of the first, and rules on the pair do not reach into it */
-.rp-tick{stroke:var(--paint);stroke-width:2}
-.rp-tm{fill:var(--paint);font-size:13px;font-weight:700;text-anchor:end}.rp-ts{fill:#b9bcc0;font-size:11.5px;text-anchor:end}
-.rp-zn{fill:#fff;font-size:21px;font-weight:900;text-anchor:middle;letter-spacing:-.03em}.rp-zt{fill:#fff;font-size:12.5px;font-weight:700;text-anchor:middle}
-.rp-zl{transition:opacity .12s}   /* the length painted on a red stretch fades while the child stands on it */
-.rp-gate rect{fill:var(--sign);stroke:#000;stroke-width:3}.rp-gate text{font-size:15px;font-weight:900;text-anchor:middle;fill:#000}
-.rp-gate .rp-post{fill:var(--paint);stroke:none}
-.rp-roof{fill:#3b3e43;stroke:var(--paint);stroke-width:2}.rp-mat{fill:var(--sign)}
-.rp-sgn{fill:var(--sign);stroke:#000;stroke-width:2}.rp-dn{fill:#000;font-weight:900;text-anchor:middle}.rp-da{fill:#d5d7da;font-size:13px;text-anchor:middle}
-/* what this walk comes to, lettered on the bare road beside the gate: tall like road lettering */
-.say{position:absolute;left:45.3%;right:0}
-.verdict{margin:0 0 1.02em;padding:0;border:0;font-size:34px;font-size:9.5cqw;line-height:1.06;letter-spacing:-.055em;font-weight:900;color:var(--sign);transform:scaleY(1.3);transform-origin:0 0}
-.gain{margin:0;font-size:14.5px;font-size:max(13px,4.05cqw);line-height:1.75;color:var(--paint)}
-.gain s{color:#a3a6ab;margin:0 2px 0 4px}.gain b{font-size:1.18em;font-weight:900;color:var(--sign)}
-.verdict.two{margin-bottom:.92em}.verdict.two span{display:block;white-space:nowrap}.verdict.two span:first-child{font-size:.8em;line-height:1.1}.verdict.two span.s:first-child{font-size:.735em;line-height:1.2}.verdict.two span.w{font-size:.94em}   /* ‘10m만 더 걸으면’ over ‘위험 구간 0m’: the two lines are cut to one width, as road lettering is */
-.gain .was{margin-left:2px;padding:0 5px;background:var(--hot);color:#fff}   /* what the shortest way runs into: the red of the paving */
-.verdict.plain{font-size:28px;font-size:7.4cqw;margin-bottom:.9em}   /* a walk with no way round says so in smaller letters: each of its two lines stays on one line */
-.gain.cost b{color:var(--warm)}                      /* what the way round costs instead */
-.gain.note{line-height:1.5;margin-top:.2em}           /* a walk with no way round: one plain line */
-.say.above{position:static;margin:0 0 var(--s3)}     /* a walk that forks right at the gate: the lettering goes above the picture */
-.say.above .verdict{font-size:30px;transform:scaleY(1.2);margin-bottom:.6em}.say.above .gain{font-size:15px}
-/* asking first (.ask): the paint that gives the answer away is hidden and the big lettering asks instead. once a way is picked the picture is .told and the paint comes in over 0.6s (app.js 7) */
-.nq{display:none}.ask .nq{display:inline}.ask .na{display:none}.asking :target .nq{display:inline}.asking :target .na{display:none}   /* while it is being asked, the second way keeps a name that does not give the answer away */
-.say .q{display:none}.ask .say .q{display:block}.ask .say>:not(.q){display:none}
-.ask .rp-hot,.ask .rp-zl,.ask .rp-edge,.ask .sheet use{opacity:0}
-/* the answer: the red paint is laid down the road from the gate towards the academy, one stretch after the other (--i), then its length, the orange lines and the footprints fade in */
-.told .rp-hot{stroke-dasharray:1;animation:lay .7s cubic-bezier(.45,.1,.25,1) calc(var(--i,0)*.3s) backwards}
-@keyframes lay{from{stroke-dashoffset:1}}
-.told .rp-zl,.told .rp-edge,.told .sheet use{transition:opacity .5s .45s}
-@media(prefers-reduced-motion:reduce){.told .rp-hot{animation:none}.told .rp-zl,.told .rp-edge,.told .sheet use{transition:none}}
-.ask .plate,.asking :target .plate{background:var(--sign);padding:7px 8px 6px}.nq{font-size:18px;font-weight:900;letter-spacing:-.04em;line-height:1.2}   /* while it asks, the two plates are the two answers to press: the yellow of every button on this ground */
-/* a way sent as a question (?ask=1#s-school, from ‘가족에게 물어보기’): the way the link points at hides its answer before the script runs, numbers beside it included */
-.asking :target .rp-hot,.asking :target .rp-zl,.asking :target .rp-edge,.asking :target .sheet use{opacity:0}
-.asking :target .say .q{display:block}.asking :target .say>:not(.q){display:none}
-.asking :target .info,.asking :target .vl{visibility:hidden}
-.asking :target .info::before{content:"1번과 2번 중 하나를 고르면 두 경로의 비교 결과와 위험 구간 로드뷰가 여기에 표시됩니다.";visibility:visible;display:block;margin:0 0 var(--s3);padding:var(--s3) 0;border-top:2px solid var(--ink);border-bottom:1px solid var(--rule);font-weight:700}
-/* the two ways, named where they part: press one and the child walks that way */
-.plates{position:absolute;left:0;right:0;height:0}
-.plate{position:absolute;left:27.37%;transform:translate(-50%,-50%);display:grid;justify-items:center;min-width:23.5%;min-height:var(--tap);padding:4px 6px;border:2px solid #000;border-radius:0;background:#fff;color:#000;font:inherit;font-size:13px;font-weight:700;line-height:1.25;white-space:nowrap;cursor:pointer}
-.plate+.plate{left:64.8%}
-.plate b{font-size:14.5px;font-weight:900}
-.plate.on{background:#000;color:#fff;border-color:var(--paint)}
-.plate{transition:opacity .12s}   /* a plate the child is standing on fades so the child stays readable (app.js 7, clear) */
-/* the child: seen from above, yellow school-bag cover with the 30 on it. app.js 6 moves it along the walk as the page scrolls */
-.kid{position:absolute;left:27.37%;top:0;z-index:2;width:44px;width:12.3cqw;transform:translate(-50%,-72%);pointer-events:none}
-.kid svg{display:block;width:100%;height:auto;overflow:visible}
-.kid .bag{fill:var(--sign);stroke:#000;stroke-width:2}.kid .lim{fill:#fff;stroke:var(--hot);stroke-width:3}
-.kid text{font-size:9px;font-weight:900;text-anchor:middle;fill:#000}
-.kid .head{fill:#1b1b1b;stroke:#000;stroke-width:1}.kid .shoe{fill:#fff;stroke:#000;stroke-width:1.5}
-.kid.alt .shoe.l{transform:translateY(4px)}.kid.alt .shoe.r{transform:translateY(-4px)}
-.kid b{position:absolute;left:50%;bottom:calc(100% + 3px);transform:translateX(-50%);padding:0 7px;border:1.5px solid var(--paint);background:#000;color:#fff;font-size:13px;font-weight:700;line-height:1.6;white-space:nowrap}   /* the count of steps trails behind the child: never over the letters beside the road or the way ahead */
-.kid b:empty{display:none}
-.kid[data-k=near] b,.kid[data-k=cross] b{background:var(--sign);color:#000;border-color:#000}.kid[data-k=hot] b{background:var(--hot);border-color:#fff}
-/* walking it at home first (app.js 9): the town as a model, the child seen from behind, one step of the child for every step taken on the spot */
-.feel{margin-top:3px;background:var(--sign);border-color:#000;color:#000;padding-left:12px;padding-right:12px}
-.sim{display:grid;grid-template:1fr auto/1fr auto;align-items:stretch;width:100%;height:144px;margin:0 0 14px;padding:0;border:3px solid #000;background:#c9cdd1 url(walk.jpg) 50% 0/100% auto no-repeat;text-align:left;font-family:inherit;cursor:pointer}.sim b,.sim span{grid-row:2;display:flex;align-items:center;letter-spacing:-.04em}.sim b{padding:0 9px 1px;background:#000;color:#fff;font-size:17px;font-weight:900;line-height:1.25;letter-spacing:-.07em}.sim span{min-height:50px;padding:0 10px;background:var(--sign);color:#000;font-size:14px;font-weight:700;line-height:1.35}.sim span::after{content:"";margin-left:9px;border:7px solid transparent;border-left:10px solid #000;border-right:0}@media (max-width:719px) and (max-height:780px){.sim{height:98px;margin-bottom:10px;background-position:50% 78%}.sim span{min-height:46px}.hero h1{margin-bottom:10px}}@media (max-width:350px){.sim{display:none}}
-@media (hover:hover){.sim:hover span{background:#fff}}   /* the walk at a child's eye height: a frame of it, with its name on a sign */
-@media (max-width:350px){.hero{padding-top:10px}.hero h1{font-size:15px;line-height:1.5;margin-bottom:10px}.trip .cap{margin:8px 0 6px}}   /* the smallest phones: the picture still shows above the board */
-/* 집에서 미리 걸어 보기: the short film of the walk at home, beside what it is for */
-/* one street from two eye heights: the scene stays in place while the page scrolls, and the eye goes down from 150cm to 110cm */
-#eye{margin:0 calc(-1*var(--s4));background:var(--road);color:var(--paint)}#eye :is(h1,h2){margin:0;padding:var(--s4);border:0;background:#000;color:#fff}.eye-view canvas,.eye-view>.eye-tag,.eye-view>.eye-lv,.eye-view>.board{display:none}
-#eye.on .eye-road{height:230vh;height:230svh}#eye.on .eye-view{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}#eye.on canvas{display:block;position:absolute;inset:0;width:100%;height:100%}#eye.on .eye-tag:not(:empty),#eye.on .eye-lv:not(:empty){display:block}
-#eye.on :is(h1,h2){position:absolute;left:var(--s4);top:var(--s4);z-index:2;width:max-content;padding:10px 14px 12px;font-size:min(25px,5.9vw);line-height:1.34;text-wrap:initial}
-#eye.on .board{position:absolute;left:0;right:0;bottom:0;z-index:4;display:flex;flex-flow:row wrap;align-items:center;gap:0 10px;min-height:88px;margin:0;padding:var(--s2) var(--s4) calc(var(--s2) + env(safe-area-inset-bottom));border:0;border-top:3px solid var(--paint);background:var(--sign);color:#000}#eye .board p{display:grid;flex:1;margin:0;text-align:left}#eye .board b{font-size:21px;line-height:1.3;letter-spacing:-.02em}#eye .board span{margin:1px 0 0;font-size:14.5px;line-height:1.4;color:#000;text-wrap:pretty}#eye .board.hot{background:var(--hot);color:#fff}#eye .board.hot span{color:#fff}
-/* press when you see the car: the height of our child, then the same car from 150cm and from the child's eyes, and the two times side by side */
-.eye-view{touch-action:manipulation;user-select:none;-webkit-user-select:none;outline:0}#eye .board p{flex:1 1 100%}#eye .board .btn{min-height:48px;margin:0;padding:0 14px;border-color:#000;background:#000;color:#fff;font-size:16px;white-space:nowrap}#eye .board [hidden]{display:none}
-.eye-set{flex:1 1 100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;align-items:end;margin-top:8px}.eye-set label{display:grid;grid-template-columns:auto 1fr;gap:0 6px;align-items:baseline;font-size:14.5px;font-weight:700}#eye .eye-set b{font-size:17px}
-input[type=range]{-webkit-appearance:none;appearance:none;grid-column:1/-1;width:100%;height:32px;margin:0;background:none;cursor:pointer}input::-webkit-slider-runnable-track{height:5px;background:currentColor}input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:30px;margin-top:-12.5px;border:3px solid #000;border-radius:0;background:#fff}
-input::-moz-range-track{height:5px;background:currentColor}input::-moz-range-thumb{box-sizing:border-box;width:22px;height:30px;border:3px solid #000;border-radius:0;background:#fff}#eye .hot input{color:#fff}
-#eye .board .eye-down{flex:1 1 100%;margin-top:10px}#eye.on .board.end{background:var(--paint)}.eye-end{flex:1 1 100%;margin-top:10px}#eye .board .eye-t{display:grid;grid-template-columns:auto minmax(0,1fr) 3em;gap:0 10px;align-items:center;margin-top:6px;font-size:14.5px;font-weight:700}#eye .board .eye-t span{margin:0;font-size:inherit}
-.eye-t i{height:20px;background:#000}#eye .board .eye-t b{font-size:19px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.eye-t.low i{background:var(--hot)}#eye .board .eye-t.low b{color:var(--hot)}.eye-end div{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}#eye .board .eye-end .btn{background:#fff;color:#000}#eye .board .eye-end .btn:first-child{grid-column:1/-1;background:var(--sign)}
-.eye-who{position:absolute;z-index:3;display:flex;border:3px solid #000}.eye-who[hidden]{display:none}.eye-who button{min-height:44px;margin:0;padding:0 14px;border:0;background:#000;color:#fff;font-family:inherit;font-size:16px;font-weight:900;line-height:1.2;letter-spacing:-.03em;cursor:pointer}.eye-who [aria-pressed=true]{background:var(--sign);color:#000}@media(max-width:359px){.eye-who button{padding:0 8px;font-size:15px}}   /* the child's eyes, the driver's, or the child's with 10 m kept clear */
-@media (max-height:480px){.eye-end div{grid-template-columns:1.5fr 1fr 1fr}#eye .board .eye-end .btn:first-child{grid-column:auto}.eye-view:has(.board.end)>b.eye-tag{display:none!important}}   /* a phone held sideways: one row of buttons, so the car stays in sight */
-@media (hover:hover){#eye .board .btn:hover{background:#fff;color:#000}#eye .board .eye-end .btn:hover{background:#000;color:#fff}}   /* not on touch screens, where a pressed button keeps this look */
-/* the page a shared result opens (/eye/): the scene fills the screen under the header */
-main:has(>#eye.solo){padding-top:0}#eye.solo.on .eye-road{height:calc(100vh - 60px);height:calc(100svh - 60px);min-height:320px}#eye.solo.on .eye-view{position:relative;height:100%}.eye-side p+p .btn{margin-top:var(--s3);background:var(--sign);border-color:#000;color:#000}@media (max-width:370px){body:has(#eye.solo) .band nav{display:none}}
-/* the same scene on an academy page: a full-screen window for one crossing of that route, with a bar on top that says where it is */
-dialog#eye{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;outline:0}dialog#eye::backdrop{background:var(--road)}dialog#eye.on .eye-road{height:100%}dialog#eye.on .eye-view{position:absolute;inset:0;height:100%}.eye-map{position:absolute;left:0;top:0;width:320px;height:320px;visibility:hidden}
-.eye-top{position:absolute;left:0;right:0;top:0;z-index:5;display:flex;gap:var(--s2);align-items:center;height:62px;padding:0 var(--s2) 0 var(--s4);background:#000;color:#fff}#eye.on .eye-top h2{position:static;flex:1;width:auto;min-width:0;padding:0;font-size:17px;line-height:1.3;letter-spacing:-.02em}.eye-top h2 span{display:block;font-size:14.5px;font-weight:700;color:var(--sign)}.eye-top .btn{flex:none}@media (max-width:350px){.eye-top{gap:6px;padding:0 6px 0 12px}.eye-top .btn{padding:0 11px}.eye-top h2 span{font-size:13px;letter-spacing:-.05em;white-space:nowrap}}
-.eye-text{padding:var(--s4) var(--s4) var(--s5)}.eye-text p{margin:0 0 var(--s3);font-size:16.5px}.eye-text .eye-way{font-size:21px;font-weight:900;text-wrap:balance;line-height:1.4;letter-spacing:-.02em;color:var(--sign)}.eye-text .src{margin-bottom:0;font-size:13.5px;color:#c3c6ca}.eye-side{margin-bottom:var(--s4)}
-.eye-text .eye-bar{display:grid;gap:3px;margin:0;font-size:15px}.eye-bar b{font-size:18px}.eye-bar i{display:block;height:30px;margin-bottom:8px;background:var(--hot)}.eye-bar .safe{margin:0;background:var(--sign)}
-.split{display:grid;gap:10px;margin:var(--s3) 0 var(--s4)}.split div{border:3px solid #000;background:#f4f4f0}.split dt{padding:8px 12px 9px;background:#000;color:#fff;font-size:17px;font-weight:900;line-height:1.35;letter-spacing:-.03em}.split .g dt{background:var(--sign);color:#000}.split .o dt{background:#fff;color:#000;border-bottom:3px solid #000}.split dd{margin:0;padding:9px 12px 12px;font-size:16px;line-height:1.6}.from h3{margin:var(--s5) 0 0;font-size:21px;letter-spacing:-.04em}@media (min-width:720px){.split{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.from{grid-column:1/-1;margin-top:var(--s5)}}   /* which data came from GenRank.com, which from elsewhere, which was worked out here: three signs, three colours */
-.try-v{display:block;width:100%;max-width:420px;height:auto;aspect-ratio:3/4;margin:var(--s4) auto 0;background:var(--road);border:3px solid var(--ink);object-fit:cover}
-#try .feel{width:100%;margin:var(--s2) 0 var(--s3);font-size:18px;min-height:54px}
-.reh{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:var(--road);color:var(--paint);touch-action:manipulation;user-select:none;-webkit-user-select:none;outline:0}
-.reh::backdrop{background:var(--road)}
-.reh canvas,.rh-map{position:absolute;inset:0;width:100%;height:100%}
-.rh-map{opacity:0;transition:opacity .4s}.reh.top .rh-map{opacity:1}.rh-src{position:absolute;left:0;top:0;width:480px;height:480px;visibility:hidden}.reh:not(.top,.plain) .rh-kid{display:none}.rh-map .maplibregl-ctrl-attrib{display:none}
-.rh-map .mk{--up:calc(var(--kh,100px)*1.25);translate:0 calc(-1*var(--up));font-size:15px;padding:7px 10px}.rh-map .mk::after{content:"";position:absolute;left:50%;top:100%;width:4px;height:calc(var(--up) + 8px);margin-left:-2px;background:var(--paint)}.rh-map .mk.gate::after{background:var(--sign)}.reh[data-k=idle] .rh-map .mk.gate{visibility:visible}.rh-map .mk.gate{visibility:hidden}
-.reh::after{content:"";position:absolute;inset:0;z-index:1;border:0 solid var(--hot);pointer-events:none}.reh[data-k=hot]::after{border-width:10px}.reh[data-k=near]::after{border-width:10px;border-color:var(--sign)}   /* the frame of the screen says it before the words are read */
-.rh-kid{--h:100px;position:absolute;left:0;top:0;z-index:2;width:0;height:0;pointer-events:none}
-.rh-kid svg{position:absolute;left:0;bottom:0;width:calc(var(--h)*.6);height:var(--h);transform:translate(-50%,8%);overflow:visible}
-.rh-kid b{position:absolute;left:0;bottom:calc(var(--h)*.96);transform:translateX(-50%);padding:1px 9px;border:2px solid var(--paint);background:#000;color:#fff;font-size:15px;line-height:1.6;white-space:nowrap}.rh-kid b:empty,.reh[data-k=cross] .rh-kid b,.reh[data-k=go] .rh-kid b{display:none}   /* standing at a crossing the count of steps would only hide the car */
-.reh[data-k=near] .rh-kid b{background:var(--sign);color:#000;border-color:#000}.reh[data-k=hot] .rh-kid b{background:var(--hot)}
-.rh-top{position:absolute;left:0;right:0;top:0;z-index:4;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:calc(var(--s3) + env(safe-area-inset-top)) var(--s3) 0}
-.rh-pick button,.rh-look button{font-family:inherit}.rh-pick{display:flex}.rh-pick button{min-height:var(--tap);padding:0 12px;border:2px solid var(--paint);background:#000;color:#fff;font-size:14px;font-weight:700;line-height:1.2;text-align:left}.rh-pick button+button{border-left:0}.rh-pick b{display:block;font-size:16px}
-.rh-pick button[aria-pressed=true]{background:var(--paint);color:#000}.rh-pick button[data-r=safe][aria-pressed=true]{background:var(--sign);color:#000}
-.rh-look{position:absolute;left:var(--s3);right:var(--s3);top:30%;z-index:4;display:flex;justify-content:space-between;pointer-events:none}.rh-look[hidden]{display:none}
-.rh-look button{pointer-events:auto;min-width:92px;padding:10px 12px 11px;border:3px solid var(--paint);background:#000;color:#9ea2a8;font-size:19px;font-weight:900;line-height:1.2}.rh-look i{display:block;font-style:normal;font-size:40px;line-height:1}
-.rh-look .now{background:var(--sign);border-color:#000;color:#000}.rh-look .ok{color:#fff}.rh-look .ok i{visibility:hidden;position:relative}.rh-look .ok i::after{content:"\2713";visibility:visible;position:absolute;left:0;right:0}
-.reh .rh-plan{position:absolute;left:var(--s3);top:calc(72px + env(safe-area-inset-top));z-index:4;padding:0;border:2px solid #000;background:#000;color:#fff;font:700 13px/1 inherit;font-family:inherit}.rh-plan canvas{position:static;display:block;width:116px;height:116px}.rh-plan span{display:block;padding:8px 0 9px;font-size:13px;font-weight:700;line-height:1}.reh.plain .rh-plan{display:none}   /* the small map, seen from above: pressing it lifts the camera over the child */
-.rh-to{position:absolute;left:0;top:0;z-index:2;padding:3px 9px 4px;border:2px solid var(--sign);background:#000;color:#fff;font-size:15px;line-height:1.4;white-space:nowrap;pointer-events:none}.rh-to::after{content:"";position:absolute;left:50%;top:100%;width:3px;height:12px;margin-left:-1.5px;background:var(--sign)}.rh-to:not([data-side=""])::after{display:none}.rh-to:empty,.reh.top .rh-to{display:none}   /* the academy the AIs recommended: where it is, and how far is left */
-.reh>canvas,.rh-map{touch-action:none}.rh-key{display:none;position:absolute;left:var(--s3);right:68px;bottom:calc(var(--bh,122px) + 10px);z-index:3;margin:0;padding:10px 12px 12px;background:#000;color:#fff;font-size:15px;line-height:1.45;pointer-events:none}.reh[data-k=idle]:not(.top) .rh-key{display:block}.rh-key dt{margin-top:7px;color:#c3c7cc;font-size:13px}.rh-key dt:first-child{margin-top:0}.rh-key dd{margin:0;font-weight:700}.rh-key h2{margin:0 0 6px;padding:0;border:0;color:var(--sign);font-size:18px;line-height:1.3;letter-spacing:-.04em}.rh-key dl{margin:0}   /* which data came from GenRank.com, which from elsewhere, and what was worked out here */
-.rh-key dt{letter-spacing:-.06em}.rh-key em{font-style:normal;white-space:nowrap}.rh-key small{display:block;font-size:13px;font-weight:400;line-height:1.4;color:#c9cdd1}.rh-key label{display:grid;grid-template-columns:1fr auto;align-items:center;margin-top:8px;padding-top:7px;border-top:1px solid #5a5e65;font-weight:700;pointer-events:auto}.rh-key label b{color:var(--sign)}.rh-key input{color:#8d9196}.rh-key span{margin-right:10px;white-space:nowrap}.rh-key i{display:inline-block;width:12px;height:12px;margin:0 6px 0 0;background:var(--hot)}.rh-key .g{margin-left:5px}.rh-key .o{background:#ff8b00}.rh-key .g{background:var(--sign)}
-.eye-tag,.eye-lv{position:absolute;left:0;top:0;z-index:3;padding:1px 8px 2px;background:var(--sign);color:#000;font-size:15px;font-weight:900;line-height:1.5;white-space:nowrap;pointer-events:none}.eye-tag{margin-top:-12px;border:2px solid #000}.eye-tag::after{content:"";position:absolute;left:50%;top:100%;width:3px;height:9px;margin-left:-1.5px;background:var(--sign)}.eye-tag:empty{display:none}
-.eye-lv{left:auto;right:46px;transform:translateY(-50%);font-size:14px;font-variant-numeric:tabular-nums}.reh .eye-lv{right:56px}.reh.top .eye-tag,.reh.top .eye-lv,.reh.plain:not(.eye) :is(.eye-tag,.eye-lv){display:none}
-.reh.eye .rh-look{top:auto;right:68px;bottom:calc(106px + env(safe-area-inset-bottom))}.reh .rh-do{position:absolute;left:var(--s3);right:68px;bottom:calc(106px + env(safe-area-inset-bottom));z-index:4;min-height:60px;border:3px solid #000;background:var(--sign);color:#000;font-size:19px;font-weight:900}.reh .rh-do[hidden],.reh .rh-shot[hidden]{display:none}.reh .rh-shot{position:absolute;right:68px;bottom:calc(176px + env(safe-area-inset-bottom));z-index:4;min-height:44px;padding:0 14px;border:3px solid #000;background:var(--paint);color:#000;font-size:15px;font-weight:700}
-/* the picture of a crossing seen from two heights, opened by ‘이 장면 공유하기’: it fills the screen, the buttons stay under it */
-.rh-pic{position:absolute;inset:0;z-index:7;display:grid;grid-template-rows:minmax(0,1fr) auto auto;justify-items:center;gap:10px;padding:calc(var(--s3) + env(safe-area-inset-top)) var(--s3) calc(var(--s3) + env(safe-area-inset-bottom));background:var(--road);color:var(--paint)}.rh-pic[hidden],.rh-pic p:empty,.rh-pic [hidden]{display:none}
-.rh-pic img{align-self:center;min-height:0;max-width:100%;max-height:100%}.rh-pic p{margin:0;font-weight:700}.rh-pic div{display:flex;gap:10px;width:min(480px,100%)}.rh-pic .btn{flex:1 1 0;min-height:56px;font-size:17px}.rh-pic .btn:first-child{flex-grow:2;border-color:#000;background:var(--sign);color:#000;font-weight:900}
+.nb{white-space:nowrap}
+.skip{position:absolute;left:-999px;top:0;z-index:99;padding:12px 18px;background:var(--ink);color:#fff}.skip:focus{left:0}
+.i{width:20px;height:20px;flex:none;fill:currentColor}
+
+/* ===== 2. 글과 링크 ===== */
+h1,h2,h3,h4{margin:0;font-weight:700;letter-spacing:-.03em;line-height:1.32;text-wrap:balance}
+h1{font-size:30px}h2{font-size:27px}h3{font-size:20px;line-height:1.42}h4{font-size:18px}
+p{margin:0}p+p{margin-top:var(--s3)}
+a{color:inherit;text-decoration-line:underline;text-decoration-thickness:1px;text-underline-offset:.22em;text-decoration-color:#9fabb5}
+a:hover{color:var(--safe);text-decoration-color:currentColor}
+b,strong{font-weight:700}small{font-size:max(13px,.86em);color:var(--ink3);font-weight:400}
+em{font-style:normal}
+.lede{font-size:18px;line-height:1.68;color:var(--ink2)}.lede b{color:var(--ink)}
+.fine,.src{font-size:14px;line-height:1.65;color:var(--ink3)}.src a,.fine a{color:var(--ink2)}
+.sub{margin:var(--s6) 0 var(--s3);font-size:18px}
+.num,.tnum,.bar+*,td,.gain b,.rt{font-variant-numeric:tabular-nums}
+.bad{color:var(--hot)}.good{color:var(--safe)}
+
+/* ===== 3. 머리말과 꼬리말 ===== */
+.band{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:var(--s5);height:var(--head);padding:0 max(var(--pad),calc((100vw - var(--page))/2));background:rgba(255,255,255,.996);border-bottom:1px solid var(--line)}      /* 완전히 불투명하면 그 아래의 3D 화면이 잘려 보이는 브라우저가 있음 */
+.logo{display:flex;align-items:center;gap:9px;height:44px;font-size:19px;font-weight:700;letter-spacing:-.04em;text-decoration:none;white-space:nowrap}.logo:hover{color:inherit}.logo svg{flex:none;width:26px;height:26px;fill:none}
+.band nav{display:flex;margin-left:auto;gap:2px}
+.band nav a{display:flex;align-items:center;height:44px;padding:0 10px;font-size:15px;font-weight:600;color:var(--ink2);text-decoration:none;border-radius:8px;white-space:nowrap}
+.band nav a:hover{color:var(--ink);background:var(--fog)}.band nav a[aria-current]{color:var(--safe)}
+@media (max-width:599px){.band nav{gap:0;margin-right:-9px}.band nav a{padding:0 9px}.band nav a:first-child{display:none}}
+.notice{margin:0;padding:12px max(var(--pad),calc((100vw - var(--page))/2));background:var(--warm-t);font-size:15px;line-height:1.55}
+footer{margin-top:var(--s8);padding:var(--s6) max(var(--pad),calc((100vw - var(--page))/2)) var(--s7);background:var(--fog);font-size:14px;line-height:1.7;color:var(--ink3)}
+footer p{max-width:88ch}footer a{color:var(--ink2)}
+main{max-width:calc(var(--page) + 2*var(--pad));margin:0 auto;padding:var(--s5) var(--pad) 0}
+.crumbs{margin-bottom:var(--s4);font-size:14px;color:var(--ink3)}.crumbs a{color:var(--ink3);text-decoration:none}.crumbs a:hover{color:var(--safe)}
+section{scroll-margin-top:var(--head)}
+
+/* ===== 4. 버튼과 입력칸 =====
+   높이 48px(큰 버튼 56px). 초록으로 채운 버튼은 한 화면에 하나, 이어서 할 일은 흰 버튼 */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:8px 18px;border:1px solid var(--line2);border-radius:var(--r2);background:#fff;color:var(--ink);font-size:16px;font-weight:600;line-height:1.3;letter-spacing:-.02em;text-align:center;text-decoration:none;cursor:pointer;touch-action:manipulation;transition:background-color .14s,border-color .14s,color .14s,box-shadow .14s,transform .08s}
+.btn:hover{border-color:#8f9ca6;background:var(--fog);color:var(--ink)}
+.btn:active{transform:translateY(1px)}
+.btn .i{color:var(--ink2);margin-left:-2px}
+.btn.pri,.feel.btn{border-color:var(--safe);background:var(--safe);color:#fff}.btn.pri .i,.feel.btn .i{color:#fff}
+.btn.pri:hover,.feel.btn:hover{border-color:var(--safe-d);background:var(--safe-d);color:#fff}
+.btn.big{min-height:56px;padding:10px 24px;border-radius:12px;font-size:17px}
+.btn.sent,.btn.done{border-color:var(--safe);color:var(--safe)}
+.btn[disabled]{opacity:.5;cursor:default}
+.act{display:flex;flex-wrap:wrap;gap:var(--s2)}.act>*{flex:0 1 auto}
+.chip{display:inline-flex;align-items:center;min-height:44px;padding:0 15px;border:1px solid var(--line2);border-radius:22px;background:#fff;font-size:15px;font-weight:600;color:var(--ink2);text-decoration:none;cursor:pointer;transition:background-color .14s,border-color .14s,color .14s}
+.chip:hover{border-color:#8f9ca6;color:var(--ink)}.chip.on,.chip[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:#fff}
+.chip small{margin-left:7px;font-size:13.5px}.chips{display:flex;flex-wrap:wrap;gap:var(--s2)}
+select{min-height:44px;padding:0 36px 0 14px;border:1px solid var(--line2);border-radius:var(--r2);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%2345525e' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 13px center/12px no-repeat;appearance:none;-webkit-appearance:none;font-size:15px;font-weight:600}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;width:22px;height:22px;flex:none;margin:0;border:1.5px solid #8f9ca6;border-radius:6px;background:#fff;vertical-align:-5px;cursor:pointer}
+input[type=checkbox]:checked{border-color:var(--safe);background:var(--safe) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.2 8.4l3.2 3.2 6.4-7' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:44px;margin:-8px 0;background:linear-gradient(var(--line2),var(--line2)) center/100% 4px no-repeat;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:26px;height:26px;border:3px solid #fff;border-radius:50%;background:var(--safe);box-shadow:0 1px 5px rgba(20,32,43,.4)}
+input[type=range]::-moz-range-thumb{width:21px;height:21px;border:3px solid #fff;border-radius:50%;background:var(--safe);box-shadow:0 1px 5px rgba(20,32,43,.4)}
+/* 학교 검색 */
+.find{position:relative}
+.find label{display:block;margin-bottom:8px;font-size:15px;font-weight:600}
+.find .row{display:flex;align-items:center;height:60px;padding-left:16px;border:1.5px solid var(--ink);border-radius:14px;background:#fff;transition:border-color .14s,box-shadow .14s}
+.find .row:focus-within{border-color:var(--safe);box-shadow:0 0 0 4px rgba(0,122,80,.14)}
+.find .row>.i{width:22px;height:22px;color:var(--ink2)}
+.find input{flex:1;min-width:0;height:100%;padding:0 10px;border:0;background:none;font-size:17px;outline:0;appearance:none;-webkit-appearance:none}.find input::placeholder{color:#8a96a0;opacity:1}
+.find input::-webkit-search-cancel-button{display:none}
+.wipe{flex:none;display:flex;align-items:center;justify-content:center;width:40px;height:44px;margin:0 2px 0 -6px;padding:0;border:0;background:none;color:var(--ink2);cursor:pointer}.wipe .i{width:18px;height:18px}.find input:placeholder-shown+.wipe{display:none}
+.find #near{flex:none;min-height:0;height:44px;margin-right:7px;padding:0 13px;border:0;border-radius:9px;background:var(--fog);font-size:15px}.find #near:hover{background:#e7edef}.find #near span{display:none}
+.state{min-height:22px;margin-top:10px;font-size:14px;line-height:1.55;color:var(--ink3)}.state.err,.err{color:var(--hot)}.state .btn{min-height:44px;padding:4px 14px;font-size:14px;color:var(--ink)}.state .act{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.keep{display:flex;gap:5px;margin:2px 0 0!important;font-size:14px;line-height:1.55;letter-spacing:-.025em;color:var(--ink3)}.keep .i{width:17px;height:17px;margin:2px 0 0 -2px;color:var(--safe)}.find:has(#hits:not(:empty)) .keep,.find:has(#order:not([hidden])) .keep,.back .keep{display:none}
+.hits{list-style:none;margin:10px 0 0;padding:0;border-radius:14px;background:#fff}.hits:not(:empty){border:1px solid var(--line);box-shadow:var(--up);overflow:hidden}
+.hits li{border-top:1px solid var(--line)}.hits li:first-child{border-top:0}
+.hits a{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 16px;text-decoration:none;font-weight:600;line-height:1.45}.hits a>small{flex:none;text-align:right;color:var(--ink2)}.hits a:hover,.hits a:focus-visible{background:var(--safe-t);color:inherit}.hits small{display:block;font-size:14px;font-weight:400}
+.hits p{padding:13px 16px;font-size:15px;line-height:1.6}.hits mark{background:none;color:var(--safe)}
+.order{margin-top:var(--s4)}.order>p{font-size:15px;color:var(--ink2)}.ord a{display:grid;justify-content:stretch;gap:5px;padding:14px 16px 13px}.ord .bar{margin:6px 0 5px}.ord em{font-style:normal;font-size:15px;color:var(--safe)}.ord em.no{color:var(--ink)}.ord a>small{text-align:left;color:var(--ink3)}.ord small b{font-weight:600;color:var(--hot)}
+.saved:empty{display:none}.saved{margin:var(--s4) 0;padding:14px 16px;border-radius:12px;background:var(--safe-t);font-size:15px;line-height:1.6}.saved p+p{margin-top:6px}.saved .act{margin-top:10px}
+
+/* ===== 5. 경로 비교: 두 경로를 같은 축척의 막대로 그림 =====
+   막대의 길이는 걷는 거리, 빨강은 사고 위험 구간, 주황은 주의 구간, 줄무늬는 신호등 없는 횡단보도의 자리 */
+.bar{position:relative;display:flex;width:var(--w,100%);height:12px;border-radius:6px;background:var(--way)}
+.bar i{display:block;flex:1 1 0;min-width:0;height:100%}.bar i:first-child{border-radius:6px 0 0 6px}.bar i:last-of-type{border-radius:0 6px 6px 0}
+.bar .l3{background:var(--hot)}.bar .l2{background:linear-gradient(var(--warm),var(--warm)) 0 100%/100% 4px no-repeat}      /* 주의 구간은 막대 아래쪽에 가는 선으로 */
+.bar.safe{background:var(--safe)}
+.bar u{position:absolute;top:-4px;width:13px;height:20px;margin-left:-6.5px;border:1.5px solid #fff;border-radius:3px;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,#fff 2px 4px);text-decoration:none}
+.bar u.g{background:var(--ink)}.bar u.g::after{content:"";position:absolute;left:3px;top:5px;width:5px;height:5px;border-radius:50%;background:#35d07f}
+.bar u.b{top:-4px;width:20px;height:20px;margin-left:-10px;border:2px solid var(--ink);border-radius:50%;background:#fff}.bar u.b::after{content:"?";display:block;font-size:12px;font-weight:700;line-height:16px;letter-spacing:0;text-align:center}
+.bar s{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border:4px solid #fff;border-radius:50%;background:var(--ink);box-shadow:0 1px 5px rgba(20,32,43,.5)}   /* 지금 위치 */
+.routes{display:grid;gap:10px}
+.rt{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:3px 12px;align-items:center;width:100%;margin:0;padding:16px 16px 15px;border:1px solid var(--line2);border-radius:14px;background:#fff;text-align:left;cursor:pointer;transition:border-color .14s,box-shadow .14s,background-color .14s}
+.rt::before{content:"";grid-row:1;width:22px;height:22px;border:1.5px solid #8f9ca6;border-radius:50%;background:#fff;transition:border-width .14s,border-color .14s}
+.rt>b{font-size:18px;letter-spacing:-.03em}.rt>em{font-size:18px;font-weight:700;letter-spacing:-.02em}.rt>em small{font-size:15px;font-weight:400;color:var(--ink2)}
+.rt .bar{grid-column:1/-1;margin:10px 0 9px}
+.rt>span:last-child{grid-column:1/-1;font-size:15px;line-height:1.5;color:var(--ink2)}.rt>span:last-child b{color:var(--ink)}.rt .bad{color:var(--hot)!important}.rt .good{color:var(--safe)!important}
+.rt:hover{border-color:#8f9ca6}
+.rt[aria-checked=true]{border-color:var(--safe);box-shadow:inset 0 0 0 1px var(--safe)}.rt[aria-checked=true]::before{border:7px solid var(--safe)}
+.rt[data-r=short][aria-checked=true]{border-color:var(--short);box-shadow:inset 0 0 0 1px var(--short)}.rt[data-r=short][aria-checked=true]::before{border-color:var(--short)}
+.rt.only{cursor:default}.rt.only::before{display:none}.rt.only>b{grid-column:1/3}
+.verdict{margin:0 0 var(--s4);font-size:24px;font-weight:700;line-height:1.36;letter-spacing:-.035em;text-wrap:balance}
+.verdict em{color:var(--safe)}
+.gain{margin:calc(-1*var(--s2)) 0 var(--s4)!important;font-size:16px;color:var(--ink2)}.gain s{color:var(--ink3)}.gain b{color:var(--ink)}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:var(--s3);font-size:14px;line-height:1.5;color:var(--ink3)}.key span,.legend span,.lgd span,figcaption>span:not(.nb){display:inline-flex;align-items:center;gap:6px}
+.k{display:inline-block;flex:none;width:18px;height:8px;border-radius:4px;background:var(--way)}.k.l3{background:var(--hot)}.k.l2{height:4px;border-radius:2px;background:var(--warm)}.k.safe{background:var(--safe)}
+.k.ft{width:12px;height:16px;border-radius:2px;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,#fff 2px 4px)}.k.gate,.k.door,.k.spot{width:12px;height:12px;border-radius:50%;background:var(--ink)}.k.gate{border:3.5px solid var(--ink);background:#fff}.k.spot{border:2.5px solid var(--hot);border-radius:2px;background:none}.k.z{height:0;border-top:2px dashed #8f9ca6;border-radius:0;background:none}.k.way{background:var(--safe)}.k.way.w{background:var(--short)}
+
+/* ===== 6. 첫 화면 ===== */
+main>.hero{margin-top:0}.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s5);padding-top:var(--s4)}
+.pitch .hook{font-size:clamp(33px,9.3vw,38px);font-weight:700;line-height:1.24;letter-spacing:-.045em;text-wrap:balance}
+.pitch h1{margin-top:var(--s4);font-size:17px;font-weight:400;line-height:1.66;letter-spacing:-.015em;color:var(--ink2);text-wrap:pretty}
+.hero .find{margin-top:var(--s5)}.hero :is(.town,.shot){order:1}.hero .shot{margin:0}.hero .trip{order:2}
+/* 동네 모형: 블렌더로 만든 그림 위에 50m 격자와 두 경로를 SVG로 겹침. 좌표는 카메라로 투영한 값(blender/overlay.py).
+   직교 투영이므로 위로 옮기면 그만큼 떠오른 것과 같음. 그래서 격자가 내려앉는 움직임도 정확한 3D */
+.town{position:relative;margin:0 calc(-1*var(--pad))}
+.town>img{width:100%;aspect-ratio:var(--ar)}
+.town>svg{position:absolute;left:0;top:0;width:100%;height:auto;aspect-ratio:var(--ar);overflow:visible}
+.way path,.net,.ways{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.net{stroke:#14202b;stroke-width:1;opacity:.26}
+.tp{stroke:#fff;stroke-width:1.3}.l3>.tp{fill:rgba(239,59,47,.56)}.l3>.sd{fill:rgba(176,28,18,.62)}.l2>.tp{fill:rgba(250,172,62,.52)}.l2>.sd{fill:rgba(205,118,14,.6)}
+.way{transition:opacity .25s}.way path{transition:stroke-width .25s}.way .e{stroke:#fff;stroke-width:13}.way .w,.way .h{stroke-width:7.5}
+.way .g,.way .d{stroke-dasharray:.1 14}.way .g{stroke:#fff;stroke-width:10.5}.way .d{stroke-width:6.5}      /* g, d: 건물 뒤로 지나가는 부분은 점선 */
+.way.short .w,.way.short .d{stroke:var(--short)}.way.safe .w,.way.safe .d{stroke:#00a067}.way .h{stroke:#e5281c}
+.way:not(.on) .e{stroke-width:9}.way:not(.on) .w,.way:not(.on) .h{stroke-width:4.5}.way:not(.on) .g{stroke-width:7.5}.way:not(.on) .d{stroke-width:4.2}.way:not(.on){opacity:.86}
+.tag{position:absolute;z-index:2;transform:translate(-50%,calc(-100% - 12px));padding:6px 11px;border-radius:8px;background:var(--ink);color:#fff;font-size:14px;font-weight:600;line-height:1.35;white-space:nowrap;box-shadow:0 4px 14px rgba(20,32,43,.28)}
+.tag::after{content:"";position:absolute;left:50%;top:100%;width:10px;height:10px;margin:-6px 0 0 -5px;background:inherit;transform:rotate(45deg);border-radius:0 0 2px 0}
+.tag small{display:block;color:#c8d2d9;font-size:13px}.tag.risk{background:var(--hot)}.tag.left{transform:translate(calc(-100% - 12px),-50%)}.tag.left::after{left:100%;top:50%;margin:-5px 0 0 -5px}.tag.right{transform:translate(12px,-50%)}.tag.right::after{left:0;top:50%;margin:-5px 0 0 -5px}.tag.of-safe{background:var(--safe)}.tag.of-short{display:none;background:var(--short)}#town[data-r] :is(.way,.tag){animation:none}#town[data-r=short] .of-short{display:block}#town[data-r=short] .of-safe{display:none}
+@media (min-width:600px){#town .tag.of-safe,#town .tag.of-short{display:block;transition:background .2s,color .2s}#town:not([data-r=short]) .of-short,#town[data-r=short] .of-safe{background:#fff;color:var(--ink2);box-shadow:0 2px 8px rgba(20,32,43,.22)}}      /* 좁은 휴대폰이 아니면 두 경로의 이름을 함께 표시하고, 고른 경로만 그 색으로 */
+.lay{position:absolute;left:var(--pad);bottom:0;z-index:2;display:grid;gap:3px;margin:0;font-size:13px;line-height:1.45;color:var(--ink2)}.lay b{font-size:14px;color:var(--ink)}.lay span{display:flex;align-items:center;gap:7px}.lay .c{width:15px;height:11px;flex:none;border:1px solid #fff;outline:1px solid rgba(20,32,43,.12);transform:skewX(-14deg);background:rgba(239,59,47,.62)}.lay .c.w{background:rgba(250,172,62,.66)}
+.pip{position:absolute;right:var(--pad);bottom:0;z-index:3;width:34%;max-width:230px;padding:0;border:3px solid #fff;border-radius:12px;background:#fff;overflow:hidden;box-shadow:var(--up);cursor:pointer;text-align:left;transition:transform .16s,box-shadow .16s}
+.pip img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:9px 9px 0 0}.pip span{display:flex;align-items:center;gap:6px;padding:7px 9px 8px;font-size:14px;font-weight:600;line-height:1.3}.pip .i{width:18px;height:18px;color:var(--safe)}@media (max-width:599px){.pip span{justify-content:center;padding:6px 3px 7px;font-size:13px;letter-spacing:-.06em;white-space:nowrap}.pip .i{display:none}.pip{width:33%}}
+.pip:hover{transform:translateY(-3px);box-shadow:0 18px 40px rgba(20,32,43,.22)}
+@media (max-width:899px){.hero{padding-top:2px}.pitch h1{margin-top:14px}.hero .find{margin-top:20px}.hero .town{margin-top:-26px;margin-bottom:22px}.hero .lay,.hero .pip{bottom:-22px}}      /* 좁은 화면: 범례와 ‘아이 눈높이로 걷기’를 모형 아래쪽 빈자리로 내려, 모형을 가리지 않게 함 */
+@media (max-width:374px){.day{gap:6px}.day .on b{font-size:18px}.flow{gap:10px}.flow span{font-size:13px}}@media (max-width:359px){.pitch .hook{font-size:28px}.pitch h1{margin-top:12px;font-size:16px}.hero .find{margin-top:20px}.tag.risk{display:none}.logo{gap:7px;font-size:17px}.band{gap:var(--s2)}}
+.trip{display:grid;gap:var(--s4)}
+.trip .cap{font-size:14px;line-height:1.6;color:var(--ink3)}.trip .cap a{color:var(--ink2)}.trip .cap .src{display:block}.trip .cap>b{display:block;font-size:19px;line-height:1.45;letter-spacing:-.03em;color:var(--ink)}
+.nexts{display:grid;gap:10px}.nexts .more{display:grid;grid-template-columns:1fr 1fr;gap:8px}.nexts .more .btn{justify-content:flex-start;padding:8px 14px;font-size:15px}.sent{margin:0!important;padding:14px 16px;border-radius:12px;background:var(--fog);font-size:15px;line-height:1.6;white-space:pre-line;overflow-wrap:anywhere}.sent b{display:block;margin-bottom:8px;font-size:14px;color:var(--safe)}
+/* 매주 새로 추천되는 학원과 학교 저장 */
+.weekly{padding:18px 18px 20px;border-radius:14px;background:var(--fog)}.weekly h3{font-size:18px}.weekly p{margin-top:6px;font-size:15px;line-height:1.65;color:var(--ink2)}.weekly .act{margin-top:14px}.weekly .btn{font-size:15px;padding:8px 14px}.weekly .btn .i{color:var(--safe)}
+/* 넓은 구역 */
+.zone{margin-top:var(--s8)}.zone>h2+p:not(.src){margin-top:14px}.r-text h2+p{margin-top:14px}.zone>h2,.zone .z-h h2{font-size:clamp(26px,7vw,40px);line-height:1.28;letter-spacing:-.042em}.zone .lede{margin-top:var(--s4)}
+.z-h{max-width:720px}
+.bleed{margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw)}
+.shot{position:relative;display:block;width:100%;margin:var(--s5) 0 0;padding:0;border:0;border-radius:var(--r3);overflow:hidden;background:#b9c5d2;cursor:pointer;text-align:left}.shot img{width:100%}
+.shot .tag{left:30%;top:21%}@media (max-width:640px){.shot .tag{left:34%;top:27%}}.shot .btn{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);white-space:nowrap}
+.steps{list-style:none;display:grid;gap:var(--s5);margin:var(--s5) 0 0;padding:0}.doc .steps{grid-template-columns:1fr;gap:var(--s3)}.steps h3{font-size:19px}.steps p{margin-top:6px;font-size:16px;color:var(--ink2)}
+.split{margin:var(--s5) 0 0;border-top:2px solid var(--ink)}.split>div{padding:18px 0;border-bottom:1px solid var(--line)}.split dt{font-weight:700;font-size:17px}.split dd{margin:4px 0 0;font-size:16px;color:var(--ink2)}
+
+/* 자료가 어디에서 왔는지 알리는 작은 표시: GenRank.com API, 공공데이터, 직접 계산 */
+.by{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:600;line-height:1.4;color:var(--ink2)}.by::before{content:"";width:9px;height:9px;flex:none;border-radius:2px;background:var(--ink)}.by.o::before{background:#8996a1}.by.c::before{background:var(--safe)}
+/* 안전경로가 나오기까지: 글을 내리면 같은 모형 위에 자료가 한 겹씩 쌓임(app.js 8) */
+.story{position:relative;display:flex;flex-direction:column;margin-top:var(--s5)}
+.story .town{order:-1;position:sticky;top:var(--head);z-index:2;padding-bottom:6px;background:linear-gradient(#fff 92%,rgba(255,255,255,0))}
+.story.flat{display:block!important}.story ol{list-style:none;margin:0;padding:0}.story li{padding:var(--s5) 0 var(--s6)}.story li h3{margin-top:8px;font-size:22px}.story li p{margin-top:10px;color:var(--ink2);font-size:16px}
+.story .by{margin:0!important}.story .src{font-size:14px!important;color:var(--ink3)!important}.story .ex{padding:10px 0;border:solid var(--line2);border-width:1px 0;font-size:15px!important;line-height:1.6;color:var(--ink)!important}.story .ex b{font-weight:600}
+.flow{display:flex;align-items:flex-start;gap:16px;margin:16px 0 0!important}.flow span{min-width:0;font-size:14px;line-height:1.35;color:var(--ink3)}.flow span:first-child{flex:none}.flow b{display:block;font-size:24px;letter-spacing:-.03em;color:var(--ink);font-variant-numeric:tabular-nums}.flow i{flex:none;margin-top:13px;width:8px;height:8px;border:solid #9fabb5;border-width:2px 2px 0 0;transform:rotate(45deg)}
+.ly{transition:opacity .5s,transform .7s cubic-bezier(.2,.75,.25,1)}.ways{stroke:#2f6fb2;stroke-width:1.5;opacity:.75}.zb{fill:#fff;stroke:#2f6fb2;stroke-width:2.4}.zb.on{fill:#2f6fb2}
+.pn circle{fill:var(--ink);stroke:#fff;stroke-width:2.5}.pn text{fill:#fff;font-size:15px;font-weight:700;text-anchor:middle}.pn .me circle{fill:var(--safe)}
+@media (min-width:900px) and (max-width:1239px){.pn circle{r:20px;stroke-width:3.5}.pn text{font-size:23px;transform:translateY(3px)}.pn .near{display:none}}
+@media (max-width:899px){.pn circle{r:27px;stroke-width:4}.pn text{font-size:32px;transform:translateY(6px)}.pn .near{display:none}.ways{stroke-width:3}.zb{r:8px;stroke-width:4}.way.on .e{stroke-width:18}.way.on :is(.w,.h){stroke-width:11}.way.on .g{stroke-width:15}.way.on .d{stroke-width:9.5}.way.on :is(.g,.d){stroke-dasharray:.1 20}}      /* 휴대폰에서는 모형이 작으므로 숫자와 경로를 굵게 */
+.story.live .ly{opacity:0}.story.live .ly.c{transform:translateY(-150px)}.story.live .ly.p{transform:translateY(-26px)}
+.story.live[data-step="1"] .ly.p,.story.live[data-step="2"] .ly:is(.p,.w),.story.live[data-step="3"] .ly:is(.c,.n,.w),.story.live[data-step="4"] .ly:is(.c,.n,.r){opacity:1;transform:none}.story.live[data-step="3"] .ly.w{opacity:.35}.story.live[data-step="4"] .ly.c{opacity:.75}
+
+/* ===== 7. 아이 눈높이 장면 (app.js 10): 첫 화면의 #eye, 학원 페이지의 창, /eye/ ===== */
+#eye{background:#eef2f4;color:var(--ink)}
+#eye :is(h1,h2){font-size:clamp(25px,7vw,40px);line-height:1.28;letter-spacing:-.042em}
+.gl{position:absolute;inset:0;width:100%;height:100%;display:block;transition:opacity .5s}
+.eye-view>canvas,.eye-view>.eye-tag,.eye-view>.eye-lv,.eye-view>.board{display:none}#eye:not(.on) :is(h1,h2){padding:var(--s5) var(--pad) 0}
+#eye.on .eye-road{height:230vh;height:230svh}#eye.on .eye-view{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:#b9c9d6}#eye.near .eye-view{background:#b9c9d6 url(eye-m.webp) center/cover}@media (min-aspect-ratio:1/1){#eye.near .eye-view{background-image:url(eye.webp)}}
+#eye.on .eye-view>canvas{display:block;position:absolute;inset:0;width:100%;height:100%}#eye.on .eye-tag:not(:empty),#eye.on .eye-lv:not(:empty){display:block}#eye.on .board{display:block}
+#eye.on :is(h1,h2){position:absolute;left:0;right:0;top:0;z-index:2;padding:calc(var(--head) + 18px) max(var(--pad),calc((100vw - var(--page))/2)) 46px;color:#fff;background:linear-gradient(rgba(12,24,34,.66),rgba(12,24,34,0));text-shadow:0 1px 14px rgba(0,0,0,.28)}
+.eye-view{touch-action:manipulation;user-select:none;-webkit-user-select:none;outline:0}
+.eye-tag{position:absolute;left:0;top:0;z-index:2;padding:4px 10px;border-radius:7px;background:var(--ink);color:#fff;font-size:14px;line-height:1.45;white-space:nowrap;pointer-events:none;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+.eye-lv{position:absolute;z-index:2;right:calc(58px + var(--out,0px));transform:translateY(-50%);padding:5px 10px;border-radius:7px;background:#fff;font-size:14px;line-height:1.4;font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:0 2px 10px rgba(20,32,43,.22)}
+/* 안내판: 아이 눈높이 장면과 시뮬레이션, 실제로 걸을 때의 화면에서 함께 사용 */
+.board{border-radius:var(--r3);background:#fff;color:var(--ink)}.board b{display:block;font-size:20px;line-height:1.38;letter-spacing:-.03em}.board span{display:block;margin-top:3px;font-size:15px;line-height:1.5;color:var(--ink2)}
+.board.hot{background:var(--hot);color:#fff}.board.hot span{color:#ffe3e0}.board.near{background:#fff3e0}.board .btn{min-height:46px}
+#eye .board{position:absolute;left:var(--s3);right:var(--s3);bottom:calc(var(--s3) + env(safe-area-inset-bottom));z-index:3;padding:16px 18px 18px;box-shadow:var(--up)}
+.eye-set{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 16px;margin-top:12px}.eye-set label{flex:1 1 180px;font-size:14px;font-weight:600}.eye-set label b{display:inline;font-size:15px;margin-left:6px;color:var(--safe)}.hot .eye-set label b{color:#fff}.eye-set .btn,.eye-down{flex:1 1 130px;border-color:var(--safe);background:var(--safe);color:#fff}.eye-set .btn:hover,.eye-down:hover{border-color:var(--safe-d);background:var(--safe-d);color:#fff}.hot .eye-set .btn{border-color:#fff;background:#fff;color:var(--hot)}.eye-down{width:100%;margin-top:12px}.hot input[type=range]{background-image:linear-gradient(rgba(255,255,255,.5),rgba(255,255,255,.5))}.hot input[type=range]::-webkit-slider-thumb{background:#fff;border-color:#fff}
+.eye-who{position:absolute;left:max(var(--pad),calc((100vw - var(--page))/2));z-index:3;display:flex;padding:4px;border-radius:12px;background:rgba(255,255,255,.96);box-shadow:0 4px 16px rgba(20,32,43,.2)}.eye-who button{min-height:44px;padding:0 13px;border:0;border-radius:9px;background:none;font-size:15px;font-weight:600;color:var(--ink2);cursor:pointer;white-space:nowrap}.eye-who button[aria-pressed=true]{background:var(--ink);color:#fff}
+.eye-end{margin-top:12px}.eye-t{display:grid;grid-template-columns:88px 1fr auto;align-items:center;gap:10px;margin:0 0 8px;font-size:15px}.eye-t span{margin:0;color:var(--ink2)}.eye-t i{height:10px;border-radius:5px;background:var(--way)}.eye-t.low i{background:var(--hot)}.eye-t b{font-size:17px}.eye-end>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.eye-end .btn{flex:1 1 130px;padding:8px 12px;font-size:15px}.eye-end a.btn{border-color:var(--safe);background:var(--safe);color:#fff}
+.eye-text{max-width:calc(var(--page) + 2*var(--pad));margin:0 auto;padding:var(--s6) var(--pad) var(--s6)}.eye-text p{max-width:66ch;color:var(--ink2)}.eye-text h3+p{margin-top:12px}.eye-side{margin:var(--s6) 0}
+.eye-bar{display:grid;gap:6px;max-width:none!important;margin-top:var(--s4)!important;font-size:16px}.eye-bar span{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;color:var(--ink2)}.eye-bar b{font-size:18px;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}.eye-bar b.bad{color:var(--hot-d)}.eye-bar i{height:14px;margin-bottom:10px;border-radius:7px;background:var(--way)}.eye-bar i.safe{background:var(--safe)}.eye-bar i.hot{background:var(--hot)}
+main:has(>#eye.solo){max-width:none;padding:0}main>#eye.solo{margin-top:0}#eye.solo.on .eye-road{height:calc(100svh - var(--head));min-height:420px}#eye.solo.on .eye-view{position:relative;height:100%}#eye.solo.on h1{padding-top:22px}
+dialog#eye{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;outline:0}dialog#eye.on .eye-road{height:100%}dialog#eye.on .eye-view{position:absolute;inset:0;height:100%}
+.eye-top{position:absolute;left:0;right:0;top:0;z-index:4;display:flex;align-items:center;gap:8px;min-height:62px;padding:8px var(--s3) 8px 18px;background:#fff;border-bottom:1px solid var(--line)}dialog#eye .eye-top h2{position:static;flex:1;padding:0;background:none;color:var(--ink);font-size:16px;line-height:1.4;letter-spacing:-.02em;text-shadow:none}.eye-top .btn{min-height:44px;padding:0 14px;font-size:15px}.eye-map{position:absolute;width:480px;height:480px;visibility:hidden}
+
+/* ===== 8. 이유와 그림 ===== */
+.whys,.facts{list-style:none;margin:var(--s5) 0 0;padding:0}.whys>li,.zone .facts>li{display:grid;gap:var(--s5);padding:var(--s6) 0;border-top:1px solid var(--line)}.whys>li:first-child{border-top:2px solid var(--ink)}.whys h3,.zone .facts h3,.walks h3,.relief h3,.f-head h3{font-size:clamp(21px,5.6vw,28px);line-height:1.38;letter-spacing:-.038em}.whys p,.zone .facts p,.walks p,.relief p,.f-head p{margin-top:12px;color:var(--ink2)}.zone .src{color:var(--ink3)!important}
+.day{list-style:none;display:grid;grid-template-columns:repeat(5,1fr);gap:8px;align-items:end;margin:0;padding:0;text-align:center;font-size:14px;color:var(--ink3)}.day b{white-space:nowrap;font-size:15px;color:var(--ink2);font-variant-numeric:tabular-nums}.day i{display:block;height:calc(var(--h)*170px);margin:6px 0 8px;border-radius:5px 5px 0 0;background:#d3dbe0}.day span{display:block;min-height:3.4em}.day .on i{background:var(--hot)}.day .on b{font-size:20px;color:var(--hot)}.day .on span{color:var(--ink);font-weight:600}
+.io{display:flex;align-self:center;height:96px;margin:0!important;border-radius:12px;overflow:hidden;font-size:15px;color:var(--ink2)}.io span{display:flex;flex-direction:column;justify-content:center;padding:0 14px;background:#e1ecf4;white-space:nowrap}.io span+span{flex:1;background:#fbe3e0;color:var(--hot-d)}.io b{font-size:24px;line-height:1.3}.io span:first-child{padding:0 0 0 9px;font-size:13px}.io span:first-child b{font-size:16px}
+.tiles{width:100%;align-self:center}.tiles pattern circle{fill:#c9d2d8}.tiles .on{fill:var(--safe)}
+.walks{display:grid;gap:var(--s5);padding:var(--s6) 0;border-top:1px solid var(--line)}.w-pic{position:relative;width:100%;max-width:620px;aspect-ratio:1;margin:0 auto;border-radius:50%;background:radial-gradient(circle,#f6f8f9 0 99.6%,transparent)}.w-pic canvas{position:absolute;inset:0;width:100%;height:100%}.w-r{position:absolute;left:50%;transform:translate(-50%,50%);padding:0 6px;background:#f6f8f9;font-size:13px;color:var(--ink3)}.w-gate{position:absolute;left:50%;top:50%;width:13px;height:13px;margin:-6.5px;border:3.5px solid #fff;border-radius:50%;background:var(--ink);box-shadow:0 0 0 1.5px var(--ink)}.walks.off .w-pic{display:none}
+.w-n{font-size:18px;font-variant-numeric:tabular-nums}.w-n b{font-size:clamp(44px,12vw,64px);line-height:1.15;letter-spacing:-.05em;color:var(--hot)}.w-how{font-size:14px;color:var(--ink3)!important}.w-again{margin-top:var(--s4);visibility:hidden}
+.relief{display:grid;gap:var(--s4);padding:var(--s6) 0;border-top:1px solid var(--line)}.duo{display:grid;gap:6px;margin:0!important;font-size:16px}.duo span{display:flex;justify-content:space-between}.duo b{font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums}.duo i{height:18px;margin-bottom:10px;border-radius:5px;background:var(--way)}.duo i.hot{background:var(--hot)}
+.pvs{list-style:none;display:grid;gap:12px;margin:0;padding:0;align-self:center}.pvs li{display:grid;grid-template-columns:128px 1fr;gap:12px;align-items:center;font-size:15px}.pvs small{display:block}.pv{position:relative;height:30px;margin:0!important;border-radius:6px;background:var(--fog)}.pv i{position:absolute;inset:0 auto 0 0;border-radius:6px;background:#e88a82}.ref .pv i{background:#b7c2ca}.pv b{position:absolute;right:10px;top:0;line-height:30px;font-size:15px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.knot{position:relative;border-radius:var(--r3);background:var(--fog);overflow:hidden}.knot svg{display:block;width:100%;height:auto}.kn-way{fill:none;stroke:var(--short);stroke-opacity:.55;stroke-linecap:round;stroke-linejoin:round}.kn-cell{fill:rgba(224,51,42,.5)}.kn-door{fill:var(--ink)}.kn-gate{fill:#fff;stroke:var(--ink);stroke-width:5}.kn-way.hot{stroke:var(--hot);stroke-opacity:.72}.kn-edge{fill:none;stroke:#fff;stroke-width:2.5}.kn-l{position:absolute;padding:3px 8px;border-radius:6px;background:var(--ink);color:#fff;font-size:13px;line-height:1.4;white-space:nowrap}.kn-l.cell{background:var(--hot)}.kn-l{--g:10px}.kn-l.cell{--g:16px}.kn-l.tr{transform:translate(var(--g),calc(-100% - var(--g)))}.kn-l.tl{transform:translate(calc(-100% - var(--g)),calc(-100% - var(--g)))}.kn-l.br{transform:translate(var(--g),var(--g))}.kn-l.bl{transform:translate(calc(-100% - var(--g)),var(--g))}.kn-l.tc{transform:translate(-50%,calc(-100% - var(--g)))}.kn-l.bc{transform:translate(-50%,var(--g))}.kn-bar{position:absolute;right:14px;bottom:12px;border-bottom:2px solid var(--ink2);font-size:13px;line-height:1.6;font-style:normal;text-align:center;color:var(--ink2)}
+.said-b{display:grid;gap:var(--s5);margin-top:var(--s5);padding-top:var(--s6);border-top:1px solid var(--line)}.quote{margin:var(--s5) 0 0;padding:18px 20px;border-radius:12px;background:var(--fog)}.quote blockquote{margin:0;font-size:18px;line-height:1.65}.quote figcaption{margin-top:8px;font-size:14px;color:var(--ink3)}
+.look,.tips{margin:var(--s3) 0 0;padding:0;list-style:none}.look li{display:grid;grid-template-columns:22px 1fr;gap:8px 10px;align-items:start;padding:14px 0;border-top:1px solid var(--line)}.look li:last-child{border-bottom:1px solid var(--line)}.look .k{margin-top:10px}.look .k.ft{margin:7px 0 0 3px}.look .btn{grid-column:2;justify-self:start;min-height:44px;padding:5px 14px;font-size:15px}.look p{font-size:16px}.k.big{width:16px;height:16px;margin-top:6px!important;border:1.5px solid var(--ink);border-radius:50%;background:none}.k.big::after{content:"?";display:block;font-size:11px;font-weight:700;line-height:13px;letter-spacing:0;text-align:center}
+.tips li{position:relative;padding:5px 0 5px 20px;font-size:16px;line-height:1.66}.tips li::before{content:"";position:absolute;left:3px;top:17px;width:6px;height:6px;border-radius:50%;background:var(--safe)}ol.tips{counter-reset:t}ol.tips li{counter-increment:t;padding-left:28px}ol.tips li::before{content:counter(t);left:0;top:5px;width:auto;height:auto;background:none;font-weight:700;color:var(--safe)}
+.todo{margin-top:var(--s5);padding:18px 18px 12px;border-radius:14px;background:var(--fog)}.todo>b{display:block;margin-bottom:6px}.todo label{display:flex;align-items:center;gap:11px;min-height:46px;font-size:16px;cursor:pointer}.todo label:has(:checked){color:var(--ink3)}.also{margin-top:var(--s5)}.also .btn{font-size:15px}
+.shape{margin-top:var(--s5);border:solid var(--line);border-width:1px 0}.shape>summary{display:flex;align-items:center;justify-content:space-between;min-height:56px;font-size:16px;font-weight:600;cursor:pointer;list-style:none}.shape>summary::-webkit-details-marker{display:none}.shape>summary::after{content:"";flex:none;width:9px;height:9px;margin:0 6px 0 12px;border:solid var(--ink2);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}.shape[open]>summary::after{transform:rotate(-135deg) translate(-2px,-2px)}.shape .tbl{margin:0 0 var(--s2)}.shape .tbl tr:last-child>*{border-bottom:0}.shape+.fine,.walk.plain+p{margin-top:var(--s5)}
+.r-text .b-now{margin-top:var(--s4);padding:14px 16px;border-radius:12px;background:var(--fog);font-size:15px;color:var(--ink2)}.b-now b{display:block;font-size:17px;color:var(--ink)}.b-key{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink3)}.b-key i{flex:none;width:64px;height:10px;border-radius:5px;background:linear-gradient(90deg,#f6eceb,#e0332a)}
+.blocks{display:grid;grid-template-columns:repeat(var(--n,8),1fr);gap:4px;margin-top:var(--s5)}.blocks a{position:relative;grid-column:var(--c);grid-row:var(--r);display:flex;align-items:center;justify-content:center;aspect-ratio:1;border-radius:8px;background:color-mix(in srgb,#e0332a var(--v,20%),#f7f1f0);font-size:13px;font-weight:600;line-height:1.25;text-align:center;text-decoration:none;color:var(--ink);transition:transform .12s,box-shadow .12s}.blocks a:hover,.blocks a.on{z-index:1;color:var(--ink);box-shadow:0 0 0 2px var(--ink)}.blocks i{display:none}.blocks .l4>span:not(.vh){width:2.2em}
+.regs{display:flex;flex-wrap:wrap;gap:8px}.regs :is(a,button):not(.chip){display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 13px;border:1px solid var(--line2);border-radius:10px;font-size:15px;text-decoration:none}.regs :is(a,button):not(.chip):hover{border-color:var(--safe)}.regs button:not(.chip){background:#fff;color:var(--ink);cursor:pointer}.regs button.on{border-color:var(--ink);background:var(--ink);color:#fff}.regs button.on small{color:#c8d2d9}.order .oh{margin-bottom:8px}.order .oh b{font-size:18px;color:var(--ink)}.order .regs{margin:0 0 12px;align-items:center}.order .regs>b{flex:1 1 100%;font-size:15px}.order .src{margin-top:12px;font-size:13px}.regs small{font-size:13px}.jump{margin-bottom:var(--s5)}.jump .mine{border-color:var(--safe)!important;box-shadow:inset 0 0 0 1px var(--safe)}.rows .done{justify-self:start;padding:1px 9px;border-radius:6px;background:var(--safe-t);font-size:13px;font-weight:600;color:var(--safe)}.jump>b{display:block;margin:var(--s3) 0 10px;font-size:15px}.quick>b{display:block;margin:var(--s5) 0 10px}
+
+/* ===== 9. 학원 · 학교 · 목록 페이지 ===== */
+main>h1{margin-top:4px}main>h1+.lede{margin-top:12px}main>h2{margin:var(--s7) 0 var(--s3)}main>section:not(.zone)>h2{margin-bottom:var(--s3)}.doc>h2:not(:first-child){margin:var(--s7) 0 var(--s3)}.doc>h3{margin:var(--s6) 0 var(--s2)}.doc>:is(p,ul,ol,dl,table,figure)+:is(p,ul,ol,dl,table,figure){margin-top:var(--s4)}.doc .tbl th:first-child{min-width:92px}main>section{margin-top:var(--s7)}main>section.zone{margin-top:var(--s8)}main>.src{margin-top:10px}:is(.side,.doc)>h1+.lede{margin-top:12px}.side>*+.act{margin-top:var(--s4)}main>.act{margin-top:var(--s4)}.doc>h2:first-child{margin-bottom:var(--s4)}
+.tbl{width:100%;margin-top:var(--s4);border-collapse:collapse;font-size:16px;line-height:1.55;font-variant-numeric:tabular-nums}.tbl caption{padding-bottom:12px;text-align:left;font-size:15px;color:var(--ink2)}.tbl th,.tbl td{overflow-wrap:break-word;padding:13px 10px 13px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;font-weight:400}.tbl thead th{border-bottom:1.5px solid var(--ink);font-size:14px;font-weight:600;color:var(--ink2);vertical-align:bottom}.tbl tbody th{font-weight:600}.tbl th small,.tbl td small{display:block;font-weight:400}.tbl .k{margin-right:8px;vertical-align:1px}.tbl.w4 td:nth-child(2){white-space:nowrap}.tbl.w4 td:last-child{color:var(--ink3);font-size:14px;text-align:right;padding-right:0}.tbl .sum th,.tbl .sum td{border-top:1.5px solid var(--ink);border-bottom:0}.cmp td small{display:inline}
+@media (max-width:599px){.stack thead{display:none}.stack tr{display:grid;gap:2px;padding:14px 0;border-bottom:1px solid var(--line)}.stack tbody tr:first-child{border-top:1.5px solid var(--ink)}.stack :is(th,td){padding:0;border:0}.stack th{margin-bottom:6px;font-size:17px}.stack td[data-label]{font-size:15px;line-height:1.6}.stack td[data-label]::before{content:attr(data-label);margin-right:10px;color:var(--ink3);font-size:14px}.stack td small{display:inline}.trio .btn{flex:1 1 auto;padding:8px 11px;font-size:15px}}
+.said thead th{font-size:13px;letter-spacing:-.04em}.said td,.said th:not(:first-child){white-space:nowrap;text-align:right;padding-right:0;padding-left:8px}.said .zero{color:var(--hot)}.meter{position:relative;min-width:130px}.meter i{display:block;height:8px;margin-top:6px;border-radius:4px;background:#b7c2ca}.meter i.on{background:var(--hot)}
+main>.facts{margin-top:var(--s5)}main>.facts>li,.pair>div{display:grid;gap:4px;padding:18px 0;border-top:1px solid var(--line);font-size:16px;color:var(--ink2)}.num{font-size:clamp(36px,9vw,48px);font-weight:700;line-height:1.2;letter-spacing:-.045em;color:var(--ink)}.pair{margin-top:var(--s4)}.saidq{margin-top:var(--s4);padding:16px 18px;border-radius:14px;background:var(--fog);font-size:16px;color:var(--ink2)}.saidq b{display:block;margin-bottom:4px;color:var(--ink)}
+.vs b{color:var(--ink)}.vs{color:var(--ink3)}.wk{display:inline-flex;gap:4px;margin-right:8px;vertical-align:1px}.wk i{width:11px;height:11px;border-radius:3px;background:#dbe2e6}.wk i.on{background:var(--ink)}.names{font-size:15px;line-height:2;color:var(--ink3)}
+.lv{display:inline-block;padding:2px 9px;border-radius:6px;background:var(--fog);font-size:.92em;font-weight:600}.lv3{background:var(--hot-t);color:#b3231a}.lv2{background:var(--warm-t);color:#94560a}
+.rows{list-style:none;margin:var(--s3) 0 0;padding:0}.rows>li{display:grid;gap:5px;padding:18px 0;border-top:1px solid var(--line);scroll-margin-top:calc(var(--head) + 20px)}.rows .nm{font-size:19px;font-weight:700;letter-spacing:-.03em;text-decoration:none}.rows a.nm:hover{text-decoration:underline}.rows .st{font-size:16px}.rows .st em{color:var(--safe);font-weight:600}.rows .st em.no{color:var(--ink)}.rows .meta{font-size:14px;line-height:1.65;color:var(--ink3)}.rows .meta a{color:var(--ink2)}.rows .bar{margin:5px 0 7px}.rows li.now .nm{color:var(--safe)}.rows .fresh{font-weight:600;color:var(--safe)}.rows li.same{padding-top:10px;border-top-style:dashed}.rows li.same :is(.bar,.st){display:none}.rows .act{margin-top:8px}.rows .act .btn{min-height:44px;padding:5px 14px;font-size:15px}
+.filters{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:var(--s6);font-size:15px}.filters .chips{flex:1 1 100%}.filters label{display:inline-flex;align-items:center;gap:8px;min-height:44px}@media (max-width:599px){.filters>label:has(select){display:grid;grid-template-columns:2.1em minmax(0,1fr);flex:1 1 100%}}
+.bestway{margin-top:var(--s4);font-size:18px;font-weight:600;line-height:1.55}.trio{margin-top:var(--s4)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:var(--s3);font-size:14px;color:var(--ink3)}
+details.walk{border-top:1px solid var(--line);scroll-margin-top:calc(var(--head) + 8px)}details.walk:last-of-type{border-bottom:1px solid var(--line)}details.walk>summary{display:grid;grid-template-columns:1fr auto 20px;gap:2px 12px;align-items:center;padding:18px 0;cursor:pointer;list-style:none}details.walk>summary::-webkit-details-marker{display:none}details.walk>summary::after{content:"";grid-column:3;grid-row:1/3;width:10px;height:10px;border:solid var(--ink2);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-3px,-3px);transition:transform .16s}details.walk[open]>summary::after{transform:rotate(-135deg) translate(-3px,-3px)}details.walk>summary h3{font-size:20px}.when{font-size:16px;color:var(--ink2);font-variant-numeric:tabular-nums}details.walk .vl{grid-column:1/3;font-size:15px;color:var(--safe);font-weight:600}details.walk .vl.no{color:var(--ink2)}details.walk[open] .vl{display:none}.w-in{padding:4px 0 var(--s6)}.w-in .nexts{margin-top:var(--s4)}.w-in>.fine{margin-top:var(--s3)}
+.toc summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-weight:600;cursor:pointer;list-style:none}.toc summary::-webkit-details-marker{display:none}.toc summary::after{content:"";width:9px;height:9px;margin-right:4px;border:solid var(--ink2);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}.toc[open] summary::after{transform:rotate(-135deg) translate(-2px,-2px)}.toc{margin:var(--s4) 0 var(--s6);padding:4px 18px;border-radius:12px;background:var(--fog);font-size:15px;line-height:2}.toc ol{margin:0 0 12px;columns:2;column-gap:var(--s5)}@media (max-width:599px){.toc ol{columns:1}}.toc a{text-decoration-color:transparent}.toc .now{font-weight:600;color:var(--safe)}
+.doorfig{margin:var(--s5) 0 0}.doorfig svg{width:100%;border-radius:var(--r3);background:var(--fog)}.doorfig .net{opacity:1;stroke:#cfd7dc;stroke-width:1}.doorfig .see{fill:#fff}.doorfig .hit{fill:#ef8b83}.doorfig .rad{fill:none;stroke:var(--ink);stroke-width:2;stroke-dasharray:5 5}.doorfig .door{fill:var(--ink)}.doorfig text{font-size:14px;font-weight:600;fill:var(--ink)}figcaption{margin-top:10px;font-size:14px;line-height:1.65;color:var(--ink3)}
+.leafs{list-style:none;margin:var(--s4) 0 0;padding:0}.leafs>li{padding:var(--s5) 0;border-top:1px solid var(--line)}.leafs h2{margin-bottom:14px;font-size:23px}.qsum{margin-top:var(--s5)}
+.opt{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;margin-top:var(--s4)}.opt label{display:inline-flex;align-items:center;gap:10px;min-height:44px;font-weight:600}
+.dead{width:min(300px,80%);margin-top:var(--s5)}.grovshot img{border-radius:var(--r3);box-shadow:0 0 0 1px var(--line)}.curve caption small{display:block;margin-top:2px;font-size:14px;color:var(--ink3)}.curve th,.curve td{padding-top:8px;padding-bottom:8px;vertical-align:middle;white-space:nowrap}.curve thead th{white-space:normal}.curve .n{width:3em;font-weight:600}.curve .p,.curve thead th:last-child{padding-right:0;text-align:right}.oe{position:relative;display:block;min-width:84px;height:16px}.oe::before{content:"";position:absolute;left:44%;top:-9px;bottom:-9px;width:1px;background:var(--line2)}.oe i{position:absolute;top:3px;height:10px;border-radius:2px;background:#b7c2ca}.oe i.on{background:var(--hot)}code{font-size:max(13px,.9em);padding:1px 5px;border-radius:5px;background:var(--fog)}
+
+/* ===== 10. 지도 ===== */
+.pst,.fanbox{position:relative;margin:var(--s4) calc(-1*var(--pad)) 0}.pst{display:flex;flex-direction:column}#pstmap,#smap{position:relative;width:100%;height:min(88vw,380px);background:#eceff0}#dstmap>.err{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:0;padding:var(--s5);text-align:center}#pstmap>.err{position:absolute;left:12px;right:12px;bottom:44px;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:12px 14px;border-radius:12px;background:#fff;box-shadow:var(--up)}#pstmap>.err .btn{flex:none}.pst:not(.on) .maplibregl-ctrl-attrib{visibility:hidden}.still{position:absolute;left:0;right:0;top:0;z-index:1;overflow:hidden;pointer-events:none;transition:opacity .4s}.pst.on .still{opacity:0}.still svg{display:block;width:100%;height:100%}.still g path{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.still .cell{fill:#f2a03c;fill-opacity:.42;stroke:#fff;stroke-width:1.2}.still .cell.hot{fill:#e0332a}.still .case{stroke:#fff;stroke-width:8}.still .short{stroke:#3b4854}.still .safe{stroke:#00a067}.still g .hot{stroke:#e0332a}.still g:not(.off) path{stroke-width:7.5}.still g:not(.off) .case{stroke-width:13}.still .off{opacity:.75}.still circle{fill:#fff;stroke:var(--ink);stroke-width:4}.still .mk{position:absolute;transform:translate(-50%,calc(-100% - 12px))}.pst>.src{position:absolute;right:42px;bottom:8px;z-index:2;margin:0;font-size:13px;line-height:1.4;letter-spacing:-.03em;color:var(--ink2);background:rgba(255,255,255,.86);padding:2px 7px;border-radius:5px}
+.lgd{position:absolute;left:10px;bottom:10px;z-index:2;display:flex;flex-wrap:wrap;gap:2px 14px;max-width:calc(100% - 20px);margin:0;padding:7px 12px;border-radius:9px;background:rgba(255,255,255,.95);font-size:13px;line-height:1.6;color:var(--ink2);box-shadow:0 2px 10px rgba(20,32,43,.14)}
+.pst>.grov{position:absolute;left:14px;top:14px;z-index:3;box-shadow:0 2px 10px rgba(20,32,43,.14)}      /* GROV-3D는 용량이 커서 넓은 화면에서만 연결 */
+@media (max-width:1399px){.pst>.lgd{bottom:38px}}      /* 지도의 폭이 좁으면 범례를 출처의 위로 올림 */
+@media (max-width:999px){.pst[data-list],.pst#dst,.pst>.grov{display:none}.pst>.lgd{bottom:36px;gap:2px 10px;padding:6px 10px}.pst>.lgd .k{width:14px}}
+/* 학교 페이지: 정문에서 학원까지 가는 길을 모두 그린 약도. 지도를 받으면 지도로 바뀜 */
+.fanbox svg.fan{display:block;width:100%;background:var(--fog)}.fanbox #smap{position:absolute;inset:0;height:100%;opacity:0;pointer-events:none}.fanbox.live #smap{position:relative;height:min(94vw,420px);opacity:1;pointer-events:auto}.fanbox.live svg.fan{display:none}.fanbox figcaption{position:static;max-width:none;margin:10px var(--pad) 0;padding:0;border-radius:0;box-shadow:none;background:none}
+.fan :is(.way,.hot,.scale){fill:none;stroke-linecap:round;stroke-linejoin:round}.fan .zone{fill:rgba(20,32,43,.04);stroke:#9fabb5;stroke-dasharray:3 4}.fan .way{stroke:#5b6872;stroke-width:1.8}.fan .hot{stroke:var(--hot);stroke-width:2.6}.fan .spot{fill:none;stroke:var(--hot);stroke-width:2.4}.fan .door{fill:var(--ink);stroke:#fff;stroke-width:1.4}.fan .gate{fill:#fff;stroke:var(--ink);stroke-width:3}.fan .scale{stroke:var(--ink2);stroke-width:1.5}.fan text{font-size:10px;font-weight:600;fill:var(--ink)}.fan .sc{font-weight:400;fill:var(--ink2)}
+.mk{padding:6px 11px;border-radius:8px;background:var(--ink);color:#fff;font:600 14px/1.35 "HG Sans",sans-serif;letter-spacing:-.02em;white-space:nowrap;box-shadow:0 4px 14px rgba(20,32,43,.28);z-index:2}.mk::after{content:"";position:absolute;left:50%;top:100%;width:10px;height:10px;margin:-6px 0 0 -5px;background:inherit;transform:rotate(45deg);border-radius:0 0 2px 0}.mk small{display:block;font-size:13px;color:#c8d2d9}.mk b{display:block;font-size:13px;font-weight:400;color:#c8d2d9}.pst .maplibregl-canvas-container{transition:opacity .2s}.pst>.cut :is(.maplibregl-canvas-container,.maplibregl-marker){opacity:0!important}.mk.flag::after{left:0;top:50%;margin:-5px 0 0 -4px}.mk.risk{background:var(--hot)}.mk.risk b{color:#ffe1dd}button.mk{border:0;cursor:pointer}.mk.spot{width:17px;height:17px;padding:0;border:4.5px solid var(--ink);border-radius:50%;background:#fff;z-index:1}.mk.spot::after{display:none}
+.maplibregl-ctrl-group{border-radius:10px!important;box-shadow:0 2px 10px rgba(20,32,43,.18)!important;overflow:hidden}.maplibregl-ctrl-group button{width:44px!important;height:44px!important}.maplibregl-canvas{outline-offset:-3px}.maplibregl-ctrl-attrib{font:400 13px/1.5 "HG Sans",sans-serif!important;letter-spacing:-.02em}
+
+/* ===== 11. 자녀 보행로 체험 시뮬레이션 (app.js 9) =====
+   화면 전체가 아이 눈에 보이는 거리이고, 글과 버튼은 흰 판 위에 놓음. --bh는 아래 안내판의 높이 */
+.reh{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;color:var(--ink);touch-action:manipulation;user-select:none;-webkit-user-select:none;outline:0;--g:12px}
+.reh::backdrop{background:#b9c9d6}
+/* 3D 거리를 준비하는 동안: 하늘과 보도의 색, 준비된 정도를 나타내는 선 */
+.reh,dialog#eye.on .eye-view{background:linear-gradient(#86a9cb 0,#dfe7ec var(--hy,40%),#b4afa6 var(--hy,40%),#9d988f 100%)}@media (min-aspect-ratio:1/1){.reh,dialog#eye{--hy:44%}}
+dialog#eye .eye-view.wait::after{content:"3D 거리를 준비하고 있습니다";position:absolute;z-index:2;left:50%;top:36%;transform:translate(-50%,-50%);padding:14px 20px;border-radius:var(--r2);background:#fff;font-size:16px;font-weight:600;white-space:nowrap}dialog#eye .eye-view.wait :is(.eye-tag,.eye-lv){visibility:hidden}
+.rh-wait{display:none;position:absolute;z-index:2;left:50%;top:36%;transform:translate(-50%,-50%);padding:14px 20px 16px;border-radius:var(--r2);background:#fff;white-space:nowrap}.reh.wait:not(.top) .rh-wait{display:block}.rh-wait b{display:block;font-size:16px;font-weight:600}
+.rh-wait i{display:block;height:4px;margin-top:10px;border-radius:2px;background:var(--line);overflow:hidden}.rh-wait i::after{content:"";display:block;height:100%;background:var(--ink);transform:scaleX(var(--v,0));transform-origin:0 50%;transition:transform .4s}
+.reh>canvas,.rh-map{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.rh-map{opacity:0;transition:opacity .4s}.reh.top .rh-map{opacity:1}.rh-map .maplibregl-ctrl-attrib{display:none}.rh-src{position:absolute;width:480px;height:480px;visibility:hidden}
+.rh-map .mk.gate{visibility:hidden}.reh[data-k=idle] .rh-map .mk.gate{visibility:visible}
+.reh::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .3s;box-shadow:inset 0 0 0 6px var(--hot),inset 0 0 110px rgba(217,45,32,.55)}.reh[data-k=hot]::after{opacity:1}      /* 사고 위험 구간에서는 글을 읽기 전에 화면 테두리로 먼저 알 수 있음 */
+.rh-kid{display:none;--h:100px;position:absolute;left:0;top:0;z-index:2;width:0;height:0;pointer-events:none}.reh:is(.top,.plain) .rh-kid{display:block}.rh-kid svg{max-width:none;position:absolute;left:0;bottom:0;width:calc(var(--h)*.6);height:var(--h);transform:translate(-50%,8%);overflow:visible}
+.rh-kid b{position:absolute;left:0;bottom:calc(var(--h)*.98);transform:translateX(-50%);padding:3px 10px;border-radius:7px;background:var(--ink);color:#fff;font-size:14px;line-height:1.5;white-space:nowrap}.rh-kid b:empty,.reh:is([data-k=cross],[data-k=go]) .rh-kid b{display:none}
+.rh-top{position:absolute;left:var(--g);right:var(--g);top:calc(var(--g) + env(safe-area-inset-top));z-index:4;display:grid;grid-template-columns:1fr auto;gap:0 8px;padding:6px;border-radius:16px;background:#fff;box-shadow:0 6px 22px rgba(20,32,43,.2)}
+.rh-pick{display:flex;gap:2px;padding:3px;border-radius:12px;background:#eaeef1}.rh-pick button{flex:1;min-height:44px;padding:0 8px;border:0;border-radius:9px;background:none;font-size:15px;font-weight:600;line-height:1.2;color:var(--ink2);cursor:pointer;white-space:nowrap;transition:background-color .14s,color .14s}.rh-pick button b{margin-left:3px;font-variant-numeric:tabular-nums}.rh-pick button[aria-pressed=true]{background:var(--short);color:#fff}.rh-pick button[data-r=safe][aria-pressed=true]{background:var(--safe)}
+.btn.close{min-height:46px;padding:0 13px 0 11px;border-color:transparent;gap:4px;font-size:15px}.btn.close .i{width:18px;height:18px}
+.rh-bar{grid-column:1/-1;padding:13px 10px 9px}.rh-bar .bar{height:10px}.rh-bar .bar u{top:-5px}.rh-bar .bar s{width:22px;height:22px;margin:-11px 0 0 -11px;border-width:4px;background:var(--ink);transition:left .1s linear}
+.rh-plan{position:absolute;left:var(--g);top:calc(122px + env(safe-area-inset-top));z-index:3;width:112px;padding:0;border:3px solid #fff;border-radius:16px;background:#fff;overflow:hidden;box-shadow:0 6px 22px rgba(20,32,43,.22);cursor:pointer}.rh-plan canvas{display:block;width:106px;height:106px;border-radius:13px 13px 0 0}.rh-plan span{display:block;padding:7px 0 8px;font-size:13px;font-weight:600;line-height:1.2}.reh.plain .rh-plan{display:none}
+.rh-to{position:absolute;left:0;top:0;z-index:2;padding:5px 11px;border-radius:8px;background:#fff;font-size:15px;line-height:1.4;white-space:nowrap;pointer-events:none;box-shadow:0 4px 14px rgba(20,32,43,.24)}.rh-to::after{content:"";position:absolute;left:50%;top:100%;width:10px;height:10px;margin:-6px 0 0 -5px;background:#fff;transform:rotate(45deg);border-radius:0 0 2px 0}
+.rh-to:is([data-side="1"],[data-side="-1"])::after{top:50%;margin-top:-5px}.rh-to[data-side="1"]::after{left:100%}.rh-to[data-side="-1"]::after{left:0}.rh-to:empty,.reh.top .rh-to{display:none}
+.reh .eye-lv{right:62px}.reh.top :is(.eye-tag,.eye-lv),.reh.plain:not(.eye) :is(.eye-tag,.eye-lv),.reh :is(.eye-tag,.eye-lv):empty{display:none}
+.reh .board{position:absolute;left:var(--g);right:var(--g);bottom:calc(var(--g) + env(safe-area-inset-bottom));z-index:4;display:flex;align-items:center;gap:12px;min-height:84px;padding:14px 14px 15px 18px;box-shadow:0 8px 28px rgba(20,32,43,.24)}.reh .board p{flex:1;min-width:0}.reh .board b{font-size:19px}.reh .board span{font-size:14.5px;line-height:1.48}.reh .board .btn{flex:none;min-height:44px;padding:0 13px 0 11px;font-size:15px}
+.reh .board:is(.near,.big){background:#fff1da;box-shadow:inset 0 0 0 2px var(--warm),0 8px 28px rgba(20,32,43,.24)}.reh .board.cross{box-shadow:inset 0 0 0 2px var(--ink),0 8px 28px rgba(20,32,43,.24)}.reh .board.go{background:var(--safe-t);box-shadow:inset 0 0 0 2px var(--safe),0 8px 28px rgba(20,32,43,.24)}.reh .board.hot .btn{border-color:rgba(255,255,255,.7);background:none;color:#fff}.reh .board.hot .btn .i{color:#fff}
+.rh-key{display:none;position:absolute;left:var(--g);right:var(--g);bottom:calc(var(--g) + var(--bh,110px) + env(safe-area-inset-bottom) - 18px);z-index:3;padding:18px 18px 32px;border-radius:var(--r3) var(--r3) 0 0;background:#fff;box-shadow:0 -4px 26px rgba(20,32,43,.16)}.reh[data-k=idle]:not(.top) .rh-key{display:block}.reh[data-k=idle]:not(.top) .board{border-radius:0 0 var(--r3) var(--r3);box-shadow:0 12px 28px rgba(20,32,43,.2);border-top:1px solid var(--line)}
+.rh-key h2{font-size:20px;letter-spacing:-.035em}.rh-key dl{display:grid;gap:9px;margin:12px 0 0}.rh-key dt{font-size:13.5px;letter-spacing:-.03em}.rh-key em{font-weight:400;color:var(--ink3)}.rh-key dd{margin:1px 0 0 16px;font-size:14.5px;line-height:1.5;color:var(--ink2)}.rh-key dd small{font-size:13.5px}.rh-key .fake{font-size:13.5px;color:var(--ink3)}.rh-key dd span{white-space:nowrap;margin-right:8px}.rh-key dd span:first-of-type::before{content:"\A";white-space:pre}.rh-key dd i{display:inline-block;width:12px;height:12px;margin:0 5px 0 0;border-radius:3px;background:var(--hot);vertical-align:-1px}.rh-key dd i.o{background:var(--warm)}
+.rh-key label{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:0 10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:15px;font-weight:600}.rh-key label b{color:var(--safe);font-size:17px}
+.rh-look{position:absolute;left:var(--g);right:66px;bottom:calc(var(--bh,100px) + var(--g)*2 + env(safe-area-inset-bottom));z-index:4;display:grid;grid-template-columns:1fr 1fr;gap:10px}.rh-look button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:62px;border:0;border-radius:14px;background:rgba(255,255,255,.94);font-size:18px;font-weight:700;color:var(--ink3);box-shadow:0 6px 20px rgba(20,32,43,.24);cursor:pointer;transition:transform .1s}.rh-look button:active{transform:scale(.97)}.rh-look .i{width:24px;height:24px}.rh-look .now{background:var(--safe);color:#fff}.rh-look .ok{color:var(--safe)}
 .rh-look.nudge .now{animation:rh-n .35s}@keyframes rh-n{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
-.rh-end{position:absolute;left:50%;top:calc(76px + env(safe-area-inset-top));z-index:4;width:min(420px,calc(100% - 24px));transform:translateX(-50%);padding:var(--s4);background:#000;border:3px solid var(--sign)}.rh-end[hidden]{display:none}
-.rh-end .verdict{margin-bottom:.35em;font-size:36px;transform:none;letter-spacing:-.05em}.rh-end .gain{margin:2px 0;font-size:17px}.rh-end .btn{display:block;width:100%;margin-top:10px;text-align:center}.rh-end .btn[data-r]{background:var(--sign);border-color:#000;color:#000}
-.reh .board{position:absolute;left:0;right:0;bottom:0;z-index:4;flex-direction:row;align-items:center;gap:10px;min-height:88px;margin:0;padding:var(--s2) var(--s4) calc(var(--s2) + env(safe-area-inset-bottom));border:0;border-top:3px solid var(--paint);background:var(--road);color:var(--paint)}
-.reh .board p{flex:1 1 auto;display:grid;min-width:0;margin:0}.reh .board b{font-size:19px;line-height:1.3;letter-spacing:-.02em;text-wrap:pretty}.reh .board span{margin:1px 0 0;font-size:14px;line-height:1.4;color:#d6d8db;text-wrap:pretty}
-.reh .board .btn{flex:0 0 auto;border-color:var(--paint);background:#000;color:#fff}
-.reh .board.idle,.reh .board.ok,.reh .board.clear,.reh .board.done,.reh .board.go{background:var(--road);color:var(--paint)}.reh .board.near,.reh .board.cross{background:var(--sign);color:#000}.reh .board.near span,.reh .board.cross span{color:#000}
-.reh .board.hot{background:var(--hot);color:#fff}.reh .board.hot span{color:#fff}
-@media (max-width:350px){.rh-pick button{padding:0 8px;font-size:13px}.reh .board b{font-size:17px}}
-@media (max-height:700px){.reh.eye .rh-plan{display:none}.reh .rh-plan{top:calc(62px + env(safe-area-inset-top))}.rh-plan canvas{width:84px;height:84px}.rh-plan span{padding:6px 0 7px;font-size:12px}.rh-key{padding:7px 10px 9px;font-size:13.5px;line-height:1.35}.rh-key dt{margin-top:4px;font-size:12px}}
-@media (max-height:600px){.rh-key h2,.rh-key label{display:none}}@media (max-height:480px){.rh-key{left:calc(var(--s3) + 104px);right:auto}.reh .rh-shot{right:auto;left:var(--s3)}}   /* a phone held sideways: the key stands beside the small map */
-@media (prefers-reduced-motion:reduce){.rh-map{transition:none}.rh-look.nudge .now{animation:none}}
-@media (min-width:720px) and (min-height:600px){
-  .rh-look{left:16%;right:16%}.reh.eye .rh-look{left:12%;right:calc(12% + 56px);bottom:134px}.rh-look button{min-width:140px;font-size:26px}.rh-look i{font-size:64px}.reh .rh-do{left:calc(50% - 238px);right:auto;bottom:134px;width:420px;font-size:22px}.reh .rh-shot{right:calc(50% - 182px);bottom:206px;font-size:17px}
-  .reh .board{min-height:104px;padding-left:40px;padding-right:40px}.reh .board b{font-size:28px}.reh .board span{font-size:17px}
-  .reh .rh-plan{left:24px;top:96px}.rh-plan canvas{width:176px;height:176px}.rh-plan span{font-size:15px}.rh-to{font-size:18px}.rh-key{left:24px;right:auto;width:400px;font-size:16px}.rh-key dt{font-size:14px}
-  .rh-kid b{font-size:19px}.rh-top{padding:20px 24px 0}.rh-pick button{font-size:16px;padding:4px 18px}.rh-pick b{font-size:20px}
+.reh .rh-do{position:absolute;left:var(--g);right:66px;bottom:calc(var(--bh,100px) + var(--g)*2 + env(safe-area-inset-bottom));z-index:4;min-height:60px;border:0;border-radius:14px;background:var(--safe);color:#fff;font-size:18px;box-shadow:0 6px 20px rgba(20,32,43,.28)}.reh .rh-shot{position:absolute;right:66px;bottom:calc(var(--bh,100px) + var(--g)*2 + 72px + env(safe-area-inset-bottom));z-index:4;min-height:44px;padding:0 14px;border:0;font-size:15px;box-shadow:0 6px 20px rgba(20,32,43,.24)}
+.rh-end{position:absolute;left:50%;top:calc(122px + env(safe-area-inset-top));z-index:5;width:min(420px,calc(100% - 24px));max-height:calc(100% - 134px - var(--bh,100px));overflow:auto;transform:translateX(-50%);padding:24px 22px 22px;border-radius:20px;background:#fff;box-shadow:0 18px 50px rgba(20,32,43,.34)}.rh-end h2{font-size:23px}.rh-end dl{margin:16px 0 18px;border-top:1.5px solid var(--ink)}.rh-end dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:16px}.rh-end dt{color:var(--ink2)}.rh-end dd{margin:0;font-size:19px;font-weight:700;text-align:right;white-space:nowrap}.rh-end dd small{display:inline-block;margin-left:5px;font-size:14px}.rh-end .btn{display:flex;width:100%;margin-top:8px}.reh[data-k=done] :is(.rh-plan,[data-auto],.eye-lv){display:none}
+.rh-pic{position:absolute;inset:0;z-index:7;display:grid;grid-template-rows:minmax(0,1fr) auto auto;justify-items:center;gap:12px;padding:calc(var(--g) + env(safe-area-inset-top)) var(--g) calc(var(--g) + env(safe-area-inset-bottom));background:rgba(20,32,43,.92);color:#fff}.rh-pic p:empty{display:none}.rh-pic img{align-self:center;min-height:0;max-width:100%;max-height:100%;border-radius:12px}.rh-pic div{display:flex;gap:10px;width:min(480px,100%)}.rh-pic .btn{flex:1;min-height:54px}.rh-pic .btn:first-child{flex-grow:2;border-color:var(--safe);background:var(--safe);color:#fff}
+@media (max-height:700px){.reh.eye .rh-plan{display:none}.rh-plan{width:92px}.rh-plan canvas{width:86px;height:86px}.rh-key{padding-top:14px}.rh-key dl{gap:6px}.rh-key dd{font-size:14px}}
+@media (max-height:600px){.rh-key dl{display:none}}@media (max-height:480px){.rh-top{right:auto;width:400px}.rh-bar{display:none}.rh-plan{top:76px}.rh-key{left:auto;width:340px;bottom:auto;top:76px;border-radius:var(--r3);padding-bottom:16px}}
+@media (max-width:374px){.rh-pick button{font-size:14px;padding:0 4px}.btn.close span{display:none}.btn.close{padding:0 13px}}
+@media (prefers-reduced-motion:reduce){.rh-map,.gl{transition:none}.rh-look.nudge .now{animation:none}}
+
+/* ===== 12. 실제로 걸을 때 (/go/): 팔을 뻗은 거리에서도 읽히는 안내판 하나 ===== */
+#go{max-width:560px;margin-top:var(--s5)}.who{font-weight:600;color:var(--ink2)}#go>.board{min-height:148px;margin-top:10px;padding:20px 20px 22px;border:1px solid var(--line2)}#go>.board b{font-size:27px;line-height:1.3}#go>.board span{font-size:17px}#go>.board.hot{border-color:var(--hot)}#go>.board:is(.near,.big,.cross){border-color:var(--warm)}#go>.board.cross{background:#fff3e0}#go>.board.ok{border-color:var(--safe);background:var(--safe-t)}
+.strip{display:grid;grid-template-columns:1fr auto;gap:0 12px;margin:var(--s5) 0 0;padding-bottom:28px}.strip .bar{grid-column:1/-1;grid-row:2}.strip .ln{display:block;min-height:1.5em;font-size:15px;color:var(--ink2)}#goRoad{height:16px;margin-top:14px;border-radius:8px}#goRoad u{top:-3px;height:22px}#goRoad .z{position:absolute;top:26px;transform:translateX(-50%);font-size:13px;line-height:1.3;white-space:nowrap;color:var(--ink3)}#goRoad .z::before{content:"";position:absolute;left:50%;top:-9px;height:7px;border-left:1.5px solid #8f9ca6}#goRoad .z.l{transform:translateX(-10%)}#goRoad .z.l::before{left:10%}#goRoad .z.r{transform:translateX(-90%)}#goRoad .z.r::before{left:90%}#goRoad .me{position:absolute;top:50%;z-index:1;width:28px;height:28px;margin:-14px 0 0 -14px;border:5px solid #fff;border-radius:50%;background:var(--ink);box-shadow:0 2px 8px rgba(20,32,43,.45);transition:left .4s linear}.strip .end{grid-column:2;grid-row:1;font-size:15px;font-weight:600;color:var(--ink)}#goRoad .me:is([data-k=hot]){background:var(--hot)}
+
+/* ===== 13. 인쇄: 경로 하나가 A4 한 장에 들어가도록 간격과 글자를 줄임 ===== */
+@page{size:A4;margin:14mm}
+@media print{body{font-size:10.5pt;line-height:1.5}.band,footer,.find,.nexts,.act,.pst,.fanbox,.pip,.chips,.filters,.skip,dialog,.look .btn,.shape>summary,.walk>summary,.todo small{display:none!important}main{display:block!important;max-width:none;padding:0}.zone,main>section{margin-top:24px}.rt,.walk,.tbl{break-inside:avoid}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .verdict{margin-bottom:6pt;font-size:15pt}.printing .verdict{display:none}.gain{margin:0 0 8pt!important;font-size:10.5pt}.routes{gap:6pt}.rt{padding:7pt 10pt}.rt>b,.rt>em{font-size:12pt}.rt>em small,.rt>span:last-child{font-size:10pt}.rt .bar{margin:5pt 0}.key,.fine{margin-top:6pt;font-size:9pt}
+  .walk .sub{margin:13pt 0 3pt;font-size:12pt}.look,.tips{margin-top:0}.look li{padding:4pt 0}.look p,.tips li{font-size:10pt;line-height:1.5}.look .k{margin-top:5pt}.tips li{padding:2pt 0 2pt 14pt}.tips li::before{top:7pt}
+  .todo{margin-top:10pt;padding:8pt 12pt}.todo label{min-height:0;padding:2pt 0;font-size:10pt}.todo input{width:13px;height:13px;border-radius:3px}.shape{margin-top:10pt;border:0}.printing .walk:has(.rt) .shape{display:none}.tbl{margin-top:0;font-size:9.5pt}.tbl :is(th,td){padding:4pt 8pt 4pt 0}.tbl :is(th,td) small{display:inline;margin-left:4pt}
+  .printing main>:not(.print-sec),.printing .print-sec>:not(.print-me){display:none!important}.printing .print-sec{margin:0!important}.print-me{display:block!important;border:0!important}.print-me::before{content:attr(data-head);display:block;margin-bottom:10pt;font-size:15pt;font-weight:700;line-height:1.4}.print-me::after{content:attr(data-foot);display:block;margin-top:12pt;font-size:8.5pt;white-space:pre-line}}
+@media (min-width:900px){
+  :root{--pad:32px;--head:68px}
+  h1{font-size:38px}h2{font-size:32px}h3{font-size:22px}
+  .band{gap:var(--s6)}.band nav{gap:6px}.band nav a{padding:0 14px;font-size:16px}.logo{font-size:21px}
+  .hero{grid-template-columns:minmax(0,440px) minmax(0,1fr);grid-template-rows:auto 1fr;gap:0 var(--s5);padding-top:var(--s6)}
+  .hero .lead{grid-column:1}.hero .trip{grid-column:1;align-content:start;margin-top:var(--s5)}
+  .hero .town{--out:max(var(--pad),(100vw - var(--page))/2 - 24px);grid-column:2;grid-row:1/span 2;align-self:start;justify-self:end;position:sticky;top:var(--head);width:min(100% + 20px + var(--out),(100svh - var(--head) - 4px)*var(--ar));margin:-50px calc(-1*var(--out)) 0 0}      /* 화면 높이에 맞춰, 모형 전체와 ‘아이 눈높이로 걷기’가 스크롤하지 않아도 보이게 함 */
+  .hero .shot{grid-column:2;grid-row:1/span 2;align-self:start;position:sticky;top:calc(var(--head) + 24px)}.hero .shot img{height:min(620px,72svh);object-fit:cover}
+  .pip{right:9%;bottom:16px;width:clamp(150px,25%,250px);max-width:none}.lay{left:20px;bottom:5%;gap:5px;font-size:14px}.lay b{font-size:15px}
+  .pitch .hook{font-size:46px;line-height:1.22}.pitch h1{font-size:18px}
+  .find #near span{display:inline}
+  .tag{font-size:15px;padding:7px 12px}
+  .steps{grid-template-columns:repeat(3,1fr);gap:var(--s6)}
+  .split{display:grid;grid-template-columns:repeat(3,1fr);column-gap:var(--s6)}
+  .story{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);column-gap:var(--s5)}.story .town{grid-column:2;grid-row:1;align-self:start;top:calc(var(--head) + 3vh);margin:0 calc(-1*max(0px,(100vw - var(--page))/2 - 24px)) 0 -30px;background:none}.story ol{grid-column:1;grid-row:1;position:relative;z-index:3;padding-bottom:14vh}.story li{display:flex;flex-direction:column;justify-content:center;min-height:60vh;padding:0;transition:opacity .3s}.story.live li:not(.on){opacity:.28}.story.flat ol{display:grid;grid-template-columns:1fr 1fr;gap:var(--s6) var(--s7);padding:0}.story.flat li{min-height:0;justify-content:flex-start}.story li h3{font-size:28px}.story li p{font-size:17px}
+  .day span{min-height:0}.whys>li{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s7);align-items:center}.zone .facts>li{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s7);align-items:center}
+  .walks{grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:var(--s7);align-items:center}.relief{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 var(--s7)}.relief h3{align-self:end}.relief .duo{grid-column:2;grid-row:1/3;align-self:center}.relief>div{grid-column:1}.relief>div .btn{margin-top:6px}.said-b{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s7)}
+  #regions{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:var(--s7)}.blocks{gap:6px;margin-top:0}.blocks a{font-size:15px;border-radius:10px}.blocks .l4>span:not(.vh){width:auto}
+  .walk.plain:has(.look){display:grid;grid-template-columns:1fr 1fr;gap:0 var(--s7);align-items:start}.walk.plain>*{grid-column:2}.walk.plain>.shape{grid-column:1/-1}.walk.plain>:is(.sub:first-child,.look,.todo){grid-column:1}.walk.plain>.sub{grid-row:1}.walk.plain>:is(.look,.tips){grid-row:2}.walk.plain>:is(.todo,.also){grid-row:3}
+  #eye .board{left:max(var(--pad),calc((100vw - var(--page))/2));right:auto;bottom:36px;width:440px;padding:22px 24px 24px}.board b{font-size:23px}.board span{font-size:16px}.eye-text{display:grid;grid-template-columns:1fr 1fr;gap:var(--s5) var(--s7);align-items:start}.eye-text>.eye-side,.eye-text>p{margin:0}.eye-text>.src{grid-column:1/-1;max-width:none}
+  .look li{grid-template-columns:22px 1fr auto}.look .btn{grid-column:3;align-self:center}
+  main:has(>.side){display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:0 var(--s7)}main:has(>.side)>.side{position:sticky;top:calc(var(--head) + 24px);align-self:start}
 }
-/* the board: where the child is on the walk, in one line, kept at the foot of the screen while the walk is on it */
-.scene .board{position:sticky;bottom:0;z-index:3;flex-direction:row;align-items:center;gap:10px;min-height:58px;margin:0 calc(-1*var(--s4));padding:var(--s2) var(--s4) calc(var(--s2) + env(safe-area-inset-bottom));border:0;border-top:3px solid var(--paint);background:var(--road);color:var(--paint)}
-.scene .board.idle{background:var(--road)}
-.scene .board p{flex:1 1 auto;display:grid;min-width:0;margin:0}
-.scene .board b{font-size:17px;line-height:1.3;letter-spacing:-.02em;text-wrap:pretty}
-.scene .board span{margin:1px 0 0;font-size:13.5px;line-height:1.4;color:#d6d8db}
-.scene .board .btn{flex:0 0 auto;border-color:var(--paint);background:var(--sign);color:#000}
-.scene .board.near,.scene .board.cross{background:var(--sign);color:#000}.scene .board.near span,.scene .board.cross span{color:#000}
-.scene .board.hot{background:var(--hot);color:#fff}.scene .board.hot span{color:#fff}
-.scene .board.near .btn,.scene .board.cross .btn,.scene .board.hot .btn{background:#fff;border-color:#000}
-.nexts{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2);margin:var(--s3) 0 var(--s4)}.nexts b{grid-column:1/-1;font-size:17px;font-weight:900}.nexts .btn{text-align:center;padding:9px 6px;border-color:#000;font-size:14.5px;letter-spacing:-.03em}.nexts .feel,.nexts a[href="#eye"]{grid-column:1/-1;margin:0;font-size:17px;min-height:50px}.nexts p{grid-column:1/-1;margin:0 0 var(--s1);font-size:15px;line-height:1.6;color:#c3c6ca}   /* what to do with the answer, right under it */
-.scene.ask~.nexts{visibility:hidden}
-.key{display:flex;flex-wrap:wrap;gap:var(--s1) 14px;margin:var(--s3) 0 6px;font-size:13.5px}
-.hero .key,.ground .key{margin-top:var(--s4);font-size:13px;color:#d6d8db}
-.hero .k,.ground .k{border-color:var(--paint)}
-.ground .key{padding-bottom:var(--s3);margin-bottom:0}.ground .opt{padding-bottom:var(--s3)}
-.k.ft{width:11px;height:15px;border:1px solid #000;border-radius:50% 50% 46% 46%/58% 58% 42% 42%;background:var(--sign);outline:0}
-.trip .opt small,.ground .opt small{color:#c3c6ca;white-space:normal}.trip .opt input,.ground .opt input{accent-color:var(--sign)}
-.scene+.state{margin:var(--s2) 0 0;color:#d6d8db}.scene+.state:empty{display:none}.scene+.state .btn{margin:0 6px 4px 0}.scene+.state a{color:inherit}
-.trip .src,.loc .src{color:#c3c6ca;margin-bottom:0}
-/* 시연 영상 칸: 영상의 한 장면과 설명 한 줄. 누르면 YouTube에서 열림. 좁은 화면에서는 경로 그림 아래, 720부터는 학교 검색창 아래(.side)에만 표시 */
-.film{display:flex;gap:14px;align-items:center;margin:18px 0 6px;padding:10px;border:2px solid var(--paint);color:#d6d8db;text-decoration:none;font-size:14px;line-height:1.5}
-.film img{flex:0 0 auto;width:72px;height:128px;object-fit:cover;border:2px solid var(--sign)}
-.film b{display:block;margin-bottom:4px;font-size:18px;font-weight:900;line-height:1.3;color:var(--sign)}
-.film b::before{content:"";display:inline-block;margin-right:8px;border-left:13px solid var(--sign);border-top:8px solid transparent;border-bottom:8px solid transparent}
-.film:hover b,.film:focus-visible b{text-decoration:underline}
-.why{display:none}                                   /* the reason for this service, under the map: only where the window is wide and tall enough to hold it beside the picture */
-@media(min-width:960px) and (min-height:880px){
-.lead .why{display:block;margin:18px 0 0;font-size:15.5px;line-height:1.65;color:#d6d8db}.why b{color:var(--paint);font-weight:900}.why>a{color:var(--paint);white-space:nowrap}.why .src{display:block;margin-top:6px;color:#c3c6ca}.why .src a{color:inherit}}
-@media (min-width:720px){                         /* a tablet or a desk: the promise and the school field stay put on the left while the walk goes down the right */
-  .hero{--inset:max(28px,calc(50vw - 520px));display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:0 36px;align-items:start;padding-top:28px}
-  .lead{position:sticky;top:var(--s5)}
-  .hook{font-size:36px}.hero h1{font-size:17.5px;margin-bottom:18px}
-  .trip .cap{margin-top:0}
-  .scene .board{margin:0 calc(-1*var(--s4))}       /* as wide as the picture and its ticks */
+@media (min-width:900px) and (max-height:920px){      /* 노트북처럼 높이가 낮은 화면: 두 경로의 비교까지 첫 화면에 들어오도록 간격을 줄임 */
+  .hero{padding-top:30px}.pitch .hook{font-size:42px}.pitch h1{margin-top:12px;font-size:17px;line-height:1.6}.hero .find{margin-top:18px}.find .row{height:56px}.state{margin-top:7px}
+  .hero .trip{margin-top:14px;gap:12px}.trip .cap>b{font-size:18px}.hero .verdict{margin-bottom:12px;font-size:22px;line-height:1.32}.hero .routes{gap:8px}.hero .rt{padding:12px 14px 11px}.hero .rt .bar{margin:8px 0 7px}
 }
-@media (min-width:960px){
-  .hero{--inset:max(32px,calc(50vw - 520px));grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:0 56px;padding-top:40px}
-  .hook{font-size:50px}.hero h1{font-size:19px;margin-bottom:var(--s5)}
+@media (min-width:900px) and (max-height:720px){.hero .lay{bottom:0}}
+@media (min-width:900px) and (max-width:1239px){.hero .pip{bottom:-96px}.hero .lay{bottom:-72px}}      /* 모형이 작아지는 폭: 범례와 ‘아이 눈높이로 걷기’를 모형 아래로 내려, 경로를 가리지 않게 함 */
+@media (min-width:900px) and (min-height:600px){
+  .reh{--g:24px}.rh-wait{left:calc(50% + 232px);top:42%}.rh-top{right:auto;width:440px}.rh-plan{left:478px;top:24px;width:156px}.rh-plan canvas{width:150px;height:150px}.rh-plan span{font-size:14px}.reh .board,.rh-key{right:auto;width:440px}.reh .board{min-height:104px;padding:18px 18px 20px 22px}.reh .board b{font-size:22px}.reh .board span{font-size:16px}.rh-key{padding:24px 22px 38px}.rh-key h2{font-size:23px}
+  .rh-look,.reh .rh-do{left:calc(50% - 180px);right:auto;bottom:38px;width:400px}.reh .rh-shot{right:auto;left:calc(50% + 232px);bottom:46px}.rh-end{top:12vh;padding:30px 30px 28px}.rh-to{font-size:17px}
+  #go{max-width:none}#go>.board b{font-size:34px}
 }
-@media (min-width:1100px){                        /* a desk: the left column becomes a stage as tall as the window — the neighbourhood as a model, with the promise and the school field standing on it as signs */
-  .hero{grid-template-columns:minmax(0,1fr) 500px;gap:0;padding:0}
-  .lead{top:0;height:100vh;min-height:600px;padding:28px 32px 0;overflow:hidden}
-  .lead>.pitch{position:relative;z-index:2;width:fit-content;max-width:min(592px,100%);margin:0 0 12px;padding:18px 22px 17px;background:#000}
-  .hook{font-size:clamp(43px,3.6vw,52px);margin-bottom:12px}.hero h1{max-width:30em;margin:0;font-size:18px}
-  .lead>.saved,.lead>.find,.lead>.sim{position:relative;z-index:2;max-width:520px}.lead>.sim{height:172px;margin-bottom:12px;background-position:50% 30%;background-size:cover}.sim b{font-size:22px;padding:0 16px 1px}.sim span{font-size:16px;padding:0 14px}
-  .lead .hits,.lead .order{max-height:calc(100vh - 330px);overflow:auto}
-  .lead .loc{position:absolute;inset:0;z-index:1;margin:0}
-  .lead .loc .frame,.lead #locmap{height:100%}
-  .lead #locmap{border:0}
-  .lead .lgd{left:32px;right:auto;bottom:76px}
-  .lead .loc .src{position:absolute;right:52px;bottom:76px;margin:0;padding:2px 6px;background:#000;font-size:13px;line-height:1.5}
-  .lead .maplibregl-ctrl-bottom-right{bottom:68px}
-  .lead .loc .src .how,.lead .why{display:none}
-  .lead .mk.no{width:34px;height:34px;font-size:19px;line-height:30px}
-  .trip{padding:30px 34px 28px 30px}
+@media (min-width:900px) and (min-height:600px) and (max-height:780px){.rh-key{padding:16px 22px 30px}.rh-key h2{font-size:20px}.rh-key dl{gap:5px;margin-top:8px}.rh-key label{margin-top:9px;padding-top:8px}.reh .board{min-height:92px;padding:14px 16px 16px 20px}.reh .board b{font-size:20px}.reh .board span{font-size:15px}}
+@media (min-width:1000px){
+  body:has(main>:is(.pst,.fanbox)){--page:min(100vw - 2*var(--pad),1480px)}main:has(>:is(.pst,.fanbox)){max-width:none;padding-right:0;padding-left:max(var(--pad),calc((100vw - 1480px)/2));display:grid;grid-template-columns:minmax(0,570px) minmax(0,1fr);column-gap:48px;align-content:start}main:has(>:is(.pst,.fanbox))>*{grid-column:1}
+  main:has(>:is(.pst,.fanbox))>:is(.pst,.fanbox){display:flex;flex-direction:column;grid-column:2;grid-row:1/span 400;position:sticky;top:var(--head);height:calc(100vh - var(--head));margin:calc(-1*var(--s5)) 0 0}.pst>:is(#pstmap,#dstmap),.fanbox.live #smap{flex:1;height:auto}.fanbox svg.fan{flex:1;height:100%}.fanbox figcaption.lgd{position:absolute;left:14px;bottom:14px;max-width:calc(100% - 64px);margin:0;padding:8px 14px;border-radius:10px;background:rgba(255,255,255,.95);box-shadow:0 2px 10px rgba(20,32,43,.14)}
 }
-/* a low window (most laptops): the picture moves to the left of the name, so the route on the map stays in sight */
-@media (min-width:1100px) and (max-height:820px){.lead>.sim{height:58px;grid-template:1fr/112px 1fr auto;background:#000 url(walk.jpg) -28px 50%/auto 100% no-repeat}.lead>.sim b,.lead>.sim span{grid-row:1;grid-column:2;line-height:1.25}.lead>.sim b{padding:0 0 1px 14px;font-size:19px}.lead>.sim span{grid-column:3;padding:0 12px;font-size:15px}}
-@media (min-width:1100px) and (max-height:720px){.lead{padding-top:16px}.lead>.pitch{margin-bottom:8px;padding:12px 20px 13px}.hook{font-size:36px;margin-bottom:8px}.hero h1{font-size:16.5px}}   /* a low laptop window: tighter signs leave more of the map in view */
-@media (min-width:1100px) and (max-width:1339px){.lead .loc .src{bottom:106px}}   /* a narrow stage: the map's credit sits one line above its key instead of over it */
-@media (min-width:1440px) and (min-height:700px){.lead .why{display:block;position:absolute;z-index:2;right:16px;top:28px;max-width:286px;margin:0;padding:12px 16px 13px;background:#000;color:#d6d8db;font-size:14.5px;line-height:1.6}
-.lead .why b{color:var(--paint);font-weight:900}.lead .why>a{color:var(--paint);white-space:nowrap}.lead .why .src{display:block;margin-top:6px;color:#c3c6ca}.lead .why .src a{color:inherit}}   /* its own colours here too: the rule above needs a taller window */
-@media (min-width:1560px) and (min-height:700px){.lead .why{right:24px;max-width:330px;font-size:15px}}
-@media (min-width:1100px){.lead.finding .why{display:none}}
-
-/* 5. Facts and tables: one big number, then its denominator in words ---------------------- */
-.facts{list-style:none;margin:0 0 18px;padding:0}
-.facts>li{padding:var(--s4) 0 var(--s2);border-top:1px solid var(--rule)}.facts>li:first-child{border-top:0;padding-top:var(--s1)}
-.facts h3{margin:0 0 10px;font-size:clamp(20px,5.4vw,24px);line-height:1.3;letter-spacing:-.035em;font-weight:900;text-wrap:balance}
-.facts p{margin:0 0 var(--s2);font-size:15.5px}
-.facts .num{display:block;font-size:clamp(28px,7.6vw,34px);line-height:1.2;letter-spacing:-.04em;font-weight:900;font-variant-numeric:tabular-nums;margin-bottom:var(--s1)}   /* a count and what it counts are two lines, not one run-on word */
-/* a strip of pavement: the red paving is the share. Same grey and red as the road picture */
-.pv{position:relative;display:flex;align-items:center;height:34px;margin:0 0 var(--s2);background:var(--pave);font-size:15px}
-.pv i{display:block;align-self:stretch;background:var(--hot)}
-.pv b{padding:0 var(--s2);white-space:nowrap;font-weight:900;font-variant-numeric:tabular-nums}
-.pvs{list-style:none;margin:0 0 10px;padding:0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 10px;align-items:center;font-size:14.5px}
-.pvs li{display:contents}.pvs span{white-space:nowrap}.pvs small{color:var(--mute)}.pvs .pv{height:26px;margin:0}
-.pvs .ref>*{margin-top:6px}.pvs .ref span{color:var(--mute)}   /* 비교 기준: 같은 지역·과목의 학원 전체. 한 칸 띄우고 이름을 흐리게 */
-/* two lengths drawn to one scale: what you walk more (pavement with footprints' yellow) against the red stretch you no longer walk */
-.duo{display:grid;gap:3px;margin:0 0 var(--s2);font-size:14.5px}
-.duo i{display:block;height:26px;min-width:6px}.duo i.walk{background:var(--sign);outline:2px solid var(--ink);outline-offset:-2px;margin-bottom:8px;padding:0;border:0}   /* padding·border: the name ‘walk’ is also the walk block's (section 7); its line and padding do not belong on this bar */.duo i.hot{background:var(--hot)}
-.tbl{width:100%;border-collapse:collapse;font-size:15px;margin:var(--s2) 0 var(--s3);font-variant-numeric:tabular-nums}
-.tbl caption{text-align:left;font-size:14px;color:var(--mute);padding-bottom:6px}
-.tbl th,.tbl td{text-align:left;padding:9px var(--s2) 9px 0;border-bottom:1px solid var(--rule);vertical-align:top;overflow-wrap:break-word}
-.tbl thead th{border-bottom:3px solid var(--ink);font-size:13.5px}
-.tbl small{color:var(--mute);font-weight:400}.tbl small a{white-space:nowrap}
-.tbl.w4{max-width:30em}.tbl.w4 th{font-weight:400}.tbl.w4 b{white-space:nowrap}
-.vs{white-space:nowrap}.vs b{font-weight:900}
-.bad{background:var(--hot);color:#fff;padding:0 5px}
-.lv{display:inline-block;padding:1px var(--s2);border:2px solid var(--ink);font-weight:700;font-size:15px;margin-right:6px;white-space:nowrap}
-.lv3{background:var(--hot);color:#fff;border-color:var(--hot)}.lv2{background:var(--warm)}.lv1{background:var(--sign)}.lv0{background:#fff}
-
-/* what the AI answers say about the way: counts per AI, then one sentence copied as it was said, set in asphalt */
-.tbl.said td,.tbl.said thead th+th{text-align:right;width:17%}.tbl.said th small{display:block}
-@media(max-width:480px){.tbl.said td,.tbl.said thead th+th{width:12.5%}.tbl.said td:last-child,.tbl.said thead th:last-child{width:17%}}   /* 좁은 화면: AI 이름과 ‘횡단보도’가 한 줄에 들어가도록 숫자 열의 폭 조정 */
-.tbl .sum th,.tbl .sum td{border-top:3px solid var(--ink);border-bottom:0;font-weight:900}
-.tbl .zero{background:var(--sign);padding:0 6px}
-.quote{margin:var(--s4) 0;padding:var(--s4);background:var(--road);color:#fff}
-.quote blockquote{margin:0;font-size:clamp(18px,4.9vw,23px);font-weight:700;line-height:1.5;letter-spacing:-.02em;word-break:keep-all}
-.quote figcaption{margin-top:10px;font-size:13.5px;line-height:1.55;color:#d9dbdf;overflow-wrap:anywhere}.quote a{color:#fff}
-.saidq{font-size:15.5px}.saidq b{display:block;font-weight:900}
-/* 5a. Two grounds. The page is pavement; what was measured on the road is written on a band of asphalt (.onroad),
-   edge to edge, between two white edge lines. White is never a ground: it is paint (tables, fields, buttons, plates) */
-.onroad{--bleed:max(var(--s4),calc(50vw - 356px));margin:var(--s6) calc(-1*var(--bleed)) 0;padding:var(--s1) var(--bleed) var(--s6);
-  background:var(--road);color:var(--paint);border-top:6px solid var(--paint);border-bottom:6px solid var(--paint);--mute:#c3c6ca;--rule:#54575c}
-.onroad h2{margin-top:var(--s5);padding-top:0;border-top:0}   /* the band's own edge line stands in for the stop line */
-.onroad .tbl thead th{border-bottom-color:var(--paint)}.onroad .tbl .sum th,.onroad .tbl .sum td{border-top-color:var(--paint)}
-.onroad .tbl .zero{color:var(--ink)}
-.onroad .quote{background:var(--paint);color:var(--ink)}.onroad .quote figcaption{color:#44484e}.onroad .quote a{color:inherit}
-.onroad :focus-visible{outline-color:var(--sign)}.onroad .quote :focus-visible{outline-color:var(--ink)}
-.onroad .duo i.walk{outline:0}
-.onroad .pv{color:var(--ink)}   /* the number sits on the grey of the strip */
-/* the three findings are three lanes: a dashed white lane line between them (drawn, not a gradient) */
-.onroad .facts>li{border-top:0}
-.onroad .facts>li+li{padding-top:var(--s5);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='4'%3E%3Crect width='34' height='4' fill='%23f4f4f0'/%3E%3C/svg%3E") repeat-x 0 0}
-/* why the safer way: the hour, the place, what the AI leaves out. One lane each, a dashed lane line between them */
-.hero+.onroad,#eye+.onroad{margin-top:0}
-.whys{list-style:none;margin:0;padding:0}
-.whys>li{padding:var(--s2) 0 var(--s4)}
-.whys>li+li,.relief{padding-top:var(--s5);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='4'%3E%3Crect width='34' height='4' fill='%23f4f4f0'/%3E%3C/svg%3E") repeat-x 0 0}
-.whys h3,.relief h3,.w-text h3{margin:0 0 var(--s4);font-size:clamp(23px,6.3vw,27px);line-height:1.28;letter-spacing:-.045em;text-wrap:balance}
-.whys p,.relief p{margin:0 0 var(--s2);font-size:16px}.whys .src{font-size:13.5px}
-.day{list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0 5px;margin:0 0 var(--s4);padding:0;font-variant-numeric:tabular-nums}   /* one bar per two hours of the day; the hour of the academy walk is painted yellow */
-.day li{display:grid;grid-template-rows:148px auto auto;font-size:13px;line-height:1.35;letter-spacing:-.04em;text-align:center;color:#d6d8db}
-.day i{align-self:end;background:var(--pave);color:#000;font-style:normal;border-bottom:3px solid var(--paint)}.day i b{display:block;padding:6px 0 0;font-size:15px;font-weight:900;letter-spacing:-.03em}
-.day span{margin-top:7px;white-space:nowrap}.day em{min-height:1.35em;font-style:normal;font-weight:900;color:var(--paint)}
-.day .on i{background:var(--sign)}.day .on i b{font-size:19px}.day .on span,.day .on em{color:var(--sign);font-weight:900}
-.whys .io{display:flex;height:58px;margin-bottom:var(--s4);background:var(--pave);color:#000;font-size:17px;line-height:1.2}   /* a strip of pavement: the yellow end is the school zone, the rest is where the other 87 % were hurt */
-.io span{display:flex;align-items:center;justify-content:center}.io span:first-child{background:var(--sign);border-right:3px solid #000}.io span+span{flex:1}.io b{font-weight:900;letter-spacing:-.03em}
-.tiles{display:block;width:100%;height:auto;margin:0 0 var(--s4);overflow:visible}.tiles pattern path{fill:#7d8187}.tiles .on{fill:var(--sign);stroke:#000;stroke-width:2.5}
-.relief{padding-bottom:var(--s3)}.relief .duo{margin-bottom:var(--s3)}.relief .btn{margin-top:var(--s2);background:var(--sign);border-color:#000;color:#000}
-/* every walk of the week from one gate (app.js 8): the picture has no frame of its own, the walks lie on the band's asphalt */
-.w-pic{--cx:50%;position:relative;height:min(100vw,460px);margin:var(--s3) calc(-1*var(--bleed)) var(--s4);overflow:hidden}
-.w-pic canvas{position:absolute;inset:0;width:100%;height:100%}
-.w-gate{position:absolute;left:var(--cx);top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;background:var(--sign);border:3px solid #000}   /* the school gate, the same square as on every other road picture */
-.w-r{position:absolute;left:var(--cx);top:-40px;transform:translate(-50%,-50%);padding:0 5px;background:var(--road);color:#c3c6ca;font-size:13px;line-height:1.4}   /* how far from the gate, on each ring; app.js sets the height */
-.w-again{visibility:hidden}.w-text{padding-bottom:var(--s5)}      /* the button keeps clear of the lane line under it */
-.w-text .w-n{margin-bottom:var(--s3);font-size:clamp(20px,5.6vw,24px);line-height:1.25;letter-spacing:-.045em}.w-n b{font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
-.w-how{font-size:15px;color:var(--mute)}
-.said-b{padding-top:var(--s5);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='4'%3E%3Crect width='34' height='4' fill='%23f4f4f0'/%3E%3C/svg%3E") repeat-x 0 0}
-.said-b h3{font-size:clamp(20px,5.4vw,24px);line-height:1.3;letter-spacing:-.035em;text-wrap:balance}
-.onroad .facts>li:first-child{padding-top:var(--s5);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='4'%3E%3Crect width='34' height='4' fill='%23f4f4f0'/%3E%3C/svg%3E") repeat-x 0 0}
-/* the knot: every walk through the one 50 m cell where most of them meet; the more walks share a stretch, the thicker it is painted. Names are HTML so they keep their size at any width */
-.knot{position:relative;margin:0 0 var(--s3)}.knot svg{display:block;width:100%;height:auto}
-.kn-way{fill:none;stroke:var(--pave);stroke-linecap:round;stroke-linejoin:round}.kn-way.hot{stroke:var(--hot)}
-.kn-cell{fill:var(--hot)}.kn-edge{fill:none;stroke:#fff;stroke-width:4}
-.kn-door{fill:var(--sign);stroke:#000;stroke-width:1.5}.kn-gate{fill:var(--sign);stroke:#000;stroke-width:3}
-.kn-l{position:absolute;background:var(--sign);color:#000;font-size:14px;line-height:1.25;font-weight:900;letter-spacing:-.03em;padding:3px 7px 4px;white-space:nowrap}
-.kn-l.cell{background:#fff}
-.kn-l.tr{transform:translate(9px,calc(-100% - 9px))}.kn-l.tl{transform:translate(calc(-100% - 9px),calc(-100% - 9px))}.kn-l.br{transform:translate(9px,9px)}.kn-l.bl{transform:translate(calc(-100% - 9px),9px)}.kn-l.tc{transform:translate(-50%,calc(-100% - 11px))}.kn-l.bc{transform:translate(-50%,11px)}
-.kn-l.cell.tr{transform:translate(18px,calc(-100% - 18px))}.kn-l.cell.tl{transform:translate(calc(-100% - 18px),calc(-100% - 18px))}.kn-l.cell.br{transform:translate(18px,18px)}.kn-l.cell.bl{transform:translate(calc(-100% - 18px),18px)}
-@media (max-width:350px){.kn-l{font-size:13px;padding:2px 5px 3px}}
-.kn-bar{position:absolute;right:0;bottom:0;border-top:3px solid var(--paint);font-style:normal;font-size:13px;line-height:1;padding-top:5px;text-align:right;color:var(--paint)}
-.onroad+section>h2:first-child,.onroad+section>div:first-child>h2:first-child{margin-top:var(--s5)}
-/* where the school zone ends: distance from the school entrance against accident level, bars around 1.0 */
-.curve{width:100%;border-collapse:collapse;font-size:15px;margin:var(--s3) 0 var(--s2);font-variant-numeric:tabular-nums}
-.curve caption{text-align:left;font-weight:900;font-size:17px;letter-spacing:-.02em;padding-bottom:var(--s2)}
-.curve caption small{display:block;font-weight:400;color:var(--mute);letter-spacing:0}
-.curve th,.curve td{padding:6px 0;border-bottom:1px solid var(--rule);text-align:left;vertical-align:middle;white-space:nowrap}
-.curve thead th{font-size:13.5px;border-bottom:3px solid var(--ink);white-space:normal;vertical-align:bottom}
-.curve tbody th{font-weight:400;width:6.4em}
-.curve td.n{width:3.4em;font-weight:700}
-.curve td.p{width:5.6em;text-align:right}
-.curve thead th:last-child{text-align:right}
-.bar{position:relative;display:block;height:18px;margin-right:10px}
-.bar::before{content:"";position:absolute;left:44%;top:0;bottom:0;border-left:2px solid var(--ink)}   /* 1.0 */
-.bar i{position:absolute;top:3px;bottom:3px;background:var(--ink)}
-.bar i.on{background:var(--hot)}
-.bar.ax{height:17px}.bar.ax::before{top:auto;height:5px;bottom:-7px}
-.bar.ax em{position:absolute;left:44%;bottom:-2px;transform:translateX(-50%);font-style:normal;font-weight:400;line-height:1}
-.pair{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s3);margin:var(--s4) 0 var(--s2)}
-.pair div{border-top:4px solid var(--ink);padding-top:var(--s2)}
-.pair .num{font-size:clamp(30px,7.6vw,40px)}
-.pair span{display:block;font-size:15px;margin-top:4px}
-
-/* 6. Lists of academies: name, who named it, then the walk in one line -------------------- */
-.filters{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:14px 0 6px;font-size:15px}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-button.chip{font-weight:700}button.chip.on{background:var(--ink);color:#fff}
-select{font:inherit;padding:6px;border:2px solid var(--ink);border-radius:0;background:#fff;min-height:var(--tap)}
-.filters label{display:inline-flex;align-items:center;gap:6px;min-height:var(--tap)}
-.filters input[type=checkbox],.todo input,.opt input{width:22px;height:22px;accent-color:var(--ink)}
-.opt{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;margin:2px 0 0}.opt label{display:inline-flex;align-items:center;gap:8px;min-height:var(--tap);font-size:15px;white-space:nowrap}.opt small{color:var(--mute);font-size:13px}
-.rows{list-style:none;margin:10px 0 var(--s4);padding:0;border-top:3px solid var(--ink)}
-.rows li{padding:13px 0;border-bottom:1px solid var(--rule);display:grid;gap:2px}
-.rows .nm{font-weight:900;font-size:18px;letter-spacing:-.02em}
-.road.mini{height:12px;width:calc((100% - 24px)*var(--w));min-width:20px;margin:5px 0 5px 9px}   /* the walk as a thin band under the name; rows share one scale */
-.road.mini::before,.road.mini::after{width:10px;height:10px;margin-top:-5px}.road.mini::before{left:-9px}.road.mini::after{right:-9px;border-width:2px}
-.road.mini u{top:-4px;bottom:-4px}
-.rows .meta{font-size:14px;color:var(--mute)}.rows .meta a{white-space:nowrap}
-.rows .st{font-size:15px}
-.rows .st em{font-style:normal;font-weight:700;border-bottom:4px solid var(--sign)}
-.rows li.same .mini,.rows li.same .st{display:none}.rows li.same .meta::before{content:"위 학원과 같은 길 · ";color:var(--ink);font-weight:700}   /* same building, same walk: the strip and its line are not drawn twice */
-.bestway{margin:calc(-1*var(--s2)) 0 var(--s4);font-size:17px;line-height:1.7}.bestway em{font-style:normal;font-weight:700;border-bottom:4px solid var(--sign)}   /* the walk where a detour gains most, in the same underlined line as each row */
-.spotlist .act{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:6px}
-.tbl.spots td:nth-child(2),.tbl.spots th:nth-child(2){text-align:right;white-space:nowrap}
-.done{font-size:13px;font-weight:700;border:2px solid var(--ink);padding:0 6px;margin-left:6px;background:var(--sign)}
-.names{font-size:14.5px;line-height:1.9}
-.blocks{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin:var(--s4) 0;padding:12px 10px;background:var(--road)}   /* the regions as paving blocks laid out in the shape of the country (site/regionblocks.py); the red strip in a block is that region's share */
-.blocks a{position:relative;grid-column:var(--c);grid-row:var(--r);display:flex;align-items:center;justify-content:center;min-height:48px;padding:0 0 6px;background:var(--pave);color:#000;font-size:14px;font-weight:700;letter-spacing:-.05em;line-height:1.1;text-align:center;text-decoration:none;overflow:hidden}
-.blocks .l4{font-size:13px;letter-spacing:-.08em}   /* four letters: two lines where the block is narrow (a <wbr> in the middle) */
-.blocks i{position:absolute;left:0;bottom:0;height:7px;background:var(--hot)}
-.blocks a:hover,.blocks a:focus-visible{background:var(--sign);outline-offset:-3px;outline-color:#000}
-.onroad .blocks{margin:var(--s4) -6px 0;padding:0}
-.b-key{position:relative;padding-left:46px;font-size:15px;color:var(--mute)}.b-key i{position:absolute;left:0;top:5px;width:34px;height:22px;background:var(--pave)}.b-key i::after{content:"";position:absolute;left:0;bottom:0;width:60%;height:7px;background:var(--hot)}
-.b-now{display:none}
-@media (min-width:1100px){.blocks .on{background:var(--sign)}}
-
-/* 7. A walk: its one line, the road picture on a slab of asphalt, the numbers, what to do next. On an academy page each school's walk folds */
-.walk{border-top:4px solid var(--ink);padding:var(--s4) 0 var(--s2);margin:0 0 var(--s5)}
-details.walk{padding:0;margin:0;border-top-width:3px}details.walk:last-of-type{border-bottom:3px solid var(--ink);margin-bottom:var(--s5)}
-details.walk>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px var(--s3);align-items:center;padding:var(--s3) 0;cursor:pointer;list-style:none}
-details.walk>summary::-webkit-details-marker{display:none}
-details.walk>summary::after{content:"펼치기";grid-row:1/3;grid-column:2;font-size:13.5px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
-details.walk[open]>summary::after{content:"접기"}
-details.walk>summary h3{margin:0;font-size:19px}
-.vl{font-size:15px;text-wrap:pretty}                                /* the walk's one line under the school's name */
-details.walk[open]>summary .vl{color:var(--mute)}
-.ground{margin:0 calc(-1*var(--s4)) var(--s4);padding:var(--s4) var(--s4) 0;background:var(--road);color:var(--paint)}   /* the picture needs asphalt under it: edge to edge on a phone */
-.ground .scene+.state{padding-bottom:var(--s3)}.ground .scene+.state:empty{display:block;padding:0;min-height:0}
-.shape{margin:var(--s3) 0}.shape>summary{display:inline-flex;align-items:center;min-height:var(--tap);font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.tbl.cmp small{font-weight:400;color:#55595f}
-.tbl.cmp{background:#fff;color:var(--ink);border:3px solid var(--ink)}   /* the two ways side by side: a painted board */
-.tbl.cmp th,.tbl.cmp td{padding:9px 10px;border-bottom-color:#d2d5d9}.tbl.cmp tbody tr:last-child>*{border-bottom:0}
-.tbl.cmp thead th{background:var(--ink);color:#fff;border-bottom:0;font-size:14px}
-.tbl.cmp .k{width:16px;height:12px;margin-right:6px}
-.strip{margin:var(--s2) 0 var(--s4)}
-.lane{margin:0 0 var(--s3)}
-.lane .ln{display:block;font-size:14px;font-weight:700}
-.lane.zl .track{padding-top:22px}                          /* room for the 300 m label above the first band */
-.track{display:flex;align-items:center;gap:10px;padding-left:8px}
-.road{position:relative;display:flex;height:18px;width:calc((100% - 70px)*var(--w));min-width:36px;border:2px solid var(--ink);background:#fff}
-.road i{display:block;flex:1 1 0;min-width:0}
-.road .l1{background:var(--sign)}.road .l2{background:var(--warm)}.road .l3{background:var(--hot)}
-.road::before{content:"";position:absolute;left:-10px;top:50%;width:14px;height:14px;margin-top:-7px;background:var(--sign);border:2px solid var(--ink)}   /* school gate */
-.road::after{content:"";position:absolute;right:-10px;top:50%;width:14px;height:14px;margin-top:-7px;background:#fff;border:3px solid var(--ink);border-radius:50%}   /* the academy door */
-.road u{position:absolute;top:-8px;bottom:-8px;width:0;border-left:2px dashed var(--ink);text-decoration:none}
-.road u em{position:absolute;bottom:100%;left:0;transform:translateX(-50%);white-space:nowrap;font-style:normal;font-size:13px;font-weight:700;line-height:1.3}
-.road u.l em{transform:none}.road u.r em{transform:translateX(-100%)}
-.track .end{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;margin-left:6px}
-.sk{background:#fff;border:2px solid var(--ink);margin:var(--s2) 0 10px}
-.sketch{display:block;width:100%;height:auto;max-height:340px}
-.sketch .c3{fill:url(#hx3);stroke:var(--hot);stroke-width:.6}.sketch .c2{fill:url(#hx2);stroke:var(--warm);stroke-width:.6}
-.sketch .zone{fill:none;stroke:var(--ink);stroke-width:1;stroke-dasharray:1 5;stroke-linecap:round}
-.sketch .short{fill:none;stroke:var(--ink);stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round}
-.sketch .hot{fill:none;stroke:var(--hot);stroke-width:7;stroke-linecap:round}
-.sketch .safe{fill:none;stroke:var(--ink);stroke-width:3;stroke-dasharray:1 6;stroke-linecap:round}
-.sketch .gate{fill:var(--sign);stroke:var(--ink);stroke-width:2}.sketch .door{fill:#fff;stroke:var(--ink);stroke-width:3}
-.sketch text{font-size:11px;font-weight:700;fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:3.5px}
-.sketch .scale{stroke:var(--ink);stroke-width:2}.sketch .sc{font-weight:400;font-size:9px}
-/* every walk from one school on one sheet (top of a school page) */
-.fanbox{margin:var(--s4) 0 var(--s3)}
-.fanbox .fan{border:2px solid var(--ink);max-height:none}
-.fan .way{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
-.fan .hot{stroke-width:4.5}
-.fan .door{stroke-width:2}.fan a:hover .door,.fan a:focus .door{fill:var(--sign)}
-.fan .spot{fill:none;stroke:var(--ink);stroke-width:2.5}
-.fanbox figcaption{font-size:13.5px;display:flex;flex-wrap:wrap;gap:var(--s1) 14px;align-items:center;margin-top:var(--s2)}
-/* the school's walks on a real map: it takes the sketch's place once it is drawn (app.js 5) */
-#smap{display:none;height:360px;box-sizing:border-box;background:#2a2d31;border:2px solid var(--ink)}
-.fanbox .fan{width:100%;height:360px;box-sizing:border-box}   /* the sketch sits in the box the map will take, so nothing moves when the map arrives */
-.fanbox.live>svg{display:none}.fanbox.live #smap{display:block}
-.rows li.hit{outline:4px solid var(--sign);outline-offset:4px}
-.sp .maplibregl-popup-content{padding:8px 10px;border:2px solid #000;border-radius:0;box-shadow:none;background:var(--paint);color:#000;font:13.5px/1.45 "Gothic A1",sans-serif}
-.sp .maplibregl-popup-content b{display:block;font-size:15px}.sp .maplibregl-popup-content span{display:block}
-.sp .maplibregl-popup-content a{display:inline-block;margin-top:4px;color:#000;font-weight:700}
-.sp .maplibregl-popup-tip{display:none}
-.k.gate{width:12px;background:var(--sign)}.k.door{width:12px;border-radius:50%}.k.spot{width:14px;height:14px;border-width:2.5px;vertical-align:-2px}
-.rows li:target{background:var(--sign);outline:8px solid var(--sign)}.rows li{scroll-margin-top:var(--s4)}
-.legend{font-size:13.5px;display:flex;flex-wrap:wrap;gap:var(--s1) 14px;align-items:center}
-.k{display:inline-block;width:22px;height:12px;border:2px solid var(--ink);vertical-align:-1px;margin-right:5px;background:#fff}
-.k.l3{background:var(--hot)}.k.l2{background:var(--warm)}.k.l1{background:var(--sign)}
-.k.z{width:0;border:0;border-left:2px dashed var(--ink);height:16px;margin:0 9px 0 4px;vertical-align:-3px}
-.k.safe{height:0;border:0;border-top:3px dotted var(--ink);vertical-align:middle}
-.tips{margin:var(--s1) 0 10px;padding-left:20px}.tips li{margin-bottom:6px}
-.tosay{margin:var(--s4) 0 var(--s2);padding:var(--s3) var(--s4) var(--s1);background:var(--sign);color:var(--ink);border:3px solid var(--ink)}   /* what to ask the academy: one sign plate, the same yellow as the school finder */
-.tosay .sub{margin-top:0}.tosay .tips{margin-bottom:var(--s2)}
-.hots{list-style:none;margin:var(--s1) 0 10px;padding:0;border-top:1px solid var(--rule)}   /* each top-3 % stretch of the walk, with a link that opens that stretch of street */
-.hots li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s1) var(--s3);padding:var(--s2) 0;border-bottom:1px solid var(--rule)}
-.steps{padding-left:22px}.steps li{margin-bottom:10px}
-.next{list-style:none;margin:6px 0 0;padding:0;counter-reset:n;border-top:3px solid var(--ink)}
-.next li{counter-increment:n;position:relative;display:flex;flex-wrap:wrap;gap:6px var(--s2);padding:10px 0 12px 36px;border-bottom:1px solid var(--rule)}   /* the buttons of a step sit side by side and wrap where the column is narrow */
-.next li::before{content:counter(n);position:absolute;left:0;top:6px;font-weight:900;font-size:20px}
-.next span{flex:1 1 100%;font-size:15px}
-.next .sent{flex:1 1 100%;margin:var(--s1) 0 0;padding:var(--s3) var(--s4);background:#fff;color:#000;border:2px solid #000;font-size:15px;line-height:1.6;white-space:pre-line;overflow-wrap:anywhere}   /* the message that was just copied, so the parent can read it before sending */
-.todo{margin:10px 0 0;padding:10px var(--s3);background:var(--field)}
-.todo b{display:block;font-size:14px;margin-bottom:var(--s1)}.todo small{font-size:inherit;font-weight:inherit}
-.todo label{display:flex;align-items:center;gap:var(--s2);min-height:var(--tap);font-size:15px}
-
-/* 8. Map: a window cut into asphalt ------------------------------------------------------- */
-/* the week's walk on a real map, in the colours of the road (app.js 5): its place is under the school field on wide screens, kept from the first paint; on a phone it comes under the picture (.put) */
-.loc{display:none;margin:18px 0 0}
-.loc.put{display:block}.loc.off #locmap .state{margin:0;padding:14px;color:#d6d8db;font-size:14px}
-#locmap{height:300px;background:#2a2d31;border:2px solid var(--paint)}
-.loc .src{margin-top:8px}
-.loc .frame{position:relative}
-@media(min-width:720px){.lead .loc{display:block}
-#locmap{height:clamp(220px,calc(100vh - var(--rest,530px)),400px)}}   /* the left column stays put, so the map takes what the window has left (--rest: the band, the promise, the school field and the lines under the map) */
-@media(min-width:960px){.loc{--rest:450px}}
-@media(min-width:960px) and (min-height:880px){.loc{--rest:570px}}   /* tall windows: room for the reason under the map */
-.lgd{position:absolute;left:8px;bottom:8px;right:44px;margin:0;display:flex;flex-wrap:wrap;gap:2px 12px;font-size:13px;line-height:1.5;color:#fff;pointer-events:none}
-.lgd span{background:#000;padding:2px 6px;white-space:nowrap}.lgd .k{margin-right:5px}
-.lgd .k.ai{display:inline-block;width:9px;height:9px;border:2px solid #000;border-radius:50%;background:var(--sign);outline:1px solid var(--sign);vertical-align:-1px}
-.loc:not(.told) .lgd .risk{display:none}
-.lgd .k.way{display:inline-block;width:18px;height:6px;background:var(--sign);vertical-align:2px}
-.lgd[hidden]{display:none}
-.mk{font:700 13px/1.1 "Gothic A1",sans-serif;padding:5px 7px;white-space:nowrap;background:#000;color:#fff;border:0;border-radius:0}
-.mk.gate{background:var(--sign);color:#000;border:2px solid #000}
-.mk.spot{width:14px;height:14px;padding:0;background:var(--sign);border:3px solid #000}          /* the gate itself: the yellow square of the key, under its sign */
-.mk.dest{background:var(--paint);color:#000;border:2px solid #000;text-align:center}
-.mk.dest b{display:block;margin-top:3px;font-size:13px}
-.mk.no{width:26px;height:26px;padding:0;background:var(--sign);color:#000;border:2px solid #000;font:900 15px/22px "Gothic A1",sans-serif;text-align:center;cursor:pointer}
-.mk.no:focus-visible{outline:3px solid var(--paint);outline-offset:2px}
-.loc .mk{transition:opacity .25s}.loc.opening .mk{opacity:0!important;pointer-events:none}.loc.opening.gate .mk.gate{opacity:1!important}   /* the opening: the signs wait until the camera is down and the ways are drawn */
-#locmap.pv .mk:not(.pvk){display:none}                 /* the stage is showing another school's ways: the signs of this week's example step aside */
-.maplibregl-ctrl-attrib{font:13px/1.4 "Gothic A1",sans-serif}
-.maplibregl-ctrl-group,.maplibregl-ctrl-attrib.maplibregl-compact,.maplibregl-ctrl-attrib-button{border-radius:0!important;box-shadow:none!important}   /* map controls follow the house rules: square, no shadow */
-.maplibregl-ctrl-group{border:2px solid #000}
-
-/* 9. Phone-only rules: thumbs, one column, nothing sideways ------------------------------- */
-@media (max-width:520px){
-  body{font-size:16.5px}
-  main{padding-top:20px}
-  .band{gap:0 12px}.logo{font-size:20px}.band nav{gap:0 11px;font-size:14px}
-  @media (max-width:380px){.band{gap:0 10px}.logo{font-size:19px}.band nav{gap:0 9px;font-size:13.5px}}   /* 360px phones: the band stays one row, so the first screen starts 44px higher */
-  .quick .regs a:nth-of-type(n+5){display:none}     /* four schools to jump to; the region list at the foot has the rest */
-  .act .btn{flex:1 1 100%}                          /* full-width actions, stacked */
-  #near span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}   /* beside the field the button shows ‘내 위치’; the rest of its name stays for a screen reader */
-  @media (max-width:389px){                        /* narrower than 390px: the board keeps one row for the words and the button; what comes next runs under both. Before the walk starts the picture says the rest */
-    .scene .board{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}
-    .scene .board p{display:contents}
-    .scene .board b{align-self:center;font-size:15.5px}
-    .scene .board span{grid-column:1/-1;grid-row:2}
-    .scene .board .btn{grid-column:2;grid-row:1}
-    .scene .board.idle span{display:none}
-  }
-  .act.trio .btn{flex:1 1 calc(50% - 4px);padding-left:8px;padding-right:8px}
-  .act.trio .btn.pri{flex-basis:100%}
-  @media (max-width:340px){.act.trio .btn{flex-basis:100%}}   /* the narrowest phones: one action per row, no label breaks in two */
-  .next .btn{flex:1 1 100%}
-  .hots .btn{flex:1 1 100%}
-  .tbl.cmp td small{display:block}
-  .tbl.cmp th[scope=row]{width:34%}                 /* the comparison keeps its 3 columns, labels wrap */
-  .tbl th,.tbl td{padding-right:6px}
-  /* list tables (regions, questions, classes): on a phone each row becomes a block — the name, then its numbers in one line with their column names */
-  .tbl.stack thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  .tbl.stack tr{display:block;padding:11px 0;border-bottom:1px solid var(--rule)}
-  .tbl.stack tbody tr:first-child{border-top:3px solid var(--ink)}
-  .tbl.stack th[scope=row]{display:block;border:0;padding:0 0 2px}.tbl.stack th[scope=row]>a{font-weight:900;font-size:17px}.tbl.stack th small{display:block}
-  .tbl.stack td{display:inline;border:0;padding:0}
-  .tbl.stack td::before{content:attr(data-label) " ";color:var(--mute);font-size:13.5px}
-  .tbl.stack td+td::before{content:" · " attr(data-label) " "}
-  .tbl.stack.long td{display:block;margin-top:3px}.tbl.stack.long td::before{content:none}.tbl.stack.long td+td{color:var(--mute);font-size:14.5px}   /* long cells: one under the other */
-  .sketch{max-height:260px}
-  .curve{font-size:14.5px}.curve tbody th{width:6.9em}.curve td.p{width:3.9em}.curve td.n{width:2.9em}
-  .rows .st{line-height:1.55}
-}
-
-/* 10. Wide screens: numbers get a column beside their sentence; sketch and table side by side */
-@media (min-width:521px){.back-s #saved{min-height:256px}}
-@media (min-width:620px){.pair{grid-template-columns:1fr 1fr;gap:var(--s5)}}
-@media (min-width:760px){
-  .overview{margin:var(--s4) 0 var(--s2)}   /* school page: the sheet of walks across the full width (the real map takes this same box), its two numbers side by side under it */
-  .overview .fanbox{margin:0 0 var(--s4)}.fanbox .fan,#smap{height:460px}
-  .walk .cols{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:0 var(--s5);align-items:start}   /* the picture down the left, the numbers and what to do beside it */
-  .walk .ground{margin:0 0 var(--s4);padding:var(--s4) var(--s4) 0}.walk .ground .board{margin:0 calc(-1*var(--s4))}
-  .walk .info>.tbl:first-child{margin-top:0}
-}
-@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
-
-/* 10a. The first screen below the stage, on a desk screen (>= 1100px): no single reading column.
-   Each block gets the width of the road (up to 1200px) and two columns — what it says on the left, what it shows on the right */
-@media (min-width:1100px){
-  #example,#facts,#try,#more,#again,#regions{--bleed:calc(50vw - 356px);--inset:max(48px,calc(50vw - 600px));margin-left:calc(-1*var(--bleed));margin-right:calc(-1*var(--bleed));padding-left:var(--inset);padding-right:var(--inset)}
-  #example h2,#facts h2,#try h2,#more h2,#again h2,#regions h2{font-size:36px;line-height:1.22;letter-spacing:-.045em;border-top-width:8px;padding-top:18px;margin-bottom:var(--s5)}   /* the stop line */
-  #example{padding-bottom:var(--s5)}
-  #example>h2{margin-top:56px}
-  #example .walk.plain{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:0 64px;align-items:start}
-  #example .walk.plain{grid-template-rows:auto 1fr}
-  #example .do-a{grid-column:1;grid-row:1}#example .do-b{grid-column:2;grid-row:1/span 2}#example .walk.plain>.todo{grid-column:1;grid-row:2;align-self:start;margin-top:var(--s5)}
-  #example .tbl.cmp{font-size:17px;margin-top:0}
-  #example .tbl.cmp th,#example .tbl.cmp td{padding:14px 18px}
-  #example .tbl.cmp thead th{font-size:15px}
-  #example .tbl.cmp td b{font-size:25px;font-weight:900;line-height:1.2}
-  #example .hots li{padding:var(--s3) 0}
-  #example .tosay{margin-top:0;padding:var(--s4) var(--s5) var(--s2)}
-  #example .tosay .sub{font-size:17px}#example .tosay .tips{font-size:16.5px}
-  #facts{padding-top:0;padding-bottom:72px}#more{padding-top:0;padding-bottom:80px}
-  #facts>h2{margin:64px 0 40px;font-size:52px;line-height:1.14;letter-spacing:-.055em}
-  .whys>li,.relief{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0 64px;align-items:start;padding:36px 0 28px}
-  .whys>li:first-child{padding-top:0}
-  .whys>li>h3,.relief>h3{grid-column:1;grid-row:1/span 6;font-size:32px;line-height:1.28;letter-spacing:-.04em;margin:0}
-  .whys>li>:not(h3),.relief>:not(h3){grid-column:2}
-  .whys p,.relief p{font-size:17px}
-  .day{gap:0 12px}.day li{grid-template-rows:220px auto auto;font-size:15px}.day i b{font-size:19px;padding-top:9px}.day .on i b{font-size:26px}.whys .io{height:76px;font-size:24px}
-  .relief .duo{font-size:16px}.relief .duo i{height:38px}
-  #try{padding-bottom:var(--s6)}#try{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:0 64px;align-items:center}#try h2{margin-top:0;border-top:0;padding-top:0}#try::before{content:"";grid-column:1/-1;height:8px;margin:56px 0 40px;background:var(--ink)}
-  #eye{margin:0 calc(356px - 50vw)}#eye :is(h1,h2),#eye.on :is(h1,h2){left:calc(max(48px,50vw - 600px) - var(--out,0px));top:44px;padding:18px 22px 20px;font-size:36px;line-height:1.24;letter-spacing:-.045em}#eye.on .board{left:calc(max(48px,50vw - 600px) - var(--out,0px));right:auto;bottom:44px;min-height:0;width:480px;padding:16px 22px 18px;border:3px solid #000}#eye .board b{font-size:28px}#eye .board span{font-size:17px;line-height:1.5}#eye.on .board{align-items:flex-start}
-  .eye-text{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:0 64px;padding:44px max(48px,calc(50vw - 600px)) 56px}.eye-text p{grid-column:1;font-size:18px}.eye-side{grid-column:2;grid-row:1/9;margin:0}.eye-text .eye-way{margin-bottom:var(--s5);font-size:32px;line-height:1.35}.eye-text .eye-bar{font-size:17px}.eye-bar b{font-size:22px}.eye-bar i{height:44px}.eye-text .src{font-size:15px}
-  #try .try-t p{max-width:34em;font-size:18px}#try .try-t .fine{font-size:15px}#try .feel{width:auto;padding-left:28px;padding-right:28px}#try .try-v{margin:0 0 0 auto}
-  #facts .walks{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-rows:auto 1fr;gap:0 24px;min-height:min(900px,96vh)}
-  #facts .w-pic{--cx:73%;grid-column:1/-1;grid-row:1/span 2;height:auto;min-height:640px;margin:0 calc(-1*var(--inset))}
-  #facts .w-text{position:relative;z-index:1}
-  #facts .w-text{grid-column:1;grid-row:2;align-self:end;max-width:500px;padding-bottom:56px}#facts .w-text h3{font-size:clamp(36px,3.28vw,42px);line-height:1.18;letter-spacing:-.055em;margin-bottom:var(--s5)}
-  #facts .w-text .w-n{font-size:28px;line-height:1.2;margin-bottom:var(--s4);white-space:nowrap}
-  #facts .w-text p{font-size:16.5px}#facts .w-how{font-size:15px!important}
-  #more .said-b{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0 64px;align-items:start;padding:36px 0 var(--s4)}
-  #more .said-b h3{font-size:32px;line-height:1.28;letter-spacing:-.04em;margin:0 0 var(--s4)}
-  #more .lede{font-size:18px;line-height:1.7;max-width:none}
-  #more .quote{margin:var(--s5) 0 0;padding:var(--s5) 28px}
-  #more .quote blockquote{font-size:25px;line-height:1.45;letter-spacing:-.03em}
-  #more .facts{margin:0}
-  #more .facts>li{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0 64px;align-items:start;padding:36px 0 28px}
-  #more .facts>li>h3{grid-column:1;grid-row:1/span 6;font-size:32px;line-height:1.28;letter-spacing:-.04em;margin:0}
-  #more .facts>li>:not(h3){grid-column:2}
-  #more .facts>li.meet{grid-template-rows:auto auto 1fr}#more .facts>li.meet>h3{grid-row:1;margin-bottom:var(--s4)}#more .facts>li.meet>p{grid-column:1}#more .facts>li.meet>.knot{grid-column:2;grid-row:1/span 4;margin:0}
-  #more .facts p{font-size:16.5px}
-  #more .pv{height:46px;font-size:22px}#more .pvs{font-size:15.5px;gap:8px 14px}#more .pvs .pv{height:32px;font-size:17px}#more .duo{font-size:15.5px}#more .duo i{height:34px}
-  #again{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0 64px;align-items:start}
-  #again::before{content:"";grid-column:1/-1;height:8px;margin-top:var(--s5);background:var(--ink)}
-  #again .a-text h2{margin-top:0;border-top:0}
-  #again>.quick{margin-top:var(--s5)}
-  body:has(#facts) footer{padding-left:max(48px,calc(50vw - 600px));padding-right:max(48px,calc(50vw - 600px))}
-  #regions{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0 64px;align-items:start;padding-top:64px;padding-bottom:88px}
-  #regions .r-text{position:sticky;top:40px}#regions .r-text h2{margin-top:0}#regions .r-text p{font-size:17px}#regions .r-text .b-key,#regions .r-text .src{font-size:15px}
-  #regions .blocks{margin:0;gap:3px}
-  #regions .b-now{display:block;min-height:8.2em;margin:var(--s5) 0;padding-top:var(--s3);border-top:1px solid var(--rule);line-height:1.6}#regions .b-now b{display:block;font-size:30px;font-weight:900;line-height:1.3;letter-spacing:-.04em;color:var(--sign)}
-  .blocks a{min-height:62px;font-size:19px;font-weight:900;padding-bottom:9px}.blocks .l4{font-size:17px}.blocks i{height:9px}
-}
-
-/* on a desk screen the band and the foot start at one line on every page: where the stage's plates start */
-@media (min-width:1100px){.band{padding-left:36px;padding-right:36px}
-.notice,body:not(.home) footer{padding-left:36px;padding-right:36px}}
-.onroad#regions{border-bottom:0}
-
-/* 10b. School page on a desk screen (>= 1100px): the same stage as the first screen. The model of the neighbourhood with every way
-   out of the gate stays on the left for the whole page; the words and the list go down the right */
-@media (min-width:1100px){
-  main:has(>.overview){max-width:none;margin:0;padding:0 40px 64px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,540px);column-gap:40px;align-items:start}
-  main:has(>.overview)>*{grid-column:2}
-  main:has(>.overview)>.crumbs{margin-top:28px}
-  main:has(>.overview)>.overview{display:contents}
-  main:has(>.overview) .pair{grid-column:2}
-  main:has(>.overview) .fanbox{grid-column:1;grid-row:1/span 80;position:sticky;top:0;height:100vh;min-height:600px;margin:0;background:var(--road)}
-  main:has(>.overview) .fanbox .fan{display:block;width:100%;height:100%;border:0}
-  main:has(>.overview) #smap{position:absolute;inset:0;height:auto;border:0}
-  main:has(>.overview) .fanbox figcaption{position:absolute;left:24px;right:64px;bottom:76px;z-index:2;margin:0;gap:4px 6px;color:#fff;pointer-events:none}
-  main:has(>.overview) .fanbox figcaption span{background:#000;padding:2px 7px}
-  main:has(>.overview) .fanbox figcaption .k{border-color:var(--paint)}
-  main:has(>.overview) .fanbox .maplibregl-ctrl-bottom-right{bottom:68px}
-  /* until the map arrives the drawn sketch stands on the same asphalt: its lines take the map's colours */
-  main:has(>.overview) .fan{padding:48px 48px 120px}
-  main:has(>.overview) .fan .way{stroke:var(--sign);stroke-width:1.2}main:has(>.overview) .fan .zone,main:has(>.overview) .fan .scale,main:has(>.overview) .fan .spot{stroke:var(--paint)}
-  main:has(>.overview) .fan .door{fill:var(--sign);stroke:#000;stroke-width:1.2}main:has(>.overview) .fan .hot{stroke-width:3}
-  main:has(>.overview) .fan text{fill:#fff;stroke:#000}
-  main:has(>.overview) .pair .num{font-size:30px}
-  main:has(>.overview) h1{font-size:38px;line-height:1.2}
-}
-
-/* 10c. Academy page on a desk screen (>= 1100px): the stage again. The model with the two ways stays on the left and its camera walks
-   with the child in the road picture; the picture, the numbers and what to do go down the right in one column */
-.pst{display:none}
-.lgd .k.way.w{background:var(--paint)}
-@media (min-width:1100px){
-  main:has(>.pst){max-width:none;margin:0;padding:0 40px 64px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,520px);column-gap:40px;align-items:start}
-  main:has(>.pst)>*{grid-column:2}
-  main:has(>.pst)>.crumbs{margin-top:28px}
-  main:has(>.pst)>.pst{display:block;grid-column:1;grid-row:1/span 80;position:sticky;top:0;height:100vh;min-height:600px;background:var(--road)}
-  .pst>div{position:absolute;inset:0}
-  .pst>div .state{margin:0;padding:28px;color:#d6d8db}
-  .pst .maplibregl-canvas-container,.pst .maplibregl-marker{transition:opacity .2s}.pst>.cut .maplibregl-canvas-container,.pst>.cut .maplibregl-marker{opacity:0!important}   /* a far town: the scene is changed, not flown to */
-  /* the row being read is the one on the stage */
-  main:has(>.pst) .now .nm,main:has(>.pst) .now th>a:first-child{background:var(--sign);padding:5px;margin:-5px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-  /* tables beside the stage: the column is as narrow as a phone's, so each row is a block here too */
-  main:has(>.pst) .tbl.stack thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  main:has(>.pst) .tbl.stack tr{display:block;padding:var(--s3) 0;border-bottom:1px solid var(--rule)}
-  main:has(>.pst) .tbl.stack tbody tr:first-child{border-top:3px solid var(--ink)}
-  main:has(>.pst) .tbl.stack th[scope=row]{display:block;border:0;padding:0 0 3px}main:has(>.pst) .tbl.stack th[scope=row]>a{font-weight:900;font-size:18px}main:has(>.pst) .tbl.stack th small{display:block}
-  main:has(>.pst) .tbl.stack td{display:inline;border:0;padding:0}
-  main:has(>.pst) .tbl.stack td::before{content:attr(data-label) " ";color:var(--mute);font-size:13.5px}
-  main:has(>.pst) .tbl.stack td+td::before{content:" · " attr(data-label) " "}
-  .pst .lgd{left:24px;right:64px;bottom:108px}
-  .pst .src{position:absolute;left:24px;bottom:76px;margin:0;padding:2px 6px;background:#000;color:#c3c6ca;font-size:13px;line-height:1.5}
-  .pst .maplibregl-ctrl-bottom-right{bottom:68px}
-  main:has(>.pst) h1{font-size:38px;line-height:1.2}
-  main:has(>.pst) .walk .cols{display:block}      /* one column beside the stage: the road picture, then its numbers */
-  main:has(>.pst) .walk .ground{margin:0 0 var(--s4)}
-}
-
-/* 10d. Pages without a map: the same two grounds side by side. The asphalt panel (.side) says what the page is and stays put; the pavement (.doc) holds the content */
-.toc summary{display:inline-flex;align-items:center;min-height:var(--tap);padding:0 14px;border:2px solid var(--ink);font-size:15px;font-weight:700;cursor:pointer}.toc[open] summary{background:var(--ink);color:#fff}
-.toc ol{list-style:none;margin:var(--s2) 0 0;padding:0}.toc a{display:flex;align-items:center;min-height:var(--tap);font-size:16px}
-.doorfig{max-width:440px;margin:var(--s4) 0}.doorfig svg{display:block;width:100%;height:auto}.doorfig figcaption{margin-top:var(--s2);font-size:14.5px;line-height:1.6;color:var(--mute)}
-.doorfig path,.doorfig .rad{fill:none}.doorfig .net{stroke:var(--rule);stroke-width:1}.doorfig .see{fill:var(--field)}.doorfig .hit{fill:var(--hot)}.doorfig .rad{stroke:currentColor;stroke-width:2;stroke-dasharray:4 4}
-.doorfig .door{fill:var(--sign);stroke:#000;stroke-width:3}.doorfig text{fill:currentColor;font-size:14px;font-weight:700;paint-order:stroke;stroke:var(--under,var(--field));stroke-width:4px}
-.leafs{list-style:none;margin:0 0 var(--s4);padding:0}.leafs h2{margin-top:var(--s5)}.leafs h2 a{text-decoration-thickness:2px}
-@media (min-width:521px){.doc .tbl.stack th>a{white-space:nowrap}}
-.doc .pv{background:#fff}.leafs .pvs{margin-bottom:var(--s2)}
-.qsum{margin:var(--s4) 0}.qsum h2{margin:0 0 var(--s2);padding:0;border:0;font-size:16px}.qsum .pv{background:#fff;color:#000}.qsum .pv i{min-width:3px;background:var(--sign)}
-.meter{min-width:9em}.meter b{display:inline-block;min-width:3.4em}.meter i{display:block;height:9px;min-width:2px;margin-top:3px;background:var(--ink)}.meter i.on{background:var(--hot)}
-.dead{display:block;width:100%;height:250px;margin:var(--s5) 0 0;background:var(--road)}
-.grovshot{margin:var(--s4) 0}.grovshot img{display:block;width:100%;height:auto;border:2px solid var(--ink)}.grovshot figcaption{margin-top:6px;font-size:14px;color:var(--mute)}
-@media (min-width:1100px){
-  body:has(main>.side){display:flex;flex-direction:column;min-height:100vh}
-  main:has(>.side){flex:1 0 auto;width:100%;max-width:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);align-items:stretch}
-  main:has(>.side)::before{content:"";grid-area:1/1;background:var(--road)}   /* the asphalt runs the whole height; the words on it stay put. Stuck by the foot, not the head: words taller than the window scroll until their last line shows */
-  .side{grid-area:1/1;position:sticky;bottom:0;align-self:end;min-height:100vh;padding:32px 40px 32px 36px;color:var(--paint);--mute:#c3c6ca;--rule:#5b5f66;--field:#3b3f45}
-  .side h1{font-size:42px;line-height:1.18;margin:14px 0 18px}.side .lede{font-size:17.5px}
-  .dead{max-width:300px}
-  .side .btn.pri{border-color:var(--paint)}.side :focus-visible{outline-color:var(--sign)}
-  .doc{grid-area:1/2;padding:44px 64px 72px;max-width:900px}.doc>h2:first-child{margin-top:0}
-  .doc h2{font-size:30px;line-height:1.25;letter-spacing:-.04em;border-top-width:6px;padding-top:16px;scroll-margin-top:var(--s5)}.doc h3{font-size:21px;margin-top:var(--s5)}
-  .toc summary{display:none}.toc{margin-top:var(--s5);border-top:3px solid var(--paint);padding-top:var(--s2)}.toc ol{margin:0}
-  .toc a{min-height:30px;width:fit-content;padding:0 8px;margin-left:-8px;font-size:15.5px;line-height:1.3;text-decoration:none}.toc a:hover{text-decoration:underline;text-decoration-color:currentColor}.toc a.now{background:var(--sign);color:#000;font-weight:700}
-  .leafs>li{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,5fr);gap:0 var(--s5);padding:22px 0 14px;border-top:6px solid var(--ink)}
-  .leafs h2{grid-row:1/3;margin:0;padding:0;border:0}.leafs>li>.src{grid-column:2;margin:0}.leafs .pvs{font-size:15.5px}.leafs .pv{height:32px;font-size:18px}.leafs .ref .pv{font-size:15px;height:26px}
-  .doc .blocks{padding:22px 18px}
-  .doc .tbl{font-size:16px}
-}
-@media (min-width:1100px) and (min-height:860px){.toc a{min-height:33px}.side{padding-top:44px}}
-
-/* 11. Print: one walk on one sheet to take to the consultation -------------------------------- */
-@media print{
-  @page{margin:12mm 13mm}
-  body{background:#fff}.band nav,.act,.find,.filters,.mapbox,.trip,.ground,.key,.opt,.jump,.shape>summary,details.walk>summary::after,.next .btn,.hots .btn,footer{display:none}
-  .walk{break-inside:avoid}.walk .cols{display:block}.k,.sk{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  /* the button "print this route only" (app.js 3): title, numbers, points to check, the questions for the academy, the checklist and the sketch, in two columns */
-  .printing main>:not(h1):not(.print-sec),.printing .print-sec>:not(.print-me),.printing .print-me>.cols~*,.printing .print-me .info>p:last-child,.printing .next li:not(:nth-child(2)),.printing .sent{display:none}
-  .printing .print-sec{margin:0;padding:0;border:0;background:#fff}.printing .print-sec::before,.printing .print-sec::after{content:none}
-  .printing .print-me{display:block;margin:0;padding:0;border:0!important;break-inside:auto}
-  .printing .band{min-height:0;padding:0 0 1mm}.printing .band *{padding-top:0;padding-bottom:0;min-height:0}.printing h1{margin:4mm 0 0;font-size:19pt}
-  .printing .print-me>summary{display:block;margin:0;padding:1mm 0}.printing .print-me>summary>*{display:block;margin:0;text-align:left}.printing .print-me>summary h3{font-size:13pt}.printing .todo small{display:none}
-  .printing .print-me.plain::before{content:attr(data-head);display:block;margin:5mm 0 4mm;font-size:16pt;font-weight:900;line-height:1.3;letter-spacing:-.04em;column-span:all}
-  .printing .print-me::after{content:attr(data-foot);display:block;break-before:avoid;margin-top:4mm;padding-top:3mm;border-top:1px solid #000;font-size:9pt;line-height:1.6;white-space:pre-line;overflow-wrap:anywhere;column-span:all}
-  .printing .print-me .info,.printing .print-me.plain{columns:2;column-gap:9mm}.printing .print-me :is(li,td,th,label){font-size:9.5pt;line-height:1.42}.printing .tips li{margin-bottom:1mm}
-  .printing .print-me :is(td,th){padding:1mm 2mm}.printing .print-me .sub{margin:3mm 0 1mm;font-size:11pt}.printing .print-me .fine{margin:1mm 0;font-size:8.5pt}.printing .hots li{padding:1mm 0}
-  .printing .todo{margin:3mm 0 0;padding:0;background:none}.printing .todo label{min-height:0;padding:.8mm 0}.printing .todo b{font-size:11pt}
-  .printing .print-me .info>*,.printing .do-a>*,.printing .do-b>*{break-inside:avoid}.printing .print-me .sub{break-after:avoid}
-  .printing .tosay{margin:3mm 0 0;padding:3mm 4mm 1mm;border-width:2px}.printing .tosay .sub{margin-top:0}.printing .next{border-top:2px solid #000}.printing .next li{display:block;padding:2mm 0;border:0}.printing .next li::before{content:none}
-  .printing .next [data-copy]{display:block;min-height:0;margin:1mm 0 0;padding:0;border:0;background:none;box-shadow:none;font-size:0;text-align:left}
-  .printing .next [data-copy]::before{content:attr(data-copy);display:block;font-size:9.5pt;font-weight:400;line-height:1.55;white-space:pre-line}
-  .printing .shape{margin:3mm 0 0}.printing .legend{gap:0 10px;margin:1mm 0 0;font-size:8pt}
-}
-
-/* 12. Walk-along (/go/): one board that says where you are on the walk, readable at arm's length */
-.board{display:flex;flex-direction:column;justify-content:center;min-height:182px;margin:var(--s4) 0 var(--s3);scroll-margin-top:var(--s3);padding:var(--s4);border:4px solid var(--ink);background:#fff}
-.board b{font-size:clamp(26px,7.4vw,40px);font-weight:900;letter-spacing:-.04em;line-height:1.16;font-variant-numeric:tabular-nums;text-wrap:balance}
-.board span{margin-top:6px;font-size:17px}
-.board.idle{background:var(--field);border-color:var(--field)}
-.board.near,.board.cross{background:var(--sign)}
-.board.hot{background:var(--hot);border-color:var(--hot);color:#fff}
-.board.off{background:var(--road);border-color:var(--road);color:#fff}
-.who{min-height:3.1em;margin:var(--s3) 0 0;font-size:19px;font-weight:900;letter-spacing:-.02em;line-height:1.5}   /* two lines kept free: the names arrive with the data */
-#goRoad{height:26px}
-#goLane{min-height:1.5em}
-#goPick{min-height:var(--tap)}
-.road .me{position:absolute;top:50%;z-index:2;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:var(--ink);border:4px solid #fff;outline:2px solid var(--ink)}
-.btn:disabled{color:var(--mute);border-color:var(--rule);background:var(--field);cursor:default}

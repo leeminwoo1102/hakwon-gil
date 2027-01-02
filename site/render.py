@@ -4,7 +4,7 @@
 페이지 주소:  /e/{학원}/ 학원(브랜드)   /q/{질문}/ 질문   /c/{과목}/ 과목(카테고리)   /r/{지역}/ 지역   /s/{학교}/ 학교
 주소, 템플릿, 제목과 설명을 만드는 함수는 바로 아래 PAGES에 있고, 페이지는 write_page()에서 저장합니다. 제목, 설명, 공유 이미지는 페이지마다 다릅니다.
 그 밖에 지도용 JSON(data/), sitemap.xml, robots.txt(모두 허용), 404, site/pages-report.md(제목과 설명이 겹치는지 검사)를 만듭니다."""
-import json, os, re, math, gzip, hashlib, pathlib, shutil, collections, datetime, sys, tarfile, base64, io, tempfile, urllib.request
+import json, os, re, math, gzip, hashlib, pathlib, shutil, collections, datetime, tarfile, base64, io, tempfile, urllib.request
 from urllib.parse import quote
 import numpy as np
 import page_meta as M
@@ -12,9 +12,10 @@ import typecut
 import critical
 import regionblocks
 import walksheet
-from sketch import sketch, mini, fan, knot, advice, inquiry, hots
-import roadpaint
+from sketch import mini, fan, knot, advice, inquiry, hots, bigs
+import compare
 import streetview
+import town
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 from markupsafe import Markup
 from pyproj import Transformer
@@ -277,13 +278,10 @@ def main():
                                  key=lambda t: (-t[1], t[0]))} for v in p["venues"]]
         p["steady"] = len({m for v in p["venues"] for m, k in v.get("w4", {}).items() if k[1] == 4 and k[0] == 4 and m in v["models"]})
         for r in p["routes"]:
-            r["svg"] = sketch(p, r); r["tips"] = advice(r); r["ask"] = inquiry(r); r["hot"] = hots(p, r)
+            r["tips"] = advice(r); r["ask"] = inquiry(r); r["hot"] = hots(p, r); r["bigs"] = bigs(p, r)
             r["schoolUrl"] = f"{BASE}/s/{r['school']}/"
-            # 경로 그림(site/roadpaint.py): 학원 페이지에 학교마다 하나. 그림마다 다른 id를 사용
-            r["road"] = roadpaint.paint(p, r, school_url=r["schoolUrl"], ai=len(ms), uid=f'rp-{r["school"]}')
-            r["road"]["svg"] = Markup(r["road"]["svg"])
+            r["road"] = compare.lanes(p, r)                     # 두 경로를 견주는 막대와 숫자(site/compare.py)
         places.append(p)
-    by_pid = {p["pid"]: p for p in places}
     by_key = {p["key"]: p for p in places}
 
     # ---- schools
@@ -307,7 +305,7 @@ def main():
     env.filters["urldecode"] = lambda s: __import__("urllib.parse").parse.unquote(s)
     nxt = datetime.date.fromisoformat(week) + datetime.timedelta(days=8)      # 새 측정 결과가 이 사이트에 반영되는 날
     env.globals.update(nextUpdate=f"{nxt.month}월 {nxt.day}일")
-    env.globals.update(repo=REPO, video=VIDEO, videoLen=VIDEO_LEN, videoNew=VIDEO_NEW, videoNewLen=VIDEO_NEW_LEN, base=BASE, site=SITE, GR=GR, week=week, weekLabel=week_label(week), LEVEL=LEVEL, uq=uq, pct=pct, more=roadpaint.more,
+    env.globals.update(repo=REPO, video=VIDEO, videoLen=VIDEO_LEN, videoNew=VIDEO_NEW, videoNewLen=VIDEO_NEW_LEN, base=BASE, site=SITE, GR=GR, week=week, weekLabel=week_label(week), LEVEL=LEVEL, uq=uq, pct=pct, more=compare.more, icons=json.load(open(ROOT / "site/icons.json", encoding="utf-8")),
                        models=models, nModels=len(models), built=datetime.date.today().isoformat())
     # 지난주와 비교(work/history.json, pipeline/history.py가 새 주를 받을 때마다 추가): 이번 주 항목에 비교한 값이 있을 때만 화면에 표시
     hp = ROOT / "work/history.json"
@@ -330,8 +328,8 @@ def main():
     env.globals.update(said=SAID, nQuestions=len(snap["questions"]))      # 질문 수: 출처 줄의 ‘지역별 질문 N개의 AI 답변’에 사용(주마다 달라질 수 있음)
     css = (ROOT / "site/assets/style.css").read_text(encoding="utf-8")
     # 버전 표시: 스타일과 스크립트 주소 끝에 내용에서 만든 8글자를 붙임(?v=). 배포 직후 이전 파일이 남아 새 HTML과 맞지 않는 일을 막음(GitHub Pages는 최대 10분 동안 이전 파일을 돌려줄 수 있음)
-    env.globals.update(ver={"css": hashlib.sha1(css.encode("utf-8")).hexdigest()[:8], "js": hashlib.sha1((ROOT / "site/assets/app.js").read_bytes()).hexdigest()[:8]})
-    env.globals.update(cssFirst={p: Markup(critical.first_screen(css, p)) for p in ("/", "/go/")}, cssText=Markup(critical.plain(css)))   # 아이와 함께 걷기 화면(/go/)만 스타일을 HTML 안에 넣음: <head>에 첫 화면용 스타일, 끝에 전체 스타일(base.html, critical.py). 첫 화면(/)은 style.css를 따로 받아 <head>를 짧게 유지
+    env.globals.update(ver={"css": hashlib.sha1(css.encode("utf-8")).hexdigest()[:8], "js": hashlib.sha1((ROOT / "site/assets/app.js").read_bytes()).hexdigest()[:8], "st": hashlib.sha1((ROOT / "site/assets/street/street.js").read_bytes()).hexdigest()[:8]})
+    env.globals.update(cssFirst=Markup(critical.first_screen(css)), cssText=Markup(critical.plain(css)))   # 아이와 함께 걷기 화면(/go/)만 스타일을 HTML 안에 넣음: <head>에 첫 화면용 스타일, 끝에 전체 스타일(base.html, critical.py). 첫 화면(/)은 style.css를 따로 받아 <head>를 짧게 유지
     keep = ROOT / "work/_og_keep"
     if (DIST / "og").exists() and os.environ.get("KEEP_OG"):
         shutil.move(str(DIST / "og"), str(keep))
@@ -343,7 +341,7 @@ def main():
     else:
         (DIST / "og").mkdir()
     shutil.copytree(ROOT / "site/assets", DIST / "assets")
-    with tarfile.open(ROOT / "typeface/gothic-a1.tar.gz") as tar:          # 화면에 없는 글자(검색창에 입력하는 글자)를 위한 글꼴 조각: typeface/README.md
+    with tarfile.open(ROOT / "typeface/pretendard.tar.gz") as tar:          # 화면에 없는 글자(검색창에 입력하는 글자)를 위한 글꼴 조각: typeface/README.md
         tar.extractall(DIST / "assets/fonts", filter="data")
     env.globals.update(maplib=vendor_map())                                # 지도 라이브러리를 함께 배포했는지 → <body data-ml>
     pages, ogs = [], []
@@ -367,7 +365,7 @@ def main():
         return {"lines": out}
 
     def og_road(r):
-        """공유 이미지에 가로로 눕혀 그릴 경로 하나: 화면의 경로 그림과 같은 값(site/roadpaint.py의 meta)과 두 경로의 길이."""
+        """공유 이미지에 가로로 눕혀 그릴 경로 하나: 화면의 구간 막대와 같은 값(site/compare.py의 meta)과 두 경로의 길이."""
         return {"road": {"meta": r["road"]["meta"], "m": [r["short"]["len"], r["safe"]["len"] if r.get("safe") else 0]}}
 
     W = F["walks"]; A = F["groups"]["all"]
@@ -376,6 +374,8 @@ def main():
     head = {"walks": W["n"], "through": pct(W["through3"], W["n"]), "unsig": pct(W["unsig"], W["n"]),
             # 모든 경로를 한 번씩 걸을 때 신호등 없는 횡단보도를 건너는 횟수: 최단경로, 안전경로
             "unsigAll": W.get("unsigTimes", 0), "unsigSafe": W.get("unsigTimesSafe", 0),
+            # 확인이 필요한 큰길: 이런 곳을 건너는 최단경로의 비율, 모든 경로를 한 번씩 걸을 때 건너는 횟수(최단경로, 안전경로)
+            "bigN": W["bigRoutes"], "bigPct": pct(W["bigRoutes"], W["n"]), "bigAll": W["bigTimes"], "bigSafe": W["bigTimesSafe"], "sig": {**F["signals"], "pct": pct(F["signals"]["same"], F["signals"]["both"])},
             "hasSafer": W["hasSafer"], "extra": W["saferExtraMedian"], "cut": W["saferCutsL3Median"],
             # 위험 구간을 지나는 경로 중 안전경로로 가면 위험 구간이 줄어드는 경로(pipeline/routes.py의 gain 1): 개수, 더 걷는 거리와 줄어드는 길이의 중앙값, 완전히 없어지는 경로 수
             "throughN": W["through3"], "cutN": W.get("cutHot", 0), "cutShare": pct(W.get("cutHot", 0), W["through3"]),
@@ -413,7 +413,9 @@ def main():
                                "safe": r.get("safeLine"), "m": [r["short"], r.get("safe")],
                                "crow": r.get("crow", 0), "round": bool(r.get("round")),
                                # 횡단보도의 위치 [정문에서 m, 횡단 길이 m, 신호등 1/0]: 아이와 함께 걷기 화면에서 신호등 없는 횡단보도 알림에 사용
-                               "x": [r.get("shortX", []), r.get("safeX")],
+                               "x": [[x[:3] for x in r[k]] if k in r else None for k in ("shortX", "safeX")],
+                               # 확인이 필요한 큰길의 위치 [정문에서 m, 끝나는 m]: 같은 화면의 큰길 알림에 사용
+                               "b": [[[max(0, x[0]), x[0] + x[1]] for x in r[k]] if k in r else None for k in ("shortB", "safeB")],
                                # 결과 한 줄(얼마나 더 걸으면 위험 구간을 피할 수 있는지): GROV-3D 화면과 아이와 함께 걷기 화면에서 같은 문장을 사용
                                "v": r["road"]["v"]["line"]} for r in p["routes"]],
                    # 아래는 GROV-3D 화면(view3d/overlay.js)에서 사용하는 부분: GenRank.com 주간 측정과 원본 링크
@@ -432,6 +434,18 @@ def main():
               open(DIST / "data/3d.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 
     # ---- school pages + data
+    def school_cells(lst, lat, lon):
+        """학교 지도에 세우는 50m 위험 칸: 그 학교에서 가는 학원들의 칸(data/p의 cells)을 합쳐, 정문에서의 거리(m)로 바꿈. [동쪽, 북쪽, 등급(3 상위 3%, 2 상위 7%)]"""
+        kx, lv = 111320 * math.cos(math.radians(lat)), {}
+        for p, _ in lst:
+            for i, j, v in p.get("cells", []):
+                if v >= 2:
+                    lv[math.floor(p["x"] / 50) + i, math.floor(p["y"] / 50) + j] = v
+        out = []
+        for (i, j), v in sorted(lv.items()):
+            x, y = T4326.transform(i * 50 + 25, j * 50 + 25); out.append([round((x - lon) * kx - 25), round((y - lat) * 110540 - 25), v])
+        return out
+
     index = []
     for sid, meta in sch_meta.items():
         if sid not in sid_xy:
@@ -454,6 +468,7 @@ def main():
                    # 아래는 GROV-3D 학교 화면(/3d/?s=학교)에서 사용하는 부분: 정문, 이 학교에서 가는 모든 경로, 안전시설이 먼저 필요한 곳
                    "gate": [round(lat, 5), round(lon, 5)],
                    "lines": [[p["pid"], r["shortLine"]] for p, r in lst if not r.get("round")],
+                   "cells": school_cells(lst, lat, lon),
                    "walks": sp["walks"] if sp else 0,
                    "spots": [[t["lat"], t["lon"], t["n"], t["cum"], t["gate"]] for t in sp["spots"]] if sp else []},
                   open(DIST / f"data/s/{sid}.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
@@ -559,7 +574,7 @@ def main():
               open(DIST / "data/places.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 
     # ---- home, about
-    # 이번 주 예시 경로: 첫 화면의 그림과 지도, 아이 눈높이 장면, ‘집에서 미리 걸어 보기’, 주소 없이 연 아이와 함께 걷기(/go/), 3D 화면 이미지에 모두 사용.
+    # 이번 주 예시 경로: 첫 화면의 그림과 지도, 아이 눈높이 장면, ‘아이 눈높이로 걸어 보기’, 주소 없이 연 아이와 함께 걷기(/go/), 3D 화면 이미지에 모두 사용.
     # 매주 데이터에서 다시 고름. 걸으면서 알림이 여러 번 바뀌고, 조금만 더 걸으면 위험 구간이 줄어드는 것이 잘 보이는 경로:
     #   AI 2개 이상이 추천한 태권도장, 미술학원, 음악학원 중 상호명이 정확히 일치하고 성인 대상이 아닌 곳,
     #   거리 350~700m(보행로가 끊겨 크게 우회하는 경로 제외), 위험 상위 3% 구간이 두 곳 이상이고 전체의 15~45%,
@@ -603,31 +618,19 @@ def main():
         return min(3, sum(1 for o in q_places.get(p["qs"][0]["slug"], []) if not o["adult"] and any(x["school"] == r["school"] and not x.get("round") for x in o["routes"]))) if r else 0
 
     def ranked(lst):
-        # 첫 화면의 예시 문장(.trip .cap)이 360px 화면에서 네 줄을 넘으면 경로 그림이 아래로 밀리므로,
-        # 질문, 학원 이름, 학교 이름을 합쳐 38자 이내인 경로를 먼저 고름(없으면 그대로 고르고, 줄 수는 style.css에서 네 줄로 제한)
+        # 예시 문장이 길어지지 않도록 질문, 학원 이름, 학교 이름을 합쳐 38자 이내인 경로를 먼저 고름(없으면 그대로)
         brief = [c for c in lst if c[4] and len(c[3]["qs"][0]["text"]) + len(c[3]["name"]) + len(sch_meta[c[4]["school"]]["name"]) <= 38]
         return sorted(brief or lst, key=lambda t: (peers(t),) + t[:3], reverse=True)
 
-    # 첫 화면의 경로 그림(site/roadpaint.py)에는 갈림길 위쪽 빈 곳에 ‘10m만 더 걸으면’ 같은 글을 표시하므로 그 자리가 있는 경로를 고름(roomy).
-    # neat는 여기에 두 가지를 더 확인: 신호등 없는 첫 횡단보도가 정문에서 40m 넘게 떨어져 있음(걷다가 멈추는 연습이 됨),
-    # 그림이 크지 않음(경로가 길수록 커짐. 첫 화면 HTML의 앞 20,000바이트 안에 #facts의 첫 제목까지 들어가야 함. tests/mobile_check.py에서 확인)
-    def roomy(c):
-        return bool(c[4]) and "safe" in c[4] and roadpaint.paint(c[3], c[4])["room"]
-
-    def neat(c, most):
-        if not roomy(c):
-            return False
-        g = roadpaint.paint(c[3], c[4]); x = g["meta"]["short"]["x"]
-        return len(g["svg"].encode()) + len(json.dumps(g["meta"], ensure_ascii=False).encode()) <= most and not (x and x[0][0] < 40)
-    # 아이 눈높이 장면(#eye)에는 신호등 없는 횡단보도가 필요함. 안전경로로 가면 그런 횡단보도가 줄어들고(fewer) 위험 구간이 남지 않는(clear) 경로부터 차례로 확인
+    # 아이 눈높이 장면(#eye)에는 신호등 없는 횡단보도가 필요함. 안전경로로 가면 그런 횡단보도가 줄어들고(fewer) 위험 구간이 남지 않는(clear) 경로부터 차례로 확인.
+    # 첫 횡단보도가 정문에서 40m 넘게 떨어져 있어야 걷다가 멈추는 연습이 됨(apart)
     fewer = lambda c: bool(c[4]) and "safe" in c[4] and c[4]["short"]["unsig"] > c[4]["safe"]["unsig"]
     clear = lambda c: bool(c[4]) and "safe" in c[4] and c[4]["safe"]["l3"] == 0
+    apart = lambda c: bool(c[4]) and bool(c[4]["road"]["meta"]["short"]["x"]) and c[4]["road"]["meta"]["short"]["x"][0][0] >= 40
     pick, both = None, cands + wide
-    crossing = ([c for c in cands if fewer(c) and clear(c)], [c for c in wide if fewer(c) and clear(c)], [c for c in both if fewer(c)])
-    for most, groups in ((5100, crossing), (5310, crossing), (5310, ([c for c in cands if clear(c)], cands))):      # most: 그림의 크기(바이트). 작은 그림부터 찾음
-        for group in groups:
-            pick = pick or next((c for c in ranked(group) if neat(c, most)), None)
-    _, _, _, ex, exr = pick or next((c for c in ranked(cands) if roomy(c)), ranked(cands)[0])
+    for group in ([c for c in cands if fewer(c) and clear(c)], [c for c in wide if fewer(c) and clear(c)], [c for c in both if fewer(c)]):
+        pick = pick or next((c for c in ranked(group) if apart(c)), None)
+    _, _, _, ex, exr = pick or next((c for c in ranked(cands) if c[4] and "safe" in c[4]), ranked(cands)[0])
     # 시연 영상에 나온 경로(inputs/featured.json)에서 이번 주에도 위험 구간과 횡단보도가 줄어들면 그대로 사용: 영상을 보고 온 사용자가 같은 경로를 볼 수 있음.
     # 그 학원이 이번 주에 추천되지 않았거나 안전경로가 없어지면 위에서 고른 경로를 사용
     fp = ROOT / "inputs/featured.json"
@@ -635,8 +638,13 @@ def main():
         want = json.load(open(fp, encoding="utf-8"))
         same = next(((0, len(p["models"]), p["name"], p, r) for p in places if p["slug"] == want["place"] for r in p["routes"]
                      if r["school"] == want["school"] and "safe" in r and r["safe"]["l3"] < r["short"]["l3"]), None)
-        if same and fewer(same) and roomy(same):
+        # 그 학원이 빠진 주에는 첫 화면의 동네 모형(site/town.py) 안에 있는 다른 추천 학원 중에서, 모형을 만든 학원과 가장 가까운 곳
+        inside = sorted((d, -len(p["models"]), p["name"], p, r) for p in places if not p["adult"] for r in p["routes"] if "safe" in r and r["safe"]["l3"] < r["short"]["l3"] and fewer((0, 0, "", p, r))
+                        for d in [town.reach(r["school"], p, r)] if d is not None) if not (same and fewer(same)) else []
+        if same and fewer(same):
             _, _, _, ex, exr = same
+        elif inside:
+            _, _, _, ex, exr = inside[0]
     best_by_sido = {}
     for sid, lst in schools.items():
         lab = regions[lst[0][0]["region"]]["label"]
@@ -675,11 +683,7 @@ def main():
         over = dict(knot(kt, [line_of[x] for x in kl], kg), n=kt["walks"], places=kt["places"], where=kt["where"], share=round(100 * ks["half"] / ks["schools4"], 1),
                     half=ks["half"], schools=ks["schools4"], names=("와 " if len(kg) == 2 else ", ").join(g[2] for g in kg), count=len(SP["top"]))
         over["svg"] = Markup(over["svg"])
-    # 첫 화면의 경로 그림: 그림에 필요한 값(road.meta)을 HTML에 함께 넣음. 학원 간판을 누르면 학원 페이지로 이동
-    road = None
-    if exr:
-        road = roadpaint.paint(ex, exr, school_url=exr["schoolUrl"], place_url=f'{ex["url"]}#s-{exr["school"]}', ai=len(ex["models"]))
-        road["svg"] = Markup(road["svg"])
+    road = exr["road"] if exr else None                         # 첫 화면의 예시 경로. 시뮬레이션에서 쓰는 값(road.meta)은 HTML에 함께 넣음
     # 첫 화면의 지도(app.js 5 가)에 필요한 값도 HTML에 함께 넣음: 학원 위치, 위험 격자(상위 3%, 7%), 두 경로의 좌표, 이 학교에서 걸어갈 수 있는 다른 AI 추천 학원의 위치
     exloc = None
     if exr:
@@ -706,17 +710,16 @@ def main():
     site_ld = {"@context": "https://schema.org", "@type": "WebSite", "name": "학원 가는 길", "url": SITE + "/", "inLanguage": "ko", "hasPart": [
         {"@type": "WebPage", "url": SITE + quote(u), "name": said_of[u][0], "description": said_of[u][1], "image": f"{SITE}/og/{og_id(u)}.png"} for u in parts if u in said_of]}
     emit("/", "home.html", M.home(head, len(models), SAID),
-         [("학원 가는 길", "/")], art={"file": "site/walk-share.png", "scene": True, "cap": f'예시 경로: {exr["schoolName"]} 정문 → {ex["name"]}' if exr else "",
-              "ask": bool(exr and road and road["has"] and road["room"] and road["v"]["kind"] == "detour")},      # 먼저 묻는 경로이면 공유 이미지에도 질문을 표시(_walk.html의 scene과 같은 조건)
+         [("학원 가는 길", "/")], art={"file": "site/home-share.png"},
          street=street, ld=[site_ld], ex=ex, exr=exr, exq=ex["qs"][0], exn=len(schools.get(exr["school"], [])) if exr else 0, sample=sample, sampleSchool=sampleSchool,
-         road=road, exloc=exloc, over=over, cutMore=roadpaint.more(head["cutExtra"]), nQuestions=len(snap["questions"]),
+         road=road, weekly=dict(n=len(schools.get(exr["school"], [])), fresh=sum(1 for p, _ in schools.get(exr["school"], []) if p["new"])) if exr else None, town=town.overlay(exr["school"], ex, exr, road, [(p["lon"], p["lat"], len(p["models"]), p is ex) for p, r in schools.get(exr["school"], []) if not p["adult"]]) if exr else None, venueStats=json.load(open(ROOT / "work/venues.json", encoding="utf-8"))["stats"], exloc=exloc, over=over, cutMore=compare.more(head["cutExtra"]), nQuestions=len(snap["questions"]),
          regs=reg_rows, blocks=regionblocks.lay(reg_rows), quick=quick, newCount=sum(1 for p in places if p["new"]), churn=F["churn"], **facts_ctx)
     emit("/eye/", "eye.html", M.eye(), [("학원 가는 길", "/"), ("아이 눈높이", "/eye/")], art={"file": "site/eye-share.png"},
          spot=json.loads((ROOT / "site/eye.json").read_text(encoding="utf-8")), nQuestions=len(snap["questions"]))
     emit("/go/", "go.html", M.go(), [("학원 가는 길", "/"), ("아이와 함께 걷기", "/go/")], ex=ex, exr=exr)
     emit("/about/", "about.html", M.about(),
          [("학원 가는 길", "/"), ("계산 방법", "/about/")], stats=json.load(open(ROOT / "work/venues.json", encoding="utf-8"))["stats"], merged=F.get("merged"), ex=ex, exr=exr,
-         cutMore=roadpaint.more(head["cutExtra"]), **facts_ctx)
+         cutMore=compare.more(head["cutExtra"]), **facts_ctx)
 
     # ---- sitemap, robots, 404
     urls = "".join(f"<url><loc>{SITE}{quote(p)}</loc><lastmod>{week}</lastmod></url>" for p in pages + ["/3d/"])   # /3d/는 view3d/assemble.py에서 생성
@@ -731,9 +734,9 @@ def main():
     (DIST / f"{key}.txt").write_text(key)
     json.dump(ogs, open(ROOT / "work/og.json", "w", encoding="utf-8"), ensure_ascii=False)
     report_meta(metas, week)
-    t = typecut.build(DIST)                                                # 화면에 나오는 글자만 담은 글꼴 → assets/type.css
+    t = typecut.build(DIST)                                                # 화면에 나오는 글자만 담은 글꼴 → assets/type.css, type-more.css
     print(f"pages={len(pages)} places={len(places)} schools={len(schools)} questions={len(q_rows)} regions={len(reg_rows)} base={BASE!r} "
-          f"type={t['chars']}자 {sum(t['bytes'].values()) // 1024}KB")
+          f"type={t['chars']}자 {t['bytes'][0] // 1024}+{t['bytes'][1] // 1024}KB")
 
 
 if __name__ == "__main__":

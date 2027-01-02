@@ -1,14 +1,15 @@
 {# 아이 눈높이 장면(app.js 10)의 글과 출처. 첫 화면(home.html의 #eye, #eyemore)과 ‘결과 공유하기’로 열리는 페이지(eye.html)에서 함께 사용.
    숫자는 tests/eye_check.py에서 계산값과 비교함 #}
-{% macro told() -%}<p>주차된 차 뒤에서 시속 30km로 오는 차를 어른은 7초 전부터 볼 수 있습니다. 키 122cm인 1학년은 차가 10m 앞까지 와야 볼 수 있고, 그때 남은 시간은 1.2초입니다. 운전자에게도 10m 앞에서야 아이가 보입니다. 차가 보이는 순간 화면을 눌러 확인하고, ‘운전자 눈’과 ‘10m 비우면’도 눌러 보세요.</p>{%- endmacro %}
+{% macro told() -%}<div class="eye-sec"><h3>주차된 차 뒤에서 오는 차, 언제부터 보일까요?</h3>
+      <p class="eye-bar" role="img" aria-label="시속 30km로 오는 차를 어른은 7초 전부터, 키 122cm인 1학년은 1.2초 전부터, 횡단보도 앞 10m가 비어 있으면 1학년도 3.8초 전부터 볼 수 있습니다"><span>어른 <b>7초 전부터</b></span><i></i><span>1학년(키 122cm) <b class="bad">1.2초 전부터</b></span><i class="hot" style="width:17.1%"></i><span>횡단보도 앞 10m가 비어 있으면 1학년도 <b>3.8초 전부터</b></span><i class="safe" style="width:54.3%"></i></p>
+      <p>차가 시속 30km로 횡단보도에 다가올 때입니다. 1학년은 차가 10m 앞까지 와야 볼 수 있고, 운전자에게도 10m 앞에서야 아이가 보입니다.</p></div>{%- endmacro %}
 
 {# 이번 주 추천 학원까지의 모든 경로에서 신호등 없는 횡단보도를 건너는 횟수: 최단경로와 안전경로 #}
-{% macro way(head) -%}<p class="eye-way">이번 주 AI가 추천한 학원까지의 최단경로 {{ '{:,}'.format(head.walks) }}개를 모두 걸으면 <span class="nb">신호등 없는 횡단보도를</span> <span class="nb">{{ '{:,}'.format(head.unsigAll) }}번 건넙니다.</span> <span class="nb">안전경로로 가면</span> <span class="nb">{{ '{:,}'.format(head.unsigSafe) }}번으로 줄어듭니다.</span></p>{%- endmacro %}
+{% macro way(head) -%}<h3>신호등 없는 횡단보도를 건너는 횟수</h3><p class="eye-way">이번 주 AI가 추천한 학원까지의 최단경로 {{ '{:,}'.format(head.walks) }}개를 모두 걸으면 <span class="nb">{{ '{:,}'.format(head.unsigAll) }}번,</span> <span class="nb">안전경로로 가면 {{ '{:,}'.format(head.unsigSafe) }}번</span> 건넙니다.</p>{%- endmacro %}
 {% macro bar(head) -%}<p class="eye-bar" role="img" aria-label="신호등 없는 횡단보도를 건너는 횟수는 최단경로 {{ '{:,}'.format(head.unsigAll) }}번, 안전경로 {{ '{:,}'.format(head.unsigSafe) }}번"><span>최단경로 <b>{{ '{:,}'.format(head.unsigAll) }}번</b></span><i></i><span>안전경로 <b>{{ '{:,}'.format(head.unsigSafe) }}번</b></span><i class="safe" style="width:{{ '%.1f'|format(100 * head.unsigSafe / head.unsigAll) }}%"></i></p>{%- endmacro %}
 
 {# 계산 조건 #}
-{% macro more() -%}<p>횡단보도 바로 앞까지 승용차 세 대가 주차되어 있을 때의 계산입니다. 키가 139cm를 넘는 4학년쯤 되어야 주차된 차 위로 오는 차가 보이고, 운전자에게도 아이가 보이지 않습니다. 실제로 서울 초등학생 24명의 등하굣길 영상을 분석한 조사에서 아이의 시야를 가장 자주 가린 것은 주정차 차량<span class="nb">(45.8%)이었습니다.</span></p>
-    <p>횡단보도에서 10m 안에는 차를 세울 수 없습니다. 이 10m만 비어 있으면 1학년도 3.8초 전부터 차를 볼 수 있습니다.</p>
+{% macro more() -%}<p>횡단보도 바로 앞까지 승용차 세 대가 주차되어 있을 때의 계산입니다. 키가 139cm를 넘는 4학년쯤 되어야 주차된 차 위로 오는 차가 보입니다. 서울 초등학생 24명의 등하굣길 영상을 분석한 조사에서도 아이의 시야를 가장 자주 가린 것은 주정차 차량<span class="nb">(45.8%)이었습니다.</span> 횡단보도에서 10m 안에는 차를 세울 수 없습니다.</p>
     <p>우리 아이 학교를 검색해 학원을 고르면, 가는 길에 있는 신호등 없는 횡단보도를 이렇게 하나씩 볼 수 있습니다.</p>{%- endmacro %}
 
 {# 출처. school, at: 화면에 나온 횡단보도의 학교와 정문에서의 거리(m) #}

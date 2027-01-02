@@ -7,7 +7,8 @@
      3. 최단경로와 안전경로를 엔진에 그리고, 카메라를 그 경로로 옮깁니다.
      4. 옆 패널에 AI별 추천 기록과 GenRank.com 링크, 측정 주를 표시합니다.
      5. 전국 화면에는 이번 주 AI가 추천한 학원을 점으로 표시합니다(점 크기 = 추천한 AI 수).
-     6. ?s=학교만 있으면 ‘안전시설이 먼저 필요한 곳’ 화면입니다. 그 학교에서 가는 모든 경로(data/s/{학교}.json)를 그리고,
+     6. 왼쪽 위의 버튼으로 전국 지도로 돌아가거나, 기둥을 평면으로 바꿔 격자를 지도처럼 봅니다.
+     7. ?s=학교만 있으면 ‘안전시설이 먼저 필요한 곳’ 화면입니다. 그 학교에서 가는 모든 경로(data/s/{학교}.json)를 그리고,
         경로가 가장 많이 겹치는 위험 상위 3% 격자(pipeline/spots.py에서 선정)에 테두리와 번호를 표시합니다.
 
    상태 안내(옆 패널 맨 위, role=status)
@@ -42,6 +43,7 @@
     stateBox.textContent = text || '';
     stateBox.dataset.kind = kind || '';
     stateBox.hidden = !text;
+    document.documentElement.classList.toggle('hg-fail', kind === 'fail');      // 3D를 열 수 없으면 진행 막대와 범례를 감추고 안내만 남김
     if (link) {
       stateBox.appendChild(document.createTextNode(' '));
       var a = el('a', '', link[0]); a.href = link[1]; stateBox.appendChild(a);
@@ -108,7 +110,7 @@
   }
   function inset() {
     var wide = window.innerWidth > 860;
-    return { left: 56, right: wide ? 400 : 16, top: 96, bottom: wide ? 40 : Math.round(window.innerHeight * 0.46) };
+    return { left: wide ? 56 : 16, right: wide ? 400 : 16, top: wide ? 96 : 136, bottom: wide ? 40 : Math.round(window.innerHeight * 0.46) };
   }
 
   function drawWalk(place, route) {
@@ -192,13 +194,8 @@
     });
     return tr;
   }
-  function legend(all) {                // 기둥 색 = 격자의 위험 등급(공개 버전에는 등급만 포함). all: 전국 화면
-    var p = el('p', 'hg-legend');
-    [['g1', '상위 3%'], ['g2', '상위 7%'], ['g3', '상위 20%']].forEach(function (g) {
-      p.appendChild(el('i', 'c ' + g[0])); p.appendChild(document.createTextNode(g[1] + ' '));
-    });
-    p.appendChild(document.createTextNode(all ? '· 기둥 색은 GROV 보행 위험 등급입니다' : '· 기둥 색은 GROV 보행 위험 등급, 노란 네모는 AI가 추천한 다른 학원입니다'));
-    return p;
+  function part(name, grade) {          // 표의 줄 이름: 구간과 그 등급
+    var s = el('span', '', name); s.appendChild(el('small', '', grade)); return s;
   }
   function key(cls, text) {
     var s = el('span'); s.appendChild(el('i', 'k ' + cls)); s.appendChild(document.createTextNode(text)); return s;
@@ -215,15 +212,18 @@
     body.appendChild(sub);
 
     if (route) {
-      if (route.v) body.appendChild(el('p', 'hg-verdict', route.v));      /* 길바닥 그림과 같은 한 줄: 얼마나 더 걸으면 위험 구간을 피하는지 */
+      if (route.v) {      /* 학원 페이지와 같은 한 줄: 얼마나 더 걸으면 위험 구간을 피하는지. ‘103m → 0m’의 가운데에서 줄이 바뀌지 않게 함 */
+        var v = el('p', 'hg-verdict');
+        route.v.split(/(\S+ → \S+)/).forEach(function (w, i) { v.appendChild(i % 2 ? el('span', '', w) : document.createTextNode(w)); });
+        body.appendChild(v);
+      }
       var m = route.m, t = el('table', 'hg-cmp'), safe = m[1];
       row(t.appendChild(el('tr')), ['', key('short', '최단경로')].concat(safe ? [key('safe', '안전경로')] : []), true);
       row(t.appendChild(el('tr')), ['걷는 거리', km(m[0].len) + ' · ' + m[0].min + '분'].concat(safe ? [km(safe.len) + ' · ' + safe.min + '분'] : []));
-      row(t.appendChild(el('tr')), ['사고 위험 구간(상위 3%)', m[0].l3 + 'm'].concat(safe ? [safe.l3 + 'm'] : []));
-      row(t.appendChild(el('tr')), ['주의 구간(상위 7%)', m[0].l2 + 'm'].concat(safe ? [safe.l2 + 'm'] : []));
+      row(t.appendChild(el('tr')), [part('사고 위험 구간', '상위 3%'), m[0].l3 + 'm'].concat(safe ? [safe.l3 + 'm'] : []));
+      row(t.appendChild(el('tr')), [part('주의 구간', '상위 7%'), m[0].l2 + 'm'].concat(safe ? [safe.l2 + 'm'] : []));
       row(t.appendChild(el('tr')), ['신호등 없는 횡단보도', m[0].unsig + '곳'].concat(safe ? [safe.unsig + '곳'] : []));
       body.appendChild(t);
-      body.appendChild(legend());
       if (!safe) body.appendChild(el('p', 'hg-note', '위험 구간이나 신호등 없는 횡단보도가 더 적은 다른 경로는 없습니다.'));
       if (route.round) body.appendChild(el('p', 'hg-note', '지도상으로는 이 경로가 직선거리의 ' + (m[0].len / Math.max(1, route.crow)).toFixed(1) + '배입니다. 지도에 없는 샛길이 있다면 실제로는 더 가까울 수 있습니다.'));
       var act = el('p', 'hg-act');
@@ -232,7 +232,6 @@
       act.appendChild(b1); act.appendChild(b2);
       body.appendChild(act);
     } else {
-      body.appendChild(legend());
       body.appendChild(el('p', 'hg-note', '걸어서 20분(1.2km) 이내에 초등학교가 없어 경로를 표시하지 않았습니다.'));
     }
 
@@ -285,9 +284,8 @@
     body.textContent = ''; body.parentNode.scrollTop = 0;
     titleBox.textContent = 'AI 추천 학원까지 가는 길을 3D로 보기';
     var n = index ? index.places.length : 0;
-    body.appendChild(el('p', 'hg-sub', '노란 네모는 이번 주(' + weekLabel(index && index.week) + ') AI가 추천한 학원 ' + n.toLocaleString('ko-KR') +
+    body.appendChild(el('p', 'hg-sub', '흰 점은 이번 주(' + weekLabel(index && index.week) + ') AI가 추천한 학원 ' + n.toLocaleString('ko-KR') +
       '곳입니다. 클수록 더 많은 AI가 추천한 학원입니다. 원 안의 숫자는 시도별로 보행 위험 상위 20%에 드는 50m 격자의 수입니다(1K는 1,000개).'));
-    body.appendChild(legend(true));
     if (index) {
       var top = index.places.filter(function (p) { return p[6]; }).sort(function (a, b) { return b[4] - a[4]; }).slice(0, 6);
       body.appendChild(el('h2', '', '이번 주에 가장 많은 AI가 추천한 학원'));
@@ -310,22 +308,44 @@
   }
 
   /* ---------- 5. 화면 위 이름표와 전국 점 ---------- */
-  var marks = [];                       // [{x, y, node}] 길의 양 끝 이름표
-  function setMarks(list) {
+  var marks = [];                       // [{x, y, node, w, h, pair, box}] 정문, 학원, 두 경로, 위험 지점의 이름표
+  function setMarks(list) {             // pair: 짝이 되는 이름표의 순서. 둘 중 화면에서 아래에 있는 것은 점의 아래에 놓음
     chips.textContent = '';
     marks = list.map(function (m) {
       var n = el('span', 'hg-chip ' + m.cls, m.text);
       chips.appendChild(n);
-      return { x: m.xy[0], y: m.xy[1], node: n };
+      return { x: m.xy[0], y: m.xy[1], node: n, w: n.offsetWidth, h: n.offsetHeight, pair: m.pair, way: m.way, box: null };
     });
   }
-  function placeMarks() {
-    marks.forEach(function (m) {
-      var p = rig.project(m.x, m.y, 0);
+  function meets(a, b) { return a[0] < b[0] + b[2] + 6 && b[0] < a[0] + a[2] + 6 && a[1] < b[1] + b[3] && b[1] < a[1] + a[3]; }
+  function placeMarks() {               // 이름표는 점의 위나 아래, 겹치면 옆에 놓음. 경로 이름표는 놓을 자리가 없으면 감춤(경로를 가리지 않게)
+    var at = marks.map(function (m) { return rig.project(m.x, m.y, 0); }), used = [];
+    marks.forEach(function (m, i) {
+      var p = at[i], q = at[m.pair]; m.box = null;
       if (!p) { m.node.hidden = true; return; }
-      m.node.hidden = false;
-      m.node.style.transform = 'translate(' + Math.round(p[0]) + 'px,' + Math.round(p[1]) + 'px)';
+      var x = p[0] - m.w / 2, y = p[1] - m.h / 2, over = ['', x, p[1] - m.h - 16], under = ['under', x, p[1] + 16], low = !!(q && p[1] > q[1]);
+      var all = m.way ? [low ? under : over] : (low ? [under, over] : [over, under]).concat([['right', p[0] + 18, y], ['left', p[0] - m.w - 18, y]]);
+      var free = all.filter(function (c) { return c[1] > 3 && c[1] + m.w < window.innerWidth - 3 && !used.some(function (u) { return meets([c[1], c[2], m.w, m.h], u); }); })[0];
+      m.node.hidden = !free && !!m.way;
+      if (m.node.hidden) return;
+      var c = free || all[0];
+      m.box = [c[1], c[2], m.w, m.h]; used.push(m.box);
+      ['under', 'right', 'left'].forEach(function (k) { m.node.classList.toggle(k, k === c[0]); });
+      m.node.style.transform = 'translate(' + Math.round(c[1]) + 'px,' + Math.round(c[2]) + 'px)';
     });
+  }
+  /* 두 경로가 가장 멀리 떨어진 곳: 경로 이름표를 놓을 자리. 40m 안에서 나란히 가면 이름표를 놓지 않음 */
+  function apart(one, two) {
+    var far = 40, at = null, i, j, d;
+    for (i = 0; i < one.length; i += 2) {
+      for (d = Infinity, j = 0; j < two.length - 2; j += 2) d = Math.min(d, gap(one[i], one[i + 1], two[j], two[j + 1], two[j + 2], two[j + 3]));
+      if (d > far) { far = d; at = [one[i], one[i + 1]]; }
+    }
+    return at;
+  }
+  function gap(x, y, ax, ay, bx, by) {
+    var dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(x - ax - dx * t, y - ay - dy * t);
   }
   var pts = null, shown = [], dirty = true;
   function drawDots() {
@@ -339,7 +359,7 @@
     if (sch) drawSchool(c);
     if (!pts) return;
     var near = rig.pose().distanceM < 9000;
-    c.font = "700 13px 'Gothic A1', 'Malgun Gothic', sans-serif";
+    c.font = "600 13px 'HG Sans', 'Malgun Gothic', sans-serif";
     c.lineJoin = 'round';
     for (var i = 0; i < pts.length; i++) {
       var q = pts[i];
@@ -347,29 +367,27 @@
       var p = rig.project(q.x, q.y, 0);
       if (!p || p[0] < -20 || p[1] < -20 || p[0] > w + 20 || p[1] > h + 20) continue;
       var s = near ? 5 + q.ai : 1.5 + q.ai * 0.5;
-      c.fillStyle = '#ffd400'; c.strokeStyle = '#000000'; c.lineWidth = near ? 2 : 1;
-      c.beginPath(); c.rect(p[0] - s, p[1] - s, s * 2, s * 2); c.fill(); c.stroke();
+      c.fillStyle = '#ffffff'; c.strokeStyle = '#0b1a26'; c.lineWidth = near ? 3 : 1;
+      c.beginPath(); c.arc(p[0], p[1], s * 1.1, 0, 2 * Math.PI); c.fill(); c.stroke();
       shown.push([p[0], p[1], q]);
     }
-    if (near && shown.length <= 60) {      // 이름은 서로 겹치지 않는 것만 표시
-      var used = [];
+    if (near && shown.length <= 60) {      // 이름은 이름표나 다른 이름과 겹치지 않는 것만 표시
+      var used = marks.map(function (m) { return m.box; }).filter(Boolean);
       shown.forEach(function (t) {
-        var x = t[0] + 12, y = t[1] + 4, tw = c.measureText(t[2].name).width;
-        for (var k = 0; k < used.length; k++) {
-          if (x < used[k][0] + used[k][2] + 6 && x + tw + 6 > used[k][0] && Math.abs(y - used[k][1]) < 18) return;
-        }
-        used.push([x, y, tw]);
-        c.lineWidth = 4; c.strokeStyle = '#000000'; c.fillStyle = '#fff';
+        var x = t[0] + 12, y = t[1] + 4, me = [x, y - 13, c.measureText(t[2].name).width, 18];
+        if (used.some(function (u) { return meets(me, u); })) return;
+        used.push(me);
+        c.lineWidth = 4; c.strokeStyle = '#0b1a26'; c.fillStyle = '#fff';
         c.strokeText(t[2].name, x, y); c.fillText(t[2].name, x, y);
       });
     }
   }
-  function drawSchool(c) {              // 안전시설이 먼저 필요한 곳: 길(흰 선, 상위 3% 구간은 붉게)과 고른 칸(노란 테두리)
+  function drawSchool(c) {              // 안전시설이 먼저 필요한 곳: 길(흰 선, 상위 3% 구간은 붉게)과 고른 칸(흰 테두리)
     var seg = function (a, b, color, width) {
       c.strokeStyle = color; c.lineWidth = width; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
     };
     c.lineCap = 'round';
-    [['#000000', 6, 0], ['#ffffff', 2.5, 0], ['#de2016', 4.5, 1]].forEach(function (pass) {
+    [['#0b1a26', 8, 0], ['#ffffff', 4, 0], ['#ff3b30', 5, 1]].forEach(function (pass) {
       sch.lines.forEach(function (l) {
         var prev = rig.project(l.xy[0], l.xy[1], 0);
         for (var i = 1; i < l.lv.length; i++) {
@@ -382,7 +400,7 @@
     sch.spots.forEach(function (t) {
       var q = [[-25, -25], [25, -25], [25, 25], [-25, 25]].map(function (d) { return rig.project(t.x + d[0], t.y + d[1], 0); });
       if (q.some(function (p) { return !p; })) return;
-      [['#000000', 8], ['#ffd400', 4]].forEach(function (s) {
+      [['#0b1a26', 8], ['#ffffff', 4]].forEach(function (s) {
         c.strokeStyle = s[0]; c.lineWidth = s[1]; c.lineJoin = 'miter';
         c.beginPath(); c.moveTo(q[0][0], q[0][1]); q.slice(1).forEach(function (p) { c.lineTo(p[0], p[1]); }); c.closePath(); c.stroke();
       });
@@ -421,7 +439,10 @@
           return rig.flyToExtent([f[0] - 300, f[1] - 300, f[0] + 300, f[1] + 300], { tiltDeg: 56, safeInsetPx: inset() });
         }
         return drawWalk(place, route).then(function () {
-          setMarks([{ xy: cur.a, cls: 'a', text: route.name + ' 정문' }, { xy: cur.b, cls: 'b', text: place.name }]);
+          var list = [{ xy: cur.a, cls: 'a', text: route.name + ' 정문', pair: 1 }, { xy: cur.b, cls: 'b', text: place.name, pair: 0 }];
+          var s = cur.safe && apart(cur.safe.polyline, cur.short.polyline), t = s && apart(cur.short.polyline, cur.safe.polyline);
+          if (s && t) list.push({ xy: s, cls: 'safe', text: '안전경로', pair: 3, way: true }, { xy: t, cls: 'short', text: '최단경로', pair: 2, way: true });
+          setMarks(list); placeMarks();
           dirty = true;
         });
       });
@@ -439,8 +460,8 @@
         spots: s.spots.map(function (t) { var f = G.geo.forward(t[0], t[1]); return { x: f[0], y: f[1], n: t[2], cum: t[3], gate: t[4] }; })
       };
       var gate = G.geo.forward(s.gate[0], s.gate[1]);
-      setMarks([{ xy: gate, cls: 'a', text: s.name + ' 정문' }].concat(sch.spots.map(function (t, i) {
-        return { xy: [t.x, t.y], cls: 'spot', text: (i + 1) + ' · 경로 ' + t.n + '개' };
+      setMarks([{ xy: gate, cls: 'a', text: s.name + ' 정문', pair: 1 }].concat(sch.spots.map(function (t, i) {
+        return { xy: [t.x, t.y], cls: 'spot', text: (i + 1) + '. 경로 ' + t.n + '개', pair: 0 };
       })));
       panelSchool(sid, s);
       say('');
@@ -460,7 +481,7 @@
   function panelSchool(sid, s) {
     body.textContent = ''; body.parentNode.scrollTop = 0;
     titleBox.textContent = s.name + ' 주변에서 안전시설이 먼저 필요한 곳';
-    var sub = el('p', 'hg-sub', '이 학교 정문에서 이번 주 AI 추천 학원까지의 최단경로 ' + s.lines.length + '개를 흰 선으로 표시했습니다. 붉은 부분은 사고 위험 구간, 노란 테두리는 경로가 가장 많이 겹치는 위험 지점입니다 ');
+    var sub = el('p', 'hg-sub', '이 학교 정문에서 이번 주 AI 추천 학원까지의 최단경로 ' + s.lines.length + '개를 흰 선으로 표시했습니다. 붉은 부분은 사고 위험 구간, 흰 테두리는 경로가 가장 많이 겹치는 위험 지점입니다 ');
     sub.appendChild(el('small', '', '(측정 주: ' + weekLabel(s.week) + ')'));
     body.appendChild(sub);
     if (sch.spots.length) {
@@ -476,7 +497,6 @@
     } else {
       body.appendChild(el('p', 'hg-note', '경로가 2개 이상 겹치는 위험 지점이 없습니다.'));
     }
-    body.appendChild(legend());
     body.appendChild(el('p', 'hg-note', '경로 수는 계산한 최단경로의 수이며 실제 통행량이 아닙니다. 위험 등급은 모델이 추정한 값이므로 현장 확인이 필요합니다.'));
     var act = el('p', 'hg-act');
     act.appendChild(link(SITE + '/s/' + sid + '/#spots', '위치와 민원 문구 보기', 'hg-btn pri'));
@@ -501,15 +521,27 @@
     var q = new URLSearchParams(location.search), pid = q.get('p'), sid = q.get('s');
     if (pid) return go(pid, sid, false);
     if (sid) return goSchool(sid);
-    cur = null; sch = null; if (ribbon) ribbon.clear(); setMarks([]);
+    return goHome(false);
+  }
+  function goHome(push) {               // 전국 지도: 이번 주 AI가 추천한 학원 전부
+    if (push) history.pushState(null, '', location.pathname);
+    stopFly(); cur = null; sch = null; ribbon.clear(); setMarks([]);
     panelHome(); say('');
+    if (window.innerWidth <= 860 && pts) rig.flyToExtent(extentOf(pts.map(function (q) { return [q.x, q.y]; }), 30000), { tiltDeg: 0, safeInsetPx: inset() });      // 좁은 화면에서는 패널 위의 남은 자리에 전국이 다 보이게
+    else if (document.documentElement.dataset.view3d) rig.reset();      // 다른 화면을 보다가 돌아왔으면 카메라를 처음 위치로
     document.documentElement.dataset.view3d = 'home';
     dirty = true;
+  }
+  function flat() {                     // 기둥을 눕혀 격자를 지도처럼 보거나 다시 세움
+    G.flat.toggle(); dirty = true;
+    $('hg-flat').textContent = G.flat.on ? '기둥으로 보기' : '평면으로 보기';
   }
 
   /* ---------- 시작 ---------- */
   if (!webgl()) {
-    say('이 기기에서는 3D 화면을 볼 수 없습니다(WebGL2 미지원). 기본 페이지에서 같은 내용을 볼 수 있습니다.', 'fail', ['기본 페이지로 이동', SITE + '/']);
+    var ask = new URLSearchParams(location.search), none = function (text, url) { say('이 기기에서는 3D 화면을 볼 수 없습니다(WebGL2 미지원). 기본 페이지에서 같은 내용을 볼 수 있습니다.', 'fail', [text, url]); };
+    if (ask.get('p')) getJSON(SITE + '/data/p/' + ask.get('p') + '.json').then(function (p) { none(p.name + ' 가는 길 보기', p.url + (ask.get('s') ? '#s-' + ask.get('s') : '')); }).catch(function () {});
+    none(ask.get('s') && !ask.get('p') ? '학교 페이지로 이동' : '기본 페이지로 이동', SITE + (ask.get('s') && !ask.get('p') ? '/s/' + ask.get('s') + '/' : '/'));
     return;
   }
   say('3D 화면을 불러오는 중입니다. 처음에는 10~20초 정도 걸립니다.', 'load');
@@ -528,6 +560,9 @@
     window.addEventListener('click', hit);
     window.addEventListener('pointerdown', function (ev) { if (ev.target && ev.target.id === 'gl') stopFly(); });
     window.addEventListener('popstate', route);
+    $('hg-all').addEventListener('click', function () { goHome(true); });
+    $('hg-flat').addEventListener('click', flat);
+    $('hg-tool').hidden = false;
     requestAnimationFrame(loop);
     return route();
   }).catch(function () {

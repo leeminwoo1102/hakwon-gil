@@ -6,7 +6,7 @@ render.py가 페이지를 만들 때마다 아래 함수 하나를 호출해 (ti
 문구는 모두 그 페이지의 데이터(학원 이름, 학교 이름, 걸리는 시간, 위험 구간 길이, 학원 수)로 만들기 때문에 페이지마다 다릅니다.
 render.py가 마지막에 제목이나 설명이 겹치는 페이지가 없는지 확인해 site/pages-report.md에 기록합니다.
 """
-import roadpaint
+import compare
 
 SITE_NAME = "학원 가는 길"
 LEVEL = {3: "상위 3%", 2: "상위 7%", 1: "상위 20%", 0: "하위 80%"}
@@ -23,13 +23,13 @@ def place(p, best):
     title = _t(f"{p['name']} 가는 길 - {where} {kind}")
     if best:
         s = best["short"]
-        v = (best.get("road") or {}).get("v")      # 결과 한 줄(site/roadpaint.py의 verdict): 얼마나 더 걸으면 위험 구간을 피할 수 있는지
+        v = (best.get("road") or {}).get("v")      # 결과 한 줄(site/compare.py의 verdict): 얼마나 더 걸으면 위험 구간을 피할 수 있는지
         desc = (f"{p['name']}: 이번 주 AI {len(p['models'])}개가 추천한 {where} {kind}. {best['schoolName']} 정문에서 걸어서 {s['min']}분({s['len']:,}m). "
                 f"최단경로의 사고 위험 구간은 {s['l3']}m, 신호등 없는 횡단보도는 {s['unsig']}곳입니다." + (f" 안전경로: {v['line']}." if v and v["kind"] == "detour" else ""))
         # 공유 이미지: 둘째 줄에 출발 학교와 걸리는 시간, 셋째 줄에 결과 한 줄(안전경로가 있으면 가장 크게 줄어드는 항목 하나만. 두 줄에 들어가도록)
         line2 = f"{best['schoolName']} 정문에서 {s['min']}분 · {where} {kind}"
         if v and v["kind"] == "detour":
-            g = v["gain"][0]; line3 = f"{roadpaint.more(v['extra'])} {g['what']} {g['a']} → {g['b']}"
+            g = v["gain"][0]; line3 = f"{compare.more(v['extra'])} {g['what']} {g['a']} → {g['b']}"
         elif v:
             line3 = "최단경로가 곧 안전경로입니다" if v["kind"] == "clean" else v["line"]
         else:

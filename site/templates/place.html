@@ -1,19 +1,18 @@
 {% extends "base.html" %}{% import "_m.html" as m %}{% import "_walk.html" as w %}
 {% block main %}
-{# ‘가족에게 물어보기’로 받은 주소(?ask=1#s-학교): 그 학교의 경로를 표시하기 전에 질문으로 바꿈. 위험 구간과 숫자는 style.css의 .asking :target으로 숨기고, 고르면 app.js 7이 표시 #}
-<script>/[?&]ask=/.test(location.search)&&(document.documentElement.className+=' asking')</script>
-{# 넓은 화면(1100px 이상)의 지도: 왼쪽에 고정된 동네 지도와 두 경로. 경로 그림의 아이가 이동하는 만큼 카메라가 따라감(app.js 5 라). 좁은 화면에서는 숨김 #}
+{{ m.crumbsNav(crumbs) }}
+<h1>{{ p.name }} 가는 길</h1>
+<p class="lede">{{ p.regionLabel }}의 {{ p.leaves|join(', ') }}입니다.{% if p.adult %} AI 답변 내용으로 볼 때 성인 대상 학원으로 보입니다.{% endif %} 이번 주 AI {{ nModels }}개 중 {{ p.models|length }}개가 추천했습니다. <a class="nb" href="#named">추천 기록 보기</a></p>
+{{ m.src(m.u("/e/" ~ uq(qs[0].eslug), "브랜드 페이지") ~ " · 경로와 위험 등급은 이 사이트에서 계산") }}
+{# 동네 지도와 두 경로, 서 있는 50m 위험 격자(app.js 5 라). 비교 막대에서 고른 경로가 굵어짐. 넓은 화면(1000px 이상)에서는 오른쪽에 고정 #}
 {% if p.routes %}<div class="pst" id="pst" data-p="{{ p.pid }}" data-name="{{ p.name }}" data-ai="이번 주 AI {{ p.models|length }}개가 추천">
   <div id="pstmap" role="img" aria-label="초등학교 정문에서 {{ p.name }}까지 가는 길을 그린 지도"></div>
+  <a class="btn grov" href="{{ base }}/3d/?p={{ p.pid }}&amp;s={{ p.routes[0].school }}">GROV-3D로 크게 보기</a>
   <p class="lgd" hidden><span><i class="k way w"></i>최단경로</span> <span class="two"><i class="k way"></i>안전경로</span> <span><i class="k l3"></i>사고 위험 상위 3%</span> <span><i class="k l2"></i>상위 7%</span></p>
   <p class="src">지도 © <span class="nb">OpenStreetMap contributors</span> · OpenFreeMap</p>
 </div>{% endif %}
-{{ m.crumbsNav(crumbs) }}
-<h1>{{ p.name }} 가는 길</h1>
-<p class="lede">{{ p.regionLabel }}의 {{ p.leaves|join(', ') }}입니다.{% if p.adult %} AI 답변 내용으로 볼 때 성인 대상 학원으로 보입니다.{% endif %} 이번 주 AI {{ nModels }}개 중 {{ p.models|length }}개가 추천했습니다. <a href="#named">추천 기록 보기</a></p>
-{{ m.src(m.u("/e/" ~ uq(qs[0].eslug), "브랜드 페이지") ~ " · 경로와 위험 등급은 이 사이트에서 계산") }}
 
-{# 순서: 초등학교에서 걸어가는 길(학교별 경로 그림과 준비할 일) → AI 추천 기록 → 학원 앞 위험도. 어디에서 들어와도 가는 길을 먼저 볼 수 있도록 배치 #}
+{# 순서: 초등학교에서 걸어가는 길(학교별 경로 비교와 준비할 일) → AI 추천 기록 → 학원 앞 위험도. 어디에서 들어와도 가는 길을 먼저 볼 수 있도록 배치 #}
 <section id="walks">
   <h2>초등학교에서 걸어가는 길</h2>
   {% if not p.routes %}
@@ -22,7 +21,7 @@
   {# 학교가 여러 곳이면 출발할 학교부터 선택: 누르면 그 학교의 경로가 펼쳐짐(app.js 7) #}
   {% if p.routes|length > 1 %}<p class="jump"><b>출발할 학교를 선택하세요</b><span class="regs">{% for r in p.routes %}<a href="#s-{{ r.school }}" data-sid="{{ r.school }}">{{ r.schoolName }} <small>{{ r.short.min }}분 · 위험 구간 {% if r.short.l3 %}{{ r.short.l3 }}m{% else %}없음{% endif %}</small></a>{% endfor %}</span></p>{% endif %}
   {% for r in p.routes %}
-  {{ w.walk(p, r, loop.first, loop.first) }}
+  {{ w.walk(p, r, loop.first) }}
   {% endfor %}
   {% endif %}
 </section>
@@ -35,7 +34,7 @@
   <p>“{{ q.text }}”라는 질문에 이번 주 AI {{ nModels }}개 중 <b>{{ q.models|length }}개</b>가 이 학원을 추천했습니다({{ m.ai(q.models) }}).{% if q.ename != p.name %} 답변에는 ‘{{ q.ename }}’{{ q.ename|ira }} 이름으로 나옵니다.{% endif %} 최근 4주 동안 받은 답변 {{ q.t4 }}건 중 {{ q.m4 }}건에 나왔습니다.</p>
   {% if q.w4 %}<table class="tbl w4">
     <caption>AI별로 최근 4주 중 몇 주나 이 학원을 추천했는지 보여 줍니다. AI의 답변은 매주 바뀝니다.</caption>
-    <tbody>{% for name, k, n, now in q.w4 %}<tr><th scope="row">{{ name }}</th><td><b>{{ n }}주 중 {{ k }}주</b></td><td>{% if now %}이번 주 추천{% else %}이번 주에는 추천하지 않음{% endif %}</td></tr>{% endfor %}</tbody>
+    <tbody>{% for name, k, n, now in q.w4 %}<tr><th scope="row">{{ name }}</th><td><span class="wk" aria-hidden="true">{% for i in range(n) %}<i{% if i < k %} class="on"{% endif %}></i>{% endfor %}</span> {{ n }}주 중 <b>{{ k }}주</b></td><td>{% if now %}이번 주 추천{% else %}이번 주에는 추천하지 않음{% endif %}</td></tr>{% endfor %}</tbody>
   </table>{% endif %}
   <p class="src">출처: <a href="{{ GR }}" rel="noopener">GenRank.com</a> · {{ weekLabel }} 측정 · {{ m.u('/e/' ~ uq(q.eslug), '브랜드 페이지') }} · {{ m.u('/q/' ~ q.slug, '질문 페이지') }} · <a href="{{ base }}/q/{{ q.slug }}/">같은 질문에서 추천된 다른 학원</a></p>
   {% endfor %}

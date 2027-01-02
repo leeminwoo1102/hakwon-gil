@@ -77,7 +77,6 @@ def main():
     man["accidents"] = {"labelWindows": [], "sealedWindow": "", "years": []}
     man["population"] = {"years": []}
     man["traffic"] = {"years": []}
-    order = np.arange(len(grade))
     for ch in man["chunks"]:
         s, c = ch["cellStart"], ch["cellCount"]
         ch["meanRisk10"] = round(float(risk[s:s + c].mean()), 4) if c else 0

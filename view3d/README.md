@@ -13,7 +13,7 @@
 
 ## 파일
 
-- `overlay.js`, `overlay.css`: 경로와 옆 패널을 표시하는 코드와 스타일
+- `overlay.js`, `overlay.css`: 경로와 이름표, 옆 패널, 범례와 버튼을 표시하는 코드와 스타일. 엔진의 메뉴는 감추고 사이트와 같은 디자인을 사용
 - `assemble.py`: `pack/`의 압축을 풀고 엔진의 `index.html`에 옆 패널을 추가해 `dist/3d/`를 만드는 스크립트(`site/render.py` 다음에 실행)
 - `make_pack.py`: 원본 데이터에서 공개용 파일을 만든 스크립트(원본 데이터가 있는 제작자의 PC에서만 실행 가능)
 - `preview.jpg`: 화면 이미지. 배포할 때는 `tests/view3d_check.py --shot`이 그 주의 예시 경로로 다시 촬영합니다
