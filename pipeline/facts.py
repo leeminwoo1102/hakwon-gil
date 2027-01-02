@@ -107,7 +107,7 @@ def main():
             names[v["question"]] += 1
         for qslug in dict.fromkeys(v["question"] for v in p["venues"]):
             named[qslug].append(p["door"])
-    per_q, tot = {}, collections.Counter()
+    per_q = {}
     agg = collections.defaultdict(collections.Counter)   # by leaf / by region
     for q in snap["questions"]:
         reg = snap["regions"][q["region"]]
@@ -133,6 +133,10 @@ def main():
          # 모든 경로를 한 번씩 걸을 때 신호등 없는 횡단보도를 건너는 횟수: 최단경로로만 갈 때, 안전경로가 있으면 안전경로로 갈 때
          "unsigTimes": sum(r["short"]["unsig"] for r in walks),
          "unsigTimesSafe": sum((r.get("safe") or r["short"])["unsig"] for r in walks),
+         # 확인이 필요한 큰길(지도와 공공데이터 어디에도 횡단보도나 신호등이 나와 있지 않은 곳, bigcross.py): 이런 곳을 건너는 최단경로 수와, 모든 경로를 한 번씩 걸을 때 건너는 횟수
+         "bigRoutes": sum(1 for r in walks if r["short"]["big"] > 0),
+         "bigTimes": sum(r["short"]["big"] for r in walks),
+         "bigTimesSafe": sum((r.get("safe") or r["short"])["big"] for r in walks),
          "hasSafer": sum(1 for r in walks if "safe" in r),
          # 보행로가 끊겨 지나치게 길게 나온 경로(직선거리의 2.5배 초과, 150m 넘게 더 걸음): 참고용으로만 표시
          "round": sum(1 for r in walks if r.get("round")),
@@ -145,7 +149,8 @@ def main():
     w.update(cutHot=len(cut), cutHotExtraMedian=int(np.median([max(0, r["safe"]["len"] - r["short"]["len"]) for r in cut])) if cut else 0,
              cutHotMedian=int(np.median([r["short"]["l3"] - r["safe"]["l3"] for r in cut])) if cut else 0,
              cutHotZero=len(zero), cutHotZeroExtraMedian=int(np.median([max(0, r["safe"]["len"] - r["short"]["len"]) for r in zero])) if zero else 0,
-             lessUnsig=sum(1 for r in walks if r.get("gain") == 2), lessWarm=sum(1 for r in walks if r.get("gain") == 3))
+             lessUnsig=sum(1 for r in walks if r.get("gain") == 2), lessWarm=sum(1 for r in walks if r.get("gain") == 3),
+             lessBig=sum(1 for r in walks if r.get("gain") == 4))
     a = agg["all"]
     p1, n1, p2, n2 = a["top3"] / max(1, a["located"]), a["located"], a["baseTop3"] / max(1, a["base"]), a["base"]
     pp = (a["top3"] + a["baseTop3"]) / max(1, n1 + n2)
@@ -188,7 +193,9 @@ def main():
     ZS = {}
     out = {"week": snap["week"], "z": round(z, 2), "gaps": gaps, "byCount": by_count, "byModel": by_model, "countTrendZ": trend(by_count),
            "byCountOne": by_count_one, "countTrendZOne": trend(by_count_one), "merged": sum(1 for p in R["places"] if len(p["venues"]) > 1), "churn": churn, "perQuestion": per_q, "groups": {k: dict(v) for k, v in agg.items()}, "walks": w, "zone": zone(R, ZS), "zoneSchools": {k: [int(round(x)) for x in v] for k, v in ZS.items()},
-           "places": len(R["places"]), "placesWithSchool": sum(1 for p in R["places"] if p["routes"])}
+           "places": len(R["places"]), "placesWithSchool": sum(1 for p in R["places"] if p["routes"]),
+           # 보행로 지도와 전국횡단보도표준데이터가 모두 있는 횡단보도에서 신호등 유무를 비교한 결과(tools/crossings.py): 비교한 곳, 같은 곳, 지도에만 신호등이 빠져 있어 고친 곳
+           "signals": dict(zip(("both", "same", "fixed"), np.load(ROOT / "inputs/crossings.npz")["check"].tolist()))}
     json.dump(out, open(ROOT / "work/facts.json", "w", encoding="utf-8"), ensure_ascii=False)
     a = agg["all"]
     print("ALL named", a["named"], "located", a["located"], "top3 %", share(a["top3"], a["located"]), "top7 %", share(a["top7"], a["located"]),
