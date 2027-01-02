@@ -292,7 +292,7 @@ export async function Street(canvas, base, opt = {}) {
      움직이는 동안에는 기기가 1초에 30장 넘게 그릴 수 있는 만큼만 화소를 쓰고(budget), 멈추면 곧바로 한 장을 선명하게 다시 그림. 느려지면 화소를 줄일 뿐 3D를 끄지는 않음 */
   let w = 1, h = 1, full = 1, budget = 4.6e6, top = 4.6e6, speed = 0 /* 백만 화소를 그리는 데 걸리는 시간(ms) */, slow = 0, good = 0, worst = 0, skip = 0, idle = 0, last = null;
   const LEAST = opt.least || 3.2e5, MOST = 4.6e6, ratio = px => Math.min(full, Math.sqrt(px / (w * h))), fit = r => { const c = gl.getSize(new THREE.Vector2()); if (c.x !== w || c.y !== h || Math.abs(gl.getPixelRatio() - r) > .02) gl.setDrawingBufferSize(w, h, r); };
-  const clear = () => Math.min(5.2e6, speed ? 400 / speed * 1e6 : 5.2e6);      /* 멈췄을 때 한 장에 쓸 화소. 아무리 느려도 0.4초 안에 그림 */
+  const clear = () => Math.min(5.2e6, speed ? Math.max(3.2e5, 400 / speed * 1e6) : 5.2e6);      /* 멈췄을 때 한 장에 쓸 화소: 0.4초 안에 그릴 수 있는 만큼. 그보다 느린 컴퓨터에서도 32만 화소는 씀 */
   function pace(dt) {
     if (opt.fix || skip-- > 0) return; worst = budget <= LEAST && dt > .3 ? worst + 1 : 0; if (worst > 12 && opt.tired) { worst = 0; return opt.tired(); } slow = Math.max(0, slow + (dt > .045 ? 1 : dt < .03 ? -.5 : 0)); good = dt < .022 ? good + 1 : 0;
     if (slow > 7 && budget > LEAST) { top = Math.min(budget, w * h * full * full) * .85; budget = Math.max(LEAST, top * .7); slow = 0; skip = 6; } else if (good > 300 && budget < top * .98) { budget = Math.min(top, budget * 1.5); good = 0; skip = 6; }
