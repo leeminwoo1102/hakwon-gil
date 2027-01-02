@@ -9,6 +9,7 @@
 
   - 처음 화면               안내 문구가 보이고, 검색창을 누르기 전에는 학교와 학원 목록을 받지 않음
   - 학교 이름               추천 학원이 가장 많은 학교의 이름 앞부분을 넣으면 그 학교가 맨 위에 표시
+  - 입력하는 중인 글자       학교 이름을 한 글자씩 입력하는 동안(“둔사”, “둔산ㅊ”) 결과가 사라지거나 ‘일치하는 학교가 없습니다’가 나오지 않음
   - 학원 이름               AI 2개 이상이 추천한 학원 이름을 넣으면 그 학원 페이지로 가는 링크 표시
   - 엔터와 화살표            결과가 하나면 엔터로 바로 이동(목록을 받기 전에 눌러도 됨). 여러 개면 첫 결과로 초점을 옮기고, 화살표로 결과 사이를 이동
   - 이름이 같은 여러 지점    여러 지역에 있는 이름을 넣으면 지역별로 한 줄씩 표시
@@ -38,6 +39,19 @@ sys.path.insert(0, str(ROOT / "tests"))
 from go_check import CHROME, flat as plain, serve      # noqa: E402  같은 방식으로 dist/를 제공
 
 HITS = """() => [...document.querySelectorAll('#hits li a')].map(a => ({href: a.getAttribute('href'), text: a.innerText.replace(/\\s+/g, ' ')}))"""
+
+
+def typing(name):
+    """두벌식 자판으로 이름을 입력할 때 검색창에 차례로 나타나는 글(두 글자째부터): 둔산초 → 둔ㅅ, 둔사, 둔산, 둔산ㅊ, 둔산초"""
+    cho, out, done = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ", [], ""
+    for c in name:
+        n = ord(c) - 0xAC00
+        if not 0 <= n < 11172: done += c; out.append(done); continue
+        lead, last = cho[n // 588], ord(done[-1]) - 0xAC00 if done else -1
+        out.append(done[:-1] + chr(0xAC00 + last + " ㄱㄲ  ㄴ ㄷㄹ       ㅁㅂ ㅅㅆㅇㅈㅊㅋㅌㅍㅎ".index(lead)) if 0 <= last < 11172 and last % 28 == 0 and lead not in "ㄸㅃㅉ" else done + lead)      # 받침이 없는 글자 뒤의 자음은 먼저 받침으로 붙음: 오마 + ㅊ → 오맟
+        out.append(done + chr(0xAC00 + n - n % 28)); done += c
+        if n % 28: out.append(done)
+    return [w for i, w in enumerate(out) if len(w) > 1 and w not in out[:i]]
 
 
 def main():
@@ -114,6 +128,12 @@ def main():
 
         st, h = ask(stem[:max(2, len(stem) - 1)] if len(stem) > 3 else stem)
         check("학교 이름", bool(h) and h[0]["href"].endswith(f"/s/{top[0]}/") and f"{top[5]}곳" in h[0]["text"], f"‘{pg.input_value('#q')}’ → {h[0]['text'] if h else '없음'} · {st}")
+        # 한 글자씩 입력: 두벌식 자판에서 지나가는 모양을 차례로 넣음
+        seen = []
+        for w in typing(stem + "초"):
+            pg.evaluate("w => { const q = document.querySelector('#q'); q.value = w; q.dispatchEvent(new Event('input', { bubbles: true })); }", w); pg.wait_for_timeout(200); seen.append((w, any(x["href"].endswith(f"/s/{top[0]}/") for x in pg.evaluate(HITS)), pg.inner_text("#findState")))
+        lost = [w for w, _, t in seen if "없습니다" in t] + [seen[-1][0]] * (not seen[-1][1])
+        check("입력하는 중인 글자", not lost, f"{' → '.join(w for w, _, _ in seen)}: " + ("입력하는 동안 결과가 사라지지 않음" if not lost else "결과가 없는 글자 " + ", ".join(lost)))
         st, h = ask(solo[0][: max(3, len(solo[0]) - 2)])
         hit = [x for x in h if "/e/" in x["href"] and solo[0] in x["text"]]
         check("학원 이름", bool(hit) and f"AI {solo[4]}개가 추천" in hit[0]["text"] and solo[2] in hit[0]["text"], f"‘{pg.input_value('#q')}’ → {hit[0]['text'] if hit else '없음'} · {st}")

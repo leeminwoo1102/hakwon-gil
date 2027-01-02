@@ -200,6 +200,10 @@
   var fit = function () { if (q.clientWidth) q.placeholder = q.clientWidth < 250 ? '예: 둔산초' : '예: 둔산초, 일산 미술학원'; };
   fit(); window.addEventListener('resize', fit);
   var norm = function (s) { return s.replace(/\s+/g, '').replace(/초등학교$/, '초').toLowerCase(); };
+  /* 입력하는 중인 글자: “둔산초”를 입력하는 동안 지나가는 “둔사”, “둔산ㅊ”과 “오마초”의 “오맟”에서도 결과가 사라지지 않도록, 글자를 자음과 모음으로 풀어 글자의 경계(.)와 관계없이 비교 */
+  var CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ', JUNG = 'ㅏ,ㅐ,ㅑ,ㅒ,ㅓ,ㅔ,ㅕ,ㅖ,ㅗ,ㅗㅏ,ㅗㅐ,ㅗㅣ,ㅛ,ㅜ,ㅜㅓ,ㅜㅔ,ㅜㅣ,ㅠ,ㅡ,ㅡㅣ,ㅣ'.split(','), JONG = ',ㄱ,ㄲ,ㄱㅅ,ㄴ,ㄴㅈ,ㄴㅎ,ㄷ,ㄹ,ㄹㄱ,ㄹㅁ,ㄹㅂ,ㄹㅅ,ㄹㅌ,ㄹㅍ,ㄹㅎ,ㅁ,ㅂ,ㅂㅅ,ㅅ,ㅆ,ㅇ,ㅈ,ㅊ,ㅋ,ㅌ,ㅍ,ㅎ'.split(',');
+  var spell = function (s, mark) { return s.split('').map(function (c) { var n = c.charCodeAt(0) - 0xAC00; return mark + (n >= 0 && n < 11172 ? CHO[n / 588 | 0] + JUNG[n % 588 / 28 | 0] + JONG[n % 28] : c); }).join(''); };
+  var half = function (v) { var re = new RegExp('\\.' + spell(v, '').split('').map(function (c) { return c.replace(/[^0-9a-zㄱ-ㅣ]/, '\\$&'); }).join('\\.?')); return function (x) { return re.test(x.j || (x.j = spell(x.k, '.'))); }; };
   /* 학원 이름과 붙여넣은 글을 비교할 때는 띄어쓰기, 괄호, 점을 제외 */
   var flat = function (s) { return s.replace(/[\s·\-()（）\[\]'’‘“”".,:*#]/g, '').toLowerCase(); };
   var COMMON = /^(미술|수학|영어|음악|피아노|태권도|어)?(학원|교습소|도장|체육관)?$/;      /* 과목 단어로만 된 이름은 다른 단어와 혼동되므로 붙여넣은 글에서는 찾지 않음 */
@@ -386,6 +390,11 @@
         if (part.length && (toks.length > part.length || part.some(function (t) { return t.dong; })))
           m = r[0].filter(function (s) { return part.some(function (t) { return isName(s, t); }) && toks.every(function (t) { return isName(s, t) || isPlace(s, t); }); }).sort(byName);
         byWord = m.length > 0;
+      }
+      if (!m.length && !a.length && !top.length && !pasted && toks.length) {      /* 마지막 단어를 아직 입력하는 중일 때: 앞의 단어는 모두 맞고, 마지막 단어는 입력한 데까지 맞는 학교와 학원 */
+        var rest = toks.slice(), typing = rest.pop(), nameTo = half(norm(typing.k)), placeTo = half(typing.t);
+        m = r[0].filter(function (s) { return nameTo(s) && rest.every(function (t) { return isName(s, t) || isPlace(s, t); }); }).sort(byName);
+        a = X.places.filter(function (p) { return placeTo(p) && rest.every(function (t) { return p.k.indexOf(t.t) >= 0 || flat(p.where).indexOf(t.w) >= 0; }); }).sort(function (x, y) { return y.ai - x.ai || x.name.length - y.name.length; });
       }
       if (!m.length && !a.length && !top.length) {
         hits.innerHTML = ''; order([]);

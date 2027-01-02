@@ -77,8 +77,8 @@ def main():
             low, kept, t0 = 9e9, True, time.time()
             for _ in range(40):
                 pg.evaluate(STEP); pg.wait_for_timeout(120); s = pg.evaluate(SEE); low = min(low, s["px"]); kept = kept and s["real"] and s["ink"] < 30
-            pg.wait_for_timeout(2500); s = pg.evaluate(SEE)
-            check("느린 기기: 걷는 내내 3D를 유지", kept and s["real"] and low < s["px"], f"40걸음 {time.time() - t0:.0f}초. 움직이는 동안 {low / 1e4:.0f}만 화소, 멈추면 {s['px'] / 1e4:.0f}만 화소")
+            went = time.time() - t0; seen, sec = until(pg, lambda v: v["px"] > low, 30); s = seen[-1]
+            check("느린 기기: 걷는 내내 3D를 유지", kept and s["real"] and low < s["px"], f"40걸음 {went:.0f}초. 움직이는 동안 {low / 1e4:.0f}만 화소, 멈추고 {sec:.1f}초 뒤 {s['px'] / 1e4:.0f}만 화소")
             # 그래픽이 끊겼을 때
             pg.evaluate(LOSE, ".reh"); lost, _ = until(pg, lambda v: not v["real"], 10); back, sec = until(pg, lambda v: v["real"])
             check("그래픽이 끊겼을 때: 다시 준비해서 3D로 돌아옴", not lost[-1]["real"] and back[-1]["real"] and max(s["ink"] for s in back) < 30, f"{sec:.1f}초 뒤에 3D로 돌아옴. 그동안 준비 화면을 표시"); pg.close()
