@@ -1743,7 +1743,7 @@
   if (!window.HTMLDialogElement) { all.forEach(function (b) { b.hidden = true; }); return; }
   var PACE = 5, LOOK = 38, ADULT = 1.5, CHILD = 1.1 /* height()에서 우리 아이 키에 맞춤 */, HOT = '#d92d20', PAVE = '#46535f', ROAD = '#2a3138', SAFE = '#00a067';
   var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, hand = window.matchMedia && matchMedia('(pointer:coarse)').matches && 'DeviceMotionEvent' in window;
-  var dlg = null, el = {}, opener, from, SC, L, X, R, pts, which, m = null, ready = false, turn = 0, raf = 0, was = 0, hint = 0, cv, cx, mini, mx, fine = 2, tune = HG.tune(), wide = 160;
+  var dlg = null, el = {}, opener, from, SC, L, X, R, pts, which, m = null, ready = false, turn = 0, raf = 0, was = 0, hint = 0, cv, cx, mini, mx, fine = 2, tune = HG.tune(), wide = 160, mapAt = [0, 0, 0];      /* wide 학원 이름표의 폭 · mapAt ‘위에서 보기’ 지도의 [왼쪽, 오른쪽, 아래] */
   var T = null /* 가상 공간 */, W3 = null /* 3D 거리(10의 HG.world) */, leave3 = null, soon = false /* 3D를 준비하는 중 */, top = false /* 위에서 보기 */, saw, more, close, g, gs, G, n, ph, brg, view, xi, held, seenL, car, done, auto, next, kind, turned, turnBack, sense, head, base, E = null, stage = '', since = 0, taught, pic /* 공유할 그림과 글 */;
   /* 뒤에서 본 아이: 블렌더로 만든 아이(blender/kid.py)와 같은 노란 모자와 가방 */
   var KID = '<svg viewBox="0 0 60 100"><ellipse cx="30" cy="93" rx="20" ry="5.5" fill="#14202b" opacity=".28"/><g class="f a"><rect x="18" y="62" width="10.5" height="28" rx="4" fill="#2b3038"/><rect x="16.5" y="85" width="13" height="8" rx="4" fill="#fff"/></g><g class="f b"><rect x="31.5" y="62" width="10.5" height="28" rx="4" fill="#2b3038"/><rect x="30.5" y="85" width="13" height="8" rx="4" fill="#fff"/></g>' +
@@ -1754,11 +1754,13 @@
     dlg.innerHTML = '<canvas aria-hidden="true"></canvas><div class="rh-src" aria-hidden="true"></div><div class="rh-map" aria-hidden="true"></div><div class="rh-kid" aria-hidden="true">' + KID + '<b></b></div><div class="rh-wait" role="status"><b>3D 거리를 준비하고 있습니다</b><i></i></div>' +
       '<div class="rh-top"><div class="rh-pick" role="group" aria-label="경로 선택"><button type="button" data-r="safe" aria-pressed="false">안전경로 <b></b></button><button type="button" data-r="short" aria-pressed="false">최단경로 <b></b></button></div><button type="button" class="btn close rh-x">' + HG.icon('x') + '<span>닫기</span></button><div class="rh-bar" aria-hidden="true"><span class="bar"></span></div></div>' +
       '<button type="button" class="rh-plan"><canvas aria-hidden="true"></canvas><span>위에서 보기</span></button><b class="rh-to" aria-hidden="true"></b><b class="eye-tag" aria-hidden="true"></b><b class="eye-lv" aria-hidden="true"></b>' +
-      '<div class="rh-key"><h2>자녀 보행로 체험 시뮬레이션</h2><dl><div><dt class="by g">GenRank.com API에서 받은 데이터 <em>(' + HG.day(HG.WEEK) + ' 주)</em></dt><dd>AI가 추천한 학원 <small></small></dd></div><div><dt class="by o">다른 곳에서 가져온 데이터</dt><dd>도로, 횡단보도, 건물 (OpenStreetMap)<br><em class="fake"></em></dd></div><div><dt class="by c">직접 계산한 데이터</dt><dd>50m 격자의 보행 위험도, 안전경로 <span><i class="r"></i>사고 위험 상위 3%</span> <span><i class="o"></i>주의 상위 7%</span></dd></div></dl><label>우리 아이 키 <b></b><input type="range" min="100" max="150"></label></div>' +
+      '<div class="rh-key"><h2>자녀 보행로 체험 시뮬레이션</h2><dl><div><dt class="by g">GenRank.com API에서 받은 데이터 <em>(' + HG.day(HG.WEEK) + ' 주)</em></dt><dd>AI가 추천한 학원 <small></small></dd></div><div><dt class="by o">다른 곳에서 가져온 데이터</dt><dd>도로, 횡단보도, 건물 (OpenStreetMap)<br><em class="fake"></em></dd></div><div><dt class="by c">직접 계산한 데이터</dt><dd>50m 격자의 보행 위험도, 안전경로 <span><i class="r"></i>사고 위험 상위 3%</span> <span><i class="o"></i>주의 상위 7%</span></dd></div></dl>' +
+      '<dl class="sm"><div><dt class="by g">GenRank.com API</dt><dd>AI가 추천한 학원 <em>(' + HG.day(HG.WEEK) + ' 주)</em></dd></div><div><dt class="by o">OpenStreetMap</dt><dd>도로, 횡단보도, 건물</dd></div><div><dt class="by c">직접 계산</dt><dd>50m 격자의 위험도, 안전경로</dd></div></dl><p class="sm fake"></p>' +      /* 화면이 낮은 휴대폰에서는 짧게 적어, 시작할 때부터 거리가 보이게 함 */
+      '<label>우리 아이 키 <b></b><input type="range" min="100" max="150"></label></div>' +
       '<button type="button" class="btn rh-shot" hidden>' + HG.icon('share') + '이 장면 공유하기</button><button type="button" class="btn rh-do" hidden></button><div class="rh-look" hidden><button type="button" data-l="-1">' + HG.icon('left') + '왼쪽</button><button type="button" data-l="1">오른쪽' + HG.icon('right') + '</button></div><div class="rh-end" hidden></div><div class="rh-pic" tabindex="-1" hidden><img alt="같은 횡단보도를 본 모습. 위는 어른 눈높이에서 오는 차가 보이고, 아래는 아이 눈높이에서 주차된 차에 가려 보이지 않음"><p></p><div><button type="button" class="btn" data-pic="send"></button><button type="button" class="btn" data-pic="">닫기</button></div></div>' +
       '<div class="board idle"><p role="status"><b id="rhNow"></b> <span></span></p> <button type="button" class="btn" data-auto></button></div>';
     document.body.appendChild(dlg);
-    ['map', 'src', 'kid', 'wait', 'look', 'end', 'pick', 'do', 'shot', 'pic', 'plan', 'to', 'bar'].forEach(function (k) { el[k] = $('.rh-' + k, dlg); });
+    ['map', 'src', 'kid', 'wait', 'look', 'end', 'pick', 'do', 'shot', 'pic', 'plan', 'to', 'bar', 'key'].forEach(function (k) { el[k] = $('.rh-' + k, dlg); });
     el.tall = $('.rh-key input', dlg); el.tall.addEventListener('input', function () { HG.store('hg.kid', +el.tall.value); height(); });
     el.tag = $('b', el.kid); el.board = $('.board', dlg); el.now = $('b', el.board); el.sub = $('span', el.board); el.auto = $('[data-auto]', dlg); el.svg = $('svg', el.kid); cv = $('canvas', dlg); cx = cv.getContext('2d'); mini = $('canvas', el.plan); mx = mini.getContext('2d'); el.at = $('.eye-tag', dlg); el.lv = $('.eye-lv', dlg);
     $('.rh-x', dlg).addEventListener('click', function () { dlg.close(); });
@@ -1790,6 +1792,7 @@
   function size() {
     if (!dlg || !dlg.open) return; var d = window.devicePixelRatio || 1, k = Math.min(Math.max(1, fine), d), q = Math.min(2, d), c = mini.clientWidth || 116; saw = '';
     cv.width = dlg.clientWidth * k; cv.height = dlg.clientHeight * k; cx.setTransform(k, 0, 0, k, 0, 0); mini.width = mini.height = c * q; mx.setTransform(q, 0, 0, q, 0, 0); if (W3) W3.size(dlg.clientWidth, dlg.clientHeight, Math.min(hand ? 1.75 : 2, d)); if (m) m.resize(); dlg.style.setProperty('--bh', el.board.offsetHeight + 'px');
+    mapAt = [el.plan.offsetLeft, el.plan.offsetLeft + el.plan.offsetWidth, el.plan.offsetTop + el.plan.offsetHeight];
   }
   /* 위에서 보기와 아이 눈높이로 보기를 바꿈. 3D 지도는 처음 누를 때 받고, 8초 안에 받지 못하면 걷던 화면으로 돌아감 */
   function above(on) {
@@ -1826,7 +1829,7 @@
   function join() {
     if (leave3) leave3(); if (!HG.world.able()) return await3(false);
     leave3 = HG.world.open(dlg, T, function (W, again) {
-      W3 = W; await3(!W && !!again); $('.rh-key .fake', dlg).textContent = W ? '외벽과 나무, 자동차는 실제와 다릅니다.' + (T.fill || T.made ? ' 지도에 없는 건물은 임의로 세웠습니다.' : '') : ''; if (W) T.up = 1; if (dlg.open) size();
+      W3 = W; await3(!W && !!again); $('.rh-key em.fake', dlg).textContent = W ? '외벽과 나무, 자동차는 실제와 다릅니다.' + (T.fill || T.made ? ' 지도에 없는 건물은 임의로 세웠습니다.' : '') : ''; $('.rh-key p.fake', dlg).textContent = W ? '외벽과 나무, 자동차' + (T.fill || T.made ? ', 일부 건물은' : '는') + ' 실제와 다릅니다.' : ''; if (W) T.up = 1; if (dlg.open) size();
     }, function (v) { ahead3(0.2 + 0.8 * v); });
   }
   /* 시작 화면의 ‘GenRank.com API에서 받은 데이터’: 걸어갈 학원의 이름과 이번 주 추천한 AI의 수 */
@@ -2009,16 +2012,20 @@
       if (E) { o = P.zeb[E.i].o; x += (o[0] + o[2] * E.x - x) * k; y += (o[1] + o[3] * E.x - y) * k; yaw += off(Math.atan2(o[3], o[2]) * 180 / Math.PI + E.yaw - yaw) * k; z += (E.z - z) * k; lens.fov -= (tall ? 16 : 22) * k; at = [E.i, one]; }
       if (T.up < 1) T.up = Math.min(1, T.up + dt / (calm ? 0.01 : 0.7));      /* 건물을 받으면 땅에서 서서히 올라옴 */
     }
-    var see = [w, h, x, y, z, yaw, lens.fov, ph, which, T ? T.v + (T.up || 0) : -1, E && [E.x, E.z, E.yaw, E.van, E.mark, E.ghost, stage, car.t >= 1]].map(function (v) { return typeof v === 'number' ? v.toFixed(3) : v; }).join(); if (see === saw) return; saw = see;
+    var see = [w, h, x, y, z, yaw, lens.fov, ph, which, T ? T.v + (T.up || 0) : -1, dlg.dataset.k, E && [E.x, E.z, E.yaw, E.van, E.mark, E.ghost, stage, car.t >= 1]].map(function (v) { return typeof v === 'number' ? v.toFixed(3) : v; }).join(); if (see === saw) return; saw = see;
     if (soon) { cx.clearRect(0, 0, w, h); [el.lv, el.at, el.to].forEach(function (e) { put(e, ''); }); if (P) plan([x, y], yaw); return; }
     if (!W3) { var f = tune(dt, fine); if (f !== fine) { fine = f; setTimeout(size, 0); } }
     var bob = 0.025 * Math.abs(Math.sin(Math.PI * ph)) * (1 - 0.4 * k), r; if (W3 && P) W3.draw({ x: x, y: y, z: z + bob, yaw: yaw, fov: lens.fov, hx: lens.hx, hy: lens.hy, k: way(), at: at, dt: dt }); r = !T && E ? HG.eye(cx, w, h, Object.assign(lens, one, { x: E.x, z: z = E.z, yaw: E.yaw, fov: tall ? 44 : 50 })) : HG.stroll(cx, w, h, T || { bld: [], road: [], prop: [], cell: [], walk: [{ way: [], zeb: [], lit: [], big: [], mark: [] }], grid: [0, 0] }, Object.assign(lens, { k: T ? way() : 0, safe: which === 'safe', x: x, y: y, z: z + bob, yaw: yaw, at: at, over: !!W3, grow: T ? 1 - Math.pow(1 - (T.up || 0), 3) : 1 })); var t = E && k > 0.6 ? r.tag : null, left = E && (stage === 'tall' || stage === 'hide' || (stage === 'stop' && car.side < 0));
     put(el.lv, '눈높이 ' + Math.round(z * 100) + 'cm'); el.lv.style.top = r.hy + 'px';
     put(el.at, !t || t[0] < 10 || t[0] > w - 56 ? '' : stage === 'hide' && E.hid ? (E.ghost > 0.5 ? '가려진 차' : '') : car.t >= 1 ? '멈춘 차' : left || car.t >= 0 ? '오는 차' : ''); if (t) el.at.style.transform = 'translate(' + t[0].toFixed(1) + 'px,' + t[1].toFixed(1) + 'px) translate(-50%,-100%)';
-    /* 추천 학원이 있는 방향과 남은 거리. 학원이 화면 밖에 있으면 그쪽 가장자리에 화살표와 함께 표시 */
-    var far = P ? Math.round(real(L.len - g)) : 0, q = P && k < 0.3 && !done && R.name && far > 8 ? r.at([T.goal[0], T.goal[1], 2.4]) || [off(Math.atan2(T.goal[1] - y, T.goal[0] - x) * 180 / Math.PI - yaw) < 0 ? -1e4 : 1e4, 1e4] : null, lo = wide / 2 + 10, hi = w - wide / 2 - 66;
+    /* 추천 학원이 있는 방향과 남은 거리. 학원이 화면 밖에 있으면 그쪽 가장자리에 화살표와 함께 표시. 넓은 화면에서는 왼쪽의 시작 안내에 가리지 않게 함 */
+    var far = P ? Math.round(real(L.len - g)) : 0, q = P && k < 0.3 && !done && R.name && far > 8 ? r.at([T.goal[0], T.goal[1], 2.4]) || [off(Math.atan2(T.goal[1] - y, T.goal[0] - x) * 180 / Math.PI - yaw) < 0 ? -1e4 : 1e4, 1e4] : null;
     if (put(el.to, q ? R.name + ' ' + HG.n(far) + 'm' : '')) wide = el.to.offsetWidth || wide;
-    if (q) { el.to.dataset.side = q[0] < lo ? -1 : q[0] > hi ? 1 : ''; el.to.style.transform = 'translate(' + Math.max(lo, Math.min(hi, q[0])).toFixed(1) + 'px,' + Math.max(r.hy - 78, Math.min(r.hy - 24, q[1])).toFixed(1) + 'px) translate(-50%,-100%)'; }
+    var lo = wide / 2 + 10 + (w >= 900 && dlg.dataset.k === 'idle' ? el.key.offsetLeft + el.key.offsetWidth : 0), hi = w - wide / 2 - 66;
+    if (q) {
+      var tx = Math.max(lo, Math.min(hi, q[0])), ty = Math.max(r.hy - 78, Math.min(r.hy - 24, q[1])); if (ty - 36 < mapAt[2] && tx - wide / 2 < mapAt[1] + 8 && tx + wide / 2 > mapAt[0]) tx = Math.min(w - wide / 2 - 50, mapAt[1] + 8 + wide / 2);      /* ‘위에서 보기’ 지도와 겹치면 그 옆으로 */
+      el.to.dataset.side = q[0] < lo ? -1 : q[0] > hi ? 1 : ''; el.to.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px) translate(-50%,-100%)';
+    }
     if (P) plan([x, y], yaw);
   }
   /* 위에서 보기: 첫 화면과 같은 3D 지도에서 아이 뒤를 따라감 */
