@@ -2490,18 +2490,22 @@
     /* 점 p에서 u 쪽으로 걸을 때, 나란한 도로 r의 가운데가 오른쪽으로 몇 m 떨어져 있는지. 나란하지 않거나 옆에 없으면 null */
     var across = function (r, p, u) { var l = r.r * 2 || 1, e = [(r.b[0] - r.a[0]) / l, (r.b[1] - r.a[1]) / l], t = (p[0] - r.a[0]) * e[0] + (p[1] - r.a[1]) * e[1]; if (t < -2 || t > l + 2 || Math.abs(u[0] * e[1] - u[1] * e[0]) > 0.5) return null; return (r.a[1] + e[1] * t - p[1]) * u[0] - (r.a[0] + e[0] * t - p[0]) * u[1]; };
     var side = function (s) { var h = 0; (L.e || []).forEach(function (e) { if (s >= e[0] && s <= e[1]) h = e[2]; }); return h; }, part = function (s) { return hop.filter(function (z) { return s > z.at[0] + z.at[1] / 2; }).length; };
+    /* 학교 땅이 어느 쪽에 있는지: 오른쪽이면 양수, 왼쪽이면 음수, 가까이에 없으면 0 */
+    var yard = function (p, u) { var g = [-8, 8].map(function (d) { var q = [p[0] - u[1] * d, p[1] + u[0] * d]; return T.land.reduce(function (m, l) { return l.k === 'school' ? Math.min(m, gapTo(l.p, q)) : m; }, 40); }); return g[0] - g[1]; };
     var near = T.road.filter(function (r) { return r.w > 4 && P.way.some(function (q) { return Math.hypot(q[0] - r.c[0], q[1] - r.c[1]) < r.r + 90; }); });
     for (i = 0; i < n; i++) {
       var s = Math.min(L.len, i * 1.5), p = raw(s), a = raw(s - 4), b = raw(s + 4), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], on = null, O = [0], C = [0];
-      var pin = (i < 2 || i > n - 3) && !side(s) || span.some(function (x) { return s > x[0] - 2 && s < x[0] + x[1] + 2; }), here = near.filter(function (r) { return Math.hypot(p[0] - r.c[0], p[1] - r.c[1]) < r.r + r.w / 2 + 14; });
+      var end = (i < 2 || i > n - 3) && !side(s), pin = span.some(function (x) { return s > x[0] - 2 && s < x[0] + x[1] + 2; }), here = near.filter(function (r) { return Math.hypot(p[0] - r.c[0], p[1] - r.c[1]) < r.r + r.w / 2 + 14; });
       if (!pin) here.forEach(function (r) { var m = (r.r * 2) || 1, e = [(r.b[0] - r.a[0]) / m, (r.b[1] - r.a[1]) / m]; if (Math.abs(u[0] * e[1] - u[1] * e[0]) < 0.42 && toLine(r.a, r.b, p) < r.w / 2 && (!on || r.w > on[0].w)) on = [r, e]; });
       if (!on && !pin && side(s)) wide.forEach(function (r) { var g = across(r, p, u), l = r.r * 2 || 1; if (g !== null && Math.abs(g) < 45 && (!on || Math.abs(g) < on[2])) on = [r, [(r.b[0] - r.a[0]) / l, (r.b[1] - r.a[1]) / l], Math.abs(g)]; });      /* 큰길을 따라 걷는데 경로의 선이 굽은 도로에서 벗어난 곳 */
+      if (end && !on) pin = true;      /* 시작과 끝이 차도 위가 아니면 그 자리를 그대로 */
       if (on) {
         var r = on[0], e = on[1], mid = (r.a[0] - p[0]) * -e[1] + (r.a[1] - p[1]) * e[0]; if (u[0] * e[0] + u[1] * e[1] < 0) mid = -mid;      /* 길의 가운데가 오른쪽으로 몇 m 떨어져 있는지 */
         var v = T.level(p), h = r.big ? side(s) || (Math.abs(mid) > 3 ? (mid > 0 ? -1 : 1) : 0) : 0, far = mid * h + r.w / 2;      /* 계산에서 정한 쪽이 없으면 경로의 선이 있는 쪽 */
         O = (r.w < 10 && !r.big ? [r.w / 2 - 0.8] : [r.w / 2 + 1.1, r.w / 2 - 0.8]).reduce(function (o, d) { return o.concat([mid - d, mid + d]); }, [0]);
         if (h) { wide.forEach(function (o) { var g = across(o, p, u); if (g !== null && Math.abs(g - mid) < 34) far = Math.max(far, g * h + o.w / 2); }); O = [1.1, 1.1, 1.1, 2.6, -0.8].map(function (d) { return h * (far + d); }); }      /* 중앙분리대로 나뉜 길은 두 줄이므로 바깥쪽 줄의 보도로 */
         C = O.map(function (d, k) { var q = [p[0] - u[1] * d, p[1] + u[0] * d]; if (!k) return h ? 60 : 6; return ((r.big || r.w >= 10) && k > 2 ? 2 : 0) + (T.level(q) === v ? 0 : T.level(q) > 2 || v > 2 ? 6 : 3) + (T.bld.some(function (b) { return Math.hypot(q[0] - b.c[0], q[1] - b.c[1]) < b.r + 1 && gapTo(b.p, q) < 0.7; }) ? 60 : 0) + (here.some(function (o) { return o !== r && o.w >= 6 && toLine(o.a, o.b, q) < o.w / 2 - (r.w < 10 ? 1 : 0) && toLine(o.a, o.b, p) > o.w / 2; }) ? 4 : 0); });
+        var to = end ? (i < 2 ? yard(p, u) : (T.goal[1] - p[1]) * u[0] - (T.goal[0] - p[0]) * u[1]) : 0; if (to) C = C.map(function (c, k) { return c + (O[k] * to < 0 ? 5 : 0); });      /* 정문에서는 학교 쪽, 도착할 때는 학원 쪽 길가를 먼저 고름 */
       }
       N.push({ p: p, u: u, O: O, C: C, pin: pin, part: part(s) }); best.push([]); from.push([]);
       for (k = 0; k < O.length; k++) { var m0 = 1e9, f0 = 0; if (!i) m0 = 0; else for (j = 0; j < N[i - 1].O.length; j++) { var c0 = best[i - 1][j] + 3 * Math.abs(O[k] - N[i - 1].O[j]); if (c0 < m0) { m0 = c0; f0 = j; } } best[i][k] = m0 + C[k]; from[i][k] = f0; }
@@ -2541,8 +2545,9 @@
       }
       if (top) { j = top[0]; for (k = i; k < j; k++) { var f = (k - i + 1) / (j - i + 1), b1 = Q[j]; Q[k] = [a0[0] + (b1[0] - a0[0]) * f, a0[1] + (b1[1] - a0[1]) * f]; bad[k] = false; } i = j; }
     }
-    /* 정문이나 학원의 자리가 큰길 한가운데에 있으면 보도에서 시작하고 보도에서 끝남 */
-    [[0, 1], [n - 1, -1]].forEach(function (o) { var c = 0, m; while (c < 20 && bad[o[0] + o[1] * c]) c++; if (!c || c > 19 || held(o[0])) return; var P0 = Q.slice(); for (m = 0; m < 2 * c; m++) { var g = o[0] + o[1] * (c + m / 2), f0 = Math.floor(g), f1 = Math.ceil(g), w = g - f0; if (!P0[f0] || !P0[f1]) return; Q[o[0] + o[1] * m] = [P0[f0][0] + (P0[f1][0] - P0[f0][0]) * w, P0[f0][1] + (P0[f1][1] - P0[f0][1]) * w]; } });
+    /* 정문이나 학원의 자리가 차도 한가운데에 있으면 길가에서 시작하고 길가에서 끝남 */
+    var mid = function (i) { var q = Q[i]; return bad[i] || T.road.some(function (r) { return r.w >= 6 && !r.up && Math.hypot(q[0] - r.c[0], q[1] - r.c[1]) < r.r + r.w && toLine(r.a, r.b, q) < r.w / 2 - 1.2; }); };
+    [[0, 1], [n - 1, -1]].forEach(function (o) { var c = 0, m; while (c < 20 && o[0] + o[1] * c >= 0 && o[0] + o[1] * c < n && mid(o[0] + o[1] * c)) c++; if (!c || c > 19 || held(o[0])) return; var P0 = Q.slice(); for (m = 0; m < 2 * c; m++) { var g = o[0] + o[1] * (c + m / 2), f0 = Math.floor(g), f1 = Math.ceil(g), w = g - f0; if (!P0[f0] || !P0[f1]) return; Q[o[0] + o[1] * m] = [P0[f0][0] + (P0[f1][0] - P0[f0][0]) * w, P0[f0][1] + (P0[f1][1] - P0[f0][1]) * w]; } });
     Q.push(Q[n - 1]); return Q;
   }
   /* 점 q에서 두 점 a, b를 이은 선까지의 거리 */
